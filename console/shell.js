@@ -2237,6 +2237,19 @@ function renderLMFilters() {
   const source = q("#lm-source").value;
   const fields = LM.fields[source] || [];
 
+  // Un filtro recién agregado (o uno de otra fuente al cambiar de tabla)
+  // puede tener `filt.field` vacío o apuntando a un campo que ya no
+  // existe en esta fuente. El <select> lo muestra igual -- el navegador
+  // elige la primera opción visualmente -- pero `filt.field` se queda
+  // desincronizado, y runLMSearch() lo descarta en silencio (el filtro
+  // nunca se aplica y la búsqueda devuelve la tabla entera sin avisar).
+  // Sincronizar el estado con lo que el <select> va a mostrar de verdad.
+  for (const filt of LM.filters) {
+    if (fields.length && !fields.includes(filt.field)) {
+      filt.field = fields[0];
+    }
+  }
+
   LM.filters.forEach((filt, i) => {
     const row = node("div", "lm-filter-row");
 
@@ -2320,7 +2333,7 @@ async function runLMSearch() {
   }
 }
 
-function openLMFromDevice(hostname) {
+async function openLMFromDevice(hostname) {
   LM.filters = [{ field: "DeviceName", op: "==", value: hostname }];
   for (const btn of document.querySelectorAll(".org-nav-item")) {
     btn.toggleAttribute("aria-current", btn.dataset.org === "logmgmt");
@@ -2328,11 +2341,24 @@ function openLMFromDevice(hostname) {
   for (const sec of document.querySelectorAll(".org-section")) {
     sec.hidden = sec.dataset.orgSection !== "logmgmt";
   }
+  q("#lm-results").replaceChildren();
+
+  // openLogMgmt() es quien llena las <option> del <select> cuando las
+  // fuentes todavía no se cargaron (el camino normal: EDR es la primera
+  // pantalla de Organización, así que al llegar acá desde un dispositivo
+  // casi siempre es la primera vez que se abre Log Management). Asignar
+  // sel.value ANTES de eso no hace nada -- un <select> sin <option>
+  // ignora el valor en silencio -- y el salto terminaba abriendo la
+  // fuente que quedara primera alfabéticamente, no DeviceProcessEvents
+  // (hallado en la revisión final de este plan).
+  await openLogMgmt();
+
   const sel = q("#lm-source");
   if (LM.sources && LM.sources.includes("DeviceProcessEvents")) {
     sel.value = "DeviceProcessEvents";
   }
-  openLogMgmt();
+  await loadLMFieldsForCurrentSource();
+  renderLMFilters();
 }
 
 function wireLogMgmt() {

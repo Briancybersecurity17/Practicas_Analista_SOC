@@ -597,9 +597,12 @@ function renderHistory(queries) {
     row.appendChild(el("span", "hist-rows" + (q.error ? " err" : ""),
       q.error ? "error" : `${q.rows} filas`));
 
-    // Una entrada de Log Management (point-and-click) no tiene `.query`
-    // -- viene de engine/logmgmt.py vía /api/logmgmt/run, no de texto
-    // escrito a mano. Mostrar algo legible en vez de romper el panel.
+    // Una entrada de Log Management (point-and-click) SÍ trae `.query`
+    // (server.py le pone el texto KQL equivalente, para que
+    // build_notebook/query_fluency/show_history no revienten), pero en
+    // el historial de la consola conviene mostrar la etiqueta propia en
+    // vez del texto KQL -- deja claro que no se puede "volver a cargar"
+    // en el editor de queries, porque no se tipeó a mano.
     const label = q.built_via === "point_and_click"
       ? `[Log Management] ${q.source} · ${q.filters.length} filtro${q.filters.length === 1 ? "" : "s"}`
       : (q.query || "").replace(/\s+/g, " ");

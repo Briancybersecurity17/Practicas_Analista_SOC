@@ -27,6 +27,20 @@ VALID_OPS = ("==", "!=", "<", ">", "<=", ">=", "contains", "startswith",
              "endswith", "in")
 
 
+def _comparison_value(op, value):
+    """
+    El ejecutor espera que `in` traiga una LISTA de valores discretos
+    (`for v in cmp.value` en executor.py) — nunca un string crudo, que
+    iteraría sus caracteres uno por uno y daría resultados incorrectos
+    sin ningún error. La UI de Log Management solo tiene un <input> de
+    texto por filtro, así que para `in` ese texto se interpreta como
+    valores separados por comas.
+    """
+    if op == "in" and isinstance(value, str):
+        return [v.strip() for v in value.split(",") if v.strip()]
+    return value
+
+
 def build_query(source, filters):
     """
     `filters`: [{"field": str, "op": str, "value": Any}, ...]
@@ -42,7 +56,8 @@ def build_query(source, filters):
             raise ValueError(
                 f"Operador de Log Management desconocido: {op!r}. "
                 f"Válidos: {', '.join(VALID_OPS)}.")
-        comparisons.append(Comparison(f["field"], op, f["value"]))
+        comparisons.append(
+            Comparison(f["field"], op, _comparison_value(op, f["value"])))
 
     stages = []
     if len(comparisons) == 1:
@@ -51,6 +66,23 @@ def build_query(source, filters):
         stages = [Where(BoolOp("and", comparisons))]
 
     return Query(source=source, source_display=source, stages=stages)
+
+
+def describe(source, filters):
+    """
+    El texto KQL equivalente, legible, para lo que armó el point-and-click.
+
+    Se usa en dos lugares: el preview en vivo del frontend (que ya lo
+    recalculaba en JS, por su cuenta) y el campo "query" que guarda
+    session["queries"] (Task 3) — sin este texto, cualquier consumidor de
+    esa lista (publish_case/build_notebook, tracker.query_fluency,
+    play.show_history) que hace `entry["query"]` directo revienta con un
+    punto-y-click adentro, porque ninguno de esos tres sabe de
+    "built_via" (hallado en la revisión final de este plan).
+    """
+    parts = [f'{f["field"]} {f["op"]} "{f["value"]}"'
+              for f in filters if f.get("field") and f.get("value") not in (None, "")]
+    return f"{source} | where {' and '.join(parts)}" if parts else source
 
 
 def run(engine, source, filters):

@@ -1162,8 +1162,13 @@ def api_logmgmt_sources(_payload):
 def api_logmgmt_fields(payload):
     """
     Las columnas de una tabla, para el desplegable de campo. Mismo truco
-    que ya usa executor.py para table_schema: la primera fila ya renderizada
-    trae las columnas reales de ese stack.
+    que ya usa executor.py para table_schema: unir las columnas de las
+    primeras 50 filas ya renderizadas, no solo la primera -- una tabla
+    puede mezclar tipos de evento (ej. DeviceNetworkEvents mezcla
+    conexiones reales y respuestas DNS, distinguidas por ActionType), y
+    la primera fila sola puede no traer todas las columnas reales
+    (hallado en la revisión final de este plan: DeviceNetworkEvents[0]
+    en SC-001 es justo una DNS, sin RemotePort/Protocol/SentBytes).
     """
     source = (payload.get("source") or "").strip()
     if not source:
@@ -1176,8 +1181,10 @@ def api_logmgmt_fields(payload):
     except SchemaError as e:
         return {"ok": False, "error": str(e)}
 
-    fields = sorted(rows[0].keys()) if rows else []
-    return {"ok": True, "fields": fields}
+    fields = set()
+    for r in rows[:50]:
+        fields.update(r.keys())
+    return {"ok": True, "fields": sorted(fields)}
 
 
 def api_logmgmt_run(payload):
@@ -1194,9 +1201,16 @@ def api_logmgmt_run(payload):
     if session["started"] is None:
         session["started"] = datetime.now(timezone.utc).isoformat(
             timespec="seconds")
+    # "query" también se guarda, con el mismo texto KQL equivalente que el
+    # preview del frontend. Sin esto, cualquier consumidor de
+    # session["queries"] que no sabe de "built_via" -- publish_case /
+    # build_notebook, tracker.query_fluency, play.show_history -- revienta
+    # con un KeyError apenas se usa Log Management una vez (hallado en la
+    # revisión final de este plan).
     entry = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
              "built_via": "point_and_click", "source": source,
-             "filters": filters}
+             "filters": filters,
+             "query": logmgmt.describe(source, filters), "stack": config["stack"]}
 
     try:
         result = logmgmt.run(engine, source, filters)
