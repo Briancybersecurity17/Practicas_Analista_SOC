@@ -1,0 +1,127 @@
+# Correos simulados de la organización ACME -- referencia de
+# Organización ACME, NO el dataset de ningún caso puntual
+# (SPEC-v2.5-EDR.md §6, diseño en docs/superpowers/specs/
+# 2026-10-13-email-security-design.md).
+#
+# `phishing` es documentación interna -- NUNCA viaja al frontend
+# (ver engine/email_security.py:public_view). `url`/`attachment` SOLO
+# existen en las entradas de phishing.
+
+- id: "email-01"
+  from: "it-notificaciones@acme.local"
+  to: "j.morales@acme.local"
+  subject: "Mantenimiento programado -- ventana del sábado"
+  date: "2026-03-10T09:00:00Z"
+  body: |
+    Buenas,
+
+    El sábado 14/03 de 02:00 a 06:00 habrá una ventana de mantenimiento
+    de red. Durante ese horario los servicios internos (VPN, correo,
+    file server) pueden presentar cortes intermitentes.
+
+    No se requiere ninguna acción de tu parte.
+
+    IT ACME
+  phishing: false
+
+- id: "email-02"
+  from: "rrhh@acme.local"
+  to: "todos@acme.local"
+  subject: "Recordatorio: carga de horas de la quincena"
+  date: "2026-03-11T08:15:00Z"
+  body: |
+    Hola a todos,
+
+    Recordamos cargar las horas trabajadas de la quincena antes del
+    viernes 13/03 a las 18:00 en el portal de RRHH.
+
+    Saludos,
+    RRHH ACME
+  phishing: false
+
+- id: "email-03"
+  from: "it-seguridad@acme.local"
+  to: "finanzas@acme.local"
+  subject: "Aviso: prueba planeada de rate limit esta semana"
+  date: "2026-03-12T08:00:00Z"
+  body: |
+    Equipo de Finanzas,
+
+    Esta semana el equipo de Seguridad va a ejecutar una prueba
+    controlada de los límites de intentos de login (rate limiting)
+    contra algunos de nuestros propios sistemas internos, incluyendo
+    estaciones del área de Finanzas.
+
+    Es posible que vean alertas de "fuerza bruta" o intentos fallidos
+    repetidos durante la prueba. Es tráfico esperado y autorizado por
+    IT Seguridad -- no representa una amenaza real.
+
+    Cualquier duda, contactar a IT Seguridad directamente.
+
+    IT Seguridad ACME
+  phishing: false
+
+- id: "email-04"
+  from: "no-reply@acme-newsletter.local"
+  to: "todos@acme.local"
+  subject: "Boletín interno ACME -- marzo 2026"
+  date: "2026-03-01T07:00:00Z"
+  body: |
+    Novedades del mes:
+    - Nueva cafetería en el piso 3
+    - Resultados del torneo de truco del área de IT
+    - Aniversario de la empresa: 15 años
+
+    ACME Comunicaciones Internas
+  phishing: false
+
+- id: "email-05"
+  from: "soporte@acme-invoices-verify.com"
+  to: "finanzas@acme.local"
+  subject: "Factura pendiente -- verificar urgente"
+  date: "2026-03-12T14:30:00Z"
+  body: |
+    Estimado usuario,
+
+    Tiene una factura pendiente de pago por $4,850.00 asociada a su
+    cuenta corporativa. Para evitar la suspensión del servicio, verifique
+    sus datos de pago haciendo clic en el enlace adjunto dentro de las
+    próximas 24 horas.
+
+    Adjuntamos también el detalle de la factura para su revisión.
+
+    Atentamente,
+    Departamento de Facturación
+  phishing: true
+  url: "hxxp://acme-invoices-verify[.]com/login"
+  attachment: "Factura_urgente.pdf.exe"
+
+- id: "email-06"
+  from: "l.castro@acme.local"
+  to: "equipo-finanzas@acme.local"
+  subject: "Re: planilla de gastos Q1"
+  date: "2026-03-09T16:45:00Z"
+  body: |
+    Hola,
+
+    Adjunto la planilla actualizada con los gastos del Q1. Quedo atenta
+    a comentarios antes del cierre del viernes.
+
+    Saludos,
+    L. Castro
+  phishing: false
+
+- id: "email-07"
+  from: "it-notificaciones@acme.local"
+  to: "todos@acme.local"
+  subject: "Actualización de política de contraseñas"
+  date: "2026-03-05T10:00:00Z"
+  body: |
+    A partir del 01/04, las contraseñas corporativas deberán tener un
+    mínimo de 14 caracteres y renovarse cada 90 días, según la nueva
+    política de seguridad.
+
+    Más detalles en la intranet, sección Seguridad.
+
+    IT ACME
+  phishing: false
