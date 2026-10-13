@@ -1586,3 +1586,54 @@
   word-break: break-all;
 }
 .lm-results { margin-top: 12px; }
+
+/* ── Threat Intel (SPEC-v2.5-EDR.md §5) ──────────────────────────────── */
+.ti-controls {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ti-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 260px;
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+.ti-field input {
+  padding: 8px 10px;
+  font: 400 13px/1.4 var(--mono, monospace);
+  background: var(--bg-input, #0a0e14);
+  color: var(--fg, #d7dde6);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.ti-result { margin-top: 12px; }
+.ti-match {
+  padding: 10px 12px;
+  border: 1px solid var(--line, #262e3a);
+  border-left: 3px solid var(--crit, #f85149);
+  border-radius: var(--r-sm, 3px);
+  background: var(--bg-panel, #141a22);
+}
+.ti-match-head {
+  font-weight: 600;
+  color: var(--crit, #f85149);
+}
+.ti-match-source,
+.ti-match-report {
+  color: var(--fg-faint, #5d6876);
+  font: 400 11px/1.5 var(--mono, monospace);
+}
+.ti-no-match {
+  padding: 10px 12px;
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+  color: var(--fg-faint, #5d6876);
+}
+.ti-error { color: var(--crit, #f85149); }
+.org-ev-row .ti-jump { margin-left: 8px; }

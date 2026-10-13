@@ -2119,7 +2119,16 @@ function renderDeviceDetail() {
     } else {
       for (const row of rows) {
         const line = node("div", "org-ev-row");
-        line.textContent = JSON.stringify(row);
+        if (key === "network" && (row.RemoteIP || row.RemoteUrl)) {
+          const text = node("span", null, JSON.stringify(row));
+          line.append(text);
+          const remoteValue = row.RemoteIP || row.RemoteUrl;
+          const btn = node("button", "small ghost ti-jump", "Buscar en Threat Intel");
+          btn.addEventListener("click", () => openTIFromNetworkRow(remoteValue));
+          line.append(btn);
+        } else {
+          line.textContent = JSON.stringify(row);
+        }
         panel.append(line);
       }
     }
@@ -2155,6 +2164,7 @@ function wireOrg() {
       sec.hidden = sec.dataset.orgSection !== target;
     }
     if (target === "logmgmt") openLogMgmt();
+    if (target === "threat-intel") openThreatIntel();
   });
 
   q("#org-edr-list").addEventListener("click", (ev) => {
@@ -2370,6 +2380,69 @@ function wireLogMgmt() {
   q("#lm-run").addEventListener("click", runLMSearch);
 }
 
+/* ── Organización ACME: Threat Intel (SPEC-v2.5-EDR.md §5) ──────────────
+ * Buscador de IOCs contra una lista curada de reportes reales. No toca
+ * el dataset de ningún caso -- no hay QueryEngine, no hay sesión que
+ * actualizar. Ver docs/superpowers/specs/2026-10-13-threat-intel-design.md.
+ */
+
+function openThreatIntel() {
+  q("#ti-result").replaceChildren();
+}
+
+function renderTIResult(resp) {
+  const box = q("#ti-result");
+  box.replaceChildren();
+
+  if (!resp.ok) {
+    const err = node("p", "ti-error", resp.error || "No se pudo buscar.");
+    box.append(err);
+    return;
+  }
+
+  if (resp.found) {
+    const card = node("div", "ti-match");
+    card.append(node("p", "ti-match-head", `✓ Indicador conocido (${resp.type})`));
+    card.append(node("p", "ti-match-source", resp.source));
+    card.append(node("p", "ti-match-report", resp.report));
+    box.append(card);
+  } else {
+    const card = node("div", "ti-no-match");
+    card.append(node("p", null, "No encontrado en la lista curada."));
+    box.append(card);
+  }
+}
+
+async function runTILookup() {
+  const value = q("#ti-input").value.trim();
+  if (!value) {
+    renderTIResult({ ok: false, error: "Escribí un indicador para buscar." });
+    return;
+  }
+  const r = await api("/api/threat-intel/lookup", { value });
+  renderTIResult(r);
+}
+
+async function openTIFromNetworkRow(value) {
+  if (!value) return;
+  for (const btn of document.querySelectorAll(".org-nav-item")) {
+    btn.toggleAttribute("aria-current", btn.dataset.org === "threat-intel");
+  }
+  for (const sec of document.querySelectorAll(".org-section")) {
+    sec.hidden = sec.dataset.orgSection !== "threat-intel";
+  }
+  openThreatIntel();
+  q("#ti-input").value = value;
+  await runTILookup();
+}
+
+function wireThreatIntel() {
+  q("#ti-search").addEventListener("click", runTILookup);
+  q("#ti-input").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") runTILookup();
+  });
+}
+
 /* ── Arranque ────────────────────────────────────────────────────────── */
 
 function bootShell() {
@@ -2394,6 +2467,7 @@ function bootShell() {
   wireTraining();
   wireOrg();
   wireLogMgmt();
+  wireThreatIntel();
 
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
   // HTML, así que no hay un parpadeo de la consola antes del primer paint.

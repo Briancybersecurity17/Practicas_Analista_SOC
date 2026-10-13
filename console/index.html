@@ -144,6 +144,7 @@
     <nav class="org-nav" id="org-nav" aria-label="Secciones de la organización">
       <button class="org-nav-item" data-org="edr" aria-current="true">Endpoint Security</button>
       <button class="org-nav-item" data-org="logmgmt">Log Management</button>
+      <button class="org-nav-item" data-org="threat-intel">Threat Intel</button>
     </nav>
 
     <div class="org-body" id="org-body">
@@ -167,6 +168,20 @@
         <p class="lm-preview" id="lm-preview"></p>
         <button class="primary" id="lm-run">Buscar</button>
         <div class="lm-results" id="lm-results"></div>
+      </section>
+
+      <!-- Threat Intel: buscador de IOCs contra una lista curada de
+           reportes reales (SPEC-v2.5-EDR.md §5). Sin feed en vivo, sin
+           QueryEngine -- no toca el dataset de ningún caso. -->
+      <section class="org-section" id="org-threat-intel" data-org-section="threat-intel" hidden>
+        <div class="ti-controls">
+          <label class="ti-field">
+            <span>Indicador (IP, dominio, hash SHA256 o nombre de archivo)</span>
+            <input type="text" id="ti-input" placeholder="ej. 185.220.101.44">
+          </label>
+          <button class="primary" id="ti-search">Buscar</button>
+        </div>
+        <div class="ti-result" id="ti-result"></div>
       </section>
     </div>
   </div>
