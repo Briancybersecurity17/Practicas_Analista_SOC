@@ -47,6 +47,7 @@ sys.path.insert(0, str(ROOT / "training"))
 import yaml  # noqa: E402
 
 import blocks as pathway  # noqa: E402
+import edr  # noqa: E402
 import ticket  # noqa: E402
 import track  # noqa: E402
 
@@ -1065,6 +1066,75 @@ def api_training_powershell(_payload):
     return {"ok": True, "reference": doc["reference"]}
 
 
+# ── Organización ACME / Endpoint Security (SPEC-v2.5-EDR.md §4) ────────
+#
+# edr.py nunca lee events.yaml/noise.yaml directo — recibe el QueryEngine
+# que LAB.engine(stack) ya construyó y corre queries reales sobre él. El
+# containment persiste en la sesión, igual que el ticket.
+
+def api_edr_devices(_payload):
+    """
+    Todos los dispositivos de ACME, agrupados por departamento.
+
+    Vía el motor de queries — edr.py nunca lee events.yaml/noise.yaml
+    directo. Ver SPEC-v2.5-EDR.md §4.
+    """
+    config = LAB.config
+    engine = LAB.engine(config["stack"])
+    return {"ok": True, "devices": edr.list_devices(engine)}
+
+
+def api_edr_device(payload):
+    """
+    La ficha completa de un dispositivo: las cuatro pestañas + si está
+    contenido.
+    """
+    hostname = (payload.get("hostname") or "").strip()
+    if not hostname:
+        return {"ok": False, "error": "Falta el hostname del dispositivo."}
+
+    config = LAB.config
+    engine = LAB.engine(config["stack"])
+
+    processes = edr.device_activity(engine, hostname, "processes")
+    if processes is None:
+        return {"ok": False,
+                "error": f"No existe ningún dispositivo '{hostname}' en el "
+                         f"dataset de este caso."}
+
+    session = LAB.load_session()
+    return {
+        "ok": True,
+        "device": {
+            "hostname": hostname,
+            "department": edr.department_for(hostname),
+            "contained": edr.is_contained(session, hostname),
+            "processes": processes,
+            "network": edr.device_activity(engine, hostname, "network"),
+            "terminal": edr.device_activity(engine, hostname, "terminal"),
+            "browser": edr.device_activity(engine, hostname, "browser"),
+        },
+    }
+
+
+def api_edr_containment(payload):
+    """
+    Aislar o des-aislar un dispositivo. Acción real: el estado persiste en
+    la sesión (§4.4 del spec). Idempotente — ver edr.set_containment.
+    """
+    hostname = (payload.get("hostname") or "").strip()
+    if not hostname:
+        return {"ok": False, "error": "Falta el hostname del dispositivo."}
+
+    contained = bool(payload.get("contained"))
+
+    session = LAB.load_session()
+    edr.set_containment(session, hostname, contained)
+    LAB.save_session(session)
+
+    return {"ok": True, "contained": contained}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -1101,6 +1171,10 @@ ROUTES = {
     "/api/training/forensics": api_training_forensics,
     "/api/training/sysmon": api_training_sysmon,
     "/api/training/powershell": api_training_powershell,
+    # v2.5 — Organización ACME / Endpoint Security
+    "/api/edr/devices": api_edr_devices,
+    "/api/edr/device": api_edr_device,
+    "/api/edr/containment": api_edr_containment,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
@@ -1112,7 +1186,8 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/training/reference", "/api/alert/status",
              "/api/training/atomics", "/api/training/telemetry",
              "/api/training/forensics", "/api/training/sysmon",
-             "/api/training/powershell")
+             "/api/training/powershell",
+             "/api/edr/devices", "/api/edr/device")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",
