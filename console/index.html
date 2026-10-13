@@ -145,6 +145,7 @@
       <button class="org-nav-item" data-org="edr" aria-current="true">Endpoint Security</button>
       <button class="org-nav-item" data-org="logmgmt">Log Management</button>
       <button class="org-nav-item" data-org="threat-intel">Threat Intel</button>
+      <button class="org-nav-item" data-org="email-security">Email Security</button>
     </nav>
 
     <div class="org-body" id="org-body">
@@ -182,6 +183,28 @@
           <button class="primary" id="ti-search">Buscar</button>
         </div>
         <div class="ti-result" id="ti-result"></div>
+      </section>
+
+      <!-- Email Security: bandeja filtrable con triage simple de
+           phishing (SPEC-v2.5-EDR.md §6). Sin feed en vivo, sin
+           QueryEngine -- no toca el dataset de ningún caso. -->
+      <section class="org-section" id="org-email-security" data-org-section="email-security" hidden>
+        <div class="email-controls">
+          <label class="email-field">
+            <span>Remitente</span>
+            <input type="text" id="email-filter-sender" placeholder="ej. acme.local">
+          </label>
+          <label class="email-field">
+            <span>Destinatario</span>
+            <input type="text" id="email-filter-recipient" placeholder="ej. finanzas">
+          </label>
+        </div>
+        <div class="email-layout">
+          <div class="email-list" id="email-list"></div>
+          <div class="email-detail" id="email-detail">
+            <p class="email-empty">Elegí un correo de la lista.</p>
+          </div>
+        </div>
       </section>
     </div>
   </div>

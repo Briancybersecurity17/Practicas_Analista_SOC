@@ -1637,3 +1637,92 @@
 }
 .ti-error { color: var(--crit, #f85149); }
 .org-ev-row .ti-jump { margin-left: 8px; }
+
+/* ── Email Security (SPEC-v2.5-EDR.md §6) ───────────────────────────── */
+.email-controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.email-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 200px;
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+.email-field input {
+  padding: 8px 10px;
+  font: 400 13px/1.4 var(--mono, monospace);
+  background: var(--bg-input, #0a0e14);
+  color: var(--fg, #d7dde6);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.email-layout {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.email-list {
+  flex: 1;
+  min-width: 240px;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.email-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.email-row-subject { font-weight: 600; }
+.email-row-meta {
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+.email-detail {
+  flex: 2;
+  padding: 10px 14px;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+  min-height: 160px;
+}
+.email-detail-meta {
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+  margin: 2px 0;
+}
+.email-detail-body {
+  white-space: pre-wrap;
+  font: 400 13px/1.5 var(--mono, monospace);
+  margin: 10px 0;
+}
+.email-indicators {
+  border-left: 3px solid var(--crit, #f85149);
+  padding: 8px 10px;
+  margin-top: 10px;
+  background: var(--bg-input, #0a0e14);
+}
+.email-indicators-head {
+  font-weight: 600;
+  color: var(--crit, #f85149);
+}
+.email-indicator {
+  font: 400 12px/1.5 var(--mono, monospace);
+  word-break: break-all;
+}
+.email-empty { color: var(--fg-faint, #5d6876); }

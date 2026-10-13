@@ -2165,6 +2165,7 @@ function wireOrg() {
     }
     if (target === "logmgmt") openLogMgmt();
     if (target === "threat-intel") openThreatIntel();
+    if (target === "email-security") openEmailSecurity();
   });
 
   q("#org-edr-list").addEventListener("click", (ev) => {
@@ -2443,6 +2444,111 @@ function wireThreatIntel() {
   });
 }
 
+/* ── Organización ACME: Email Security (SPEC-v2.5-EDR.md §6) ───────────
+ * Bandeja de correos de organización, filtrable, con triage simple de
+ * phishing. No toca el dataset de ningún caso -- no hay QueryEngine, no
+ * hay veredicto formal en esta etapa. Ver docs/superpowers/specs/
+ * 2026-10-13-email-security-design.md.
+ */
+
+const EMAIL = { emails: [], selectedId: null };
+
+async function openEmailSecurity() {
+  await runEmailFilter();
+}
+
+function renderEmailList() {
+  const list = q("#email-list");
+  list.replaceChildren();
+  if (!EMAIL.emails.length) {
+    list.append(node("p", "email-empty", "Sin correos que coincidan."));
+    return;
+  }
+  for (const e of EMAIL.emails) {
+    const row = node("button", "email-row", null);
+    row.dataset.emailId = e.id;
+    row.append(node("span", "email-row-subject", e.subject));
+    row.append(node("span", "email-row-meta", `${e.from} → ${e.to}`));
+    list.append(row);
+  }
+}
+
+function renderEmailDetail() {
+  const box = q("#email-detail");
+  box.replaceChildren();
+  const email = EMAIL.emails.find((e) => e.id === EMAIL.selectedId);
+  if (!email) {
+    box.append(node("p", "email-empty", "Elegí un correo de la lista."));
+    return;
+  }
+  box.append(node("h4", null, email.subject));
+  box.append(node("p", "email-detail-meta", `De: ${email.from}`));
+  box.append(node("p", "email-detail-meta", `Para: ${email.to}`));
+  box.append(node("p", "email-detail-meta", email.date));
+  box.append(node("pre", "email-detail-body", email.body));
+
+  if (email.url || email.attachment) {
+    const indicators = node("div", "email-indicators");
+    indicators.append(node("p", "email-indicators-head", "Indicios a examinar:"));
+    if (email.url) indicators.append(node("p", "email-indicator", `URL: ${email.url}`));
+    if (email.attachment) {
+      indicators.append(node("p", "email-indicator", `Adjunto: ${email.attachment}`));
+    }
+    box.append(indicators);
+  }
+
+  const del = node("button", "small ghost email-delete", "Eliminar");
+  box.append(del);
+}
+
+async function runEmailFilter() {
+  const sender = q("#email-filter-sender").value.trim();
+  const recipient = q("#email-filter-recipient").value.trim();
+  const r = await api("/api/email/inbox", { sender, recipient });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo cargar la bandeja", true);
+    return;
+  }
+  EMAIL.emails = r.emails;
+  if (!EMAIL.emails.some((e) => e.id === EMAIL.selectedId)) {
+    EMAIL.selectedId = null;
+  }
+  renderEmailList();
+  renderEmailDetail();
+}
+
+function openEmailDetail(id) {
+  EMAIL.selectedId = id;
+  renderEmailDetail();
+}
+
+async function deleteCurrentEmail() {
+  if (!EMAIL.selectedId) return;
+  if (!window.confirm("¿Eliminar este correo? No se puede deshacer en esta sesión.")) {
+    return;
+  }
+  const r = await api("/api/email/delete", { id: EMAIL.selectedId });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo eliminar el correo", true);
+    return;
+  }
+  EMAIL.selectedId = null;
+  await runEmailFilter();
+}
+
+function wireEmailSecurity() {
+  q("#email-filter-sender").addEventListener("input", runEmailFilter);
+  q("#email-filter-recipient").addEventListener("input", runEmailFilter);
+  q("#email-list").addEventListener("click", (ev) => {
+    const row = ev.target.closest("[data-email-id]");
+    if (!row) return;
+    openEmailDetail(row.dataset.emailId);
+  });
+  q("#email-detail").addEventListener("click", (ev) => {
+    if (ev.target.closest(".email-delete")) deleteCurrentEmail();
+  });
+}
+
 /* ── Arranque ────────────────────────────────────────────────────────── */
 
 function bootShell() {
@@ -2468,6 +2574,7 @@ function bootShell() {
   wireOrg();
   wireLogMgmt();
   wireThreatIntel();
+  wireEmailSecurity();
 
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
   // HTML, así que no hay un parpadeo de la consola antes del primer paint.
