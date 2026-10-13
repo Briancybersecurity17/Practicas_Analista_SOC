@@ -49,6 +49,7 @@ import yaml  # noqa: E402
 import blocks as pathway  # noqa: E402
 import edr  # noqa: E402
 import logmgmt  # noqa: E402
+import threat_intel  # noqa: E402
 import ticket  # noqa: E402
 import track  # noqa: E402
 
@@ -1236,6 +1237,18 @@ def api_logmgmt_run(payload):
     }
 
 
+def api_threat_intel_lookup(payload):
+    value = (payload.get("value") or "").strip()
+    if not value:
+        return {"ok": False, "error": "Falta el indicador a buscar."}
+    detected_type = threat_intel.detect_type(value)
+    match = threat_intel.lookup(value)
+    if match:
+        return {"ok": True, "found": True, "type": match["type"],
+                "source": match["source"], "report": match["report"]}
+    return {"ok": True, "found": False, "type": detected_type}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -1280,6 +1293,8 @@ ROUTES = {
     "/api/logmgmt/sources": api_logmgmt_sources,
     "/api/logmgmt/fields": api_logmgmt_fields,
     "/api/logmgmt/run": api_logmgmt_run,
+    # v2.5 — Organización ACME / Threat Intel
+    "/api/threat-intel/lookup": api_threat_intel_lookup,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
@@ -1293,7 +1308,8 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/training/forensics", "/api/training/sysmon",
              "/api/training/powershell",
              "/api/edr/devices", "/api/edr/device",
-             "/api/logmgmt/sources", "/api/logmgmt/fields")
+             "/api/logmgmt/sources", "/api/logmgmt/fields",
+             "/api/threat-intel/lookup")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",
