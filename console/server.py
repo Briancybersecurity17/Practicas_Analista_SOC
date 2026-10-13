@@ -1126,6 +1126,13 @@ def api_edr_containment(payload):
     if not hostname:
         return {"ok": False, "error": "Falta el hostname del dispositivo."}
 
+    config = LAB.config
+    engine = LAB.engine(config["stack"])
+    if edr.device_activity(engine, hostname, "processes") is None:
+        return {"ok": False,
+                "error": f"No existe ningún dispositivo '{hostname}' en el "
+                         f"dataset de este caso."}
+
     contained = bool(payload.get("contained"))
 
     session = LAB.load_session()

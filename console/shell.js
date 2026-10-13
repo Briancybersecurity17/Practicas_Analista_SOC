@@ -2157,7 +2157,7 @@ function wireOrg() {
     }
     const tab = ev.target.closest(".org-tab");
     if (tab) {
-      const activeTab = document.querySelector("#org-dev-tabs .org-tab.active");
+      const activeTab = document.querySelector(".org-dev-tabs .org-tab.active");
       if (activeTab) activeTab.classList.remove("active");
       tab.classList.add("active");
       const cat = tab.dataset.cat;
