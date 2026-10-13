@@ -62,8 +62,18 @@
         <span class="menu-item-go" aria-hidden="true">▸</span>
       </button>
 
-      <button class="menu-item" data-go="options">
+      <button class="menu-item" data-go="org">
         <span class="menu-item-k">03</span>
+        <span class="menu-item-body">
+          <span class="menu-item-t">Organización ACME</span>
+          <span class="menu-item-d">Dispositivos, logs y herramientas de
+            la organización — no pertenece a ningún caso puntual.</span>
+        </span>
+        <span class="menu-item-go" aria-hidden="true">▸</span>
+      </button>
+
+      <button class="menu-item" data-go="options">
+        <span class="menu-item-k">04</span>
         <span class="menu-item-body">
           <span class="menu-item-t">Opciones</span>
           <span class="menu-item-d">Stack, tema visual, andamiaje.</span>
@@ -117,6 +127,31 @@
       </section>
     </div>
     <p class="opt-note" id="opt-note"></p>
+  </div>
+</div>
+
+<!-- ══ ORGANIZACIÓN ACME ═══════════════════════════════════════════════
+     Capa de organización, SPEC-v2.5-EDR.md §1: no pertenece a ningún
+     caso puntual. Por ahora, solo Endpoint Security (§4) tiene contenido
+     real; las demás sub-secciones llegan en etapas siguientes del plan. -->
+<div class="screen sub" id="screen-org" hidden>
+  <div class="org-wrap">
+    <header class="sub-head">
+      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <h2>Organización ACME</h2>
+    </header>
+
+    <nav class="org-nav" id="org-nav" aria-label="Secciones de la organización">
+      <button class="org-nav-item" data-org="edr" aria-current="true">Endpoint Security</button>
+    </nav>
+
+    <div class="org-body" id="org-body">
+      <!-- Endpoint Security: lista agrupada por departamento -->
+      <section class="org-section" id="org-edr" data-org-section="edr">
+        <div class="org-edr-list" id="org-edr-list"></div>
+        <div class="org-edr-detail" id="org-edr-detail" hidden></div>
+      </section>
+    </div>
   </div>
 </div>
 

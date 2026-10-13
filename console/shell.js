@@ -197,6 +197,7 @@ const SCREENS = {
   menu:     "#screen-menu",
   options:  "#screen-options",
   training: "#screen-training",
+  org:      "#screen-org",
   analyze:  "#app",
 };
 
@@ -215,6 +216,7 @@ async function go(name) {
   if (name === "training") await loadPath();
   if (name === "menu") await refreshMenu();
   if (name === "options") renderOptions();
+  if (name === "org") await openOrg();
 
   for (const [key, sel] of Object.entries(SCREENS)) {
     const el = q(sel);
@@ -2003,6 +2005,169 @@ function wireReference() {
   }, true);
 }
 
+/* ── Organización ACME: Endpoint Security (SPEC-v2.5-EDR.md §4) ────────
+ * Vive fuera de cualquier caso — se abre desde el menú principal, no
+ * desde "Analizar alertas". El EDR es la única sub-sección con contenido
+ * real por ahora; las demás (Log Management, Threat Intel, Email
+ * Security) llegan en etapas siguientes del plan v2.5.
+ */
+
+const ORG = { devices: null, selected: null };
+
+async function openOrg() {
+  if (!ORG.devices) {
+    const r = await api("/api/edr/devices", {});
+    if (!r.ok) {
+      window.SOCConsole.toast(r.error || "No se pudieron cargar los dispositivos", true);
+      return;
+    }
+    ORG.devices = r.devices;
+  }
+  renderEDRList();
+}
+
+function renderEDRList() {
+  const list = q("#org-edr-list");
+  list.replaceChildren();
+  q("#org-edr-detail").hidden = true;
+  list.hidden = false;
+
+  const groups = [];
+  let current = null;
+  for (const d of ORG.devices) {
+    if (!current || current.department !== d.department) {
+      current = { department: d.department, hosts: [] };
+      groups.push(current);
+    }
+    current.hosts.push(d);
+  }
+
+  for (const g of groups) {
+    const section = node("div", "org-dept");
+    section.append(node("h3", "org-dept-h", g.department));
+    const rows = node("div", "org-dept-hosts");
+    for (const d of g.hosts) {
+      const row = node("button", "org-host-row");
+      row.dataset.hostname = d.hostname;
+      row.append(node("span", "org-host-name", d.hostname));
+      rows.append(row);
+    }
+    section.append(rows);
+    list.append(section);
+  }
+}
+
+async function openDeviceDetail(hostname) {
+  const r = await api("/api/edr/device", { hostname });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo abrir el dispositivo", true);
+    return;
+  }
+  ORG.selected = r.device;
+  renderDeviceDetail();
+}
+
+function renderDeviceDetail() {
+  const d = ORG.selected;
+  if (!d) return;
+
+  q("#org-edr-list").hidden = true;
+  const detail = q("#org-edr-detail");
+  detail.hidden = false;
+  detail.replaceChildren();
+
+  const head = node("header", "org-dev-head");
+  const back = node("button", "small ghost", "◂ Dispositivos");
+  back.dataset.orgBack = "1";
+  head.append(back);
+  head.append(node("h3", null, d.hostname));
+  head.append(node("span", "org-dev-dept", d.department));
+  detail.append(head);
+
+  const action = node("div", "org-dev-action");
+  const toggle = node("button",
+    d.contained ? "org-containment on" : "org-containment",
+    d.contained ? "Contenido — click para revertir" : "Aislar dispositivo");
+  toggle.dataset.hostname = d.hostname;
+  toggle.dataset.contained = d.contained ? "1" : "0";
+  action.append(toggle);
+  detail.append(action);
+
+  const tabs = node("div", "org-dev-tabs");
+  const panels = node("div", "org-dev-panels");
+  const CATS = [
+    ["processes", "Procesos"],
+    ["network", "Red"],
+    ["terminal", "Terminal"],
+    ["browser", "Navegador"],
+  ];
+  CATS.forEach(([key, label], i) => {
+    const tab = node("button", i === 0 ? "org-tab active" : "org-tab", label);
+    tab.dataset.cat = key;
+    tabs.append(tab);
+
+    const panel = node("div", i === 0 ? "org-panel active" : "org-panel");
+    panel.dataset.catPanel = key;
+    const rows = d[key] || [];
+    if (!rows.length) {
+      panel.append(node("p", "org-empty", "Sin eventos en esta categoría."));
+    } else {
+      for (const row of rows) {
+        const line = node("div", "org-ev-row");
+        line.textContent = JSON.stringify(row);
+        panel.append(line);
+      }
+    }
+    panels.append(panel);
+  });
+  detail.append(tabs);
+  detail.append(panels);
+}
+
+async function toggleContainment(hostname, nextState) {
+  const r = await api("/api/edr/containment",
+    { hostname, contained: nextState });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo cambiar el estado", true);
+    return;
+  }
+  if (ORG.selected && ORG.selected.hostname === hostname) {
+    ORG.selected.contained = r.contained;
+    renderDeviceDetail();
+  }
+}
+
+function wireOrg() {
+  q("#org-edr-list").addEventListener("click", (ev) => {
+    const row = ev.target.closest("[data-hostname]");
+    if (!row) return;
+    openDeviceDetail(row.dataset.hostname);
+  });
+
+  q("#org-edr-detail").addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-org-back]")) {
+      renderEDRList();
+      return;
+    }
+    const toggle = ev.target.closest(".org-containment");
+    if (toggle) {
+      const nextState = toggle.dataset.contained !== "1";
+      toggleContainment(toggle.dataset.hostname, nextState);
+      return;
+    }
+    const tab = ev.target.closest(".org-tab");
+    if (tab) {
+      const activeTab = document.querySelector("#org-dev-tabs .org-tab.active");
+      if (activeTab) activeTab.classList.remove("active");
+      tab.classList.add("active");
+      const cat = tab.dataset.cat;
+      for (const p of document.querySelectorAll("[data-cat-panel]")) {
+        p.classList.toggle("active", p.dataset.catPanel === cat);
+      }
+    }
+  });
+}
+
 /* ── Arranque ────────────────────────────────────────────────────────── */
 
 function bootShell() {
@@ -2025,6 +2190,7 @@ function bootShell() {
   wireSplash();
   wireMenu();
   wireTraining();
+  wireOrg();
 
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
   // HTML, así que no hay un parpadeo de la consola antes del primer paint.
