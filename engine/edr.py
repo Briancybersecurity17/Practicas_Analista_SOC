@@ -122,3 +122,29 @@ def device_activity(engine, hostname, category):
     raise ValueError(
         f"Categoría de actividad desconocida: {category!r}. "
         f"Válidas: processes, network, terminal, browser.")
+
+
+def ensure_containment(session):
+    """
+    El mapa {hostname: bool} de qué hosts están aislados, con su default.
+
+    Mismo patrón que ticket.ensure_ticket: setdefault, no migración. Una
+    sesión de antes de esta función sigue cargando sin romperse.
+    """
+    session.setdefault("containment", {})
+    return session["containment"]
+
+
+def is_contained(session, hostname):
+    return ensure_containment(session).get(hostname, False)
+
+
+def set_containment(session, hostname, contained):
+    """
+    Marca o desmarca un host como contenido. Idempotente: llamarlo con el
+    mismo valor dos veces no es un error (igual que tomar un ticket dos
+    veces — alguien revisando que el click prendió, no un bug).
+    """
+    c = ensure_containment(session)
+    c[hostname] = bool(contained)
+    return c
