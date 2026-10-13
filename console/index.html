@@ -143,6 +143,7 @@
 
     <nav class="org-nav" id="org-nav" aria-label="Secciones de la organización">
       <button class="org-nav-item" data-org="edr" aria-current="true">Endpoint Security</button>
+      <button class="org-nav-item" data-org="logmgmt">Log Management</button>
     </nav>
 
     <div class="org-body" id="org-body">
@@ -150,6 +151,22 @@
       <section class="org-section" id="org-edr" data-org-section="edr">
         <div class="org-edr-list" id="org-edr-list"></div>
         <div class="org-edr-detail" id="org-edr-detail" hidden></div>
+      </section>
+
+      <!-- Log Management: filtros point-and-click sobre el mismo motor
+           (SPEC-v2.5-EDR.md §3). -->
+      <section class="org-section" id="org-logmgmt" data-org-section="logmgmt" hidden>
+        <div class="lm-controls">
+          <label class="lm-field">
+            <span>Fuente</span>
+            <select id="lm-source"></select>
+          </label>
+          <div class="lm-filters" id="lm-filters"></div>
+          <button class="small ghost" id="lm-add-filter">+ agregar filtro</button>
+        </div>
+        <p class="lm-preview" id="lm-preview"></p>
+        <button class="primary" id="lm-run">Buscar</button>
+        <div class="lm-results" id="lm-results"></div>
       </section>
     </div>
   </div>

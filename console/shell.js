@@ -2091,6 +2091,11 @@ function renderDeviceDetail() {
   toggle.dataset.hostname = d.hostname;
   toggle.dataset.contained = d.contained ? "1" : "0";
   action.append(toggle);
+
+  const jumpToLogs = node("button", "small ghost", "Ver en Log Management");
+  jumpToLogs.addEventListener("click", () => openLMFromDevice(d.hostname));
+  action.append(jumpToLogs);
+
   detail.append(action);
 
   const tabs = node("div", "org-dev-tabs");
@@ -2138,6 +2143,20 @@ async function toggleContainment(hostname, nextState) {
 }
 
 function wireOrg() {
+  q("#org-nav").addEventListener("click", (ev) => {
+    const item = ev.target.closest(".org-nav-item");
+    if (!item) return;
+    const target = item.dataset.org;
+
+    for (const btn of document.querySelectorAll(".org-nav-item")) {
+      btn.toggleAttribute("aria-current", btn === item);
+    }
+    for (const sec of document.querySelectorAll(".org-section")) {
+      sec.hidden = sec.dataset.orgSection !== target;
+    }
+    if (target === "logmgmt") openLogMgmt();
+  });
+
   q("#org-edr-list").addEventListener("click", (ev) => {
     const row = ev.target.closest("[data-hostname]");
     if (!row) return;
@@ -2168,6 +2187,163 @@ function wireOrg() {
   });
 }
 
+/* ── Organización ACME: Log Management (SPEC-v2.5-EDR.md §3) ───────────
+ * Point-and-click sobre el mismo motor que ya corre KQL/SPL -- nunca un
+ * segundo motor. Ver docs/superpowers/specs/2026-10-13-log-management-design.md.
+ */
+
+const LM = { sources: null, fields: {}, filters: [] };
+
+const LM_OPS = ["==", "!=", "<", ">", "<=", ">=", "contains", "startswith",
+                "endswith", "in"];
+
+async function openLogMgmt() {
+  if (!LM.sources) {
+    const r = await api("/api/logmgmt/sources", {});
+    if (!r.ok) {
+      window.SOCConsole.toast(r.error || "No se pudieron cargar las fuentes", true);
+      return;
+    }
+    LM.sources = r.sources;
+    const sel = q("#lm-source");
+    sel.replaceChildren();
+    for (const s of LM.sources) {
+      const opt = document.createElement("option");
+      opt.value = s;
+      opt.textContent = s;
+      sel.append(opt);
+    }
+  }
+  if (LM.filters.length === 0) addLMFilterRow();
+  await loadLMFieldsForCurrentSource();
+  renderLMFilters();
+}
+
+async function loadLMFieldsForCurrentSource() {
+  const source = q("#lm-source").value;
+  if (!source || LM.fields[source]) return;
+  const r = await api("/api/logmgmt/fields", { source });
+  if (r.ok) LM.fields[source] = r.fields;
+}
+
+function addLMFilterRow() {
+  LM.filters.push({ field: "", op: "==", value: "" });
+  renderLMFilters();
+}
+
+function renderLMFilters() {
+  const box = q("#lm-filters");
+  box.replaceChildren();
+  const source = q("#lm-source").value;
+  const fields = LM.fields[source] || [];
+
+  LM.filters.forEach((filt, i) => {
+    const row = node("div", "lm-filter-row");
+
+    const fieldSel = node("select", "lm-filter-field");
+    for (const f of fields) {
+      const opt = document.createElement("option");
+      opt.value = f;
+      opt.textContent = f;
+      if (f === filt.field) opt.selected = true;
+      fieldSel.append(opt);
+    }
+    fieldSel.addEventListener("change", () => {
+      filt.field = fieldSel.value;
+      updateLMPreview();
+    });
+
+    const opSel = node("select", "lm-filter-op");
+    for (const op of LM_OPS) {
+      const opt = document.createElement("option");
+      opt.value = op;
+      opt.textContent = op;
+      if (op === filt.op) opt.selected = true;
+      opSel.append(opt);
+    }
+    opSel.addEventListener("change", () => {
+      filt.op = opSel.value;
+      updateLMPreview();
+    });
+
+    const valInput = node("input", "lm-filter-value");
+    valInput.type = "text";
+    valInput.value = filt.value;
+    valInput.addEventListener("input", () => {
+      filt.value = valInput.value;
+      updateLMPreview();
+    });
+
+    const remove = node("button", "small ghost", "x");
+    remove.addEventListener("click", () => {
+      LM.filters.splice(i, 1);
+      renderLMFilters();
+    });
+
+    row.append(fieldSel, opSel, valInput, remove);
+    box.append(row);
+  });
+
+  updateLMPreview();
+}
+
+function updateLMPreview() {
+  const source = q("#lm-source").value;
+  const parts = LM.filters
+    .filter((f) => f.field && f.value !== "")
+    .map((f) => `${f.field} ${f.op} "${f.value}"`);
+  const preview = parts.length
+    ? `${source} | where ${parts.join(" and ")}`
+    : source;
+  q("#lm-preview").textContent = preview;
+}
+
+async function runLMSearch() {
+  const source = q("#lm-source").value;
+  const filters = LM.filters.filter((f) => f.field && f.value !== "");
+  const r = await api("/api/logmgmt/run", { source, filters });
+
+  const box = q("#lm-results");
+  box.replaceChildren();
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo correr la búsqueda", true);
+    return;
+  }
+  if (!r.rows.length) {
+    box.append(node("p", "org-empty", "Sin resultados."));
+    return;
+  }
+  for (const row of r.rows) {
+    const line = node("div", "org-ev-row");
+    line.textContent = JSON.stringify(row);
+    box.append(line);
+  }
+}
+
+function openLMFromDevice(hostname) {
+  LM.filters = [{ field: "DeviceName", op: "==", value: hostname }];
+  for (const btn of document.querySelectorAll(".org-nav-item")) {
+    btn.toggleAttribute("aria-current", btn.dataset.org === "logmgmt");
+  }
+  for (const sec of document.querySelectorAll(".org-section")) {
+    sec.hidden = sec.dataset.orgSection !== "logmgmt";
+  }
+  const sel = q("#lm-source");
+  if (LM.sources && LM.sources.includes("DeviceProcessEvents")) {
+    sel.value = "DeviceProcessEvents";
+  }
+  openLogMgmt();
+}
+
+function wireLogMgmt() {
+  q("#lm-source").addEventListener("change", async () => {
+    await loadLMFieldsForCurrentSource();
+    renderLMFilters();
+  });
+  q("#lm-add-filter").addEventListener("click", addLMFilterRow);
+  q("#lm-run").addEventListener("click", runLMSearch);
+}
+
 /* ── Arranque ────────────────────────────────────────────────────────── */
 
 function bootShell() {
@@ -2191,6 +2367,7 @@ function bootShell() {
   wireMenu();
   wireTraining();
   wireOrg();
+  wireLogMgmt();
 
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
   // HTML, así que no hay un parpadeo de la consola antes del primer paint.

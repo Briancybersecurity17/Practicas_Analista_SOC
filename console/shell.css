@@ -1544,3 +1544,45 @@
   color: var(--fg-faint, #5d6876);
   font-style: italic;
 }
+
+/* Log Management: filtros point-and-click (SPEC-v2.5-EDR.md §3). */
+.lm-controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.lm-field { display: flex; flex-direction: column; gap: 4px; font: 400 11px/1.4 var(--sans, sans-serif); color: var(--fg-dim, #8b97a6); }
+.lm-field select {
+  padding: 6px 10px;
+  font: 400 12px/1.4 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.lm-filters { display: flex; flex-direction: column; gap: 6px; }
+.lm-filter-row { display: flex; gap: 6px; align-items: center; }
+.lm-filter-field, .lm-filter-op {
+  padding: 5px 8px;
+  font: 400 12px/1.4 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.lm-filter-value {
+  flex: 1;
+  padding: 5px 8px;
+  font: 400 12px/1.4 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0c1118);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.lm-preview {
+  padding: 8px 10px;
+  margin: 8px 0;
+  font: 400 11px/1.5 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+  word-break: break-all;
+}
+.lm-results { margin-top: 12px; }
