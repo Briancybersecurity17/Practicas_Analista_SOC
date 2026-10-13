@@ -58,6 +58,7 @@ from bridge import diagnose  # noqa: E402
 from compiler import SigmaError  # noqa: E402
 from drill import grade as grade_drill  # noqa: E402
 from escalate import grade as grade_escalation  # noqa: E402
+from simulations import grade as grade_simulation  # noqa: E402
 from engine import QueryEngine  # noqa: E402
 from errors import QueryError  # noqa: E402
 from errors import SchemaError  # noqa: E402
@@ -928,6 +929,23 @@ def api_training_step(payload):
             "state": prog.judgment_state(step_id),
         }
 
+    if kind == "simulation":
+        found = next((s for s in ctx["simulations"]
+                      if s["id"] == step_id), None)
+        if not found:
+            return {"ok": False,
+                    "error": f"No existe la situación '{step_id}'."}
+        return {
+            "ok": True, "kind": "simulation",
+            "simulation": {
+                "id": found["id"],
+                "situation": found["situation"].strip(),
+                "options": [{"id": o["id"], "label": o["label"]}
+                            for o in found["options"]],
+            },
+            "state": prog.judgment_state(step_id),
+        }
+
     return {"ok": False,
             "error": f"Tipo de paso desconocido: '{kind}'. "
                      f"Los válidos son: {', '.join(pathway.KINDS)}."}
@@ -1004,6 +1022,37 @@ def api_training_judge(payload):
         state = prog.record_judgment(step_id, score, 40, {"answer": answer})
         return {"ok": True, "kind": "escalation", "id": step_id,
                 "score": score, "max": 40,
+                "notes": [{"area": a, "verdict": v, "text": t}
+                          for a, v, t in notes],
+                "key": found["key"], "state": state}
+
+    if kind == "simulation":
+        found = next((s for s in ctx["simulations"]
+                      if s["id"] == step_id), None)
+        if not found:
+            return {"ok": False, "error": f"No existe la situación '{step_id}'."}
+
+        order = payload.get("order")
+        if not isinstance(order, list) or len(order) != 4:
+            return {"ok": False,
+                    "error": "Elegí exactamente 4 pasos, en el orden en "
+                             "que los harías."}
+        if len(set(order)) != len(order):
+            return {"ok": False,
+                    "error": "Hay un paso repetido en tu secuencia — "
+                             "elegí 4 pasos distintos."}
+        valid_ids = {o["id"] for o in found["options"]}
+        bad = [o for o in order if o not in valid_ids]
+        if bad:
+            return {"ok": False,
+                    "error": f"'{bad[0]}' no es una opción de esta "
+                             f"situación."}
+
+        score, notes = grade_simulation(order, found["key"])
+        state = prog.record_judgment(step_id, score, 100,
+                                      {"answer": {"order": order}})
+        return {"ok": True, "kind": "simulation", "id": step_id,
+                "score": score, "max": 100,
                 "notes": [{"area": a, "verdict": v, "text": t}
                           for a, v, t in notes],
                 "key": found["key"], "state": state}
