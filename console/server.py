@@ -50,6 +50,7 @@ import blocks as pathway  # noqa: E402
 import edr  # noqa: E402
 import logmgmt  # noqa: E402
 import threat_intel  # noqa: E402
+import email_security  # noqa: E402
 import ticket  # noqa: E402
 import track  # noqa: E402
 
@@ -150,6 +151,7 @@ class Lab:
                  "queries": [], "hints_used": 0}
         s.setdefault("timeline", [])
         s.setdefault("pinned", [])
+        s.setdefault("email_deleted", [])
         return s
 
     def save_session(self, session):
@@ -1249,6 +1251,34 @@ def api_threat_intel_lookup(payload):
     return {"ok": True, "found": False, "type": detected_type}
 
 
+def api_email_inbox(payload):
+    session = LAB.load_session()
+    deleted = set(session.get("email_deleted", []))
+    inbox = email_security.load_inbox()
+    inbox = [e for e in inbox if e["id"] not in deleted]
+    inbox = email_security.filter_inbox(
+        inbox,
+        sender=(payload.get("sender") or "").strip() or None,
+        recipient=(payload.get("recipient") or "").strip() or None,
+    )
+    return {"ok": True, "emails": [email_security.public_view(e) for e in inbox]}
+
+
+def api_email_delete(payload):
+    email_id = (payload.get("id") or "").strip()
+    if not email_id:
+        return {"ok": False, "error": "Falta el id del correo a eliminar."}
+    inbox_ids = {e["id"] for e in email_security.load_inbox()}
+    if email_id not in inbox_ids:
+        return {"ok": False, "error": f"No existe un correo con id {email_id!r}."}
+    session = LAB.load_session()
+    deleted = session.setdefault("email_deleted", [])
+    if email_id not in deleted:
+        deleted.append(email_id)
+    LAB.save_session(session)
+    return {"ok": True, "deleted_ids": deleted}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -1295,6 +1325,9 @@ ROUTES = {
     "/api/logmgmt/run": api_logmgmt_run,
     # v2.5 — Organización ACME / Threat Intel
     "/api/threat-intel/lookup": api_threat_intel_lookup,
+    # v2.5 — Organización ACME / Email Security
+    "/api/email/inbox": api_email_inbox,
+    "/api/email/delete": api_email_delete,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
@@ -1309,7 +1342,8 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/training/powershell",
              "/api/edr/devices", "/api/edr/device",
              "/api/logmgmt/sources", "/api/logmgmt/fields",
-             "/api/threat-intel/lookup")
+             "/api/threat-intel/lookup",
+             "/api/email/inbox")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",
