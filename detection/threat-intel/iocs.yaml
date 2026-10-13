@@ -3,21 +3,21 @@
 # `report` que lo acompaña, verificable ahí (SPEC-v2.5-EDR.md §5.2).
 #
 # type ∈ {ip, domain, hash_sha256, filename}
-
-- value: "185.220.101.44"
-  type: ip
-  source: "SC-001 — C2 de la cadena macro→DLL"
-  report: "scenarios/SC-001-macro-to-c2/generate.py"
-
-- value: "cdn.inv-acme.net"
-  type: domain
-  source: "SC-001 — dominio C2 de la cadena macro→DLL"
-  report: "scenarios/SC-001-macro-to-c2/generate.py"
-
-- value: "9f2b7c41e8a03d5e6417b2c0d8e5a1934f7c2b8e0d461a9c3f5e7b2048d6c1a3"
-  type: hash_sha256
-  source: "SC-001 — hash de Factura_4471.dll (luego wsupdate.dll)"
-  report: "scenarios/SC-001-macro-to-c2/generate.py"
+#
+# SOLO CTI-001, NUNCA SC-001
+# ───────────────────────────
+# La primera versión de esta lista también curaba los 3 IOCs del C2 de
+# SC-001 (IP, dominio, hash de la DLL) -- pero su `source`/`report`
+# nombraba la cadena real ("C2 de la cadena macro→DLL") y apuntaba al
+# generador del MISMO caso que Brian investiga en SC-001. Combinado con
+# el botón "Buscar en Threat Intel" en cada fila de red del EDR, eso
+# volvía el triage en "clickear hasta que algo se pinte rojo" -- la
+# herramienta le regalaba la clave de corrección del caso que se supone
+# que investiga solo (hallado en la revisión final de este plan; decisión
+# de Brian: sacar esos 3 IOCs, dejar solo CTI-001).
+#
+# CTI-001 es un reporte público ya citado (The DFIR Report), sin relación
+# con el caso activo -- no hay ese riesgo.
 
 - value: "91.194.11.64"
   type: ip

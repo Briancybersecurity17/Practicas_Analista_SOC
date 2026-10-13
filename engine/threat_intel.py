@@ -13,7 +13,7 @@ hay nada que proteger -- son indicadores de reportes ya públicos.
 
 POR QUÉ SIN CACHÉ
 ───────────────────
-7 entradas, releídas en cada búsqueda -- mismo patrón que
+4 entradas, releídas en cada búsqueda -- mismo patrón que
 training/track.py's load_exercises(), que tampoco cachea. Cachear acá
 sería una capa de estado sin beneficio medible para un archivo de este
 tamaño.
@@ -32,6 +32,7 @@ lista -- el peor resultado posible de esta herramienta.
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 IOCS_FILE = ROOT / "detection" / "threat-intel" / "iocs.yaml"
@@ -82,11 +83,38 @@ def detect_type(value):
     return None
 
 
+def _candidate_values(needle):
+    """
+    Variantes del needle normalizado a comparar contra cada IOC curado.
+
+    POR QUÉ MÁS DE UNA VARIANTE
+    ────────────────────────────
+    Un analista real pega el observable TAL COMO aparece en el reporte --
+    eso suele ser una URL completa con esquema y path
+    (hxxp://91.194.11[.]64/MSI.msi), o un host con puerto
+    (185.220.101.44:443, el formato que netstat/Velociraptor imprimen),
+    no la IP o el dominio solos que la lista curó. Comparar solo el
+    needle crudo contra `value` dejaba "no encontrado" sobre un
+    indicador que SÍ está en la lista -- la propia URL completa que el
+    Review Focus del plan cita como ejemplo no matcheaba (hallado en la
+    revisión final de este plan). `urlparse` necesita un esquema para
+    separar host de path, así que un needle sin "://" se prueba también
+    con uno agregado.
+    """
+    candidates = {needle}
+    with_scheme = needle if "://" in needle else f"http://{needle}"
+    host = urlparse(with_scheme).hostname
+    if host:
+        candidates.add(host)
+    return candidates
+
+
 def lookup(value):
     needle = normalize(value)
     if not needle:
         return None
+    candidates = _candidate_values(needle)
     for ioc in load_iocs():
-        if normalize(ioc["value"]) == needle:
+        if normalize(ioc["value"]) in candidates:
             return ioc
     return None
