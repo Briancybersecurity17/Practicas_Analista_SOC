@@ -48,6 +48,7 @@ import yaml  # noqa: E402
 
 import blocks as pathway  # noqa: E402
 import edr  # noqa: E402
+import logmgmt  # noqa: E402
 import ticket  # noqa: E402
 import track  # noqa: E402
 
@@ -57,6 +58,7 @@ from drill import grade as grade_drill  # noqa: E402
 from escalate import grade as grade_escalation  # noqa: E402
 from engine import QueryEngine  # noqa: E402
 from errors import QueryError  # noqa: E402
+from errors import SchemaError  # noqa: E402
 from measure import DEPLOYABLE_FP_LIMIT  # noqa: E402
 from measure import compile_to_query_text as compile_rule_text  # noqa: E402
 from measure import measure as measure_rule  # noqa: E402
@@ -1142,6 +1144,84 @@ def api_edr_containment(payload):
     return {"ok": True, "contained": contained}
 
 
+# ── Log Management (SPEC-v2.5-EDR.md §3) ───────────────────────────────
+#
+# Point-and-click NO es un segundo motor: arma el mismo AST que ya corre
+# KQL/SPL (engine/logmgmt.py) y lo ejecuta con QueryEngine.run_ast(). Una
+# búsqueda por point-and-click cuenta en session["queries"] igual que una
+# escrita a mano (decisión de Brian, 2026-10-13) — con "built_via" en vez
+# de "query" como marca de cómo se armó.
+
+def api_logmgmt_sources(_payload):
+    """Las tablas disponibles, para el desplegable de fuente."""
+    config = LAB.config
+    engine = LAB.engine(config["stack"])
+    return {"ok": True, "sources": engine.available_sources()}
+
+
+def api_logmgmt_fields(payload):
+    """
+    Las columnas de una tabla, para el desplegable de campo. Mismo truco
+    que ya usa executor.py para table_schema: la primera fila ya renderizada
+    trae las columnas reales de ese stack.
+    """
+    source = (payload.get("source") or "").strip()
+    if not source:
+        return {"ok": False, "error": "Falta el nombre de la fuente."}
+
+    config = LAB.config
+    engine = LAB.engine(config["stack"])
+    try:
+        rows = engine.rows_for_source(source)
+    except SchemaError as e:
+        return {"ok": False, "error": str(e)}
+
+    fields = sorted(rows[0].keys()) if rows else []
+    return {"ok": True, "fields": fields}
+
+
+def api_logmgmt_run(payload):
+    """Corre los filtros point-and-click. Misma forma de respuesta que api_query."""
+    source = (payload.get("source") or "").strip()
+    filters = payload.get("filters") or []
+    if not source:
+        return {"ok": False, "error": "Falta el nombre de la fuente."}
+
+    config = LAB.config
+    engine = LAB.engine(config["stack"])
+
+    session = LAB.load_session()
+    if session["started"] is None:
+        session["started"] = datetime.now(timezone.utc).isoformat(
+            timespec="seconds")
+    entry = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "built_via": "point_and_click", "source": source,
+             "filters": filters}
+
+    try:
+        result = logmgmt.run(engine, source, filters)
+    except (SchemaError, ValueError) as e:
+        entry["error"] = str(e).splitlines()[0]
+        entry["rows"] = None
+        session["queries"].append(entry)
+        LAB.save_session(session)
+        return {"ok": False, "error": str(e)}
+
+    entry["rows"] = result.count
+    session["queries"].append(entry)
+    LAB.save_session(session)
+
+    rows = result.rows[:500]
+    return {
+        "ok": True,
+        "columns": result.columns,
+        "rows": rows,
+        "count": result.count,
+        "shown": len(rows),
+        "truncated": result.truncated,
+    }
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -1182,6 +1262,10 @@ ROUTES = {
     "/api/edr/devices": api_edr_devices,
     "/api/edr/device": api_edr_device,
     "/api/edr/containment": api_edr_containment,
+    # v2.5 — Organización ACME / Log Management
+    "/api/logmgmt/sources": api_logmgmt_sources,
+    "/api/logmgmt/fields": api_logmgmt_fields,
+    "/api/logmgmt/run": api_logmgmt_run,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
@@ -1194,7 +1278,8 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/training/atomics", "/api/training/telemetry",
              "/api/training/forensics", "/api/training/sysmon",
              "/api/training/powershell",
-             "/api/edr/devices", "/api/edr/device")
+             "/api/edr/devices", "/api/edr/device",
+             "/api/logmgmt/sources", "/api/logmgmt/fields")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",
