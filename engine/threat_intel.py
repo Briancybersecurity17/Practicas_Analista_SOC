@@ -1,0 +1,92 @@
+"""
+Threat Intel: buscador de IOCs contra una lista curada de reportes reales
+(SPEC-v2.5-EDR.md §5).
+
+POR QUÉ ESTO NO CRUZA LA FRONTERA DE AISLAMIENTO
+──────────────────────────────────────────────────
+edr.py y logmgmt.py consultan events.yaml/noise.yaml de un caso a través
+de un QueryEngine -- por eso nunca leen el YAML directo. Este módulo no
+toca ese dataset en absoluto: iocs.yaml es una lista de referencia
+curada, misma categoría que event-ids.yaml o atomic-tests.yaml, no que
+events.yaml/answer-key.yaml. No hay QueryEngine de por medio porque no
+hay nada que proteger -- son indicadores de reportes ya públicos.
+
+POR QUÉ SIN CACHÉ
+───────────────────
+7 entradas, releídas en cada búsqueda -- mismo patrón que
+training/track.py's load_exercises(), que tampoco cachea. Cachear acá
+sería una capa de estado sin beneficio medible para un archivo de este
+tamaño.
+
+POR QUÉ NORMALIZAR CON NOTACIÓN "DEFANGED"
+──────────────────────────────────────────
+Un analista de threat intel copia indicadores directo de reportes, donde
+vienen deliberadamente "desarmados" para que no sean clicables por
+accidente: hxxp:// en vez de http://, [.] en vez de . -- es la fuente
+real de CTI-001 (hxxp://91.194.11[.]64/MSI.msi). Si la búsqueda no
+desofusca antes de comparar, pegar el indicador tal como aparece en el
+reporte citado da "no encontrado" sobre un indicador que SÍ está en la
+lista -- el peor resultado posible de esta herramienta.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+IOCS_FILE = ROOT / "detection" / "threat-intel" / "iocs.yaml"
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import yaml  # noqa: E402
+
+VALID_TYPES = ("ip", "domain", "hash_sha256", "filename")
+
+_IP_RE = re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$")
+_HASH_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_FILENAME_RE = re.compile(r"\.(dll|exe)$")
+
+
+def load_iocs():
+    data = yaml.safe_load(IOCS_FILE.read_text(encoding="utf-8"))
+    return data or []
+
+
+def normalize(value):
+    """
+    Limpieza antes de comparar: strip, desofuscar notación "defanged"
+    (hxxp:// -> http://, [.] -> .), y pasar a minúsculas -- el único
+    campo donde el case original importaría es un hash, y los hashes ya
+    son hex (sin letras con significado de mayúscula/minúscula para un
+    analista).
+    """
+    v = value.strip()
+    v = re.sub(r"(?i)hxxp", "http", v)
+    v = v.replace("[.]", ".").replace("(.)", ".").replace("(dot)", ".")
+    return v.lower()
+
+
+def detect_type(value):
+    v = value.strip()
+    if not v:
+        return None
+    if _IP_RE.match(v):
+        return "ip"
+    if _HASH_SHA256_RE.match(v.lower()):
+        return "hash_sha256"
+    if _FILENAME_RE.search(v.lower()):
+        return "filename"
+    if "." in v:
+        return "domain"
+    return None
+
+
+def lookup(value):
+    needle = normalize(value)
+    if not needle:
+        return None
+    for ioc in load_iocs():
+        if normalize(ioc["value"]) == needle:
+            return ioc
+    return None
