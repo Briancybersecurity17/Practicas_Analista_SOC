@@ -1,0 +1,220 @@
+# Velociraptor: cuando el log no alcanza, hay que ir a preguntarle al endpoint
+# (2026-10-12)
+#
+# QUÉ ES ESTO Y POR QUÉ NO SE INSTALA LA HERRAMIENTA
+# ────────────────────────────────────────────────────
+# Velociraptor (Velocidex, github.com/Velocidex/velociraptor, licencia
+# AGPLv3) es una plataforma de visibilidad de endpoints para forense e IR.
+# Su pieza central es VQL (Velociraptor Query Language): el analista
+# escribe una query y la ejecuta contra uno o más endpoints en vivo, para
+# traer evidencia puntual — procesos corriendo ahora, conexiones activas,
+# claves de persistencia, historial de PowerShell, archivos prefetch.
+#
+# LA DIFERENCIA DE FONDO con todo lo anterior (event-ids.yaml,
+# atomic-tests.yaml, telemetry-architecture.yaml): esos responden "¿qué
+# dice el log?" o "¿por qué no hay log?". Esto responde una pregunta
+# distinta — EL LOG YA NO ALCANZA, hay que ir a preguntarle al endpoint
+# directamente. Es la herramienta de la fase de triage/forense activo,
+# posterior a la detección: ya tenés la alerta, necesitás confirmar o
+# descartar algo puntual en la máquina real.
+#
+# No se instala la herramienta — mismo patrón que Sigma y Atomic Red Team.
+# Se aprende qué PREGUNTA resuelve cada artifact y por qué un log por sí
+# solo no la responde.
+#
+# VERIFICACIÓN: arquitectura y ejemplos de VQL confirmados contra la
+# documentación pública del proyecto (docs.velociraptor.app) y el
+# repositorio de artifacts (2026-10-12). Los artifacts reales de
+# Velociraptor tienen nombres como `Windows.System.Pslist`,
+# `Windows.Registry.RunKeys` — se citan esos nombres, no inventados.
+
+version: 1.0
+
+reference:
+  title: "Velociraptor: cuando el log no alcanza"
+  intro: |
+    Hasta ahora viste qué dice un log, qué comando lo genera, y de qué
+    fuente depende que exista. Esta es la cuarta pregunta: **¿qué hay
+    AHORA en el endpoint que el log nunca capturó, o que ya se perdió
+    porque la fuente de telemetría no estaba corriendo en el momento?**
+
+    Un log es un evento que alguien decidió escribir. El endpoint tiene
+    mucho más estado del que cualquier log registra — y a veces ir a mirar
+    directamente es la única forma de confirmar algo.
+  further_reading:
+    - label: Velociraptor — repositorio (Velocidex, AGPLv3)
+      url: https://github.com/Velocidex/velociraptor
+      note: |
+        Plataforma real de recolección forense vía VQL. Se citan artifacts
+        y preguntas reales; la herramienta no se instala en este proyecto.
+    - label: Velociraptor — documentación de VQL
+      url: https://docs.velociraptor.app/docs/vql/
+
+  artifacts:
+    - id: running-processes
+      name: Procesos en ejecución (con hash)
+      velociraptor_artifact: Windows.System.Pslist
+      question: ¿Qué está corriendo AHORA en esta máquina, con qué hash?
+      what_it_gives: |
+        Lista completa de procesos vivos en el momento de la consulta, con
+        su ruta completa, línea de comandos y hash — sin depender de que
+        algún Event ID haya capturado la creación de ese proceso.
+      why_a_log_is_not_enough: |
+        Si el proceso se creó ANTES de que la auditoría de 4688/Sysmon
+        estuviera habilitada, o si el agente de logging se instaló después
+        del incidente, no hay ningún evento histórico de esa creación —
+        pero el proceso puede seguir corriendo, y entonces SÍ está visible
+        ahora.
+      connects_to:
+        - ref: atomic-tests.yaml#T1036.005
+          why: >
+            La ficha de masquerading explica que el hash es lo que delata
+            a un ejecutable con nombre falsificado. Pslist trae ese hash
+            en vivo, sin depender de que 4688/Sysmon 1 lo haya logueado
+            cuando el proceso arrancó.
+      trap: >
+        Es una fotografía del momento. Si el proceso ya terminó o el
+        adversario lo mató antes de que llegaras a consultar, Pslist no
+        lo va a mostrar — para eso hace falta el evento histórico (log),
+        no el estado presente. Las dos cosas se complementan, ninguna
+        reemplaza a la otra.
+
+    - id: run-keys-live
+      name: Claves de persistencia (Run keys, servicios, tareas)
+      velociraptor_artifact: Windows.Registry.RunKeys
+      question: ¿Qué mecanismos de persistencia existen HOY en este host, estén o no en un log?
+      what_it_gives: |
+        Enumera TODAS las claves Run/RunOnce, servicios configurados para
+        auto-inicio y tareas programadas del sistema, en una sola consulta
+        — no una por una, a mano, con `reg query`.
+      why_a_log_is_not_enough: |
+        Como ya explicó telemetry-architecture.yaml: Windows no tiene un
+        Event ID nativo de "valor de registro modificado" salvo que Sysmon
+        esté corriendo con Event ID 13 habilitado en ese momento exacto. Si
+        la Run key se escribió ANTES de que Sysmon estuviera desplegado en
+        esa máquina, no hay ningún log — pero la clave sigue ahí, viva, y
+        una consulta directa la encuentra.
+      connects_to:
+        - ref: atomic-tests.yaml#T1547.001
+          why: >
+            La ficha de la Run key de ACME-INTRUDER-01 (`Update`,
+            apuntando a `rundll32.exe ...,StartW`) es exactamente lo que
+            esta consulta encontraría de inmediato, sin importar si Sysmon
+            13 llegó a capturar el momento en que se escribió.
+        - ref: telemetry-architecture.yaml#osquery
+          why: >
+            Mismo principio que osquery (estado actual vía SQL, no evento
+            histórico) — Velociraptor lo aplica a forense de incidentes
+            puntual; osquery se usa más para monitoreo continuo.
+      trap: >
+        Encontrar una Run key sospechosa NO prueba cuándo se creó ni quién
+        la creó — para esa parte de la historia hace falta el log (si
+        existe) o metadata del archivo (fecha de creación, que también se
+        puede manipular). El artifact confirma que ALGO existe ahora; la
+        cronología necesita otra fuente.
+
+    - id: netstat-live
+      name: Conexiones de red activas
+      velociraptor_artifact: Windows.Network.Netstat
+      question: ¿Con quién está hablando esta máquina AHORA MISMO?
+      what_it_gives: |
+        Conexiones TCP/UDP activas en el momento de la consulta, con el
+        proceso que las abrió — útil cuando se sospecha de un implante que
+        sigue beaconing pero cuyo tráfico nunca pasó por un Event ID
+        (los logs de endpoint no ven contenido ni necesariamente cada
+        conexión, salvo que Sysmon Event ID 3 esté habilitado).
+      why_a_log_is_not_enough: |
+        El log de red depende de que alguien haya configurado esa
+        auditoría ANTES del incidente. Si no estaba, la única forma de ver
+        la conexión activa es consultar el estado vivo del socket — que
+        solo funciona mientras la conexión sigue abierta.
+      connects_to:
+        - ref: telemetry-architecture.yaml#network-sensors
+          why: >
+            Zeek/Suricata ven el tráfico desde la red; Netstat lo ve desde
+            el propio endpoint — ángulos distintos de la misma pregunta
+            ("¿con quién habla esta máquina?"), y uno no sustituye al otro
+            si el host está comprometido al punto de mentir sobre sus
+            propios sockets.
+      trap: >
+        Solo muestra conexiones ACTIVAS en el momento de la consulta. Un
+        beacon con sleep largo (como el de SC-001, ~62s de jitter) puede
+        estar entre pulsos cuando se corre la consulta, y parecer que no
+        hay nada — hay que correrla más de una vez, o cruzarla con el
+        historial de red si existe.
+
+    - id: powershell-history-live
+      name: Historial de consola de PowerShell
+      velociraptor_artifact: Windows.Forensics.Prefetch (y el historial de PSReadLine)
+      question: ¿Qué se tipeó en una consola interactiva, aunque el script block logging estuviera apagado?
+      what_it_gives: |
+        El historial de PSReadLine (`ConsoleHost_history.txt`) guarda cada
+        línea tipeada en una sesión interactiva de PowerShell, en un
+        archivo de texto plano en el perfil del usuario — independiente de
+        cualquier configuración de auditoría de Windows.
+      why_a_log_is_not_enough: |
+        Como ya explicó telemetry-architecture.yaml: Script Block Logging
+        está apagado por defecto en la mayoría de los entornos. El
+        historial de PSReadLine existe de todas formas porque es una
+        función de usabilidad de PowerShell, no de seguridad — y por eso
+        sobrevive en entornos donde nadie pensó en habilitar logging.
+      connects_to:
+        - ref: telemetry-architecture.yaml#powershell-logging
+          why: >
+            Esa ficha explica qué pasa cuando Script Block Logging SÍ está
+            habilitado. Esta es la alternativa cuando no lo está: un
+            artifact de archivo, no de log de Windows.
+      trap: >
+        Es un archivo en disco del PERFIL DEL USUARIO — vive en
+        `%APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\`. Si el
+        atacante corrió como otro usuario, o borró el archivo (algo tan
+        simple como `Remove-Item` sobre su propio historial), esta fuente
+        desaparece. No es una fuente que un atacante cuidadoso deje viva a
+        propósito.
+
+exercises:
+  - id: T0-8
+    question: |
+      Investigás SC-001. Según el timeline, rundll32.exe escribió una Run
+      key llamada "Update" en el registro (evt-0048) — pero en este
+      entorno, Sysmon recién se desplegó DESPUÉS de ese momento, así que no
+      hay ningún Event ID 13 que lo haya capturado. Necesitás confirmar si
+      la persistencia sigue activa en la máquina ahora. ¿Qué pedís?
+    options:
+      kql:
+        - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
+        - Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe
+        - Esperar a que Sysmon genere el evento retroactivamente
+        - Pedir el 4688 del proceso rundll32.exe, que sí captura la escritura en el registro
+      spl:
+        - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
+        - Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe
+        - Esperar a que Sysmon genere el evento retroactivamente
+        - Pedir el 4688 del proceso rundll32.exe, que sí captura la escritura en el registro
+    answer: 0
+    teaches: |
+      La falta de un log no es un callejón sin salida — es la señal de que
+      hay que cambiar de herramienta. Un log es un EVENTO que alguien
+      capturó en el momento en que pasó; una consulta de Velociraptor
+      (o cualquier herramienta de triage en vivo) pregunta por el ESTADO
+      ACTUAL, que no depende de haber estado logueando en ese instante.
+
+      Las otras tres opciones repiten el mismo error de fondo:
+
+      - "Esperar a que Sysmon genere el evento retroactivamente" — un log
+        nunca se genera para algo que ya pasó. Sysmon no tiene memoria del
+        pasado, solo observa lo que ocurre mientras está corriendo.
+      - "4688 captura la escritura en el registro" — no la captura; 4688
+        es de creación de PROCESO, no de modificación de registro. Esa
+        confusión de qué evento cubre qué es, en sí misma, una de las
+        trampas más comunes de un L1.
+      - "No hay forma de saber" — es la conclusión de alguien que solo
+        conoce la vía del log histórico. El triage forense en vivo existe
+        justamente para este caso.
+
+      Fuera de este ejercicio: lo importante no es memorizar
+      `Windows.Registry.RunKeys` como nombre de artifact — es internalizar
+      la pregunta *"¿esto es algo que pasó (necesito un log) o algo que
+      existe ahora (puedo ir a mirarlo)?"*. La Run key de ACME-INTRUDER-01
+      es estado persistente: sigue ahí hasta que alguien la borre. Eso la
+      vuelve consultable en vivo, a diferencia de un beacon que ya pasó.

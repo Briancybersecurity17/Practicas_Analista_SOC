@@ -1,0 +1,183 @@
+# Adversario ACME-INTRUDER-01 (SPEC §6)
+#
+# COHERENTE, NO ALEATORIO. Tiene un objetivo fijo y un perfil de TTPs tomado
+# de informes reales. Elige el camino según lo que contuviste, pero no
+# improvisa técnicas que no estén en su repertorio.
+#
+# Un adversario aleatorio produce alertas sin relación y entrena a reconocer
+# alertas. Este entrena a reconocer CAMPAÑAS.
+
+id: ACME-INTRUDER-01
+alias: Operador de commodity malware con acceso vendido
+
+modeled_on:
+  - report: IcedID Macro Ends in Nokoyawa Ransomware
+    url: https://thedfirreport.com/2023/05/22/icedid-macro-ends-in-nokoyawa-ransomware/
+    takes: Acceso inicial por macro, rundll32 DllRegisterServer, beaconing con jitter
+  - report: "From a Single Click: How Lunar Spider Enabled a Near Two-Month Intrusion"
+    url: https://thedfirreport.com/2025/09/29/from-a-single-click-how-lunar-spider-enabled-a-near-two-month-intrusion/
+    takes: Run key 'Update', DLL en AppData, persistencia múltiple
+
+objective:
+  id: exfiltrate_hr_database
+  description: Exfiltrar la base de datos de RRHH desde SRV-HR-01
+  reached_when: Obtiene acceso a SRV-HR-01 y logra salida de datos
+
+tradecraft_level: intermediate
+reaction: adaptive
+
+# ── Repertorio ────────────────────────────────────────────────────────
+# El adversario elige de acá según el estado. No inventa fuera de esto.
+ttp_pool:
+  initial_access: [T1566.001]
+  execution: [T1204.002, T1218.011, T1059.001]
+  persistence: [T1547.001, T1053.005]
+  defense_evasion: [T1036.005, T1070.004]
+  credential_access: [T1003.001, T1555.003]
+  privilege_escalation: [T1134.001]
+  discovery: [T1069.002, T1087.002, T1018]
+  lateral_movement: [T1021.002, T1570]
+  collection: [T1005, T1074.001]
+  exfiltration: [T1048.003]
+  command_and_control: [T1071.001]
+
+# ── Cómo reacciona ────────────────────────────────────────────────────
+# Esta es la mecánica que hace que el modo campaña enseñe: cada contención
+# del analista fuerza al adversario a cambiar de camino, no a rendirse.
+reactions:
+  - id: host_isolated_only
+    when: El analista aisló el host pero no tocó las credenciales obtenidas
+    adversary_does: >
+      Usa las credenciales desde otro host. El aislamiento no sirvió de nada:
+      el acceso ya no dependía de esa máquina.
+    teaches: Contener un host no es contener un incidente.
+
+  - id: user_account_disabled
+    when: Deshabilitaron la cuenta de usuario pero no la de servicio
+    adversary_does: Pivotea a la cuenta de servicio comprometida.
+    teaches: >
+      El alcance de cuentas es tan importante como el de hosts. Una cuenta
+      de servicio suele tener más permisos y menos vigilancia.
+
+  - id: persistence_missed
+    when: Mataron el proceso pero dejaron la Run key o la tarea programada
+    adversary_does: Vuelve al reiniciar el equipo, con el mismo acceso.
+    teaches: Matar el proceso no es erradicar. Buscá los mecanismos de arranque.
+
+  - id: c2_blocked_only
+    when: Bloquearon el dominio/IP de C2 pero el implante sigue vivo
+    adversary_does: >
+      Usa el canal de respaldo: otro dominio del mismo operador, o DNS
+      tunneling si el HTTPS está cortado.
+    teaches: >
+      Bloquear un indicador no corta el acceso. Un operador con acceso
+      cambia de canal en minutos.
+
+  - id: scope_incomplete
+    when: >
+      Contuvo todo lo que detectó, pero hay hosts comprometidos que nunca
+      vio
+    adversary_does: >
+      Sigue operando desde el host que no detectaste. Tu contención fue
+      correcta sobre lo que viste — el problema es lo que no buscaste.
+    teaches: >
+      Contener bien lo que encontraste no sirve si el alcance estaba
+      incompleto. Antes de cerrar: ¿qué otros hosts hablaron con el mismo
+      C2? ¿Qué otras máquinas tienen ese hash?
+
+  - id: fully_contained
+    when: Hosts aislados, TODAS las credenciales rotadas, persistencia eliminada
+    adversary_does: >
+      Pierde el acceso. Intenta re-entrar con un nuevo phishing — que es una
+      cadena nueva y detectable desde cero.
+    teaches: La contención completa funciona. Por eso el alcance importa tanto.
+
+  - id: nothing_contained
+    when: El analista cerró el caso sin contener nada
+    adversary_does: Avanza al siguiente objetivo sin resistencia.
+
+# ── El plan ───────────────────────────────────────────────────────────
+# Secuencia nominal. El adversario la sigue salvo que una contención lo
+# fuerce a desviarse (ver `branches`).
+plan:
+  - turn: 1
+    phase: initial_access
+    goal: Establecer el primer punto de apoyo
+    actions: [phishing_macro, lolbin_dll, persistence_runkey, c2_beacon]
+    gives: { host: WS-FIN-07, account: "ACME\\j.morales" }
+
+  - turn: 2
+    phase: credential_access
+    goal: Obtener credenciales con más alcance
+    requires: { host: WS-FIN-07 }
+    actions: [domain_discovery, token_theft_svc_backup]
+    gives: { account: "ACME\\svc_backup" }
+    branches:
+      - if_contained: [WS-FIN-07]
+        but_not: ["ACME\\j.morales"]
+        then: reconnect_from_other_host
+        note: >
+          Si aislaron el host pero la cuenta sigue viva, el adversario entra
+          por OWA con esas credenciales y retoma desde otro equipo.
+
+  - turn: 3
+    phase: lateral_movement
+    goal: Llegar a un servidor
+    requires: { account: "ACME\\svc_backup" }
+    actions: [smb_lateral, remote_execution]
+    gives: { host: WS-FIN-12 }
+    branches:
+      - if_contained: ["ACME\\svc_backup"]
+        then: retry_with_jmorales
+        note: Si cortaron la cuenta de servicio, vuelve a la del usuario.
+      - if_contained: ["ACME\\svc_backup", "ACME\\j.morales"]
+        then: blocked
+        note: >
+          Sin credenciales válidas no hay movimiento lateral. El adversario
+          queda bloqueado — esto es lo que se busca.
+
+  - turn: 4
+    phase: collection
+    goal: Localizar y preparar los datos de RRHH
+    requires: { host: WS-FIN-12 }
+    actions: [share_enumeration, hr_data_staging]
+    gives: { host: SRV-HR-01 }
+
+  - turn: 5
+    phase: exfiltration
+    goal: Sacar los datos
+    requires: { host: SRV-HR-01 }
+    actions: [archive_data, exfil_over_c2]
+    outcome: objective_reached
+
+# ── Qué cuenta como contención ────────────────────────────────────────
+#
+# RAÍCES, no formas conjugadas. El español conjuga ("aislé", "aislamos",
+# "aislado", "aislando") y una lista de formas completas nunca las cubre
+# todas. Se buscan como subcadena: "aisl" matchea todas.
+containment_verbs:
+  host:
+    - aisl           # aislé, aislado, aislamos, aislando
+    - conten         # contuve, contenido, contener
+    - desconect
+    - cuarentena
+    - apagu          # apagué, apagamos
+    - apagad
+  account:
+    - deshabilit     # deshabilité, deshabilitada, deshabilitamos
+    - bloquear cuenta
+    - bloqueé la cuenta
+    - rot            # roté, rotamos, rotada (credenciales)
+    - resete         # reseteé, reseteada
+    - revoc          # revoqué, revocada
+    - suspend
+  persistence:
+    - elimin         # eliminé, eliminada
+    - borr           # borré, borrada
+    - quit           # quité, quitada
+    - erradic
+    - limpi          # limpié la persistencia
+  c2:
+    - bloque         # bloqueé, bloqueado, bloquear
+    - blacklist
+    - sinkhole

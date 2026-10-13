@@ -1,0 +1,1035 @@
+# SC-001 — eventos de la cadena de ataque
+#
+# 🔒 ARCHIVO AISLADO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Solo lo lee el motor de queries. El orquestador NO puede abrirlo:
+# los campos `attck` y `chain_step` son la clave de corrección.
+#
+# Generado por generate.py (semilla fija). No editar a mano.
+
+- id: evt-0030
+  ts: '2026-03-14T09:21:48Z'
+  type: process_creation
+  host: WS-FIN-07
+  user: ACME\j.morales
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3100
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4120
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\j.morales\Downloads\Factura_Marzo_4471.docm"'
+  integrity: Medium
+  attck:
+  - T1566.001
+  chain_step: 1
+- id: evt-0038
+  ts: '2026-03-14T09:22:11Z'
+  type: file_create
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\j.morales\AppData\Local\Temp\Factura_4471.dll
+    name: Factura_4471.dll
+  hashes:
+    sha256: 9f2b7c41e8a03d5e6417b2c0d8e5a1934f7c2b8e0d461a9c3f5e7b2048d6c1a3
+  attck:
+  - T1105
+  chain_step: 2
+- id: evt-0041
+  ts: '2026-03-14T09:22:17Z'
+  type: process_creation
+  host: WS-FIN-07
+  user: ACME\j.morales
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4120
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+    cmdline: rundll32.exe C:\Users\j.morales\AppData\Local\Temp\Factura_4471.dll,DllRegisterServer
+  integrity: Medium
+  attck:
+  - T1204.002
+  - T1218.011
+  chain_step: 3
+- id: evt-0046
+  ts: '2026-03-14T09:22:58Z'
+  type: file_create
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+  file:
+    path: C:\Users\j.morales\AppData\Roaming\Microsoft\Windows\wsupdate.dll
+    name: wsupdate.dll
+  hashes:
+    sha256: 9f2b7c41e8a03d5e6417b2c0d8e5a1934f7c2b8e0d461a9c3f5e7b2048d6c1a3
+  attck:
+  - T1036.005
+  chain_step: 4
+- id: evt-0048
+  ts: '2026-03-14T09:23:02Z'
+  type: registry_set
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+  registry:
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    value: Update
+    data: rundll32.exe C:\Users\j.morales\AppData\Roaming\Microsoft\Windows\wsupdate.dll,StartW
+  attck:
+  - T1547.001
+  chain_step: 5
+- id: evt-0050
+  ts: '2026-03-14T09:23:40Z'
+  type: dns_query
+  host: WS-FIN-07
+  process:
+    image: C:\Windows\System32\rundll32.exe
+  query: cdn.inv-acme.net
+  answer: 185.220.101.44
+  record_type: A
+  attck:
+  - T1071.001
+  chain_step: 6
+- id: evt-0600
+  ts: '2026-03-14T09:24:05Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1293
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0601
+  ts: '2026-03-14T09:24:51Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1230
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0602
+  ts: '2026-03-14T09:25:30Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1630
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0603
+  ts: '2026-03-14T09:26:13Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1583
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0604
+  ts: '2026-03-14T09:26:56Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1237
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0605
+  ts: '2026-03-14T09:28:04Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1608
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0606
+  ts: '2026-03-14T09:29:21Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1373
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0607
+  ts: '2026-03-14T09:30:40Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1058
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0608
+  ts: '2026-03-14T09:31:56Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1307
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0609
+  ts: '2026-03-14T09:32:56Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 930
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0610
+  ts: '2026-03-14T09:33:56Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1534
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0611
+  ts: '2026-03-14T09:34:59Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1262
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0612
+  ts: '2026-03-14T09:36:23Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1485
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0613
+  ts: '2026-03-14T09:37:34Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1491
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0614
+  ts: '2026-03-14T09:38:39Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1507
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0615
+  ts: '2026-03-14T09:39:47Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1437
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0616
+  ts: '2026-03-14T09:41:07Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 894
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0617
+  ts: '2026-03-14T09:41:59Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1238
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0618
+  ts: '2026-03-14T09:42:48Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1326
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0619
+  ts: '2026-03-14T09:43:51Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1208
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0620
+  ts: '2026-03-14T09:45:01Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1251
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0621
+  ts: '2026-03-14T09:46:11Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1371
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0622
+  ts: '2026-03-14T09:47:33Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1148
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0623
+  ts: '2026-03-14T09:48:24Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1461
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0624
+  ts: '2026-03-14T09:49:25Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1557
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0625
+  ts: '2026-03-14T09:50:09Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1209
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0626
+  ts: '2026-03-14T09:50:51Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 975
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0627
+  ts: '2026-03-14T09:52:00Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1086
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0628
+  ts: '2026-03-14T09:53:14Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1193
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0629
+  ts: '2026-03-14T09:54:21Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1519
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0630
+  ts: '2026-03-14T09:55:16Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1257
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0631
+  ts: '2026-03-14T09:56:09Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1075
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0632
+  ts: '2026-03-14T09:57:23Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1049
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0633
+  ts: '2026-03-14T09:58:21Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\j.morales
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1305
+  attck:
+  - T1071.001
+  chain_step: 7
+- id: evt-0710
+  ts: '2026-03-14T09:41:12Z'
+  type: process_creation
+  host: WS-FIN-07
+  user: ACME\j.morales
+  parent:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 7801
+    cmdline: cmd.exe /c net group "Domain Admins" /domain
+  integrity: Medium
+  attck:
+  - T1069.002
+  chain_step: 8
+- id: evt-0711
+  ts: '2026-03-14T09:41:13Z'
+  type: process_creation
+  host: WS-FIN-07
+  user: ACME\j.morales
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 7801
+  process:
+    image: C:\Windows\System32\net.exe
+    pid: 7805
+    cmdline: net.exe group "Domain Admins" /domain
+  integrity: Medium
+  attck:
+  - T1069.002
+  chain_step: 8
+- id: evt-0720
+  ts: '2026-03-14T09:47:30Z'
+  type: process_creation
+  host: WS-FIN-07
+  user: ACME\svc_backup
+  parent:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 7332
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 8010
+    cmdline: powershell.exe -nop -w hidden -enc SQBuAHYAbwBrAGUALQBDAG0A
+  integrity: High
+  attck:
+  - T1059.001
+  - T1134.001
+  chain_step: 9
+- id: evt-0730
+  ts: '2026-03-14T09:48:15Z'
+  type: network_connection
+  host: WS-FIN-07
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 8010
+  dst:
+    ip: 10.20.3.112
+    port: 445
+    hostname: WS-FIN-12
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 98304
+  attck:
+  - T1021.002
+  chain_step: 10
+- id: evt-0735
+  ts: '2026-03-14T09:48:52Z'
+  type: file_create
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\svchost.exe
+  file:
+    path: C:\Windows\Temp\wsupdate.dll
+    name: wsupdate.dll
+  hashes:
+    sha256: 9f2b7c41e8a03d5e6417b2c0d8e5a1934f7c2b8e0d461a9c3f5e7b2048d6c1a3
+  attck:
+  - T1570
+  chain_step: 10
+- id: evt-0740
+  ts: '2026-03-14T09:49:20Z'
+  type: process_creation
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 920
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+    cmdline: rundll32.exe C:\Windows\Temp\wsupdate.dll,StartW
+  integrity: High
+  attck:
+  - T1218.011
+  chain_step: 10
+- id: evt-0800
+  ts: '2026-03-14T09:50:10Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1372
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0801
+  ts: '2026-03-14T09:51:22Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1377
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0802
+  ts: '2026-03-14T09:52:42Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1279
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0803
+  ts: '2026-03-14T09:53:53Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1252
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0804
+  ts: '2026-03-14T09:54:58Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1168
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0805
+  ts: '2026-03-14T09:55:45Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1547
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0806
+  ts: '2026-03-14T09:56:33Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 963
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0807
+  ts: '2026-03-14T09:57:18Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1560
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0808
+  ts: '2026-03-14T09:58:24Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1312
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0809
+  ts: '2026-03-14T09:59:39Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1188
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0810
+  ts: '2026-03-14T10:00:48Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1582
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0811
+  ts: '2026-03-14T10:01:50Z'
+  type: network_connection
+  host: WS-FIN-12
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 4455
+  dst:
+    ip: 185.220.101.44
+    port: 443
+    hostname: cdn.inv-acme.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1032
+  attck:
+  - T1071.001
+  chain_step: 11
+- id: evt-0810
+  ts: '2026-03-14T09:50:05Z'
+  type: dns_query
+  host: WS-FIN-12
+  process:
+    image: C:\Windows\System32\rundll32.exe
+  query: cdn.inv-acme.net
+  answer: 185.220.101.44
+  record_type: A
+  attck:
+  - T1071.001
+  chain_step: 11

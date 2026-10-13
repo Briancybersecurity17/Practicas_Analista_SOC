@@ -1,0 +1,1463 @@
+/* ============================================================
+   SHELL — splash, menú, opciones y entrenamiento
+   ============================================================
+
+   POR QUÉ ES UN ARCHIVO APARTE
+   ────────────────────────────
+   `hud.css` y `console.css` son dos temas intercambiables del MISMO DOM: el
+   selector del topbar cambia un href y nada más. Si el shell viviera dentro
+   de uno de ellos, habría que escribirlo dos veces y mantenerlo sincronizado.
+
+   Así que el shell usa solo las variables que AMBOS temas definen con el
+   mismo nombre (--bg, --fg, --accent, --line, --mono...). Cada `var()` lleva
+   fallback: si algún tema futuro no define una, el shell se degrada a un
+   color razonable en vez de a `inherit`.
+
+   Las variables que solo existen en el HUD (--display, --chamfer, --magenta,
+   --hud-rim) se usan SIEMPRE con fallback al equivalente sobrio. Eso es lo
+   que hace que la misma hoja se vea HUD con hud.css y sobria con
+   console.css, sin un solo selector condicional.
+   ============================================================ */
+
+/* ── Pantallas ───────────────────────────────────────────────────────── */
+
+/* Una sola pantalla visible a la vez. `[hidden]` lo maneja el JS; el
+   display:none explícito gana al `display:grid` de #app en hud.css, que de
+   otro modo pintaría la consola debajo del splash. */
+.screen[hidden], #app[hidden] { display: none !important; }
+
+.screen {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+}
+
+/* La consola (#app) ya trae su propio layout en el tema; acá solo se
+   declara que es una pantalla más del shell. */
+#app.screen { position: fixed; inset: 0; overflow: hidden; }
+
+/* ── Transición de entrada ───────────────────────────────────────────── */
+
+@keyframes shell-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Reveal escalonado: el contenedor entra, y sus hijos lo siguen con un
+   retardo creciente. Es la "animación al oprimir una tecla" que da la
+   sensación de menú de videojuego sin librerías. */
+.screen[data-entering] > * { animation: shell-in .34s ease both; }
+.screen[data-entering] .menu-item:nth-child(1) { animation-delay: .06s; }
+.screen[data-entering] .menu-item:nth-child(2) { animation-delay: .12s; }
+.screen[data-entering] .menu-item:nth-child(3) { animation-delay: .18s; }
+.screen[data-entering] .menu-item { animation: shell-in .34s ease both; }
+
+/* Respeta a quien pidió menos movimiento. No es un detalle opcional: el
+   movimiento puede marear de verdad. */
+@media (prefers-reduced-motion: reduce) {
+  .screen[data-entering] > *,
+  .screen[data-entering] .menu-item { animation: none; }
+  .splash-press { animation: none !important; }
+  /* Las transiciones del camino también: la barra de avance que se desliza y
+     el paso que se desplaza al pasar el mouse son movimiento igual. Nada se
+     pierde sin ellas — el estado final es el mismo. */
+  .tr-bar-fill, .tr-item, .tr-trig, .tr-block { transition: none !important; }
+}
+
+/* ── SPLASH ──────────────────────────────────────────────────────────── */
+
+.splash {
+  display: grid;
+  place-items: center;
+  background: var(--bg, #0d1117);
+  text-align: center;
+}
+
+/* Rejilla de fondo. Marca "instrumento" sin competir con el texto. */
+.splash-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--line-soft, #1d242e) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft, #1d242e) 1px, transparent 1px);
+  background-size: 46px 46px;
+  /* Se desvanece hacia los bordes: una rejilla uniforme se lee como
+     "fondo de plantilla", una con viñeta se lee como profundidad. */
+  mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 75%);
+  opacity: .5;
+  pointer-events: none;
+}
+
+.splash-inner { position: relative; z-index: 1; padding: 24px; }
+
+.splash-kicker {
+  margin: 0 0 18px;
+  font: 500 11px/1 var(--mono, monospace);
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+}
+
+.splash-title {
+  margin: 0;
+  font-family: var(--display, var(--sans, sans-serif));
+  font-size: clamp(54px, 13vw, 128px);
+  font-weight: 900;
+  letter-spacing: .06em;
+  line-height: .95;
+  color: var(--accent, #4da3ff);
+  /* Glow estático, no pulsante: ver hud.css, decisión 1. */
+  text-shadow: 0 0 28px color-mix(in srgb, var(--accent, #4da3ff) 42%, transparent);
+}
+.splash-title-dim { color: var(--fg, #d6dde6); text-shadow: none; }
+
+.splash-sub {
+  margin: 14px 0 0;
+  font: 400 13px/1.5 var(--mono, monospace);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+
+.splash-rule {
+  width: min(380px, 62vw);
+  height: 2px;
+  margin: 30px auto;
+  background: var(--hud-rim, linear-gradient(90deg, transparent, var(--accent, #4da3ff), transparent));
+  opacity: .8;
+}
+
+@keyframes press-blink {
+  0%, 62%  { opacity: 1; }
+  63%, 99% { opacity: .22; }
+}
+
+.splash-press {
+  margin: 0;
+  font: 500 12px/1 var(--mono, monospace);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--fg, #d6dde6);
+  animation: press-blink 1.9s steps(1, end) infinite;
+}
+
+.splash-foot {
+  margin: 34px 0 0;
+  font: 400 11px/1.6 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+
+/* ── MENÚ ────────────────────────────────────────────────────────────── */
+
+.menu { display: grid; place-items: center; background: var(--bg, #0d1117); }
+.menu-wrap { width: min(760px, 92vw); padding: 24px; }
+
+.menu-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--line, #262e3a);
+  flex-wrap: wrap;
+}
+
+.menu-list { display: grid; gap: 12px; }
+
+.menu-item {
+  display: grid;
+  grid-template-columns: 46px 1fr 22px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 20px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--fg, #d6dde6);
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+  transition: background .14s, border-color .14s, transform .14s;
+}
+
+/* El foco del teclado y el hover del mouse muestran lo mismo: en un menú
+   navegable con flechas, "dónde estoy" no puede depender del puntero. */
+.menu-item:hover,
+.menu-item[data-sel] {
+  background: var(--bg-hover, #222b36);
+  border-color: var(--accent, #4da3ff);
+  transform: translateX(3px);
+  outline: none;
+}
+.menu-item:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 2px;
+}
+
+.menu-item-k {
+  font: 700 20px/1 var(--display, var(--mono, monospace));
+  color: var(--fg-faint, #5d6876);
+}
+.menu-item:hover .menu-item-k,
+.menu-item[data-sel] .menu-item-k { color: var(--accent, #4da3ff); }
+
+.menu-item-body { display: grid; gap: 5px; }
+
+.menu-item-t {
+  font: 700 16px/1.2 var(--display, var(--sans, sans-serif));
+  letter-spacing: .04em;
+}
+.menu-item-d {
+  font: 400 12px/1.55 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.menu-item-meta {
+  font: 500 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+.menu-item-meta[data-locked] { color: var(--media, #e3b341); }
+.menu-item-meta[data-done]   { color: var(--ok, #3fb950); }
+
+.menu-item-go { font-size: 16px; color: var(--fg-faint, #5d6876); }
+.menu-item:hover .menu-item-go,
+.menu-item[data-sel] .menu-item-go { color: var(--accent, #4da3ff); }
+
+/* Un modo bloqueado NO se deshabilita: se puede entrar y ver qué falta.
+   Un candado sin explicación es el mismo problema de onboarding con otra
+   cara (ver progress_track.Progress.gate). */
+.menu-item[data-locked] { opacity: .74; }
+.menu-item[data-locked]:hover { opacity: 1; }
+
+.menu-foot {
+  margin: 26px 0 0;
+  font: 400 11px/1.5 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+  text-align: center;
+}
+
+/* ── Subpantallas (opciones, entrenamiento) ──────────────────────────── */
+
+.sub { background: var(--bg, #0d1117); }
+.sub-wrap, .tr-wrap {
+  width: min(1180px, 95vw);
+  margin: 0 auto;
+  padding: 22px 24px 40px;
+}
+
+.sub-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line, #262e3a);
+  flex-wrap: wrap;
+}
+.sub-head h2 {
+  margin: 0;
+  font: 700 17px/1 var(--display, var(--sans, sans-serif));
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* ── OPCIONES ────────────────────────────────────────────────────────── */
+
+.opt-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+}
+
+.opt {
+  padding: 16px 18px;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+}
+.opt h3 {
+  margin: 0 0 6px;
+  font: 700 12px/1 var(--mono, monospace);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.opt-why {
+  margin: 0 0 14px;
+  font: 400 12px/1.55 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.opt-choices { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.opt-btn {
+  padding: 8px 14px;
+  font: 500 12px/1 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  cursor: pointer;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  transition: all .14s;
+}
+.opt-btn:hover { color: var(--fg, #d6dde6); border-color: var(--accent-dim, #2a4866); }
+.opt-btn[aria-pressed="true"] {
+  color: var(--bg, #0d1117);
+  background: var(--accent, #4da3ff);
+  border-color: var(--accent, #4da3ff);
+  font-weight: 700;
+}
+
+.opt-note {
+  margin: 20px 0 0;
+  font: 400 11px/1.6 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+
+/* ── ENTRENAMIENTO ───────────────────────────────────────────────────── */
+
+.tr-progress {
+  margin-left: auto;
+  font: 500 12px/1 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  white-space: nowrap;
+}
+
+/* El mapa pide más ancho que los 290px de los tres niveles: ahora cada paso
+   lleva cuatro columnas (marca, id, tipo, título) y con 290px el título
+   quedaba cortado en la cuarta palabra. Un mapa que no se puede leer sin
+   pasar el mouse por encima no es un mapa. */
+.tr-body {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1180px) {
+  .tr-body { grid-template-columns: 310px 1fr; }
+}
+@media (max-width: 880px) {
+  .tr-body { grid-template-columns: 1fr; }
+}
+
+/* Mapa del camino: los seis bloques -----------------------------------
+   Un bloque no es un nivel de dificultad: es un TRAMO del camino, con una
+   pregunta que responde. T0/T1/T2 siguen existiendo —son la dificultad del
+   ejercicio— pero lo que se navega es esto. */
+
+.tr-map { display: grid; gap: 14px; }
+
+.tr-block {
+  padding: 13px 15px;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+}
+.tr-block-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.tr-block-k {
+  font: 700 13px/1 var(--display, var(--mono, monospace));
+  color: var(--accent, #4da3ff);
+  letter-spacing: .08em;
+}
+.tr-block-t {
+  font: 700 12px/1.2 var(--display, var(--sans, sans-serif));
+  letter-spacing: .03em;
+  color: var(--fg, #d6dde6);
+}
+.tr-block-n {
+  margin-left: auto;
+  font: 500 10px/1 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+  white-space: nowrap;
+}
+.tr-block[data-complete] .tr-block-n { color: var(--ok, #3fb950); }
+
+/* La pregunta que responde el bloque. Es lo que lo vuelve un tramo del
+   camino y no una carpeta de ejercicios. */
+.tr-block-q {
+  margin: 0 0 11px;
+  font: 400 11px/1.45 var(--sans, sans-serif);
+  font-style: italic;
+  color: var(--fg-dim, #8b97a6);
+}
+
+.tr-block-note {
+  margin: 10px 0 0;
+  padding-top: 9px;
+  font: 400 10.5px/1.5 var(--sans, sans-serif);
+  color: var(--fg-faint, #5d6876);
+  border-top: 1px dashed var(--line-soft, #1d242e);
+}
+.tr-block-note p { margin: 0 0 6px; }
+.tr-block-note p:last-child { margin-bottom: 0; }
+.tr-block-note strong { color: var(--fg-dim, #8b97a6); }
+
+/* Un bloque sin construir se MUESTRA, apagado. Esconderlo haría creer que el
+   camino termina antes de donde termina — y eso es información que el alumno
+   necesita para calibrar dónde está. */
+.tr-block[data-pending] {
+  opacity: .58;
+  border-style: dashed;
+}
+.tr-block[data-pending] .tr-block-k,
+.tr-block[data-pending] .tr-block-t { color: var(--fg-faint, #5d6876); }
+.tr-block[data-pending]:hover { opacity: .85; }
+
+/* Barra de avance del bloque. Sirve para ver de un vistazo cuánto queda,
+   que es lo que convierte la lista en un camino. */
+.tr-bar {
+  height: 3px;
+  margin-bottom: 11px;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line-soft, #1d242e);
+  overflow: hidden;
+}
+.tr-bar-fill {
+  height: 100%;
+  background: var(--accent, #4da3ff);
+  transition: width .3s ease;
+}
+.tr-block[data-complete] .tr-bar-fill { background: var(--ok, #3fb950); }
+
+.tr-items { display: grid; gap: 3px; }
+
+/* Un paso del camino. Cuatro tipos, y la diferencia tiene que leerse de un
+   vistazo: preparar una ficha de lectura y preparar un caso de escalado no se
+   parecen en nada. Van tres señales redundantes —la marca, la etiqueta y el
+   borde— porque una sola en color no alcanza para quien no lo distingue. */
+.tr-item {
+  display: grid;
+  /* Cada paso es su propio grid, así que las columnas tienen que ser de ancho
+     FIJO para que los ids se alineen de una fila a la otra — con `max-content`
+     cada fila elegiría el suyo y la lista se vería escalonada.
+     84px es lo que mide `C-EVENTIDS`, el id más largo del camino; con los
+     46px de antes se partía en dos líneas y la lista perdía el ritmo de
+     escaneo, que es justo para lo que sirve un mapa. */
+  grid-template-columns: 16px 84px 54px 1fr;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 8px 6px 7px;
+  text-align: left;
+  font: 400 11px/1.35 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-left: 2px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  transition: background .12s, color .12s, border-color .12s;
+}
+.tr-item:hover,
+.tr-item:focus-visible {
+  color: var(--fg, #d6dde6);
+  background: var(--bg-hover, #222b36);
+}
+.tr-item:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 1px;
+}
+.tr-item[aria-current="true"] {
+  color: var(--fg, #d6dde6);
+  background: var(--bg-raised, #1b222c);
+  border-color: var(--accent, #4da3ff);
+}
+
+/* El borde izquierdo codifica el tipo, y el color es la TERCERA señal, no la
+   primera: antes están la marca (▤ ▸ ◆ ▲) y la etiqueta de texto. El orden
+   importa porque `--magenta` solo existe en el HUD — en el tema sobrio el
+   drill cae a cromo neutro y queda cerca de la ficha. Con la marca y la
+   etiqueta puestas, eso es un matiz, no una ambigüedad.
+
+   `--magenta` NO cae a `--alta` ni a `--media`: esas son la paleta de
+   severidad, y usarlas para clasificar un tipo de paso es exactamente lo que
+   la decisión 3 de SPEC-v2 §7.2 evita. Si cyan y ámbar fueran a la vez cromo
+   y señal, no se distinguiría uno de otro. */
+.tr-item[data-kind="card"]       { border-left-color: var(--line, #262e3a); }
+.tr-item[data-kind="exercise"]   { border-left-color: var(--accent, #4da3ff); }
+.tr-item[data-kind="drill"]      { border-left-color: var(--magenta, var(--fg-dim, #8b97a6)); }
+.tr-item[data-kind="escalation"] { border-left-color: var(--media, #e3b341); }
+
+.tr-item-mark { text-align: center; font-size: 11px; }
+.tr-item[data-done] .tr-item-mark { color: var(--ok, #3fb950); }
+.tr-item-id { font-weight: 700; letter-spacing: .04em; }
+
+/* La etiqueta del tipo. El nivel (T0/T1/T2) sigue acá para los ejercicios:
+   es la dificultad, y saberla antes de abrir el paso es útil. */
+.tr-item-kind {
+  padding: 2px 3px;
+  text-align: center;
+  overflow: hidden;
+  font: 700 9px/1.3 var(--mono, monospace);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line-soft, #1d242e);
+  border-radius: var(--r, 4px);
+  white-space: nowrap;
+}
+.tr-item-kind[data-kind="card"]       { color: var(--fg-dim, #8b97a6); }
+.tr-item-kind[data-kind="exercise"]   { color: var(--accent, #4da3ff); }
+.tr-item-kind[data-kind="drill"]      { color: var(--magenta, var(--fg-dim, #8b97a6)); }
+.tr-item-kind[data-kind="escalation"] { color: var(--media, #e3b341); }
+
+.tr-item-sum {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-faint, #5d6876);
+}
+.tr-item:hover .tr-item-sum { color: var(--fg-dim, #8b97a6); }
+
+/* El ejercicio -------------------------------------------------------- */
+
+.tr-ex { min-width: 0; }
+
+.tr-empty {
+  display: grid;
+  gap: 16px;
+  place-items: center;
+  padding: 60px 24px;
+  text-align: center;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+}
+/* `display: grid` de arriba le gana a la regla `[hidden] { display: none }`
+   del navegador, que es de la hoja del user-agent. Sin esto, ocultar el
+   estado vacío con `.hidden = true` no lo oculta: queda pintado ARRIBA del
+   paso que acabás de abrir. Pasó de verdad — la ficha y el "elegí un paso"
+   se mostraban juntos. La misma clase de bug que `.screen[hidden]` ya
+   resuelve al principio de esta hoja. */
+.tr-empty[hidden],
+.tr-doc[hidden], .tr-judge[hidden], .tr-card[hidden],
+.tr-form[hidden], .tr-takeaway[hidden], .tr-trigs[hidden] {
+  display: none !important;
+}
+
+.tr-empty p { margin: 0; color: var(--fg-dim, #8b97a6); }
+.tr-empty-k {
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876) !important;
+}
+
+.tr-card,
+.tr-doc,
+.tr-judge {
+  padding: 20px 22px;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer, none);
+}
+
+/* La etiqueta del tipo de paso, en el encabezado de la vista. Responde
+   "¿qué se me pide acá?" antes de leer el enunciado. */
+.tr-kind {
+  padding: 4px 9px;
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+.tr-kind[data-kind="card"]       { color: var(--fg-dim, #8b97a6); }
+.tr-kind[data-kind="exercise"]   { color: var(--accent, #4da3ff);
+                                   border-color: var(--accent-dim, #2a4866); }
+.tr-kind[data-kind="drill"]      { color: var(--magenta, var(--fg-dim, #8b97a6)); }
+.tr-kind[data-kind="escalation"] { color: var(--media, #e3b341); }
+
+.tr-card-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line-soft, #1d242e);
+  flex-wrap: wrap;
+}
+.tr-id {
+  font: 700 15px/1 var(--display, var(--mono, monospace));
+  letter-spacing: .08em;
+  color: var(--accent, #4da3ff);
+}
+/* El encabezado es UNA fila. `teaches` puede traer un párrafo entero y en
+   versalitas ocupaba tres renglones, empujando el badge fuera de la línea: se
+   trunca acá y el texto completo queda en el `title`. */
+.tr-teaches {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 11px/1.4 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+}
+.tr-badge {
+  margin-left: auto;
+  padding: 4px 10px;
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  border-radius: var(--r, 4px);
+}
+.tr-badge[data-state="solved"]   { color: var(--ok, #3fb950); }
+.tr-badge[data-state="revealed"] { color: var(--media, #e3b341); }
+.tr-badge[data-state="new"]      { color: var(--fg-faint, #5d6876); }
+
+.tr-task {
+  font: 400 14px/1.6 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.tr-task p { margin: 0 0 10px; }
+
+/* El criterio, visible ANTES de responder. Saber "2 filas, 3 columnas" no
+   te dice qué query escribir, y no saberlo es la diferencia entre "fallé"
+   y "fallé sin entender qué se pedía". */
+.tr-expect {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 14px 0 18px;
+  padding: 10px 12px;
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  background: var(--bg-input, #0a0e14);
+  border-left: 2px solid var(--accent-dim, #2a4866);
+}
+.tr-expect-k {
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+}
+.tr-expect-v {
+  padding: 3px 8px;
+  color: var(--fg, #d6dde6);
+  background: var(--bg-raised, #1b222c);
+  border: 1px solid var(--line, #262e3a);
+}
+
+/* T0: opción múltiple */
+.tr-choices { display: grid; gap: 8px; margin-bottom: 16px; }
+.tr-choice {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  text-align: left;
+  font: 400 13px/1.4 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  cursor: pointer;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  transition: all .14s;
+}
+.tr-choice:hover {
+  background: var(--bg-hover, #222b36);
+  border-color: var(--accent, #4da3ff);
+}
+.tr-choice-k {
+  font-weight: 700;
+  text-align: center;
+  color: var(--fg-faint, #5d6876);
+}
+.tr-choice:hover .tr-choice-k { color: var(--accent, #4da3ff); }
+.tr-choice[data-pick="right"] {
+  border-color: var(--ok, #3fb950);
+  background: color-mix(in srgb, var(--ok, #3fb950) 12%, var(--bg-input, #0a0e14));
+}
+.tr-choice[data-pick="wrong"] {
+  border-color: var(--crit, #f85149);
+  background: color-mix(in srgb, var(--crit, #f85149) 12%, var(--bg-input, #0a0e14));
+}
+.tr-choice[disabled] { cursor: default; }
+
+/* T1/T2: editor */
+.tr-query-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.tr-scaffold-tag {
+  font: 400 11px/1 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+
+#tr-query {
+  width: 100%;
+  padding: 12px 14px;
+  font: 400 13px/1.65 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  resize: vertical;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+#tr-query:focus {
+  outline: none;
+  border-color: var(--accent, #4da3ff);
+}
+
+.tr-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Feedback ------------------------------------------------------------ */
+
+.tr-feedback { margin-top: 18px; }
+.tr-feedback:empty { margin-top: 0; }
+
+.tr-verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font: 700 13px/1.3 var(--mono, monospace);
+  border-left: 3px solid currentColor;
+  background: var(--bg-input, #0a0e14);
+}
+.tr-verdict[data-ok="true"]  { color: var(--ok, #3fb950); }
+.tr-verdict[data-ok="false"] { color: var(--crit, #f85149); }
+.tr-verdict-mark { font-size: 16px; }
+
+.tr-msg {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font: 400 12px/1.65 var(--mono, monospace);
+  white-space: pre-wrap;
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+
+.tr-problems { margin: 0 0 12px; padding-left: 20px; }
+.tr-problems li {
+  font: 400 12px/1.7 var(--mono, monospace);
+  color: var(--crit, #f85149);
+}
+
+/* La respuesta, cuando se pide. Enmarcada distinto a propósito: tiene que
+   quedar claro que esto es la solución, no tu resultado. */
+.tr-reveal {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: var(--bg-raised, #1b222c);
+  border: 1px solid var(--media, #e3b341);
+  border-radius: var(--r, 4px);
+}
+.tr-reveal-h {
+  margin: 0 0 10px;
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--media, #e3b341);
+}
+.tr-reveal pre {
+  margin: 0 0 12px;
+  padding: 12px;
+  overflow-x: auto;
+  font: 400 12px/1.65 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+}
+.tr-reveal-why {
+  font: 400 12px/1.65 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.tr-reveal-why code {
+  padding: 1px 5px;
+  font-family: var(--mono, monospace);
+  color: var(--accent, #4da3ff);
+  background: var(--bg-input, #0a0e14);
+}
+.tr-reveal-why strong { color: var(--fg, #d6dde6); }
+
+/* Tabla de resultados del ejercicio */
+.tr-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 12px;
+  border: 1px solid var(--line, #262e3a);
+}
+.tr-table { width: 100%; border-collapse: collapse; }
+.tr-table th, .tr-table td {
+  padding: 6px 10px;
+  text-align: left;
+  font: 400 11px/1.5 var(--mono, monospace);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line-soft, #1d242e);
+}
+.tr-table th {
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--accent, #4da3ff);
+  background: var(--bg-raised, #1b222c);
+  position: sticky;
+  top: 0;
+}
+.tr-table td { color: var(--fg-dim, #8b97a6); }
+.tr-table tr:hover td { color: var(--fg, #d6dde6); background: var(--bg-hover, #222b36); }
+.tr-table-meta {
+  padding: 6px 10px;
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+  background: var(--bg-raised, #1b222c);
+}
+
+/* El puente al ejercicio que enseña lo que falló (§9.3) */
+.tr-bridge {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 3px solid var(--accent, #4da3ff);
+}
+.tr-bridge-h {
+  margin: 0 0 6px;
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.tr-bridge-why {
+  margin: 0 0 8px;
+  font: 400 12px/1.6 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.tr-bridge-links { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.tr-nav { display: flex; justify-content: flex-end; }
+
+/* La puerta cerrada, explicada ---------------------------------------- */
+
+.gate-note {
+  padding: 16px 18px;
+  margin-top: 20px;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--media, #e3b341);
+  border-radius: var(--r, 4px);
+}
+.gate-note h3 {
+  margin: 0 0 8px;
+  font: 700 11px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--media, #e3b341);
+}
+.gate-note p {
+  margin: 0 0 8px;
+  font: 400 12px/1.6 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.gate-note p:last-child { margin-bottom: 0; }
+
+/* ── Markdown de bloque: tablas y listas ─────────────────────────────────
+   El cuerpo de una ficha y el `detail` de un Event ID traen tablas de pipes.
+   Sin estas reglas, `mdBlock` genera la tabla y el navegador la pinta con el
+   borde de ninguna parte: una tabla de datos sin líneas se lee peor que el
+   texto plano que reemplazó. */
+
+.md-table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  border: 1px solid var(--line, #262e3a);
+}
+.md-table th,
+.md-table td {
+  padding: 6px 10px;
+  text-align: left;
+  font: 400 11.5px/1.5 var(--mono, monospace);
+  vertical-align: top;
+  border-bottom: 1px solid var(--line-soft, #1d242e);
+}
+.md-table th {
+  font-weight: 700;
+  letter-spacing: .05em;
+  color: var(--accent, #4da3ff);
+  background: var(--bg-raised, #1b222c);
+}
+.md-table td { color: var(--fg-dim, #8b97a6); }
+.md-table tr:last-child td { border-bottom: none; }
+.md-table code {
+  padding: 1px 4px;
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+}
+
+.md-list { margin: 10px 0; padding-left: 18px; }
+.md-list li {
+  margin-bottom: 6px;
+  font: 400 12.5px/1.6 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.md-list li:last-child { margin-bottom: 0; }
+.md-list strong { color: var(--fg, #d6dde6); }
+.md-list code {
+  padding: 1px 5px;
+  font-family: var(--mono, monospace);
+  color: var(--accent, #4da3ff);
+  background: var(--bg-input, #0a0e14);
+}
+
+/* ── Paso tipo FICHA ─────────────────────────────────────────────────────
+   Es lectura de 30 segundos. La tipografía del cuerpo es la de prosa, no la
+   de datos: acá no hay nada que escanear, hay algo que entender una vez. */
+
+.tr-doc-t {
+  margin: 0 0 14px;
+  font: 700 19px/1.3 var(--display, var(--sans, sans-serif));
+  letter-spacing: .02em;
+  color: var(--fg, #d6dde6);
+}
+
+.tr-doc-b {
+  font: 400 13.5px/1.68 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.tr-doc-b p { margin: 0 0 12px; }
+.tr-doc-b p:last-child { margin-bottom: 0; }
+.tr-doc-b strong { color: var(--fg, #d6dde6); }
+.tr-doc-b code {
+  padding: 1px 5px;
+  font: 400 12.5px/1 var(--mono, monospace);
+  color: var(--accent, #4da3ff);
+  background: var(--bg-input, #0a0e14);
+  border-radius: var(--r, 4px);
+}
+
+/* Lo que hay que llevarse de la ficha, destacado. Si solo se lee esto, la
+   ficha igual cumplió. */
+.tr-takeaway {
+  display: grid;
+  gap: 6px;
+  margin: 20px 0 4px;
+  padding: 13px 15px;
+  background: var(--bg-raised, #1b222c);
+  border-left: 3px solid var(--accent, #4da3ff);
+  border-radius: var(--r, 4px);
+}
+.tr-takeaway-k {
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.tr-takeaway-v {
+  font: 500 13px/1.55 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+
+/* ── Pasos de criterio: drill y escalado ─────────────────────────────── */
+
+/* La señal / el caso. Monoespaciado y con el salto de línea respetado: viene
+   del YAML con los cortes puestos a mano y respetarlos lo hace legible. */
+.tr-signal {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 3px solid var(--accent, #4da3ff);
+}
+.tr-signal[data-sub] {
+  border-left-color: var(--line, #262e3a);
+  margin-bottom: 18px;
+}
+.tr-signal-k {
+  display: block;
+  margin-bottom: 7px;
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.tr-signal[data-sub] .tr-signal-k { color: var(--fg-faint, #5d6876); }
+.tr-signal-v {
+  margin: 0;
+  font: 400 13px/1.6 var(--mono, monospace);
+  white-space: pre-wrap;
+  color: var(--fg, #d6dde6);
+}
+
+.tr-form {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  margin-bottom: 4px;
+}
+.tr-field { min-width: 0; }
+/* La fila de acciones también ocupa el ancho entero. Sin esto cae en una
+   columna de 230px y "Responder", "Ver modificadores" y el aviso de la clave
+   se apilan uno debajo del otro, que es lo que hace que el botón principal
+   se pierda. */
+.tr-field-wide,
+.tr-form .tr-actions { grid-column: 1 / -1; }
+
+.tr-label {
+  display: block;
+  margin-bottom: 4px;
+  font: 700 11px/1 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.tr-asks {
+  margin: 0 0 9px;
+  font: 400 11.5px/1.5 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.tr-asks em { color: var(--fg, #d6dde6); font-style: normal; font-weight: 600; }
+
+/* El mínimo de caracteres se dice ANTES de que el server lo rechace. Un
+   rechazo por una regla que no estaba escrita es la misma clase de fallo que
+   el andamiaje S2 que no avisaba que había huecos. */
+.tr-req {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  font: 500 10.5px/1.5 var(--mono, monospace);
+  color: var(--media, #e3b341);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+.tr-req[data-ok="true"] { color: var(--ok, #3fb950); }
+
+#tr-d-cost {
+  width: 100%;
+  padding: 11px 13px;
+  font: 400 12.5px/1.6 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  resize: vertical;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+#tr-d-cost:focus { outline: none; border-color: var(--accent, #4da3ff); }
+
+/* Los disparadores del escalado: multi-select. Botones y no checkboxes para
+   que el foco de teclado y el hover de mouse muestren lo mismo, como en el
+   menú. */
+.tr-trigs { display: grid; gap: 5px; }
+
+.tr-trig {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
+  text-align: left;
+  font: 400 12.5px/1.45 var(--sans, sans-serif);
+  /* `hud.css` pone en versalitas TODO lo que sea `button`. Para un botón de
+     tres palabras está bien; para siete frases que hay que leer y juzgar, no:
+     en versalitas se lee entre un 10 y un 20% más lento y acá el contenido
+     ES la decisión. Se revierte explícitamente. */
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--fg-dim, #8b97a6);
+  cursor: pointer;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  transition: all .12s;
+}
+.tr-trig:hover {
+  color: var(--fg, #d6dde6);
+  border-color: var(--accent-dim, #2a4866);
+  background: var(--bg-hover, #222b36);
+}
+.tr-trig:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 1px;
+}
+.tr-trig[aria-pressed="true"] {
+  color: var(--fg, #d6dde6);
+  border-color: var(--accent, #4da3ff);
+  background: var(--bg-raised, #1b222c);
+}
+.tr-trig-box {
+  text-align: center;
+  font: 700 13px/1 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+  border: 1px solid var(--line, #262e3a);
+  padding: 2px 0;
+  border-radius: var(--r, 4px);
+}
+.tr-trig[aria-pressed="true"] .tr-trig-box {
+  color: var(--accent, #4da3ff);
+  border-color: var(--accent, #4da3ff);
+}
+
+/* Las notas de corrección, una por área de la rúbrica. El veredicto va en el
+   borde y en el fondo de la etiqueta: nunca solo en el texto. */
+.tr-notes { display: grid; gap: 7px; margin-bottom: 14px; }
+
+.tr-note-row {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 3px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+.tr-note-row[data-verdict="ok"]      { border-left-color: var(--ok, #3fb950); }
+.tr-note-row[data-verdict="partial"] { border-left-color: var(--media, #e3b341); }
+.tr-note-row[data-verdict="wrong"]   { border-left-color: var(--crit, #f85149); }
+
+.tr-note-area {
+  font: 700 10px/1.5 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+  word-break: break-word;
+}
+.tr-note-row[data-verdict="ok"] .tr-note-area      { color: var(--ok, #3fb950); }
+.tr-note-row[data-verdict="partial"] .tr-note-area { color: var(--media, #e3b341); }
+.tr-note-row[data-verdict="wrong"] .tr-note-area   { color: var(--crit, #f85149); }
+
+.tr-note-text {
+  min-width: 0;
+  font: 400 12px/1.6 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.tr-note-text p { margin: 0 0 7px; }
+.tr-note-text p:last-child { margin-bottom: 0; }
+.tr-note-text strong { color: var(--fg, #d6dde6); }
+.tr-note-text code {
+  padding: 1px 4px;
+  font-family: var(--mono, monospace);
+  color: var(--accent, #4da3ff);
+  background: var(--bg-panel, #141a22);
+}
+
+.tr-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  font: 400 11.5px/1.6 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+  background: var(--bg-input, #0a0e14);
+  border-left: 2px solid var(--line, #262e3a);
+}
+
+/* La clave, en la caja de "esto no es tu respuesta" que ya usa el reveal. */
+.tr-key-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 14px;
+  margin-bottom: 12px;
+}
+.tr-key-k {
+  font: 700 10px/1.6 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+}
+.tr-key-v {
+  font: 700 12px/1.6 var(--mono, monospace);
+  color: var(--media, #e3b341);
+}
+
+/* Los modificadores de la matriz: cuándo la celda no alcanza. */
+.tr-mod {
+  padding: 9px 0;
+  border-top: 1px dashed var(--line, #262e3a);
+}
+.tr-mod:first-of-type { border-top: none; padding-top: 0; }
+.tr-mod-when {
+  margin: 0 0 4px;
+  font: 600 12px/1.5 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.tr-mod-eff {
+  margin: 0 0 6px;
+  font: 700 11px/1.5 var(--mono, monospace);
+  color: var(--accent, #4da3ff);
+}
+.tr-mod-why {
+  font: 400 11.5px/1.6 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.tr-mod-why p { margin: 0 0 6px; }
+.tr-mod-why p:last-child { margin-bottom: 0; }
+
+/* ── REFERENCIA DE EVENT IDs (§3.5) ──────────────────────────────────────
+   Se abre con `?` desde cualquier pantalla. Es una capa sobre lo que estabas
+   haciendo, no otra pantalla: cerrarla te devuelve exactamente donde estabas,
+   y por eso el fondo se oscurece pero no desaparece. */
+
+.ref-overlay[hidden] { display: none !important; }
+
+.ref-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: start center;
+  padding: 4vh 16px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bg, #0d1117) 82%, #000);
+}
+
+.ref-sheet {
+  width: min(880px, 100%);
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--accent-dim, #2a4866);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer, none);
+}
+
+.ref-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px 13px;
+  background: var(--bg-panel, #141a22);
+  border-bottom: 1px solid var(--line, #262e3a);
+}
+.ref-head h2 {
+  margin: 0;
+  font: 700 15px/1 var(--display, var(--sans, sans-serif));
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.ref-hint {
+  margin-left: auto;
+  font: 400 10.5px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+}
+
+.ref-body { padding: 18px 20px 24px; }
+
+.ref-intro {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  font: 400 13px/1.65 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+  border-bottom: 1px solid var(--line-soft, #1d242e);
+}
+.ref-intro p { margin: 0 0 10px; }
+.ref-intro p:last-child { margin-bottom: 0; }
+.ref-intro strong { color: var(--fg, #d6dde6); }
+
+.ref-ev {
+  padding: 15px 0 17px;
+  border-bottom: 1px solid var(--line-soft, #1d242e);
+}
+.ref-ev:last-of-type { border-bottom: none; }
+
+.ref-ev-h {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+.ref-ev-id {
+  font: 700 21px/1 var(--display, var(--mono, monospace));
+  letter-spacing: .04em;
+  color: var(--accent, #4da3ff);
+}
+.ref-ev-n {
+  font: 600 13px/1.2 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+
+/* La pregunta que responde el Event ID. Es lo que hay que memorizar; el
+   número viene solo. */
+.ref-ev-q {
+  margin: 0 0 12px;
+  font: 400 12.5px/1.5 var(--sans, sans-serif);
+  font-style: italic;
+  color: var(--fg-dim, #8b97a6);
+}
+
+.ref-fields {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 13px;
+}
+.ref-field {
+  display: grid;
+  grid-template-columns: minmax(130px, max-content) 1fr;
+  gap: 12px;
+  padding: 6px 10px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 2px solid var(--line, #262e3a);
+}
+.ref-field-n {
+  font: 700 11.5px/1.5 var(--mono, monospace);
+  color: var(--accent, #4da3ff);
+}
+.ref-field-w {
+  font: 400 11.5px/1.5 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+
+.ref-ev-d {
+  font: 400 12.5px/1.65 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.ref-ev-d p { margin: 0 0 10px; }
+.ref-ev-d strong { color: var(--fg, #d6dde6); }
+.ref-ev-d code {
+  padding: 1px 5px;
+  font: 400 11.5px/1 var(--mono, monospace);
+  color: var(--accent, #4da3ff);
+  background: var(--bg-input, #0a0e14);
+}
+
+/* LA TRAMPA es lo más valioso de cada ficha: es lo que evita aplicar el dato
+   mal. Va destacada, no al final en letra chica — un 4624 mal interpretado es
+   peor que no conocerlo. */
+.ref-trap {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 10px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--media, #e3b341) 9%, var(--bg-input, #0a0e14));
+  border-left: 3px solid var(--media, #e3b341);
+  border-radius: var(--r, 4px);
+}
+.ref-trap-k {
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--media, #e3b341);
+}
+.ref-trap-v {
+  font: 400 12.5px/1.6 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.ref-trap-v p { margin: 0 0 8px; }
+.ref-trap-v p:last-child { margin-bottom: 0; }
+.ref-trap-v code {
+  padding: 1px 5px;
+  font-family: var(--mono, monospace);
+  color: var(--media, #e3b341);
+  background: var(--bg-input, #0a0e14);
+}
+
+.ref-src {
+  display: inline-block;
+  font: 400 10.5px/1.5 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--line, #262e3a);
+}
+.ref-src:hover { color: var(--accent, #4da3ff); border-bottom-color: currentColor; }
+
+.ref-more {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line, #262e3a);
+}
+.ref-more h3 {
+  margin: 0 0 12px;
+  font: 700 11px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.ref-more-row { margin-bottom: 12px; }
+.ref-more-l {
+  font: 500 12.5px/1.5 var(--sans, sans-serif);
+  color: var(--accent, #4da3ff);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.ref-more-l:hover { border-bottom-color: currentColor; }
+.ref-more-n {
+  margin: 4px 0 0;
+  font: 400 11px/1.55 var(--sans, sans-serif);
+  color: var(--fg-faint, #5d6876);
+}
+
+/* Comandos reales para habilitar/ver un log (What2Log, 2026-10-12). */
+.ref-enable { margin-top: 10px; }
+.ref-cmd {
+  display: block;
+  font: 400 11px/1.5 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+  padding: 4px 7px;
+  border-radius: var(--r-sm, 3px);
+  overflow-x: auto;
+  white-space: pre;
+}
+.ref-enable-note {
+  margin: 6px 0 0;
+  font: 400 11px/1.5 var(--sans, sans-serif);
+  color: var(--fg-faint, #5d6876);
+}
+
+/* Linux Ubuntu (What2Log, 2026-10-12). Mismo lenguaje visual que Windows,
+   con su propio encabezado de sección. */
+.ref-linux { margin-top: 20px; border-top: 1px solid var(--line, #262e3a); padding-top: 14px; }
+.ref-linux > h3 {
+  margin: 0 0 8px;
+  font: 700 13px/1.3 var(--display, var(--mono, monospace));
+  color: var(--accent, #4da3ff);
+  letter-spacing: .04em;
+}
+
+/* Atomic Red Team: de la técnica al comando real (2026-10-12). Sección
+   hermana de Linux, mismo separador de bloque. */
+.ref-atomics { margin-top: 20px; border-top: 1px solid var(--line, #262e3a); padding-top: 14px; }
+.ref-atomics > h3 {
+  margin: 0 0 8px;
+  font: 700 13px/1.3 var(--display, var(--mono, monospace));
+  color: var(--accent, #4da3ff);
+  letter-spacing: .04em;
+}
+.ref-atomic-link {
+  margin: 4px 0 8px;
+  font: 400 11px/1.5 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+  font-style: italic;
+}
+.ref-cmd-block {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.menu-foot kbd {
+  padding: 1px 5px;
+  font: 700 10px/1.4 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}

@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consola SOC</title>
+<!-- Dos temas. `hud.css` (Operator HUD) es el default; `console.css` es el
+     sobrio, para quien prefiera leer 45 minutos sin neón. El selector del
+     topbar intercambia el href y lo recuerda en localStorage. -->
+<link rel="stylesheet" href="hud.css" id="theme-css">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body data-screen="splash">
+
+<!-- ══ SPLASH ═══════════════════════════════════════════════════════════
+     Primera pantalla. Cualquier tecla entra al menú. El "press any key"
+     no es nostalgia: da un momento de lectura antes de la primera
+     decisión, que es justo lo que faltaba cuando la consola abría
+     directo sobre una alerta. -->
+<div class="screen splash" id="screen-splash">
+  <div class="splash-grid" aria-hidden="true"></div>
+  <div class="splash-inner">
+    <p class="splash-kicker">Simulador de operaciones · nivel 2</p>
+    <h1 class="splash-title">SOC<span class="splash-title-dim">SIM</span></h1>
+    <p class="splash-sub">Entrenamiento de analista de seguridad</p>
+    <div class="splash-rule" aria-hidden="true"></div>
+    <p class="splash-press" id="splash-press">
+      <span>Presioná cualquier tecla para continuar</span>
+    </p>
+    <p class="splash-foot" id="splash-foot"></p>
+  </div>
+</div>
+
+<!-- ══ MENÚ ═════════════════════════════════════════════════════════════ -->
+<div class="screen menu" id="screen-menu" hidden>
+  <div class="menu-wrap">
+    <header class="menu-head">
+      <span class="brand">SOC SIM</span>
+      <div class="chips" id="menu-chips"></div>
+    </header>
+
+    <nav class="menu-list" id="menu-list" aria-label="Modos de juego">
+      <button class="menu-item" data-go="training">
+        <span class="menu-item-k">01</span>
+        <span class="menu-item-body">
+          <span class="menu-item-t">Entrenamiento</span>
+          <span class="menu-item-d">Aprendé a consultar un SIEM desde cero:
+            dónde vive cada dato, cómo filtrar, cómo pivotear.</span>
+          <span class="menu-item-meta" id="menu-training-meta"></span>
+        </span>
+        <span class="menu-item-go" aria-hidden="true">▸</span>
+      </button>
+
+      <button class="menu-item" data-go="analyze">
+        <span class="menu-item-k">02</span>
+        <span class="menu-item-body">
+          <span class="menu-item-t">Analizar alertas</span>
+          <span class="menu-item-d">Un caso real con telemetría. Investigás,
+            decidís y escribís el informe. Se te evalúa.</span>
+          <span class="menu-item-meta" id="menu-analyze-meta"></span>
+        </span>
+        <span class="menu-item-go" aria-hidden="true">▸</span>
+      </button>
+
+      <button class="menu-item" data-go="options">
+        <span class="menu-item-k">03</span>
+        <span class="menu-item-body">
+          <span class="menu-item-t">Opciones</span>
+          <span class="menu-item-d">Stack, tema visual, andamiaje.</span>
+        </span>
+        <span class="menu-item-go" aria-hidden="true">▸</span>
+      </button>
+    </nav>
+
+    <p class="menu-foot">
+      ↑↓ para moverte · Enter para entrar · Esc para volver ·
+      <kbd>?</kbd> referencia de Event IDs
+    </p>
+  </div>
+</div>
+
+<!-- ══ OPCIONES ═════════════════════════════════════════════════════════ -->
+<div class="screen sub" id="screen-options" hidden>
+  <div class="sub-wrap">
+    <header class="sub-head">
+      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <h2>Opciones</h2>
+    </header>
+
+    <div class="opt-grid">
+      <section class="opt">
+        <h3>Stack</h3>
+        <p class="opt-why">El lenguaje de consulta. KQL es Microsoft Defender
+          / Sentinel; SPL es Splunk. Los ejercicios existen en los dos.</p>
+        <div class="opt-choices" id="opt-stack"></div>
+      </section>
+
+      <section class="opt">
+        <h3>Tema visual</h3>
+        <p class="opt-why">HUD es el de alto contraste. Sobrio es para leer
+          45 minutos sin neón.</p>
+        <div class="opt-choices" id="opt-skin"></div>
+      </section>
+
+      <section class="opt">
+        <h3>Claro / oscuro</h3>
+        <p class="opt-why">Un SOC real se opera en penumbra, pero esto lo
+          decidís vos.</p>
+        <div class="opt-choices" id="opt-theme"></div>
+      </section>
+
+      <section class="opt">
+        <h3>Andamiaje</h3>
+        <p class="opt-why">Cuánta ayuda traen los ejercicios por defecto.
+          Podés pedir más en cualquier momento sin cambiar esto.</p>
+        <div class="opt-choices" id="opt-scaffold"></div>
+      </section>
+    </div>
+    <p class="opt-note" id="opt-note"></p>
+  </div>
+</div>
+
+<!-- ══ ENTRENAMIENTO ════════════════════════════════════════════════════ -->
+<div class="screen sub" id="screen-training" hidden>
+  <div class="tr-wrap">
+    <header class="sub-head">
+      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <h2>Entrenamiento</h2>
+      <span class="tr-progress" id="tr-progress"></span>
+      <!-- "Seguir" vive en el encabezado y no solo en el estado vacío: al
+           volver al entrenamiento queda abierto el paso donde estabas —no se
+           pierde el lugar— y entonces el botón del estado vacío ya no se
+           alcanza. Donde quedaste tiene que estar siempre a un clic. -->
+      <button class="small" id="btn-tr-resume-top">Seguir ▸</button>
+      <button class="small ghost" data-ref-open
+              title="Referencia de Event IDs (?)">? Event IDs</button>
+    </header>
+
+    <div class="tr-body">
+      <!-- Mapa del camino: los seis bloques de SPEC-v2 §3.2 -->
+      <aside class="tr-map" id="tr-map"></aside>
+
+      <!-- El paso abierto. Hay cuatro tipos y cada uno tiene su vista; solo
+           una está visible a la vez. -->
+      <section class="tr-ex" id="tr-ex">
+        <div class="tr-empty" id="tr-empty">
+          <p>Elegí un paso del camino, o seguí por donde quedaste.</p>
+          <button class="primary" id="btn-tr-resume">Continuar</button>
+          <p class="tr-empty-k">? abre la referencia de Event IDs</p>
+        </div>
+
+        <!-- FICHA DE LECTURA (kind: card) ───────────────────────────────
+             Se lee en 30 segundos y se pasa al siguiente. Abrirla ya la
+             marca leída: no hay nada que verificar en un texto. -->
+        <article class="tr-doc" id="tr-doc" hidden>
+          <header class="tr-card-h">
+            <span class="tr-kind" data-kind="card">ficha</span>
+            <span class="tr-id" id="tr-doc-id"></span>
+            <span class="tr-badge" id="tr-doc-badge"></span>
+          </header>
+          <h3 class="tr-doc-t" id="tr-doc-title"></h3>
+          <div class="tr-doc-b prose" id="tr-doc-body"></div>
+          <div class="tr-takeaway" id="tr-doc-takeaway">
+            <span class="tr-takeaway-k">para llevarse</span>
+            <span class="tr-takeaway-v" id="tr-doc-takeaway-v"></span>
+          </div>
+          <div class="tr-nav">
+            <button class="primary" id="btn-tr-doc-next">Siguiente paso ▸</button>
+          </div>
+        </article>
+
+        <!-- DRILL DE LA MATRIZ (kind: drill) ────────────────────────────
+             Dos estimaciones, una acción y el costo del error. Se corrige
+             por coherencia, no por coincidencia. -->
+        <article class="tr-judge" id="tr-drill" hidden>
+          <header class="tr-card-h">
+            <span class="tr-kind" data-kind="drill">drill de criterio</span>
+            <span class="tr-id" id="tr-drill-id"></span>
+            <span class="tr-badge" id="tr-drill-badge"></span>
+          </header>
+
+          <div class="tr-signal">
+            <span class="tr-signal-k">la señal</span>
+            <p class="tr-signal-v" id="tr-drill-signal"></p>
+          </div>
+          <div class="tr-signal" data-sub="1">
+            <span class="tr-signal-k">el contexto</span>
+            <p class="tr-signal-v" id="tr-drill-context"></p>
+          </div>
+
+          <form class="tr-form" id="tr-drill-form">
+            <div class="tr-field">
+              <label class="tr-label" for="tr-d-conf" id="tr-d-conf-l">Confianza</label>
+              <p class="tr-asks" id="tr-d-conf-asks"></p>
+              <div class="opt-choices" id="tr-d-conf" role="radiogroup"
+                   aria-labelledby="tr-d-conf-l"></div>
+            </div>
+            <div class="tr-field">
+              <label class="tr-label" for="tr-d-prec" id="tr-d-prec-l">Precisión</label>
+              <p class="tr-asks" id="tr-d-prec-asks"></p>
+              <div class="opt-choices" id="tr-d-prec" role="radiogroup"
+                   aria-labelledby="tr-d-prec-l"></div>
+            </div>
+            <div class="tr-field tr-field-wide">
+              <label class="tr-label" id="tr-d-act-l">Acción</label>
+              <p class="tr-asks">Qué tan fuerte podés actuar <em>dado</em> lo
+                que estimaste arriba.</p>
+              <div class="opt-choices" id="tr-d-act" role="radiogroup"
+                   aria-labelledby="tr-d-act-l"></div>
+            </div>
+            <div class="tr-field tr-field-wide">
+              <label class="tr-label" for="tr-d-cost">Costo del error</label>
+              <p class="tr-asks">¿Qué se rompe concretamente si te equivocás?
+                <span class="tr-req" id="tr-d-cost-req">mínimo 20 caracteres</span></p>
+              <textarea id="tr-d-cost" rows="3" spellcheck="false"
+                        placeholder="Si bloqueo esto y era legítimo, se cae…"></textarea>
+            </div>
+            <div class="tr-actions">
+              <button type="submit" class="primary" id="btn-tr-drill-answer">Responder</button>
+              <button type="button" class="small ghost" id="btn-tr-drill-mods">Ver modificadores</button>
+              <span class="tr-scaffold-tag">La clave aparece recién al responder</span>
+            </div>
+          </form>
+
+          <div class="tr-feedback" id="tr-drill-feedback"></div>
+          <div class="tr-nav">
+            <!-- `tr-` en el id no es decorativo: `console.js` ya tiene un
+                 `#btn-drill-next` en el panel de la matriz del modo análisis.
+                 Dos elementos con el mismo id hacen que `querySelector`
+                 devuelva el primero del DOM, y los dos módulos terminan
+                 cableando el botón del otro. -->
+            <button class="small" id="btn-tr-drill-next" hidden>Siguiente paso ▸</button>
+          </div>
+        </article>
+
+        <!-- CASO DE ESCALADO (kind: escalation) ─────────────────────────── -->
+        <article class="tr-judge" id="tr-esc" hidden>
+          <header class="tr-card-h">
+            <span class="tr-kind" data-kind="escalation">caso de escalado</span>
+            <span class="tr-id" id="tr-esc-id"></span>
+            <span class="tr-badge" id="tr-esc-badge"></span>
+          </header>
+
+          <div class="tr-signal">
+            <span class="tr-signal-k">el caso</span>
+            <p class="tr-signal-v" id="tr-esc-case"></p>
+          </div>
+
+          <form class="tr-form" id="tr-esc-form">
+            <div class="tr-field tr-field-wide">
+              <label class="tr-label" id="tr-e-dec-l">¿Escalás?</label>
+              <p class="tr-asks">Escalás cuando la decisión no es tuya, no
+                cuando el caso es difícil.</p>
+              <div class="opt-choices" id="tr-e-dec" role="radiogroup"
+                   aria-labelledby="tr-e-dec-l"></div>
+            </div>
+            <div class="tr-field tr-field-wide">
+              <label class="tr-label" id="tr-e-trig-l">Qué lo justifica</label>
+              <p class="tr-asks">Marcá los disparadores que <em>este</em> caso
+                cumple. Que un disparador exista no quiere decir que aplique
+                acá — y marcar los que no aplican también resta.</p>
+              <div class="tr-trigs" id="tr-e-trig" role="group"
+                   aria-labelledby="tr-e-trig-l"></div>
+            </div>
+            <div class="tr-actions">
+              <button type="submit" class="primary" id="btn-tr-esc-answer">Responder</button>
+              <span class="tr-scaffold-tag">La clave aparece recién al responder</span>
+            </div>
+          </form>
+
+          <div class="tr-feedback" id="tr-esc-feedback"></div>
+          <div class="tr-nav">
+            <button class="small" id="btn-tr-esc-next" hidden>Siguiente paso ▸</button>
+          </div>
+        </article>
+
+        <!-- EJERCICIO (kind: exercise) ────────────────────────────────── -->
+        <article class="tr-card" id="tr-card" hidden>
+          <header class="tr-card-h">
+            <span class="tr-kind" id="tr-kind" data-kind="exercise">ejercicio</span>
+            <span class="tr-id" id="tr-id"></span>
+            <span class="tr-teaches" id="tr-teaches"></span>
+            <span class="tr-badge" id="tr-badge"></span>
+          </header>
+
+          <div class="tr-task prose" id="tr-task"></div>
+          <div class="tr-expect" id="tr-expect"></div>
+
+          <!-- T0: opción múltiple -->
+          <div class="tr-choices" id="tr-choices" hidden></div>
+
+          <!-- T1/T2: editor de query -->
+          <div class="tr-query" id="tr-query-block" hidden>
+            <div class="tr-query-h">
+              <span class="chip" id="tr-stack-chip"></span>
+              <span class="tr-scaffold-tag" id="tr-scaffold-tag"></span>
+            </div>
+            <textarea id="tr-query" spellcheck="false" autocomplete="off"
+                      rows="7" placeholder="Escribí tu query acá"></textarea>
+            <div class="tr-actions">
+              <button class="primary" id="btn-tr-run">Ejecutar y verificar</button>
+              <button class="small" id="btn-tr-s1">Pista</button>
+              <button class="small" id="btn-tr-s2">Plantilla</button>
+              <button class="small ghost" id="btn-tr-s3">Ver respuesta</button>
+            </div>
+          </div>
+
+          <div class="tr-feedback" id="tr-feedback"></div>
+          <div class="tr-nav">
+            <button class="small" id="btn-tr-next" hidden>Siguiente paso ▸</button>
+          </div>
+        </article>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ANÁLISIS (la consola) ════════════════════════════════════════════ -->
+<div id="app" class="screen" hidden>
+
+  <!-- ── Barra superior: el estado del lab, siempre visible ─────────── -->
+  <header class="top">
+    <button class="small ghost" data-go="menu" title="Volver al menú">◂</button>
+    <span class="brand">SOC SIM</span>
+    <div class="chips" id="lab-chips"></div>
+    <div class="top-right">
+      <button class="small ghost" id="btn-skin" title="Cambiar tema visual">HUD</button>
+      <button class="small ghost" id="btn-theme" title="Claro / oscuro">◐</button>
+    </div>
+  </header>
+
+  <!-- ── Columna izquierda: cola de alertas y activos ───────────────── -->
+  <aside class="side">
+    <div class="side-h">Cola de alertas</div>
+    <div class="sev-counts" id="sev-counts"></div>
+    <div id="queue"></div>
+
+    <div class="side-h">Activos conocidos</div>
+    <div id="assets"></div>
+    <p class="queue-note">
+      Los activos salen de lo que fuiste encontrando en tus queries, no de
+      un inventario. Clic para pivotear.
+    </p>
+  </aside>
+
+  <!-- ── Área principal ─────────────────────────────────────────────── -->
+  <main class="main">
+    <div class="tabs" role="tablist" aria-label="Pestañas del caso">
+      <button class="tab" role="tab" data-panel="brief"  aria-selected="false">Caso</button>
+      <button class="tab" role="tab" data-panel="invest" aria-selected="true">Investigar</button>
+      <button class="tab" role="tab" data-panel="matrix" aria-selected="false">Matriz acción</button>
+      <button class="tab" role="tab" data-panel="rule"   aria-selected="false">Regla</button>
+      <button class="tab" role="tab" data-panel="report" aria-selected="false">Informe</button>
+    </div>
+
+    <!-- CASO -->
+    <section class="panel" data-panel="brief" role="tabpanel">
+      <div class="block">
+        <div class="block-h">La alerta</div>
+        <div class="block-b" id="alert-detail"></div>
+      </div>
+
+      <!-- El ticket: ciclo de vida new → in_progress → closed, igual que
+           LetsDefend / TryHackMe SOC Simulator. El servidor nunca juzga si
+           el veredicto es correcto — solo lo registra. -->
+      <div class="block" id="ticket-block">
+        <div class="block-h">
+          Ticket
+          <span class="right"><span class="chip" id="ticket-status"></span></span>
+        </div>
+        <div class="block-b">
+          <div id="ticket-new">
+            <p class="prose" style="margin-top:0">
+              Esta alerta todavía no está asignada. Tomala para empezar a
+              investigar — el reloj de tu respuesta arranca ahí.
+            </p>
+            <button class="primary" id="btn-ticket-take">Tomar alerta</button>
+          </div>
+
+          <div id="ticket-progress" hidden>
+            <p class="prose" style="margin-top:0">
+              Investigá en la pestaña <b>Investigar</b>. Cuando tengas una
+              conclusión, declará el veredicto acá — si es un falso
+              positivo, el caso se cierra con tu justificación; si es real,
+              se habilita el informe completo.
+            </p>
+            <div class="verdict-row">
+              <label class="verdict-opt">
+                <input type="radio" name="verdict" value="TP">
+                Verdadero positivo — es un ataque real
+              </label>
+              <label class="verdict-opt">
+                <input type="radio" name="verdict" value="FP">
+                Falso positivo — actividad legítima
+              </label>
+            </div>
+            <label class="sr-only" for="verdict-reason">Justificación del veredicto</label>
+            <textarea id="verdict-reason" rows="3"
+              placeholder="¿Qué viste en los datos que te lleva a esa conclusión? (mínimo 20 caracteres)"></textarea>
+            <div class="verdict-actions">
+              <span class="result-meta" id="verdict-meta"></span>
+              <button class="primary" id="btn-ticket-verdict">Emitir veredicto y cerrar</button>
+            </div>
+          </div>
+
+          <div id="ticket-closed" hidden>
+            <p class="prose" id="ticket-closed-summary" style="margin-top:0"></p>
+            <button class="small ghost" id="btn-ticket-reopen">Reabrir — me equivoqué</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-h">El entorno</div>
+        <div class="block-b prose" id="env-detail"></div>
+      </div>
+      <div class="block">
+        <div class="block-h">Tu trabajo</div>
+        <div class="block-b prose" id="objectives"></div>
+      </div>
+      <div class="block">
+        <div class="block-h">Fuentes reales de este escenario</div>
+        <div class="block-b src-list" id="sources"></div>
+      </div>
+    </section>
+
+    <!-- INVESTIGAR -->
+    <section class="panel" data-panel="invest" role="tabpanel" data-active="true">
+
+      <div class="block">
+        <div class="block-h">
+          Timeline del incidente
+          <span class="right">
+            <span class="result-meta" id="tl-count"></span>
+            <button class="small" id="btn-tl-toggle">+ agregar hecho</button>
+          </span>
+        </div>
+        <div class="block-b">
+          <form class="tl-form" id="tl-form" hidden>
+            <div class="wide">
+              <label class="field" for="tl-fact">Qué confirmaste</label>
+              <input type="text" id="tl-fact" required
+                     placeholder="WINWORD.EXE lanzó rundll32 con una DLL en %TEMP%">
+            </div>
+            <div>
+              <label class="field" for="tl-when">Cuándo (UTC)</label>
+              <input type="text" id="tl-when" placeholder="2026-03-14T09:22:17Z">
+            </div>
+            <div>
+              <label class="field" for="tl-basis">Base</label>
+              <select id="tl-basis">
+                <option value="evidencia">Evidencia — lo vi en los datos</option>
+                <option value="inferencia">Inferencia — lo deduzco</option>
+                <option value="supuesto">Supuesto — no lo verifiqué</option>
+              </select>
+            </div>
+            <div class="wide">
+              <label class="field" for="tl-ev">Evidencia (qué query, qué fila)</label>
+              <input type="text" id="tl-ev"
+                     placeholder="DeviceProcessEvents | where FileName == 'rundll32.exe' → fila 1">
+            </div>
+            <div class="wide editor-bar">
+              <button type="submit" class="primary small">Agregar al timeline</button>
+              <button type="button" class="small ghost" id="btn-tl-cancel">Cancelar</button>
+              <span class="hint-text">Este timeline es TU reconstrucción (§15.3)</span>
+            </div>
+          </form>
+          <div id="timeline"></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-h">
+          Editor de queries
+          <span class="right">
+            <span class="chip" id="stack-chip"></span>
+            <button class="small ghost" id="btn-hint">Pedir pista</button>
+          </span>
+        </div>
+        <div class="block-b">
+          <label class="sr-only" for="query">Consulta</label>
+          <textarea id="query" spellcheck="false" autocomplete="off"
+                    aria-describedby="scaffold-help"></textarea>
+          <div class="editor-bar">
+            <button class="primary" id="btn-run">Ejecutar</button>
+            <button class="small" id="btn-clear">Limpiar</button>
+            <span class="hint-text" id="scaffold-help"></span>
+          </div>
+          <div id="hints-shown" class="prose" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-h">
+          Resultados
+          <span class="right"><span class="result-meta" id="result-meta"></span></span>
+        </div>
+        <div id="results">
+          <p class="placeholder">
+            Escribí una query y ejecutá.<br>
+            Después, clic en cualquier celda para pivotear por ese valor.
+          </p>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-h">
+          Historial de la sesión
+          <span class="right"><span class="result-meta" id="hist-meta"></span></span>
+        </div>
+        <div class="block-b" id="history"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-h">Fuentes disponibles en este stack</div>
+        <div class="block-b src-list" id="sources-avail"></div>
+      </div>
+    </section>
+
+    <!-- MATRIZ DE ACCIÓN (§11) -->
+    <section class="panel" data-panel="matrix" role="tabpanel">
+      <div class="block">
+        <div class="block-h">
+          Señal
+          <span class="right">
+            <span class="result-meta" id="drill-pos"></span>
+            <button class="small" id="btn-drill-prev">◂ anterior</button>
+            <button class="small" id="btn-drill-next">siguiente ▸</button>
+          </span>
+        </div>
+        <div class="block-b" id="drill-signal"></div>
+      </div>
+
+      <div class="block" id="drill-form-block">
+        <div class="block-h">Tu lectura</div>
+        <div class="block-b">
+          <p class="prose" style="margin-top:0">
+            Primero estimá las dos dimensiones, después elegí la acción. El
+            orden importa: la matriz dice qué tan fuerte podés actuar
+            <em>dado</em> lo que estimaste — y se evalúa la coherencia, no la
+            coincidencia.
+          </p>
+          <form id="drill-form">
+            <div class="tl-form">
+              <div>
+                <label class="field" for="d-confidence" id="lbl-conf">Confidence</label>
+                <select id="d-confidence"></select>
+              </div>
+              <div>
+                <label class="field" for="d-precision" id="lbl-prec">Precisión</label>
+                <select id="d-precision"></select>
+              </div>
+              <div class="wide">
+                <label class="field" for="d-action">Acción sugerida</label>
+                <select id="d-action"></select>
+                <p class="hint-text" id="d-coherent" style="margin:5px 0 0"></p>
+              </div>
+              <div class="wide">
+                <label class="field" for="d-cost">
+                  Costo del error — ¿qué se rompe si te equivocás? (20 pts)
+                </label>
+                <textarea id="d-cost" rows="3"
+                          placeholder="Si bloqueo esto y era legítimo, se cae…"></textarea>
+              </div>
+              <div class="wide editor-bar">
+                <button type="submit" class="primary">Responder</button>
+                <span class="hint-text">La clave aparece recién al responder</span>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="drill-result"></div>
+
+      <div class="block">
+        <div class="block-h">La matriz de referencia</div>
+        <div class="block-b" id="matrix-ref"></div>
+      </div>
+    </section>
+
+    <!-- REGLA SIGMA (§10) -->
+    <section class="panel" data-panel="rule" role="tabpanel">
+      <div class="block">
+        <div class="block-h">
+          Editor de reglas Sigma
+          <span class="right">
+            <span class="chip" id="rule-stack-chip"></span>
+            <button class="small ghost" id="btn-rule-ref">Ver referencia</button>
+          </span>
+        </div>
+        <div class="block-b">
+          <p class="prose" style="margin-top:0">
+            El ciclo es <b>escribir → medir → endurecer</b>. Cada medición
+            corre la regla dos veces: contra el dataset del incidente (TP) y
+            contra un corpus benigno de 7 días (FP). Una regla que detecta
+            pero genera cientos de FP no se puede desplegar.
+          </p>
+          <label class="sr-only" for="rule">Regla Sigma</label>
+          <textarea id="rule" spellcheck="false" rows="16"></textarea>
+          <div class="editor-bar">
+            <button class="primary" id="btn-rule-measure">Medir (ejecución doble)</button>
+            <button class="small" id="btn-rule-reset">Plantilla</button>
+            <span class="hint-text">Ctrl+Enter</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="rule-result"></div>
+
+      <div class="block" id="rule-ref-block" hidden>
+        <div class="block-h">Regla de referencia y lecciones</div>
+        <div class="block-b" id="rule-ref"></div>
+      </div>
+    </section>
+
+    <!-- INFORME -->
+    <section class="panel" data-panel="report" role="tabpanel">
+      <div class="block" id="report-locked-block" hidden>
+        <div class="block-b">
+          <p class="prose" style="margin-top:0" id="report-locked-msg"></p>
+        </div>
+      </div>
+      <div class="block" id="report-unlocked-block">
+        <div class="block-h">
+          Informe del caso
+          <span class="right">
+            <span class="result-meta" id="report-meta"></span>
+            <button class="small" id="btn-report-publish">Publicar al portfolio</button>
+            <button class="small primary" id="btn-report-save">Guardar</button>
+          </span>
+        </div>
+        <div class="block-b">
+          <label class="sr-only" for="report">Informe</label>
+          <textarea id="report" spellcheck="true"></textarea>
+        </div>
+      </div>
+
+      <div class="block" id="report-unlocked-block-2">
+        <div class="block-h">Checklist de cierre L2</div>
+        <div class="block-b">
+          <p class="prose" style="margin-top:0">
+            La brecha entre tu auto-evaluación y la real es el dato más
+            valioso del ejercicio. Marcá honestamente.
+          </p>
+          <div id="checklist"></div>
+        </div>
+      </div>
+
+      <div class="block" id="report-unlocked-block-3">
+        <div class="block-h">Evaluación</div>
+        <div class="block-b prose">
+          Guardá el informe y pedile a Claude: <code>cerrá SC-001 y evaluame</code>.
+          <br><br>
+          El Evaluador corre como subagente con contexto limpio: recibe tu
+          informe, la clave y la rúbrica. Claude nunca ve la clave (§4.2.5), y
+          esta consola tampoco — los eventos no salen del proceso de Python.
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ══ REFERENCIA DE EVENT IDs (SPEC-v2 §3.5) ═══════════════════════════
+     Vive FUERA de las pantallas, no dentro de ninguna: se abre con `?`
+     desde cualquiera de ellas y se cierra con Esc, sin perder el paso en
+     el que estabas. Es material de consulta, no un paso del camino. -->
+<div class="ref-overlay" id="ref-overlay" hidden role="dialog" aria-modal="true"
+     aria-labelledby="ref-title">
+  <div class="ref-sheet" id="ref-sheet">
+    <header class="ref-head">
+      <h2 id="ref-title">Event IDs</h2>
+      <span class="ref-hint">Esc para cerrar</span>
+      <button class="small ghost" id="btn-ref-close" aria-label="Cerrar referencia">✕</button>
+    </header>
+    <div class="ref-body" id="ref-body"></div>
+  </div>
+</div>
+
+<!-- El orden importa: `console.js` publica `window.SOCConsole`, que es la
+     única puerta por la que el shell le habla. -->
+<script src="console.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

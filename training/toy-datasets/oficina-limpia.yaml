@@ -1,0 +1,246 @@
+# Dataset de juguete — actividad normal de una oficina chica (SPEC §9.1)
+#
+# SIN adversario. SIN eventos maliciosos. SIN clave de corrección.
+# El objetivo de T0-T1 es dominar el operador, no encontrar al atacante.
+#
+# 4 hosts, 4 usuarios, una mañana de trabajo. Chico a propósito: tenés que
+# poder contar las filas a mano para verificar que tu query hace lo que creés.
+
+# ── Procesos ──────────────────────────────────────────────────────────
+- id: toy-0001
+  ts: 2026-03-10T08:02:14Z
+  type: process_creation
+  host: PC-VENTAS-01
+  user: ACME\a.lopez
+  parent: { image: C:\Windows\explorer.exe, pid: 1200 }
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3344
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE"'
+
+- id: toy-0002
+  ts: 2026-03-10T08:05:40Z
+  type: process_creation
+  host: PC-VENTAS-01
+  user: ACME\a.lopez
+  parent: { image: C:\Windows\explorer.exe, pid: 1200 }
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+    pid: 4512
+    cmdline: '"C:\Program Files\Google\Chrome\Application\chrome.exe"'
+
+- id: toy-0003
+  ts: 2026-03-10T08:11:03Z
+  type: process_creation
+  host: PC-CONTA-02
+  user: ACME\r.diaz
+  parent: { image: C:\Windows\explorer.exe, pid: 1180 }
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 5120
+    cmdline: '"...EXCEL.EXE" C:\Users\r.diaz\Documents\Cierre-Febrero.xlsx'
+
+- id: toy-0004
+  ts: 2026-03-10T08:30:00Z
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_backup
+  parent: { image: C:\Windows\System32\services.exe, pid: 680 }
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 7788
+    cmdline: powershell.exe -NoProfile -File C:\Scripts\Backup-Nightly.ps1
+
+- id: toy-0005
+  ts: 2026-03-10T09:00:12Z
+  type: process_creation
+  host: PC-VENTAS-01
+  user: ACME\a.lopez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3344
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 6001
+    cmdline: '"...WINWORD.EXE" /n "C:\Users\a.lopez\Downloads\Propuesta.docx"'
+
+- id: toy-0006
+  ts: 2026-03-10T09:15:45Z
+  type: process_creation
+  host: PC-IT-03
+  user: ACME\t.admin
+  parent: { image: C:\Windows\explorer.exe, pid: 1310 }
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 8100
+    cmdline: powershell.exe -Command Get-Service | Where-Object Status -eq Running
+
+- id: toy-0007
+  ts: 2026-03-10T09:22:30Z
+  type: process_creation
+  host: PC-IT-03
+  user: ACME\t.admin
+  parent:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 8100
+  process:
+    image: C:\Windows\System32\net.exe
+    pid: 8220
+    cmdline: net.exe user a.lopez /domain
+
+- id: toy-0008
+  ts: 2026-03-10T10:05:00Z
+  type: process_creation
+  host: PC-CONTA-02
+  user: ACME\r.diaz
+  parent: { image: C:\Windows\explorer.exe, pid: 1180 }
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+    pid: 5500
+    cmdline: '"C:\Program Files\Google\Chrome\Application\chrome.exe"'
+
+- id: toy-0009
+  ts: 2026-03-10T10:40:18Z
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_backup
+  parent: { image: C:\Windows\System32\services.exe, pid: 680 }
+  process:
+    image: C:\Windows\System32\robocopy.exe
+    pid: 7900
+    cmdline: robocopy.exe D:\Shares E:\Backup /MIR /LOG:C:\Logs\backup.log
+
+- id: toy-0010
+  ts: 2026-03-10T11:00:00Z
+  type: process_creation
+  host: PC-VENTAS-01
+  user: ACME\a.lopez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 6400
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 6500
+    cmdline: powershell.exe -File C:\Scripts\Get-InventoryReport.ps1
+
+# ── Red ───────────────────────────────────────────────────────────────
+- id: toy-0101
+  ts: 2026-03-10T08:05:50Z
+  type: network_connection
+  host: PC-VENTAS-01
+  user: ACME\a.lopez
+  process: { image: C:\Program Files\Google\Chrome\Application\chrome.exe, pid: 4512 }
+  dst: { ip: 142.250.78.4, port: 443, hostname: www.google.com }
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 2048
+
+- id: toy-0102
+  ts: 2026-03-10T08:06:10Z
+  type: network_connection
+  host: PC-VENTAS-01
+  user: ACME\a.lopez
+  process: { image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE, pid: 3344 }
+  dst: { ip: 52.96.13.2, port: 443, hostname: outlook.office365.com }
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 15360
+
+- id: toy-0103
+  ts: 2026-03-10T09:30:00Z
+  type: network_connection
+  host: PC-CONTA-02
+  user: ACME\r.diaz
+  process: { image: C:\Program Files\Google\Chrome\Application\chrome.exe, pid: 5500 }
+  dst: { ip: 104.18.32.7, port: 443, hostname: www.afip.gob.ar }
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 4096
+
+- id: toy-0104
+  ts: 2026-03-10T10:41:00Z
+  type: network_connection
+  host: SRV-FILE-01
+  user: ACME\svc_backup
+  process: { image: C:\Windows\System32\robocopy.exe, pid: 7900 }
+  dst: { ip: 10.0.5.20, port: 445, hostname: SRV-BACKUP-01 }
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 524288000
+
+- id: toy-0105
+  ts: 2026-03-10T11:15:00Z
+  type: network_connection
+  host: PC-IT-03
+  user: ACME\t.admin
+  process: { image: C:\Program Files\Google\Chrome\Application\chrome.exe, pid: 8300 }
+  dst: { ip: 140.82.121.4, port: 443, hostname: github.com }
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 8192
+
+# ── DNS ───────────────────────────────────────────────────────────────
+- id: toy-0201
+  ts: 2026-03-10T08:05:48Z
+  type: dns_query
+  host: PC-VENTAS-01
+  process: { image: C:\Program Files\Google\Chrome\Application\chrome.exe }
+  query: www.google.com
+  answer: 142.250.78.4
+  record_type: A
+
+- id: toy-0202
+  ts: 2026-03-10T08:06:05Z
+  type: dns_query
+  host: PC-VENTAS-01
+  process: { image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE }
+  query: outlook.office365.com
+  answer: 52.96.13.2
+  record_type: A
+
+- id: toy-0203
+  ts: 2026-03-10T09:29:55Z
+  type: dns_query
+  host: PC-CONTA-02
+  process: { image: C:\Program Files\Google\Chrome\Application\chrome.exe }
+  query: www.afip.gob.ar
+  answer: 104.18.32.7
+  record_type: A
+
+- id: toy-0204
+  ts: 2026-03-10T11:14:50Z
+  type: dns_query
+  host: PC-IT-03
+  process: { image: C:\Program Files\Google\Chrome\Application\chrome.exe }
+  query: github.com
+  answer: 140.82.121.4
+  record_type: A
+
+# ── Archivos ──────────────────────────────────────────────────────────
+- id: toy-0301
+  ts: 2026-03-10T09:01:00Z
+  type: file_create
+  host: PC-VENTAS-01
+  user: ACME\a.lopez
+  process: { image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE }
+  file: { path: C:\Users\a.lopez\AppData\Local\Temp\~WRD0001.tmp }
+
+- id: toy-0302
+  ts: 2026-03-10T10:42:00Z
+  type: file_create
+  host: SRV-FILE-01
+  user: ACME\svc_backup
+  process: { image: C:\Windows\System32\robocopy.exe }
+  file: { path: E:\Backup\Shares\Contabilidad\Cierre-Febrero.xlsx }
+
+# ── Registro ──────────────────────────────────────────────────────────
+- id: toy-0401
+  ts: 2026-03-10T08:30:05Z
+  type: registry_set
+  host: SRV-FILE-01
+  user: ACME\svc_backup
+  process: { image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe }
+  registry:
+    key: HKLM\SOFTWARE\ACME\Backup
+    value: LastRun
+    data: '2026-03-10T08:30:00Z'

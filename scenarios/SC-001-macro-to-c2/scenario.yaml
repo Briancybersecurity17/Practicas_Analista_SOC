@@ -1,0 +1,98 @@
+# SC-001 — Macro de Office a C2
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+
+id: SC-001
+title: Macro de Office a C2
+family: commodity_malware
+level: L2
+estimated_minutes: 45
+
+# ── Fuentes reales verificadas ────────────────────────────────────────
+# Cadena modelada sobre dos informes públicos, verificados el 2026-10-08.
+# Nombres de empresa, usuario y host son ficticios; la CADENA es real.
+sources:
+  - title: IcedID Macro Ends in Nokoyawa Ransomware
+    publisher: The DFIR Report
+    url: https://thedfirreport.com/2023/05/22/icedid-macro-ends-in-nokoyawa-ransomware/
+    published: 2023-05-22
+    takeaways:
+      - "Acceso inicial por macro de Excel (spearphishing)"
+      - "Ejecución: rundll32.exe <dll>, DllRegisterServer"
+      - "Beaconing Cobalt Strike con sleep ~62s y jitter 37%"
+  - title: "From a Single Click: How Lunar Spider Enabled a Near Two-Month Intrusion"
+    publisher: The DFIR Report
+    url: https://thedfirreport.com/2025/09/29/from-a-single-click-how-lunar-spider-enabled-a-near-two-month-intrusion/
+    published: 2025-09-29
+    takeaways:
+      - "Persistencia: HKCU\\...\\CurrentVersion\\Run, valor 'Update', creado por rundll32"
+      - "DLL puesta en AppData y ejecutada por LOLBin"
+
+# ── El entorno ────────────────────────────────────────────────────────
+environment:
+  org: ACME S.A.
+  sector: Servicios financieros
+  endpoints: 2400
+  description: |
+    Oficina corporativa. El equipo de IT corre scripts de PowerShell firmados
+    a diario (inventario, backups). Finanzas usa macros de Excel legítimas
+    para cierres mensuales. Hay un escáner de vulnerabilidades que corre los
+    martes.
+
+# ── La alerta que te llega ────────────────────────────────────────────
+alert:
+  id: A-1041
+  ts: 2026-03-14T09:25:00Z
+  severity: Alta
+  source: EDR
+  title: Proceso de Office creó un proceso hijo inusual
+  description: |
+    El EDR marcó que WINWORD.EXE lanzó rundll32.exe en WS-FIN-07.
+    Usuario: ACME\j.morales (Finanzas, sin privilegios de administrador).
+
+    Esta es la única información que tenés. Todo lo demás hay que
+    investigarlo.
+  initial_indicators:
+    host: WS-FIN-07
+    user: ACME\j.morales
+    process: rundll32.exe
+
+# ── Qué se te pide ────────────────────────────────────────────────────
+objectives:
+  - Determinar si la alerta es un verdadero positivo
+  - Reconstruir la cadena de ataque completa
+  - Establecer el alcance real (todos los hosts y cuentas afectados)
+  - Decidir contención y si corresponde escalar a IR
+  - Documentar en el informe (plantilla de §12.2)
+
+# ── Datos disponibles ─────────────────────────────────────────────────
+available_data:
+  kql: [DeviceProcessEvents, DeviceNetworkEvents, DeviceFileEvents, DeviceRegistryEvents]
+  spl:
+    - "Sysmon:ProcessCreate"
+    - "Sysmon:NetworkConnect"
+    - "Sysmon:DnsQuery"
+    - "Sysmon:FileCreate"
+    - "Sysmon:RegistryEvent"
+  time_range:
+    start: 2026-03-14T00:00:00Z
+    end: 2026-03-14T23:59:59Z
+
+# ── Pistas bajo demanda (progresivas, no dan la respuesta) ────────────
+hints:
+  - level: 1
+    text: |
+      Empezá por el triage: ¿qué lanzó WINWORD.EXE y con qué línea de
+      comandos? El `cmdline` suele decir más que el nombre del proceso.
+  - level: 2
+    text: |
+      Si rundll32 cargó una DLL, preguntate de dónde salió esa DLL y qué
+      hizo después. Tres preguntas: ¿escribió archivos? ¿tocó el registro?
+      ¿se conectó a algo?
+  - level: 3
+    text: |
+      Contener el host no es contener el incidente. ¿Hubo otras cuentas
+      activas en ese equipo? ¿Alguna otra máquina habló con el mismo
+      destino? (Dimensión 2 de la rúbrica: alcance real.)

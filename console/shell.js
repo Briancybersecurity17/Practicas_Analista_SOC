@@ -1,0 +1,2036 @@
+/* ============================================================
+   SHELL — splash, menú, opciones y entrenamiento
+   ============================================================
+
+   POR QUÉ ESTE ARCHIVO EXISTE Y NO ESTÁ DENTRO DE console.js
+   ─────────────────────────────────────────────────────────────
+   `console.js` es el modo de análisis: cola de alertas, timeline, editor,
+   matriz, informe. Son 1166 líneas con su propio estado (`S`) y 155 tests
+   que lo cubren. Meter el shell ahí significaba tocar ese archivo para algo
+   que no es su responsabilidad.
+
+   El shell depende de `console.js` en tres puntos y nada más, vía
+   `window.SOCConsole`: arrancar la consola, aplicar el skin y hablar con el
+   la API. La dependencia va en una sola dirección.
+
+   EL ORDEN DE LAS PANTALLAS ES EL PUNTO DEL EJERCICIO
+   ───────────────────────────────────────────────────
+   Antes la consola abría directo sobre la alerta de SC-001, y ese fue el
+   fallo de onboarding: "me sentí perdido, no sabía usar KQL". Acá la regla
+   de SPEC-v2 §8 se vuelve navegación:
+
+       nadie debería ver una alerta antes de poder responderla
+
+   El modo análisis existe desde el principio y se puede entrar — pero si
+   la puerta está cerrada, la pantalla dice QUÉ falta en vez de mostrar un
+   candado. Un candado sin explicación es el mismo problema con otra cara.
+   ============================================================ */
+
+/* TODO EL ARCHIVO VA DENTRO DE ESTE IIFE, y la razón importa.
+ *
+ * `console.js` y `shell.js` son dos <script> clásicos, no módulos: todo lo
+ * que declaran en el nivel superior cae en el MISMO scope global. Este
+ * archivo declaraba `const api` y `console.js` ya tenía `function api`, así
+ * que el navegador tiraba
+ *
+ *     Identifier 'api' has already been declared
+ *
+ * y `shell.js` no ejecutaba NI UNA LÍNEA: moría al parsearse. Resultado:
+ * `bootShell()` nunca corría, ningún listener quedaba registrado y el
+ * splash no respondía a ninguna tecla. La pantalla se veía perfecta y
+ * estaba muerta.
+ *
+ * Renombrar `api` habría arreglado este caso y dejado la trampa armada para
+ * el próximo nombre en común. Con el IIFE, nada de acá adentro puede
+ * colisionar con `console.js`, ahora ni después.
+ */
+(function () {
+"use strict";
+
+const api = (path, payload) => window.SOCConsole.api(path, payload);
+const q = (sel) => document.querySelector(sel);
+const qq = (sel) => Array.from(document.querySelectorAll(sel));
+
+function node(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+/* Markdown mínimo: **negrita**, `código` y párrafos. Los textos de
+ * `teaches` y `explain` en exercises.yaml lo usan.
+ *
+ * SE USA CON innerHTML, así que el orden importa: **primero** se escapan
+ * `&`, `<` y `>`, y solo **después** se generan las etiquetas. Por eso lo
+ * único que puede llegar al DOM como HTML es <p>, <strong>, <code> y <br>;
+ * cualquier marcado en el texto de entrada queda como texto visible.
+ * Verificado contra payloads de inyección (ver test_shell.py). Si alguna
+ * vez se invierte ese orden, esto se vuelve un XSS. */
+function mdLite(text) {
+  const esc = (text || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return esc
+    .split(/\n{2,}/)
+    .map((p) => "<p>" + p
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\n/g, "<br>") + "</p>")
+    .join("");
+}
+
+/* Markdown de bloque: lo mismo que `mdLite` más tablas y listas.
+ *
+ * POR QUÉ HAY DOS. `mdLite` cubre los textos cortos de los ejercicios —
+ * `teaches`, `explain`— donde todo es un párrafo. El cuerpo de una ficha y el
+ * `detail` de un Event ID traen tablas de pipes y listas con guiones: pasarlos
+ * por `mdLite` los pinta como un muro de `|`, que es exactamente lo contrario
+ * de material de lectura de 30 segundos.
+ *
+ * MISMA DISCIPLINA DE ESCAPADO, y no es negociable: se escapan `&`, `<` y `>`
+ * del texto de entrada ANTES de generar una sola etiqueta. Todo lo que este
+ * archivo mete en el DOM como HTML lo genera él; del texto de entrada no
+ * sobrevive ningún marcado. Invertir ese orden lo vuelve un XSS. */
+function mdBlock(text) {
+  const esc = (text || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const inline = (s) => s
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+  const cells = (line) => line.replace(/^\s*\|/, "").replace(/\|\s*$/, "")
+    .split("|").map((c) => c.trim());
+  // La fila de separación de una tabla markdown: |---|---|
+  const isRule = (line) => /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(line)
+    && line.includes("-");
+
+  const lines = esc.split("\n");
+  const out = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (!line.trim()) { i++; continue; }
+
+    // Tabla: una fila de pipes seguida de la fila de separación.
+    if (line.trim().startsWith("|") && isRule(lines[i + 1] || "")) {
+      const head = cells(line);
+      i += 2;
+      const body = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        body.push(cells(lines[i])); i++;
+      }
+      out.push("<table class=\"md-table\"><thead><tr>"
+        + head.map((c) => "<th>" + inline(c) + "</th>").join("")
+        + "</tr></thead><tbody>"
+        + body.map((row) => "<tr>"
+            + row.map((c) => "<td>" + inline(c) + "</td>").join("")
+            + "</tr>").join("")
+        + "</tbody></table>");
+      continue;
+    }
+
+    // Lista: `- ` o `* `, con continuación indentada en la línea siguiente.
+    if (/^\s*[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && (/^\s*[-*]\s+/.test(lines[i])
+                                  || (items.length && /^\s{2,}\S/.test(lines[i])))) {
+        if (/^\s*[-*]\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*[-*]\s+/, ""));
+        } else {
+          items[items.length - 1] += " " + lines[i].trim();
+        }
+        i++;
+      }
+      out.push("<ul class=\"md-list\">"
+        + items.map((t) => "<li>" + inline(t) + "</li>").join("")
+        + "</ul>");
+      continue;
+    }
+
+    // Párrafo: hasta la próxima línea en blanco o el próximo bloque.
+    const para = [];
+    while (i < lines.length && lines[i].trim()
+           && !/^\s*[-*]\s+/.test(lines[i])
+           && !lines[i].trim().startsWith("|")) {
+      para.push(lines[i]); i++;
+    }
+    if (para.length) out.push("<p>" + inline(para.join("<br>")) + "</p>");
+  }
+
+  return out.join("");
+}
+
+/* ── Estado del shell ────────────────────────────────────────────────── */
+
+const SH = {
+  screen: "splash",
+  stack: "kql",
+  scaffold: "S2",
+  path: null,       // el camino de seis bloques
+  step: null,       // el paso abierto: {kind, id, ...}
+  exercise: null,   // el ejercicio abierto, si el paso es un ejercicio
+  judge: null,      // la respuesta en curso de un drill / escalado
+  ref: null,        // la referencia de Event IDs, cacheada
+  refBack: null,    // a qué elemento devolver el foco al cerrarla
+  sel: 0,           // ítem seleccionado del menú, para las flechas
+};
+
+/* Los cuatro tipos de paso, con su etiqueta y su marca. Están acá y no
+ * repartidos por el render porque "¿qué es este paso?" se responde en un solo
+ * lugar: el mapa, el encabezado de la vista y el botón de avanzar usan todos
+ * esta tabla. */
+const KINDS = {
+  // `short` es para la etiqueta del mapa, donde la columna mide 54px y
+  // "escalado" entero lo rompería; `label` es para el encabezado de la vista,
+  // donde hay lugar y la palabra completa se lee mejor.
+  card:       { label: "ficha",     short: "ficha", mark: "▤" },
+  exercise:   { label: "ejercicio", short: "ej.",   mark: "▸" },
+  drill:      { label: "drill",     short: "drill", mark: "◆" },
+  escalation: { label: "escalado",  short: "escal", mark: "▲" },
+};
+
+const SCREENS = {
+  splash:   "#screen-splash",
+  menu:     "#screen-menu",
+  options:  "#screen-options",
+  training: "#screen-training",
+  analyze:  "#app",
+};
+
+/* ── Navegación ──────────────────────────────────────────────────────── */
+
+async function go(name) {
+  if (!SCREENS[name]) return;
+
+  // El modo análisis arranca su propia máquina la primera vez. Si falla,
+  // no dejamos al analista en una pantalla vacía: vuelve al menú.
+  if (name === "analyze") {
+    const ok = await window.SOCConsole.boot();
+    if (!ok) return;
+  }
+
+  if (name === "training") await loadPath();
+  if (name === "menu") await refreshMenu();
+  if (name === "options") renderOptions();
+
+  for (const [key, sel] of Object.entries(SCREENS)) {
+    const el = q(sel);
+    if (!el) continue;
+    if (key === name) {
+      el.hidden = false;
+      el.dataset.entering = "1";
+      // Quitar el flag deja la animación lista para la próxima entrada.
+      setTimeout(() => delete el.dataset.entering, 420);
+    } else {
+      el.hidden = true;
+    }
+  }
+
+  SH.screen = name;
+  document.body.dataset.screen = name;
+
+  if (name === "menu") selectMenu(SH.sel);
+}
+
+/* ── Splash ──────────────────────────────────────────────────────────── */
+
+function wireSplash() {
+  // "Cualquier tecla" no incluye las que el navegador usa para otra cosa:
+  // F5, Ctrl+R o Alt+Tab no deberían entrar al menú.
+  const enter = (ev) => {
+    if (SH.screen !== "splash") return;
+    if (ev.type === "keydown") {
+      if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      if (ev.key && ev.key.startsWith("F") && ev.key.length > 1) return;
+    }
+    ev.preventDefault();
+    go("menu");
+  };
+
+  document.addEventListener("keydown", enter);
+  q("#screen-splash").addEventListener("click", enter);
+}
+
+/* ── Menú ────────────────────────────────────────────────────────────── */
+
+async function refreshMenu() {
+  const t = await loadPath(true);
+
+  const chips = q("#menu-chips");
+  chips.replaceChildren();
+  chips.append(
+    node("span", "chip", SH.stack.toUpperCase()),
+    node("span", "chip", "andamiaje " + SH.scaffold));
+
+  if (!t) return;
+
+  // El avance del menú cuenta PASOS del camino, no ejercicios: una ficha de
+  // lectura y un drill de criterio también son camino recorrido.
+  const meta = q("#menu-training-meta");
+  const blocksDone = t.blocks.filter((b) => b.complete).length;
+  const blocksReal = t.blocks.filter((b) => !b.pending).length;
+  meta.textContent = `${t.done}/${t.total} pasos · ${blocksDone}/${blocksReal} bloques`
+    + (t.resume ? ` · seguís en ${t.resume.block} · ${t.resume.id}`
+                : " · camino completo");
+  if (t.done === t.total) meta.dataset.done = "1";
+  else delete meta.dataset.done;
+
+  const item = q('.menu-item[data-go="analyze"]');
+  const aMeta = q("#menu-analyze-meta");
+  if (t.gate.open) {
+    delete item.dataset.locked;
+    delete aMeta.dataset.locked;
+    aMeta.textContent = "SC-001 · macro a C2 · listo para investigar";
+  } else {
+    item.dataset.locked = "1";
+    aMeta.dataset.locked = "1";
+    aMeta.textContent =
+      `Se abre al completar ${t.gate.blocks.join(" y ")} `
+      + `(${t.gate.done}/${t.gate.required} pasos)`;
+  }
+}
+
+function selectMenu(index) {
+  const items = qq("#menu-list .menu-item");
+  if (!items.length) return;
+  SH.sel = (index + items.length) % items.length;
+  items.forEach((el, i) => {
+    if (i === SH.sel) el.dataset.sel = "1";
+    else delete el.dataset.sel;
+  });
+  items[SH.sel].focus({ preventScroll: true });
+}
+
+function wireMenu() {
+  // Un solo listener para todos los `data-go` del documento, incluido el
+  // botón "◂" del topbar de la consola.
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-go]");
+    if (btn) go(btn.dataset.go);
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (SH.screen === "menu") {
+      if (ev.key === "ArrowDown") { ev.preventDefault(); selectMenu(SH.sel + 1); }
+      if (ev.key === "ArrowUp")   { ev.preventDefault(); selectMenu(SH.sel - 1); }
+      if (ev.key === "Enter") {
+        const items = qq("#menu-list .menu-item");
+        if (items[SH.sel]) { ev.preventDefault(); go(items[SH.sel].dataset.go); }
+      }
+      return;
+    }
+
+    // Esc vuelve al menú, salvo mientras se escribe: ahí cancelaría trabajo.
+    if (ev.key === "Escape" && SH.screen !== "splash") {
+      const tag = (document.activeElement || {}).tagName;
+      if (tag === "TEXTAREA" || tag === "INPUT") return;
+      go("menu");
+    }
+  });
+}
+
+/* ── Opciones ────────────────────────────────────────────────────────── */
+
+/* El stack y el andamiaje son preferencias de la UI, no del laboratorio:
+ * `lab.config.yaml` sigue siendo la fuente de verdad del modo análisis.
+ * Cambiar el stack acá afecta los ejercicios, que existen en los dos. */
+function loadPrefs() {
+  try {
+    SH.stack = localStorage.getItem("soc-stack") || SH.stack;
+    SH.scaffold = localStorage.getItem("soc-scaffold") || SH.scaffold;
+  } catch (e) { /* navegación privada: quedan los defaults */ }
+}
+
+function savePref(key, value) {
+  try { localStorage.setItem(key, value); } catch (e) { /* ídem */ }
+}
+
+function choiceRow(host, options, current, onPick) {
+  host.replaceChildren();
+  for (const [value, label] of options) {
+    const b = node("button", "opt-btn", label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(value === current));
+    b.addEventListener("click", () => { onPick(value); renderOptions(); });
+    host.append(b);
+  }
+}
+
+function renderOptions() {
+  choiceRow(q("#opt-stack"),
+    [["kql", "KQL · Defender"], ["spl", "SPL · Splunk"]],
+    SH.stack,
+    (v) => { SH.stack = v; savePref("soc-stack", v); SH.track = null; });
+
+  choiceRow(q("#opt-skin"),
+    [["hud", "Operator HUD"], ["sobrio", "Sobrio"]],
+    window.SOCConsole.currentSkin(),
+    (v) => window.SOCConsole.applySkin(v));
+
+  const theme = document.documentElement.dataset.theme || "dark";
+  choiceRow(q("#opt-theme"),
+    [["dark", "Oscuro"], ["light", "Claro"]],
+    theme,
+    (v) => {
+      document.documentElement.dataset.theme = v;
+      savePref("soc-theme", v);
+    });
+
+  choiceRow(q("#opt-scaffold"),
+    [["S3", "S3 · respuesta"], ["S2", "S2 · plantilla"],
+     ["S1", "S1 · intención"], ["S0", "S0 · sin ayuda"]],
+    SH.scaffold,
+    (v) => { SH.scaffold = v; savePref("soc-scaffold", v); });
+
+  const note = q("#opt-note");
+  note.textContent = window.SOCConsole.currentSkin() === "hud"
+    ? "El tema HUD es oscuro por definición: claro/oscuro solo aplica al sobrio."
+    : "El stack cambia los ejercicios de entrenamiento; el caso de análisis usa el de lab.config.yaml.";
+}
+
+/* ── Entrenamiento: el mapa del camino ───────────────────────────────── */
+
+/* EL CAMINO NO SON LOS NIVELES, y la distinción tiene consecuencias en la
+ * pantalla. T0/T1/T2 siguen existiendo —son la dificultad del ejercicio, y es
+ * lo que el motor y el puente de errores entienden— pero lo que se NAVEGA son
+ * seis bloques, cada uno con una pregunta que responde.
+ *
+ * Un bloque mezcla cosas de distinta naturaleza a propósito: el bloque 4
+ * arranca con una ficha de lectura, sigue con tres drills de criterio y
+ * termina con casos de escalado. Por eso el mapa tiene que decir de un
+ * vistazo QUÉ ES cada paso: leer una ficha y decidir un escalado no se
+ * preparan igual. */
+
+async function loadPath(quiet) {
+  const t = await api("/api/training/blocks", { stack: SH.stack });
+  if (!t.ok) {
+    if (!quiet) {
+      window.SOCConsole.toast(t.error || "No se pudo cargar el camino", true);
+    }
+    return null;
+  }
+  SH.path = t;
+  renderPath();
+  return t;
+}
+
+function renderPath() {
+  const t = SH.path;
+  if (!t) return;
+
+  const blocksDone = t.blocks.filter((b) => b.complete).length;
+  const blocksReal = t.blocks.filter((b) => !b.pending).length;
+  q("#tr-progress").textContent =
+    `${t.done}/${t.total} pasos · ${blocksDone}/${blocksReal} bloques`;
+
+  const map = q("#tr-map");
+  map.replaceChildren();
+  for (const block of t.blocks) map.append(blockBox(block));
+
+  // La puerta, explicada. Va en el mapa del entrenamiento porque es acá donde
+  // se abre, y dice QUÉ falta: un candado sin explicación es el mismo
+  // problema de onboarding con otra cara.
+  if (!t.gate.open) {
+    const g = node("div", "gate-note");
+    g.append(node("h3", null, "Modo análisis"));
+    g.append(node("p", null, t.gate.why));
+    g.append(node("p", null,
+      `Faltan ${t.gate.required - t.gate.done} de ${t.gate.required}: `
+      + t.gate.missing.slice(0, 8).join(", ")
+      + (t.gate.missing.length > 8 ? "…" : "")));
+    map.append(g);
+  }
+}
+
+function blockBox(block) {
+  const box = node("div", "tr-block");
+  if (block.complete) box.dataset.complete = "1";
+  if (block.pending) box.dataset.pending = "1";
+
+  const head = node("div", "tr-block-h");
+  head.append(node("span", "tr-block-k", block.id));
+  head.append(node("span", "tr-block-t", block.title));
+  head.append(node("span", "tr-block-n",
+    block.pending ? "sin construir" : `${block.done}/${block.total}`));
+  box.append(head);
+
+  // La pregunta que responde el bloque. Es lo que lo vuelve un tramo del
+  // camino y no una carpeta de ejercicios.
+  box.append(node("p", "tr-block-q", block.question));
+
+  const bar = node("div", "tr-bar");
+  const fill = node("div", "tr-bar-fill");
+  fill.style.width = block.total
+    ? `${Math.round((block.done / block.total) * 100)}%` : "0%";
+  bar.append(fill);
+  box.append(bar);
+
+  if (block.pending) {
+    // Un bloque pendiente se MUESTRA, apagado y con su nota. Esconderlo haría
+    // creer que el camino termina antes de donde termina.
+    const note = node("p", "tr-block-note");
+    note.innerHTML = mdLite(block.note || "Todavía no está construido.");
+    box.append(note);
+    return box;
+  }
+
+  const items = node("div", "tr-items");
+  for (const it of block.items) items.append(stepButton(it, block));
+  box.append(items);
+
+  if (block.note) {
+    const note = node("p", "tr-block-note");
+    note.innerHTML = mdLite(block.note);
+    box.append(note);
+  }
+  return box;
+}
+
+function stepButton(it, block) {
+  const meta = KINDS[it.kind] || { label: it.kind, mark: "·" };
+  const b = node("button", "tr-item");
+  b.type = "button";
+  b.dataset.kind = it.kind;
+  if (it.done) b.dataset.done = "1";
+  if (SH.step && SH.step.kind === it.kind && SH.step.id === it.id) {
+    b.setAttribute("aria-current", "true");
+  }
+
+  // El tooltip dice de qué tipo es y qué enseña. El tipo también está en la
+  // marca y en la etiqueta: nunca solo en el color.
+  b.title = `${meta.label} · ${it.id}`
+    + (it.level ? ` · ${it.level}` : "")
+    + (it.teaches ? `\nEnseña: ${it.teaches}` : "")
+    + `\n${it.title}`;
+
+  b.append(node("span", "tr-item-mark", it.done ? "✓" : meta.mark));
+  b.append(node("span", "tr-item-id", it.id));
+
+  const tag = node("span", "tr-item-kind", it.level || meta.short || meta.label);
+  tag.dataset.kind = it.kind;
+  b.append(tag);
+  b.append(node("span", "tr-item-sum", it.title));
+
+  b.addEventListener("click", () => openStep(it.kind, it.id, block.id));
+  return b;
+}
+
+/* ── Entrenamiento: abrir un paso, de cualquiera de los cuatro tipos ─── */
+
+/* Las cuatro vistas del panel derecho. Solo una visible a la vez: mostrar la
+ * siguiente es ocultar las otras tres, y hacerlo en un solo lugar evita el
+ * clásico "quedaron dos abiertas" cuando se agrega la quinta. */
+const STEP_VIEWS = {
+  empty:      "#tr-empty",
+  card:       "#tr-doc",
+  exercise:   "#tr-card",
+  drill:      "#tr-drill",
+  escalation: "#tr-esc",
+};
+
+function showView(which) {
+  for (const [key, sel] of Object.entries(STEP_VIEWS)) {
+    const el = q(sel);
+    if (el) el.hidden = key !== which;
+  }
+}
+
+/* El router del camino. Un paso se identifica por `{kind, id}`: el id solo no
+ * alcanza, porque un drill y un ejercicio pueden no compartir espacio de
+ * nombres y el endpoint necesita saber a qué archivo ir. */
+async function openStep(kind, id, blockId) {
+  if (kind === "exercise") return openExercise(id, null, blockId);
+
+  const r = await api("/api/training/step", { kind, id, stack: SH.stack });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  SH.step = { kind, id, block: blockId || stepBlock(kind, id) };
+  SH.exercise = null;
+  SH.judge = null;
+
+  if (kind === "card")       renderCard(r);
+  if (kind === "drill")      renderDrill(r);
+  if (kind === "escalation") renderEscalation(r);
+
+  showView(kind);
+  // Abrir una ficha ya la marca leída, así que el mapa tiene que recargarse
+  // del server: el avance sube solo y verlo subir es parte del punto.
+  if (kind === "card") loadPath(true);
+  else renderPath();
+  q("#tr-ex").scrollIntoView({ block: "nearest" });
+}
+
+/* En qué bloque vive un paso. Se usa para saber cuál es el siguiente cuando
+ * el paso se abrió desde el puente de errores y no desde el mapa. */
+function stepBlock(kind, id) {
+  const t = SH.path;
+  if (!t) return null;
+  for (const b of t.blocks) {
+    if (b.items.some((i) => i.kind === kind && i.id === id)) return b.id;
+  }
+  return null;
+}
+
+/* El próximo paso del camino: el siguiente ítem del bloque y, si el bloque se
+ * terminó, el primero del bloque siguiente. Salta los bloques pendientes —no
+ * se puede avanzar a lo que no existe— y devuelve null si no queda nada. */
+function nextStep() {
+  const t = SH.path;
+  const cur = SH.step;
+  if (!t || !cur) return null;
+
+  const flat = [];
+  for (const b of t.blocks) {
+    if (b.pending) continue;
+    for (const i of b.items) flat.push({ ...i, block: b.id });
+  }
+
+  const at = flat.findIndex((i) => i.kind === cur.kind && i.id === cur.id);
+  if (at === -1) return flat.find((i) => !i.done) || null;
+
+  // El de al lado, esté hecho o no: "siguiente" es el orden del camino, no
+  // "el próximo sin hacer". Saltear pasos hechos haría que repasar sea
+  // imposible.
+  return flat[at + 1] || null;
+}
+
+function goNextStep() {
+  const n = nextStep();
+  if (!n) {
+    window.SOCConsole.toast("Llegaste al final del camino construido.");
+    return;
+  }
+  openStep(n.kind, n.id, n.block);
+}
+
+/* El botón de avanzar, con el nombre de lo que viene. "Siguiente paso ▸" solo
+ * no dice si lo que sigue es leer dos párrafos o escribir una query. */
+function labelNext(btn) {
+  const n = nextStep();
+  if (!n) { btn.hidden = true; return; }
+  const meta = KINDS[n.kind] || { label: n.kind };
+  btn.hidden = false;
+  btn.textContent = `Siguiente: ${n.id} · ${meta.label} ▸`;
+  btn.title = n.title || "";
+}
+
+/* ── Paso tipo ficha: lectura de 30 segundos ─────────────────────────── */
+
+function renderCard(r) {
+  const c = r.card;
+  const st = r.state || {};
+
+  q("#tr-doc-id").textContent = c.id;
+  q("#tr-doc-title").textContent = c.title;
+  q("#tr-doc-body").innerHTML = mdBlock(c.body);
+
+  const take = q("#tr-doc-takeaway");
+  if (c.takeaway) {
+    take.hidden = false;
+    q("#tr-doc-takeaway-v").textContent = c.takeaway;
+  } else {
+    take.hidden = true;
+  }
+
+  const badge = q("#tr-doc-badge");
+  badge.dataset.state = "solved";
+  badge.textContent = (st.reads || 1) > 1 ? `leída ${st.reads} veces` : "leída";
+
+  labelNext(q("#btn-tr-doc-next"));
+}
+
+/* ── Paso tipo drill: la matriz de acción ────────────────────────────── */
+
+/* El selector de un nivel o de una acción. Botones, no un <select>: las
+ * opciones son 4 y hay que poder comparar la que elegís con la clave cuando
+ * se corrige, y para eso tienen que estar todas a la vista. */
+function pickRow(host, values, onPick, labelOf) {
+  host.replaceChildren();
+  host.dataset.value = "";
+  for (const v of values) {
+    const b = node("button", "opt-btn", labelOf ? labelOf(v) : v);
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", "false");
+    b.dataset.value = v;
+    b.addEventListener("click", () => {
+      host.dataset.value = v;
+      for (const other of host.children) {
+        other.setAttribute("aria-checked", String(other === b));
+        other.setAttribute("aria-pressed", String(other === b));
+      }
+      if (onPick) onPick(v);
+    });
+    host.append(b);
+  }
+}
+
+function renderDrill(r) {
+  const d = r.drill;
+  const st = r.state || {};
+  SH.judge = { kind: "drill", id: d.id, model: r.model,
+               actions: r.actions, modifiers: r.modifiers };
+
+  q("#tr-drill-id").textContent = d.id;
+  q("#tr-drill-signal").textContent = d.signal;
+  q("#tr-drill-context").textContent = d.context;
+
+  const badge = q("#tr-drill-badge");
+  if (st.passed) {
+    badge.dataset.state = "solved";
+    badge.textContent = `aprobado · ${st.best}/${st.max}`;
+  } else if (st.attempts) {
+    badge.dataset.state = "new";
+    badge.textContent = `${st.attempts} intento(s) · mejor ${st.best}/${st.max}`;
+  } else {
+    badge.dataset.state = "new";
+    badge.textContent = "sin responder";
+  }
+
+  q("#tr-d-conf-asks").textContent = r.model.confidence.asks;
+  q("#tr-d-prec-asks").textContent = r.model.precision.asks;
+  pickRow(q("#tr-d-conf"), r.model.confidence.levels);
+  pickRow(q("#tr-d-prec"), r.model.precision.levels);
+  pickRow(q("#tr-d-act"), r.actions);
+
+  q("#tr-d-cost").value = "";
+  costCounter();
+  q("#tr-drill-feedback").replaceChildren();
+  q("#tr-drill-form").hidden = false;
+  q("#btn-tr-drill-next").hidden = true;
+}
+
+/* El mínimo de 20 caracteres se dice ANTES de que el server lo rechace. Un
+ * rechazo por una regla que no estaba escrita es la misma clase de fallo que
+ * el andamiaje S2 que no avisaba que había huecos. */
+function costCounter() {
+  const n = q("#tr-d-cost").value.trim().length;
+  const req = q("#tr-d-cost-req");
+  req.textContent = n >= 20
+    ? `${n} caracteres — alcanza`
+    : `${n}/20 caracteres mínimo`;
+  req.dataset.ok = String(n >= 20);
+}
+
+async function answerMatrixDrill() {
+  const j = SH.judge;
+  if (!j || j.kind !== "drill") return;
+
+  const payload = {
+    kind: "drill",
+    id: j.id,
+    confidence: q("#tr-d-conf").dataset.value || "",
+    precision: q("#tr-d-prec").dataset.value || "",
+    action: q("#tr-d-act").dataset.value || "",
+    error_cost: q("#tr-d-cost").value,
+  };
+
+  // Validación local de lo que el server también valida. No es duplicar la
+  // regla: es no gastar un viaje para decir "elegí una opción".
+  if (!payload.confidence || !payload.precision) {
+    window.SOCConsole.toast("Estimá las dos dimensiones antes de la acción", true);
+    return;
+  }
+  if (!payload.action) {
+    window.SOCConsole.toast("Elegí una acción", true);
+    return;
+  }
+
+  const r = await api("/api/training/judge", payload);
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  renderJudgeResult(q("#tr-drill-feedback"), r, drillKeyBox);
+  updateJudgeBadge(q("#tr-drill-badge"), r);
+  labelNext(q("#btn-tr-drill-next"));
+  loadPath(true);
+}
+
+function drillKeyBox(key) {
+  const box = node("div", "tr-reveal");
+  box.append(node("p", "tr-reveal-h", "la clave"));
+
+  const grid = node("div", "tr-key-grid");
+  const row = (k, v) => {
+    grid.append(node("span", "tr-key-k", k));
+    grid.append(node("span", "tr-key-v", v));
+  };
+  if (key.confidence) row("confianza", key.confidence);
+  if (key.precision)  row("precisión", key.precision);
+  if (key.action)     row("acción", key.action);
+  box.append(grid);
+
+  if (key.why) {
+    const why = node("div", "tr-reveal-why");
+    why.innerHTML = mdBlock(key.why);
+    box.append(why);
+  }
+  if (key.error_cost) {
+    box.append(node("p", "tr-reveal-h", "costo del error, según la clave"));
+    const ec = node("div", "tr-reveal-why");
+    ec.innerHTML = mdBlock(key.error_cost);
+    box.append(ec);
+  }
+  return box;
+}
+
+function showModifiers() {
+  const j = SH.judge;
+  if (!j || !j.modifiers) return;
+  const mods = Array.isArray(j.modifiers) ? j.modifiers
+    : Object.values(j.modifiers);
+  if (!mods.length) {
+    window.SOCConsole.toast("Esta matriz no tiene modificadores");
+    return;
+  }
+
+  const fb = q("#tr-drill-feedback");
+  const box = node("div", "tr-bridge");
+  box.append(node("p", "tr-bridge-h",
+    "modificadores — cuándo la matriz no alcanza"));
+  for (const m of mods) {
+    const item = node("div", "tr-mod");
+    item.append(node("p", "tr-mod-when", m.when || m.id || ""));
+    if (m.effect) item.append(node("p", "tr-mod-eff", m.effect));
+    if (m.why) {
+      const why = node("div", "tr-mod-why");
+      why.innerHTML = mdBlock(m.why);
+      item.append(why);
+    }
+    if (m.examples && m.examples.length) {
+      const ul = node("ul", "md-list");
+      for (const e of m.examples) ul.append(node("li", null, e));
+      item.append(ul);
+    }
+    box.append(item);
+  }
+  fb.replaceChildren(box);
+}
+
+/* ── Paso tipo escalado ──────────────────────────────────────────────── */
+
+function renderEscalation(r) {
+  const c = r.case;
+  const st = r.state || {};
+  SH.judge = { kind: "escalation", id: c.id, triggers: r.triggers };
+
+  q("#tr-esc-id").textContent = c.id;
+  q("#tr-esc-case").textContent = c.case;
+  updateJudgeBadge(q("#tr-esc-badge"), { state: st });
+
+  pickRow(q("#tr-e-dec"), ["si", "no"],
+    null,
+    (v) => (v === "si" ? "Sí, escalo" : "No, lo cierro yo"));
+
+  const host = q("#tr-e-trig");
+  host.replaceChildren();
+  for (const t of r.triggers) {
+    const b = node("button", "tr-trig");
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.dataset.id = t.id;
+    b.append(node("span", "tr-trig-box", "·"),
+             node("span", "tr-trig-t", t.text));
+    b.addEventListener("click", () => {
+      const on = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", String(on));
+      b.querySelector(".tr-trig-box").textContent = on ? "✓" : "·";
+    });
+    host.append(b);
+  }
+
+  q("#tr-esc-feedback").replaceChildren();
+  q("#tr-esc-form").hidden = false;
+  q("#btn-tr-esc-next").hidden = true;
+}
+
+async function answerEscalation() {
+  const j = SH.judge;
+  if (!j || j.kind !== "escalation") return;
+
+  const dec = q("#tr-e-dec").dataset.value;
+  if (!dec) { window.SOCConsole.toast("¿Escalás o no? Falta la decisión", true); return; }
+
+  const triggers = qq("#tr-e-trig .tr-trig")
+    .filter((b) => b.getAttribute("aria-pressed") === "true")
+    .map((b) => b.dataset.id);
+
+  const r = await api("/api/training/judge", {
+    kind: "escalation", id: j.id, escalate: dec === "si", triggers,
+  });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  renderJudgeResult(q("#tr-esc-feedback"), r, escKeyBox);
+  updateJudgeBadge(q("#tr-esc-badge"), r);
+  labelNext(q("#btn-tr-esc-next"));
+  loadPath(true);
+}
+
+function escKeyBox(key) {
+  const box = node("div", "tr-reveal");
+  box.append(node("p", "tr-reveal-h", "la clave"));
+
+  const grid = node("div", "tr-key-grid");
+  grid.append(node("span", "tr-key-k", "escalar"));
+  grid.append(node("span", "tr-key-v", key.escalate ? "sí" : "no"));
+  if (key.triggers && key.triggers.length) {
+    grid.append(node("span", "tr-key-k", "disparadores"));
+    grid.append(node("span", "tr-key-v", key.triggers.join(", ")));
+  }
+  box.append(grid);
+
+  if (key.why) {
+    const why = node("div", "tr-reveal-why");
+    why.innerHTML = mdBlock(key.why);
+    box.append(why);
+  }
+  return box;
+}
+
+/* ── Corrección de un paso de criterio, compartida ───────────────────── */
+
+/* EL VEREDICTO ES DEL INTENTO, NO DEL PASO. `state.passed_now` es si ESTE
+ * intento aprobó; `state.passed` es el acumulado (se guarda el mejor). Mostrar
+ * `passed` acá haría que quien acierta un drill y después lo repite mal vea
+ * "aprobado" sobre una respuesta equivocada. El mapa mira `passed`; esta
+ * pantalla mira `passed_now`. */
+function renderJudgeResult(host, r, keyBox) {
+  host.replaceChildren();
+  const st = r.state || {};
+  const now = !!st.passed_now;
+
+  host.append(verdict(now,
+    `${r.score}/${r.max} — ` + (now
+      ? "aprobado este intento."
+      : `por debajo del umbral (${Math.ceil(r.max * 0.6)}/${r.max}).`)));
+
+  if (!now && st.passed) {
+    host.append(node("p", "tr-note",
+      `Este intento no alcanzó, pero el paso sigue aprobado por tu mejor `
+      + `intento (${st.best}/${st.max}). Se guarda el mejor, no el último.`));
+  }
+
+  if (r.notes && r.notes.length) {
+    const list = node("div", "tr-notes");
+    for (const n of r.notes) {
+      const item = node("div", "tr-note-row");
+      item.dataset.verdict = n.verdict || "partial";
+      item.append(node("span", "tr-note-area", n.area));
+      const txt = node("div", "tr-note-text");
+      txt.innerHTML = mdBlock(n.text);
+      item.append(txt);
+      list.append(item);
+    }
+    host.append(list);
+  }
+
+  if (r.key) host.append(keyBox(r.key));
+}
+
+function updateJudgeBadge(badge, r) {
+  const st = r.state || {};
+  if (st.passed) {
+    badge.dataset.state = "solved";
+    badge.textContent = `aprobado · ${st.best}/${st.max}`;
+  } else if (st.attempts) {
+    badge.dataset.state = "new";
+    badge.textContent = `${st.attempts} intento(s) · mejor ${st.best}/${st.max}`;
+  } else {
+    badge.dataset.state = "new";
+    badge.textContent = "sin responder";
+  }
+}
+
+/* ── Entrenamiento: un ejercicio ─────────────────────────────────────── */
+
+async function openExercise(id, scaffold, blockId) {
+  const r = await api("/api/training/exercise",
+    { id, stack: SH.stack, scaffold: scaffold || SH.scaffold });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  SH.exercise = r.exercise;
+  SH.exercise.state = r.state;
+  SH.exercise.next = r.next;
+  SH.step = { kind: "exercise", id, block: blockId || stepBlock("exercise", id) };
+  SH.judge = null;
+
+  showView("exercise");
+  renderExercise();
+  renderPath();   // para mover el "estás acá" del mapa
+  q("#tr-ex").scrollIntoView({ block: "nearest" });
+}
+
+function renderExercise() {
+  const ex = SH.exercise;
+  const st = ex.state || {};
+
+  q("#tr-id").textContent = ex.id;
+  // Solo la primera línea del `teaches`. Varios ejercicios traen un párrafo
+  // entero ahí, y en versalitas ocupaba tres renglones del encabezado y
+  // empujaba el badge fuera de la fila. El texto completo sigue disponible en
+  // el tooltip del paso en el mapa, que es donde se lee antes de abrirlo.
+  const teaches = (ex.teaches || "").trim().split("\n")[0];
+  const t = q("#tr-teaches");
+  t.textContent = teaches ? "enseña: " + teaches : "";
+  t.title = (ex.teaches || "").trim();
+
+  // El nivel (T0/T1/T2) sigue siendo la dificultad del ejercicio y se muestra
+  // como tal — pero ya no es lo que se navega.
+  const kindTag = q("#tr-kind");
+  kindTag.textContent = ex.level
+    ? `ejercicio · ${ex.level}`
+    : (ex.kind === "choice" ? "ejercicio · opción múltiple" : "ejercicio");
+
+  const badge = q("#tr-badge");
+  if (st.solved)        { badge.dataset.state = "solved";   badge.textContent = "resuelto"; }
+  else if (st.revealed) { badge.dataset.state = "revealed"; badge.textContent = "respuesta vista"; }
+  else                  { badge.dataset.state = "new";      badge.textContent = st.attempts ? `${st.attempts} intento(s)` : "sin resolver"; }
+
+  q("#tr-task").innerHTML = mdLite(ex.task || ex.question || "");
+  q("#tr-feedback").replaceChildren();
+  if (st.solved) labelNext(q("#btn-tr-next"));
+  else q("#btn-tr-next").hidden = true;
+
+  // El criterio, antes de responder.
+  const expect = q("#tr-expect");
+  expect.replaceChildren();
+  if (ex.expect && ex.expect.length) {
+    expect.hidden = false;
+    expect.append(node("span", "tr-expect-k", "se espera"));
+    for (const e of ex.expect) expect.append(node("span", "tr-expect-v", e));
+  } else {
+    expect.hidden = true;
+  }
+
+  const isChoice = ex.kind === "choice";
+  q("#tr-choices").hidden = !isChoice;
+  q("#tr-query-block").hidden = isChoice;
+
+  if (isChoice) { renderChoices(); return; }
+
+  q("#tr-stack-chip").textContent = ex.stack.toUpperCase();
+  q("#tr-scaffold-tag").textContent = `${ex.scaffold} — ${ex.scaffold_help}`;
+
+  const ta = q("#tr-query");
+  // La plantilla se carga sola cuando el andamiaje es S2. Es el escalón que
+  // faltaba: una query a medio escribir enseña más que un cuadro vacío.
+  ta.value = ex.template || "";
+  ta.placeholder = ex.hint
+    ? ex.hint
+    : (ex.scaffold === "S0" ? "Sin ayuda: escribí la query entera."
+                            : "Escribí tu query acá");
+
+  // Los botones de ayuda solo aparecen si el ejercicio tiene esa ayuda.
+  const av = ex.available || {};
+  q("#btn-tr-s1").hidden = !av.S1;
+  q("#btn-tr-s2").hidden = !av.S2;
+  q("#btn-tr-s3").hidden = !av.S3;
+}
+
+function renderChoices(result) {
+  const ex = SH.exercise;
+  const host = q("#tr-choices");
+  host.replaceChildren();
+
+  ex.options.forEach((text, i) => {
+    const b = node("button", "tr-choice");
+    b.type = "button";
+    b.append(node("span", "tr-choice-k", String.fromCharCode(97 + i) + ")"),
+             node("span", "tr-choice-t", text));
+
+    if (result) {
+      b.disabled = true;
+      if (i === result.correct) b.dataset.pick = "right";
+      else if (i === result.chosen) b.dataset.pick = "wrong";
+    } else {
+      b.addEventListener("click", () => answerChoice(i));
+    }
+    host.append(b);
+  });
+}
+
+async function answerChoice(index) {
+  const ex = SH.exercise;
+  const r = await api("/api/training/check",
+    { id: ex.id, stack: SH.stack, choice: index });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  ex.state = r.state;
+  renderChoices(r.result);
+  q("#tr-badge").textContent = r.state.solved ? "resuelto" : `${r.state.attempts} intento(s)`;
+  q("#tr-badge").dataset.state = r.state.solved ? "solved" : "new";
+
+  const fb = q("#tr-feedback");
+  fb.replaceChildren();
+  fb.append(verdict(r.result.ok,
+    r.result.ok ? "Correcto." : "No es esa. La correcta quedó marcada."));
+
+  // La explicación va SIEMPRE, acertando o no: el T0-2 (DNS) enseña algo
+  // que no se deduce de haber elegido bien.
+  if (r.result.explain) {
+    const why = node("div", "tr-reveal");
+    why.append(node("p", "tr-reveal-h", "por qué"));
+    const body = node("div", "tr-reveal-why");
+    body.innerHTML = mdLite(r.result.explain);
+    why.append(body);
+    fb.append(why);
+  }
+
+  afterAnswer(r);
+}
+
+async function runExercise() {
+  const ex = SH.exercise;
+  const r = await api("/api/training/check",
+    { id: ex.id, stack: SH.stack, query: q("#tr-query").value });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  ex.state = r.state;
+  const res = r.result;
+  const fb = q("#tr-feedback");
+  fb.replaceChildren();
+
+  if (res.ok) {
+    fb.append(verdict(true, `Correcto — ${res.count} fila(s), ${res.columns.length} columna(s).`));
+    fb.append(resultTable(res));
+  } else if (res.stage === "checked") {
+    fb.append(verdict(false, "La query corrió, pero el resultado no es el pedido."));
+    const ul = node("ul", "tr-problems");
+    for (const p of res.problems) ul.append(node("li", null, p));
+    fb.append(ul, resultTable(res));
+  } else {
+    fb.append(verdict(false, res.stage === "hole"
+      ? "Todavía hay huecos en la plantilla."
+      : "El motor rechazó la query."));
+    fb.append(node("div", "tr-msg", res.message));
+    if (res.bridge) fb.append(bridgeBox(res.bridge));
+  }
+
+  // El badge refleja el estado nuevo sin recargar el ejercicio entero.
+  const badge = q("#tr-badge");
+  if (ex.state.solved) { badge.dataset.state = "solved"; badge.textContent = "resuelto"; }
+  else { badge.dataset.state = "new"; badge.textContent = `${ex.state.attempts} intento(s)`; }
+
+  afterAnswer(r);
+}
+
+/* Después de responder: el mapa y la puerta se recargan, y recién entonces
+ * se arma el botón de avanzar. El orden importa — `labelNext()` lee `SH.path`
+ * para saber qué viene, así que etiquetarlo antes de refrescar mostraría el
+ * paso recién resuelto como pendiente. */
+async function afterAnswer(r) {
+  SH.exercise.next = r.next;
+  await loadPath(true);
+  if (r.state.solved) labelNext(q("#btn-tr-next"));
+  else q("#btn-tr-next").hidden = true;
+}
+
+function verdict(ok, text) {
+  const v = node("div", "tr-verdict");
+  v.dataset.ok = String(!!ok);
+  v.append(node("span", "tr-verdict-mark", ok ? "✓" : "✗"),
+           node("span", null, text));
+  return v;
+}
+
+function resultTable(res) {
+  const wrap = node("div", "tr-table-wrap");
+  if (!res.columns || !res.columns.length || !res.rows || !res.rows.length) {
+    wrap.append(node("div", "tr-table-meta", "La query no devolvió filas."));
+    return wrap;
+  }
+
+  const table = node("table", "tr-table");
+  const thead = node("thead");
+  const hr = node("tr");
+  for (const c of res.columns) hr.append(node("th", null, c));
+  thead.append(hr);
+
+  const tbody = node("tbody");
+  for (const row of res.rows.slice(0, 20)) {
+    const tr = node("tr");
+    for (const c of res.columns) {
+      const v = row[c];
+      tr.append(node("td", null, v === null || v === undefined ? "—" : String(v)));
+    }
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  wrap.append(table);
+
+  const shown = Math.min(res.rows.length, 20);
+  wrap.append(node("div", "tr-table-meta",
+    `${shown} de ${res.count} fila(s)` + (res.truncated ? " (truncado)" : "")));
+  return wrap;
+}
+
+function bridgeBox(bridge) {
+  const box = node("div", "tr-bridge");
+  box.append(node("p", "tr-bridge-h", "qué practicar"));
+  const why = node("p", "tr-bridge-why");
+  why.innerHTML = mdLite(bridge.why || "");
+  box.append(why);
+
+  const links = node("div", "tr-bridge-links");
+  for (const ex of (bridge.exercises || []).slice(0, 4)) {
+    const id = typeof ex === "string" ? ex : ex.id;
+    if (!id) continue;
+    const b = node("button", "opt-btn", id);
+    b.type = "button";
+    b.addEventListener("click", () => openExercise(id));
+    links.append(b);
+  }
+  if (links.childElementCount) box.append(links);
+  return box;
+}
+
+/* ── Entrenamiento: ayudas ───────────────────────────────────────────── */
+
+async function askHint(level) {
+  const ex = SH.exercise;
+  const r = await api("/api/training/hint",
+    { id: ex.id, stack: SH.stack, scaffold: level });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  const ta = q("#tr-query");
+  if (r.scaffold === "S2" && r.template) {
+    // Pisar lo escrito sería perder trabajo. La plantilla entra solo si el
+    // editor está vacío o ya contiene una plantilla sin completar.
+    const cur = ta.value.trim();
+    if (!cur || /_{2,}/.test(cur)) {
+      ta.value = r.template;
+      window.SOCConsole.toast("Plantilla cargada — reemplazá los ______");
+    } else {
+      window.SOCConsole.toast("Ya escribiste algo; la plantilla está abajo");
+      const fb = q("#tr-feedback");
+      const box = node("div", "tr-reveal");
+      box.append(node("p", "tr-reveal-h", "plantilla S2"));
+      const pre = node("pre", null, r.template);
+      box.append(pre);
+      fb.replaceChildren(box);
+    }
+    q("#tr-scaffold-tag").textContent = "S2 — Plantilla con huecos para completar.";
+    return;
+  }
+
+  if (r.scaffold === "S1") {
+    const fb = q("#tr-feedback");
+    const box = node("div", "tr-bridge");
+    box.append(node("p", "tr-bridge-h", "pista"));
+    const p = node("p", "tr-bridge-why");
+    p.innerHTML = mdLite(r.hint);
+    box.append(p);
+    fb.replaceChildren(box);
+  }
+}
+
+async function revealAnswer() {
+  const ex = SH.exercise;
+  const r = await api("/api/training/reveal", { id: ex.id, stack: SH.stack });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  ex.state = r.state;
+  const rv = r.reveal;
+  const fb = q("#tr-feedback");
+  fb.replaceChildren();
+
+  const box = node("div", "tr-reveal");
+  box.append(node("p", "tr-reveal-h", "la respuesta"));
+
+  if (rv.query) {
+    box.append(node("pre", null, rv.query));
+    const ta = q("#tr-query");
+    if (!ta.value.trim() || /_{2,}/.test(ta.value)) ta.value = rv.query;
+  } else if (rv.answer_text) {
+    box.append(node("pre", null, rv.answer_text));
+  }
+
+  if (rv.explain) {
+    const why = node("div", "tr-reveal-why");
+    why.innerHTML = mdLite(rv.explain);
+    box.append(why);
+  }
+  fb.append(box);
+
+  const badge = q("#tr-badge");
+  if (!ex.state.solved) { badge.dataset.state = "revealed"; badge.textContent = "respuesta vista"; }
+  loadPath(true);
+}
+
+function wireTraining() {
+  q("#btn-tr-run").addEventListener("click", runExercise);
+  q("#btn-tr-s1").addEventListener("click", () => askHint("S1"));
+  q("#btn-tr-s2").addEventListener("click", () => askHint("S2"));
+  q("#btn-tr-s3").addEventListener("click", revealAnswer);
+
+  // "Continuar" abre el primer paso sin hacer. Si el camino está completo, el
+  // primero del todo: repasar tiene que seguir siendo posible.
+  //
+  // Están los dos botones —el del estado vacío y el del encabezado— porque el
+  // estado vacío deja de verse en cuanto abrís un paso, y al volver al
+  // entrenamiento el paso sigue abierto (eso es lo correcto: no se pierde el
+  // lugar). Sin el del encabezado, "dónde quedé" se vuelve inalcanzable.
+  const resume = () => {
+    const t = SH.path;
+    if (!t) return;
+    if (t.resume) { openStep(t.resume.kind, t.resume.id, t.resume.block); return; }
+    const first = t.blocks.find((b) => !b.pending && b.items.length);
+    if (first) openStep(first.items[0].kind, first.items[0].id, first.id);
+    else window.SOCConsole.toast("El camino construido está completo.");
+  };
+  q("#btn-tr-resume").addEventListener("click", resume);
+  q("#btn-tr-resume-top").addEventListener("click", resume);
+
+  // Los cuatro botones de avanzar van al mismo lugar: el próximo paso del
+  // camino. "Siguiente" no es "el próximo ejercicio del nivel" — es el ítem
+  // que sigue en el bloque, y al terminarlo, el primero del bloque siguiente.
+  for (const id of ["#btn-tr-next", "#btn-tr-doc-next",
+                    "#btn-tr-drill-next", "#btn-tr-esc-next"]) {
+    q(id).addEventListener("click", goNextStep);
+  }
+
+  q("#tr-drill-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    answerMatrixDrill();
+  });
+  q("#tr-esc-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    answerEscalation();
+  });
+  q("#btn-tr-drill-mods").addEventListener("click", showModifiers);
+  q("#tr-d-cost").addEventListener("input", costCounter);
+
+  // Ctrl+Enter ejecuta, como en el editor del modo análisis.
+  q("#tr-query").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+      ev.preventDefault();
+      runExercise();
+    }
+  });
+}
+
+/* ── Referencia de Event IDs (SPEC-v2 §3.5) ──────────────────────────── */
+
+/* Se abre con `?` desde CUALQUIER pantalla y se cierra con Esc, sin perder el
+ * paso en el que estabas. Vive fuera de las pantallas por eso mismo: si fuera
+ * un panel del entrenamiento, consultar un Event ID en medio de una query del
+ * modo análisis significaría salir del caso.
+ *
+ * `trap` es lo más valioso de cada ficha —es lo que hace que el dato no se
+ * aplique mal— así que va destacado, no al final en letra chica. */
+
+async function openReference() {
+  if (!SH.ref || !SH.atomics || !SH.telemetry || !SH.forensics || !SH.sysmon || !SH.powershell) {
+    const [r, ra, rt, rf, rs, rp] = await Promise.all([
+      api("/api/training/reference", {}),
+      api("/api/training/atomics", {}),
+      api("/api/training/telemetry", {}),
+      api("/api/training/forensics", {}),
+      api("/api/training/sysmon", {}),
+      api("/api/training/powershell", {}),
+    ]);
+    if (!r.ok) {
+      window.SOCConsole.toast(r.error || "No se pudo cargar la referencia", true);
+      return;
+    }
+    SH.ref = r.reference;
+    SH.atomics = ra.ok ? ra.reference : null;
+    SH.telemetry = rt.ok ? rt.reference : null;
+    SH.forensics = rf.ok ? rf.reference : null;
+    SH.sysmon = rs.ok ? rs.reference : null;
+    SH.powershell = rp.ok ? rp.reference : null;
+    renderReference();
+  }
+  SH.refBack = document.activeElement;
+  q("#ref-overlay").hidden = false;
+  q("#btn-ref-close").focus({ preventScroll: true });
+}
+
+function closeReference() {
+  q("#ref-overlay").hidden = true;
+  if (SH.refBack && SH.refBack.focus) SH.refBack.focus({ preventScroll: true });
+  SH.refBack = null;
+}
+
+function refOpen() { return !q("#ref-overlay").hidden; }
+
+function renderReference() {
+  const ref = SH.ref;
+  q("#ref-title").textContent = ref.title;
+
+  const body = q("#ref-body");
+  body.replaceChildren();
+
+  const intro = node("div", "ref-intro prose");
+  intro.innerHTML = mdBlock(ref.intro);
+  body.append(intro);
+
+  for (const ev of ref.events) {
+    const card = node("article", "ref-ev");
+
+    const head = node("header", "ref-ev-h");
+    head.append(node("span", "ref-ev-id", String(ev.id)));
+    head.append(node("span", "ref-ev-n", ev.name));
+    card.append(head);
+
+    card.append(node("p", "ref-ev-q", ev.question));
+
+    if (ev.key_fields && ev.key_fields.length) {
+      const fields = node("div", "ref-fields");
+      for (const f of ev.key_fields) {
+        const row = node("div", "ref-field");
+        row.append(node("code", "ref-field-n", f.name));
+        row.append(node("span", "ref-field-w", f.why));
+        fields.append(row);
+      }
+      card.append(fields);
+    }
+
+    if (ev.detail) {
+      const d = node("div", "ref-ev-d prose");
+      d.innerHTML = mdBlock(ev.detail);
+      card.append(d);
+    }
+
+    if (ev.trap) {
+      const trap = node("div", "ref-trap");
+      trap.append(node("span", "ref-trap-k", "la trampa"));
+      const t = node("div", "ref-trap-v");
+      t.innerHTML = mdBlock(ev.trap);
+      trap.append(t);
+      card.append(trap);
+    }
+
+    // Los comandos reales para ver/habilitar el log (What2Log, 2026-10-12).
+    // Mismo estilo que .ref-fields: es la pieza que antes faltaba —
+    // explicábamos el campo, no cómo activarlo.
+    if (ev.how_to_enable) {
+      const h = ev.how_to_enable;
+      const box = node("div", "ref-enable");
+      box.append(node("span", "ref-trap-k", "cómo habilitarlo"));
+      const cmds = node("div", "ref-fields");
+      if (h.check) {
+        const row = node("div", "ref-field");
+        row.append(node("code", "ref-field-n", "ver estado"));
+        row.append(node("code", "ref-cmd", h.check));
+        cmds.append(row);
+      }
+      if (h.enable) {
+        const row = node("div", "ref-field");
+        row.append(node("code", "ref-field-n", "habilitar"));
+        row.append(node("code", "ref-cmd", h.enable));
+        cmds.append(row);
+      }
+      if (h.view) {
+        const row = node("div", "ref-field");
+        row.append(node("code", "ref-field-n", "ver el log"));
+        row.append(node("code", "ref-cmd", h.view));
+        cmds.append(row);
+      }
+      box.append(cmds);
+      if (h.note) {
+        const note = node("p", "ref-enable-note");
+        note.textContent = h.note;
+        box.append(note);
+      }
+      card.append(box);
+    }
+
+    if (ev.source) {
+      const a = node("a", "ref-src", "fuente: Microsoft Learn");
+      a.href = ev.source;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      card.append(a);
+    }
+
+    body.append(card);
+  }
+
+  // Linux Ubuntu (What2Log, 2026-10-12). Forma distinta a Windows a
+  // propósito: no hay Event ID, hay un patrón de texto en un archivo plano.
+  if (ref.linux && ref.linux.logs && ref.linux.logs.length) {
+    const lx = node("div", "ref-linux");
+    lx.append(node("h3", null, `Linux ${ref.linux.distro || ""}`.trim()));
+    if (ref.linux.note) {
+      const note = node("div", "ref-intro prose");
+      note.innerHTML = mdBlock(ref.linux.note);
+      lx.append(note);
+    }
+
+    for (const l of ref.linux.logs) {
+      const card = node("article", "ref-ev");
+      const head = node("header", "ref-ev-h");
+      head.append(node("span", "ref-ev-id", l.log_file || ""));
+      head.append(node("span", "ref-ev-n", l.name));
+      card.append(head);
+      card.append(node("p", "ref-ev-q", l.question));
+
+      const cmds = node("div", "ref-fields");
+      if (typeof l.grep === "string") {
+        const row = node("div", "ref-field");
+        row.append(node("code", "ref-field-n", "grep"));
+        row.append(node("code", "ref-cmd", l.grep));
+        cmds.append(row);
+      } else if (l.grep && typeof l.grep === "object") {
+        // Varias variantes (ej. grupo creado / miembro agregado / ...).
+        for (const [label, cmd] of Object.entries(l.grep)) {
+          const row = node("div", "ref-field");
+          row.append(node("code", "ref-field-n", label));
+          row.append(node("code", "ref-cmd", cmd));
+          cmds.append(row);
+        }
+      }
+      card.append(cmds);
+
+      if (l.detail) {
+        const d = node("div", "ref-ev-d prose");
+        d.innerHTML = mdBlock(l.detail);
+        card.append(d);
+      }
+      if (l.trap) {
+        const trap = node("div", "ref-trap");
+        trap.append(node("span", "ref-trap-k", "la trampa"));
+        const t = node("div", "ref-trap-v");
+        t.innerHTML = mdBlock(l.trap);
+        trap.append(t);
+        card.append(trap);
+      }
+      lx.append(card);
+    }
+    body.append(lx);
+  }
+
+  // Atomic Red Team: de la técnica al comando real (2026-10-12). Sección
+  // hermana de Linux, mismo motivo — es material complementario, no parte
+  // de los Event IDs de Windows.
+  const atomics = SH.atomics;
+  if (atomics && atomics.tests && atomics.tests.length) {
+    const ax = node("div", "ref-atomics");
+    ax.append(node("h3", null, atomics.title || "Atomic Red Team"));
+    if (atomics.intro) {
+      const note = node("div", "ref-intro prose");
+      note.innerHTML = mdBlock(atomics.intro);
+      ax.append(note);
+    }
+
+    for (const t of atomics.tests) {
+      const card = node("article", "ref-ev");
+      const head = node("header", "ref-ev-h");
+      head.append(node("span", "ref-ev-id", t.id));
+      head.append(node("span", "ref-ev-n", t.name));
+      card.append(head);
+      card.append(node("p", "ref-ev-q", t.technique));
+
+      if (t.connects_to) {
+        const link = node("p", "ref-atomic-link");
+        const target = t.connects_to.scenario || t.connects_to.adversary || "";
+        link.textContent = `↳ conecta con ${target}: ${t.connects_to.describe || ""}`.trim();
+        card.append(link);
+      }
+
+      if (t.atomic_command) {
+        const box = node("div", "ref-enable");
+        box.append(node("span", "ref-trap-k", "comando atomic real"));
+        const pre = node("pre", "ref-cmd ref-cmd-block", t.atomic_command.trim());
+        box.append(pre);
+        card.append(box);
+      }
+
+      if (t.what_it_does) {
+        const d = node("div", "ref-ev-d prose");
+        d.innerHTML = mdBlock(t.what_it_does);
+        card.append(d);
+      }
+
+      if (t.what_gets_logged) {
+        const d = node("div", "ref-ev-d prose");
+        d.append(node("strong", null, "qué queda logueado"));
+        const inner = node("div");
+        inner.innerHTML = mdBlock(t.what_gets_logged);
+        d.append(inner);
+        card.append(d);
+      }
+
+      if (t.the_trap) {
+        const trap = node("div", "ref-trap");
+        trap.append(node("span", "ref-trap-k", "la trampa"));
+        const v = node("div", "ref-trap-v");
+        v.innerHTML = mdBlock(t.the_trap);
+        trap.append(v);
+        card.append(trap);
+      }
+
+      if (t.distinguishing_fields && t.distinguishing_fields.length) {
+        const fields = node("div", "ref-fields");
+        for (const f of t.distinguishing_fields) {
+          const row = node("div", "ref-field");
+          row.append(node("code", "ref-cmd", f));
+          fields.append(row);
+        }
+        card.append(fields);
+      }
+
+      if (t.source) {
+        const a = node("a", "ref-src", "fuente: Atomic Red Team (Red Canary)");
+        a.href = t.source;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        card.append(a);
+      }
+
+      ax.append(card);
+    }
+
+    if (atomics.further_reading && atomics.further_reading.length) {
+      for (const l of atomics.further_reading) {
+        const row = node("div", "ref-more-row");
+        const a = node("a", null, l.label);
+        a.href = l.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        row.append(a);
+        if (l.note) row.append(node("p", "ref-more-n", l.note));
+        ax.append(row);
+      }
+    }
+
+    body.append(ax);
+  }
+
+  // DetectionLab: de dónde sale cada log (2026-10-12). Tercera sección
+  // hermana — Windows, Linux, Atomic Red Team, y ahora la arquitectura de
+  // dónde sale cada fuente de telemetría.
+  const telemetry = SH.telemetry;
+  if (telemetry && telemetry.sources && telemetry.sources.length) {
+    const tx = node("div", "ref-atomics");
+    tx.append(node("h3", null, telemetry.title || "Arquitectura de telemetría"));
+    if (telemetry.intro) {
+      const note = node("div", "ref-intro prose");
+      note.innerHTML = mdBlock(telemetry.intro);
+      tx.append(note);
+    }
+
+    for (const s of telemetry.sources) {
+      const card = node("article", "ref-ev");
+      const head = node("header", "ref-ev-h");
+      head.append(node("span", "ref-ev-n", s.name));
+      card.append(head);
+      card.append(node("p", "ref-ev-q", s.question));
+
+      if (s.what_it_adds) {
+        const d = node("div", "ref-ev-d prose");
+        d.append(node("strong", null, "qué aporta"));
+        const inner = node("div");
+        inner.innerHTML = mdBlock(s.what_it_adds);
+        d.append(inner);
+        card.append(d);
+      }
+
+      if (s.why_it_is_missing) {
+        const d = node("div", "ref-ev-d prose");
+        d.append(node("strong", null, "por qué suele faltar"));
+        const inner = node("div");
+        inner.innerHTML = mdBlock(s.why_it_is_missing);
+        d.append(inner);
+        card.append(d);
+      }
+
+      if (s.connects_to && s.connects_to.length) {
+        const fields = node("div", "ref-fields");
+        for (const c of s.connects_to) {
+          const row = node("div", "ref-field");
+          row.append(node("code", "ref-field-n", c.ref));
+          row.append(node("span", "ref-field-w", c.why));
+          fields.append(row);
+        }
+        card.append(fields);
+      }
+
+      if (s.trap) {
+        const trap = node("div", "ref-trap");
+        trap.append(node("span", "ref-trap-k", "la trampa"));
+        const v = node("div", "ref-trap-v");
+        v.innerHTML = mdBlock(s.trap);
+        trap.append(v);
+        card.append(trap);
+      }
+
+      tx.append(card);
+    }
+
+    if (telemetry.further_reading && telemetry.further_reading.length) {
+      for (const l of telemetry.further_reading) {
+        const row = node("div", "ref-more-row");
+        const a = node("a", null, l.label);
+        a.href = l.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        row.append(a);
+        if (l.note) row.append(node("p", "ref-more-n", l.note));
+        tx.append(row);
+      }
+    }
+
+    body.append(tx);
+  }
+
+  // Velociraptor: cuando el log no alcanza (2026-10-12). Cuarta sección
+  // hermana — Windows, Linux, Atomic Red Team, telemetría, y ahora triage
+  // forense en vivo.
+  const forensics = SH.forensics;
+  if (forensics && forensics.artifacts && forensics.artifacts.length) {
+    const fx = node("div", "ref-atomics");
+    fx.append(node("h3", null, forensics.title || "Triage forense"));
+    if (forensics.intro) {
+      const note = node("div", "ref-intro prose");
+      note.innerHTML = mdBlock(forensics.intro);
+      fx.append(note);
+    }
+
+    for (const a of forensics.artifacts) {
+      const card = node("article", "ref-ev");
+      const head = node("header", "ref-ev-h");
+      head.append(node("span", "ref-ev-n", a.name));
+      card.append(head);
+      card.append(node("p", "ref-ev-q", a.question));
+
+      if (a.velociraptor_artifact) {
+        const row = node("div", "ref-field");
+        row.append(node("code", "ref-field-n", "artifact"));
+        row.append(node("code", "ref-cmd", a.velociraptor_artifact));
+        card.append(row);
+      }
+
+      if (a.what_it_gives) {
+        const d = node("div", "ref-ev-d prose");
+        d.append(node("strong", null, "qué te da"));
+        const inner = node("div");
+        inner.innerHTML = mdBlock(a.what_it_gives);
+        d.append(inner);
+        card.append(d);
+      }
+
+      if (a.why_a_log_is_not_enough) {
+        const d = node("div", "ref-ev-d prose");
+        d.append(node("strong", null, "por qué el log no alcanza"));
+        const inner = node("div");
+        inner.innerHTML = mdBlock(a.why_a_log_is_not_enough);
+        d.append(inner);
+        card.append(d);
+      }
+
+      if (a.connects_to && a.connects_to.length) {
+        const fields = node("div", "ref-fields");
+        for (const c of a.connects_to) {
+          const row = node("div", "ref-field");
+          row.append(node("code", "ref-field-n", c.ref));
+          row.append(node("span", "ref-field-w", c.why));
+          fields.append(row);
+        }
+        card.append(fields);
+      }
+
+      if (a.trap) {
+        const trap = node("div", "ref-trap");
+        trap.append(node("span", "ref-trap-k", "la trampa"));
+        const v = node("div", "ref-trap-v");
+        v.innerHTML = mdBlock(a.trap);
+        trap.append(v);
+        card.append(trap);
+      }
+
+      fx.append(card);
+    }
+
+    if (forensics.further_reading && forensics.further_reading.length) {
+      for (const l of forensics.further_reading) {
+        const row = node("div", "ref-more-row");
+        const a = node("a", null, l.label);
+        a.href = l.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        row.append(a);
+        if (l.note) row.append(node("p", "ref-more-n", l.note));
+        fx.append(row);
+      }
+    }
+
+    body.append(fx);
+  }
+
+  // Sysmon explicado en sí mismo (2026-10-12). Quinta sección hermana:
+  // catálogo completo (compacto) + filosofía de diseño + fichas en
+  // profundidad para los IDs que conectan con contenido existente.
+  const sysmon = SH.sysmon;
+  if (sysmon && sysmon.full_catalog) {
+    const sx = node("div", "ref-atomics");
+    sx.append(node("h3", null, sysmon.title || "Sysmon"));
+    if (sysmon.intro) {
+      const note = node("div", "ref-intro prose");
+      note.innerHTML = mdBlock(sysmon.intro);
+      sx.append(note);
+    }
+
+    if (sysmon.full_catalog.events && sysmon.full_catalog.events.length) {
+      const cat = node("article", "ref-ev");
+      cat.append(node("header", "ref-ev-h", `Catálogo completo (${sysmon.full_catalog.events.length} Event IDs)`));
+      if (sysmon.full_catalog.note) {
+        const note = node("p", "ref-ev-q", sysmon.full_catalog.note.trim());
+        cat.append(note);
+      }
+      const fields = node("div", "ref-fields");
+      for (const ev of sysmon.full_catalog.events) {
+        const row = node("div", "ref-field");
+        row.append(node("code", "ref-field-n", `${ev.id} ${ev.name}`));
+        row.append(node("span", "ref-field-w", ev.what));
+        fields.append(row);
+      }
+      cat.append(fields);
+      sx.append(cat);
+    }
+
+    if (sysmon.design) {
+      const d = node("article", "ref-ev");
+      d.append(node("header", "ref-ev-h", sysmon.design.title || "Configuración"));
+      if (sysmon.design.body) {
+        const body2 = node("div", "ref-ev-d prose");
+        body2.innerHTML = mdBlock(sysmon.design.body);
+        d.append(body2);
+      }
+      if (sysmon.design.example) {
+        const pre = node("pre", "ref-cmd ref-cmd-block", sysmon.design.example.trim());
+        d.append(pre);
+      }
+      sx.append(d);
+    }
+
+    for (const dd of (sysmon.deep_dives || [])) {
+      const card = node("article", "ref-ev");
+      const head = node("header", "ref-ev-h");
+      head.append(node("span", "ref-ev-id", String(dd.event_id)));
+      head.append(node("span", "ref-ev-n", dd.name));
+      card.append(head);
+      card.append(node("p", "ref-ev-q", dd.question));
+
+      if (dd.why_it_matters) {
+        const d = node("div", "ref-ev-d prose");
+        d.innerHTML = mdBlock(dd.why_it_matters);
+        card.append(d);
+      }
+
+      if (dd.connects_to && dd.connects_to.length) {
+        const fields = node("div", "ref-fields");
+        for (const c of dd.connects_to) {
+          const row = node("div", "ref-field");
+          row.append(node("code", "ref-field-n", c.ref));
+          row.append(node("span", "ref-field-w", c.why));
+          fields.append(row);
+        }
+        card.append(fields);
+      }
+
+      if (dd.trap) {
+        const trap = node("div", "ref-trap");
+        trap.append(node("span", "ref-trap-k", "la trampa"));
+        const v = node("div", "ref-trap-v");
+        v.innerHTML = mdBlock(dd.trap);
+        trap.append(v);
+        card.append(trap);
+      }
+
+      sx.append(card);
+    }
+
+    if (sysmon.further_reading && sysmon.further_reading.length) {
+      for (const l of sysmon.further_reading) {
+        const row = node("div", "ref-more-row");
+        const a = node("a", null, l.label);
+        a.href = l.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        row.append(a);
+        if (l.note) row.append(node("p", "ref-more-n", l.note));
+        sx.append(row);
+      }
+    }
+
+    body.append(sx);
+  }
+
+  // PowerShell para SOC (2026-10-12). Sexta sección hermana: cmdlets de
+  // triage + cómo leer -enc ofuscado.
+  const pwsh = SH.powershell;
+  if (pwsh && (pwsh.triage_cmdlets || pwsh.obfuscation)) {
+    const px = node("div", "ref-atomics");
+    px.append(node("h3", null, pwsh.title || "PowerShell"));
+    if (pwsh.intro) {
+      const note = node("div", "ref-intro prose");
+      note.innerHTML = mdBlock(pwsh.intro);
+      px.append(note);
+    }
+
+    for (const c of (pwsh.triage_cmdlets || [])) {
+      const card = node("article", "ref-ev");
+      const head = node("header", "ref-ev-h");
+      head.append(node("span", "ref-ev-n", c.cmdlet));
+      card.append(head);
+      card.append(node("p", "ref-ev-q", c.question));
+
+      if (c.example) {
+        const pre = node("pre", "ref-cmd ref-cmd-block", c.example.trim());
+        card.append(pre);
+      }
+
+      if (c.connects_to) {
+        const row = node("div", "ref-field");
+        row.append(node("code", "ref-field-n", c.connects_to.ref));
+        row.append(node("span", "ref-field-w", c.connects_to.why));
+        const fields = node("div", "ref-fields");
+        fields.append(row);
+        card.append(fields);
+      }
+
+      if (c.trap) {
+        const trap = node("div", "ref-trap");
+        trap.append(node("span", "ref-trap-k", "la trampa"));
+        const v = node("div", "ref-trap-v");
+        v.innerHTML = mdBlock(c.trap);
+        trap.append(v);
+        card.append(trap);
+      }
+
+      px.append(card);
+    }
+
+    if (pwsh.obfuscation) {
+      const ob = pwsh.obfuscation;
+      const card = node("article", "ref-ev");
+      card.append(node("header", "ref-ev-h", ob.title || "Ofuscación"));
+      if (ob.body) {
+        const d = node("div", "ref-ev-d prose");
+        d.innerHTML = mdBlock(ob.body);
+        card.append(d);
+      }
+      if (ob.how_to_decode) {
+        const d = node("div", "ref-ev-d prose");
+        d.append(node("strong", null, "cómo decodificar"));
+        const inner = node("div");
+        inner.innerHTML = mdBlock(ob.how_to_decode);
+        d.append(inner);
+        card.append(d);
+      }
+      if (ob.trap) {
+        const trap = node("div", "ref-trap");
+        trap.append(node("span", "ref-trap-k", "la trampa"));
+        const v = node("div", "ref-trap-v");
+        v.innerHTML = mdBlock(ob.trap);
+        trap.append(v);
+        card.append(trap);
+      }
+      px.append(card);
+    }
+
+    if (pwsh.further_reading && pwsh.further_reading.length) {
+      for (const l of pwsh.further_reading) {
+        const row = node("div", "ref-more-row");
+        const a = node("a", null, l.label);
+        a.href = l.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        row.append(a);
+        if (l.note) row.append(node("p", "ref-more-n", l.note));
+        px.append(row);
+      }
+    }
+
+    body.append(px);
+  }
+
+  if (ref.further_reading && ref.further_reading.length) {
+    const more = node("div", "ref-more");
+    more.append(node("h3", null, "Para seguir leyendo"));
+    for (const l of ref.further_reading) {
+      const row = node("div", "ref-more-row");
+      const a = node("a", "ref-more-l", l.label);
+      a.href = l.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      row.append(a);
+      if (l.note) row.append(node("p", "ref-more-n", l.note));
+      more.append(row);
+    }
+    body.append(more);
+  }
+}
+
+function wireReference() {
+  q("#btn-ref-close").addEventListener("click", closeReference);
+
+  // Clic en el fondo cierra; clic en la hoja, no.
+  q("#ref-overlay").addEventListener("click", (ev) => {
+    if (ev.target === q("#ref-overlay")) closeReference();
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-ref-open]")) openReference();
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (refOpen()) {
+      // Con la referencia abierta, Esc la cierra y NO vuelve al menú: el
+      // listener del menú escucha en burbuja, así que hay que cortarle el
+      // evento acá. Sin esto, consultar un Event ID y cerrarlo te saca del
+      // paso en el que estabas.
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        closeReference();
+      }
+      return;
+    }
+    // `?` no abre nada mientras se escribe: en un editor de queries es un
+    // carácter, no un atajo. Tampoco en el splash, donde cualquier tecla
+    // entra al menú.
+    if (ev.key !== "?" || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    if (SH.screen === "splash") return;
+    const tag = (document.activeElement || {}).tagName;
+    if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+    ev.preventDefault();
+    openReference();
+  }, true);
+}
+
+/* ── Arranque ────────────────────────────────────────────────────────── */
+
+function bootShell() {
+  loadPrefs();
+
+  try {
+    const theme = localStorage.getItem("soc-theme");
+    if (theme) document.documentElement.dataset.theme = theme;
+    window.SOCConsole.applySkin(localStorage.getItem("soc-skin") || "hud");
+  } catch (e) {
+    window.SOCConsole.applySkin("hud");
+  }
+
+  q("#splash-foot").textContent =
+    `stack ${SH.stack.toUpperCase()} · andamiaje ${SH.scaffold}`;
+
+  // `wireReference` va PRIMERO porque su listener de teclado es de captura y
+  // tiene que poder cortarle el Esc al del menú.
+  wireReference();
+  wireSplash();
+  wireMenu();
+  wireTraining();
+
+  // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
+  // HTML, así que no hay un parpadeo de la consola antes del primer paint.
+  document.body.dataset.screen = "splash";
+}
+
+bootShell();
+
+})();

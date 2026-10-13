@@ -1,0 +1,131 @@
+# Vocabulario cerrado de tipos de evento — formato neutral (SPEC §2.2)
+#
+# Fuente de verdad del simulador. Un escenario se escribe UNA vez en este
+# formato; los renderizadores (schema/mappings/) lo proyectan a KQL o SPL.
+#
+# ALINEACIÓN CON SIGMA (SPEC §10.1): los nombres de `type` son los mismos que
+# `logsource.category` de Sigma. Un process_creation es un process_creation en
+# ambos lados. No renombrar sin actualizar el compilador Sigma.
+#
+# FASE 0: solo los 5 tipos que SC-001 necesita. El resto está declarado como
+# `planned` para que el roadmap sea visible, pero NO se implementa todavía.
+# Un tipo sin escenario que lo use es especulación (SPEC §9bis.3).
+
+version: 0.1
+status: phase-0
+
+# ──────────────────────────────────────────────────────────────────────
+# Campos comunes a TODO evento
+# ──────────────────────────────────────────────────────────────────────
+common_fields:
+  id:
+    type: string
+    required: true
+    description: Identificador único del evento. Formato evt-NNNN.
+    example: evt-0041
+  ts:
+    type: datetime
+    required: true
+    description: Timestamp UTC en ISO 8601.
+    example: "2026-03-14T09:22:17Z"
+  type:
+    type: enum
+    required: true
+    description: Uno de los tipos declarados abajo.
+    example: process_creation
+  host:
+    type: string
+    required: true
+    description: Hostname donde ocurrió el evento.
+    example: WS-FIN-07
+  user:
+    type: string
+    required: false
+    description: Cuenta asociada, formato DOMINIO\usuario.
+    example: ACME\j.morales
+
+# ──────────────────────────────────────────────────────────────────────
+# Campos de clave de corrección — NUNCA llegan al usuario
+# ──────────────────────────────────────────────────────────────────────
+# SPEC §4.2.3 y riesgo #2b: el motor DEBE filtrar estos campos de toda fila
+# devuelta. Una sola fuga anula el aislamiento entero.
+answer_key_fields:
+  - attck      # lista de técnicas MITRE que este evento materializa
+  - noise      # true = evento benigno sembrado deliberadamente
+  - chain_step # posición en la cadena de ataque, si aplica
+
+# ──────────────────────────────────────────────────────────────────────
+# Tipos implementados en Fase 0
+# ──────────────────────────────────────────────────────────────────────
+types:
+
+  process_creation:
+    status: implemented
+    description: Creación de un proceso. El tipo más usado en detección de endpoint.
+    fields:
+      parent.image:    { type: string, required: true,  description: Ruta completa del proceso padre }
+      parent.pid:      { type: int,    required: false }
+      process.image:   { type: string, required: true,  description: Ruta completa del proceso creado }
+      process.pid:     { type: int,    required: false }
+      process.cmdline: { type: string, required: true,  description: Línea de comandos completa }
+      integrity:       { type: enum,   required: false, values: [Low, Medium, High, System] }
+      hashes.sha256:   { type: string, required: false }
+
+  network_connection:
+    status: implemented
+    description: Conexión de red saliente o entrante iniciada por un proceso.
+    fields:
+      process.image: { type: string, required: true }
+      process.pid:   { type: int,    required: false }
+      dst.ip:        { type: string, required: true }
+      dst.port:      { type: int,    required: true }
+      dst.hostname:  { type: string, required: false }
+      protocol:      { type: enum,   required: false, values: [tcp, udp] }
+      direction:     { type: enum,   required: false, values: [outbound, inbound] }
+      bytes_sent:    { type: int,    required: false }
+
+  dns_query:
+    status: implemented
+    description: Resolución DNS. Clave para detectar C2 y dominios recién registrados.
+    fields:
+      process.image: { type: string, required: false }
+      query:         { type: string, required: true,  description: Dominio consultado }
+      answer:        { type: string, required: false, description: IP resuelta }
+      record_type:   { type: enum,   required: false, values: [A, AAAA, CNAME, TXT, MX] }
+
+  file_create:
+    status: implemented
+    description: Creación o escritura de archivo.
+    fields:
+      process.image: { type: string, required: true }
+      file.path:     { type: string, required: true }
+      file.name:     { type: string, required: false }
+      hashes.sha256: { type: string, required: false }
+
+  registry_set:
+    status: implemented
+    description: Escritura en el registro de Windows. Vector principal de persistencia.
+    fields:
+      process.image:   { type: string, required: true }
+      registry.key:    { type: string, required: true }
+      registry.value:  { type: string, required: false }
+      registry.data:   { type: string, required: false }
+
+  # ────────────────────────────────────────────────────────────────────
+  # Tipos planificados — NO implementados en Fase 0
+  # Cada uno entra con el escenario que lo necesita (SPEC §7.1 roadmap)
+  # ────────────────────────────────────────────────────────────────────
+
+  auth_success:          { status: planned, needed_by: SC-002 }
+  auth_failure:          { status: planned, needed_by: SC-002 }
+  email_received:        { status: planned, needed_by: SC-002 }
+  powershell_script_block: { status: planned, needed_by: SC-003 }
+  wmi_event:             { status: planned, needed_by: SC-003 }
+  service_install:       { status: planned, needed_by: SC-004 }
+  scheduled_task:        { status: planned, needed_by: SC-004 }
+  process_access:        { status: planned, needed_by: SC-005 }
+  file_delete:           { status: planned, needed_by: SC-006 }
+  cloud_signin:          { status: planned, needed_by: SC-008 }
+  oauth_grant:           { status: planned, needed_by: SC-008 }
+  mailbox_rule:          { status: planned, needed_by: SC-008 }
+  web_request:           { status: planned, needed_by: SC-010 }

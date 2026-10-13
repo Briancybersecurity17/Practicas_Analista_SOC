@@ -1,0 +1,473 @@
+# Ejercicios de la pista de herramientas (SPEC §9.2)
+#
+# T0 — orientación: dónde vive cada dato. Se responde eligiendo, no escribiendo.
+# T1 — operadores base: filtrar, proyectar, ordenar, contar, agrupar.
+# T2 — pivoteo: join + bin. El umbral técnico de L2.
+#
+# Todos corren sobre training/toy-datasets/oficina-limpia.yaml: limpio, chico,
+# sin adversario. El objetivo es dominar el operador, no cazar al atacante.
+#
+# `expect` es lo que el motor debe devolver. El verificador lo comprueba de
+# verdad ejecutando la query del alumno — no compara texto con la solución,
+# así que cualquier query que llegue al resultado correcto vale.
+
+dataset: toy-datasets/oficina-limpia.yaml
+
+# ══════════════════════════════════════════════════════════════════════
+# T0 — Orientación
+# ══════════════════════════════════════════════════════════════════════
+T0:
+  - id: T0-1
+    question: ¿En qué tabla/sourcetype buscarías la creación de un proceso?
+    options:
+      kql: [DeviceProcessEvents, DeviceNetworkEvents, DeviceRegistryEvents]
+      spl: ["Sysmon:ProcessCreate", "Sysmon:NetworkConnect", "Sysmon:RegistryEvent"]
+    answer: 0
+    teaches: |
+      Cada tipo de telemetría vive en su propia tabla. Antes de escribir una
+      query, la primera pregunta siempre es "¿dónde vive este dato?".
+
+  - id: T0-2
+    question: ¿Y una consulta DNS?
+    options:
+      kql: [DeviceNetworkEvents, DeviceDnsEvents, DeviceProcessEvents]
+      spl: ["Sysmon:DnsQuery", "Sysmon:NetworkConnect", "Sysmon:ProcessCreate"]
+    answer: 0
+    teaches: |
+      Pregunta con trampa en KQL: **Defender no tiene tabla de DNS**. Las
+      consultas DNS están dentro de DeviceNetworkEvents, mezcladas con las
+      conexiones. En Splunk sí hay un sourcetype propio.
+
+      Es la diferencia entre stacks que más errores de conteo causa.
+
+  - id: T0-3
+    question: Querés saber qué programa abrió otro programa. ¿Qué campo mirás?
+    options:
+      kql: [InitiatingProcessFileName, FileName, DeviceName]
+      spl: [ParentImage, Image, host]
+    answer: 0
+    teaches: |
+      La relación padre-hijo es el corazón de la detección en endpoint.
+      `WINWORD.EXE` lanzando `powershell.exe` es sospechoso; `explorer.exe`
+      lanzando `WINWORD.EXE` es un usuario haciendo doble clic.
+
+  - id: T0-4
+    question: ¿Dónde está la hora de un evento?
+    options:
+      kql: [Timestamp, EventTime, _time]
+      spl: [_time, Timestamp, EventTime]
+    answer: 0
+    teaches: |
+      KQL usa `Timestamp`, SPL usa `_time`. El mismo dato, distinto nombre:
+      es lo que más cuesta al cambiar de stack, más que la sintaxis.
+
+# ══════════════════════════════════════════════════════════════════════
+# T1 — Operadores base
+# ══════════════════════════════════════════════════════════════════════
+T1:
+  - id: T1-1
+    task: Traé todos los eventos de creación de proceso del host PC-VENTAS-01.
+    teaches: where + igualdad
+    expect: { rows: 4 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where DeviceName == "PC-VENTAS-01"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-VENTAS-01"
+        explain: |
+          `where` filtra filas: deja pasar solo las que cumplen la condición.
+          En KQL la igualdad se escribe `==` (doble), no `=`.
+          En SPL el filtro va en la búsqueda base, sin operador.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where ______ == "PC-VENTAS-01"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ______="PC-VENTAS-01"
+      S1: Filtrá los procesos por el nombre del host.
+
+  - id: T1-2
+    task: Mostrá solo la hora, el host y la línea de comandos de cada proceso.
+    teaches: project / table
+    expect: { rows: 10, columns: 3 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | project Timestamp, DeviceName, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate"
+          | table _time, host, CommandLine
+        explain: |
+          `project` (KQL) y `table` (SPL) eligen qué columnas ver. Sin esto,
+          una tabla real te devuelve 40 columnas y no ves nada.
+
+          Un analista que proyecta bien lee más rápido. No es cosmético.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | ______ Timestamp, DeviceName, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate"
+          | ______ _time, host, CommandLine
+      S1: Reducí la salida a tres columnas - hora, host y línea de comandos.
+
+  - id: T1-3
+    task: Encontrá los procesos cuya línea de comandos menciona PowerShell.
+    teaches: contains / wildcards
+    expect: { rows: 3 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where ProcessCommandLine contains "powershell"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="*powershell*"
+        explain: |
+          `contains` busca una subcadena en cualquier posición.
+          SPL no tiene operador: usa wildcards. `"*x*"` equivale a contains,
+          `"x*"` a startswith, `"*x"` a endswith.
+
+          La búsqueda no distingue mayúsculas en ninguno de los dos.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where ProcessCommandLine ______ "powershell"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="___powershell___"
+      S1: Buscá "powershell" en cualquier parte de la línea de comandos.
+
+  - id: T1-4
+    task: Ordená los procesos del más reciente al más antiguo.
+    teaches: order by / sort
+    expect: { rows: 10, first_field: Timestamp, order: desc }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | order by Timestamp desc
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate"
+          | sort -_time
+        explain: |
+          En SPL el `-` antes del campo significa descendente; `+` ascendente.
+          En KQL se escribe con palabras: `desc` / `asc`.
+
+          Para reconstruir una cadena de ataque casi siempre querés `asc`:
+          leer los eventos en el orden en que pasaron.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | order by Timestamp ______
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate"
+          | sort ______time
+      S1: Ordená por la hora, de más nuevo a más viejo.
+
+  - id: T1-5
+    task: Contá cuántos procesos se crearon en cada host.
+    teaches: summarize / stats
+    expect: { rows: 4 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | summarize count() by DeviceName
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate"
+          | stats count by host
+        explain: |
+          Agrupar y contar es la base del triage: te dice dónde mirar primero.
+          Un host con 400 procesos cuando el resto tiene 20 es el que abrís.
+
+          `by` define los grupos; la función define qué se calcula por grupo.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | summarize ______ by DeviceName
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate"
+          | stats ______ by host
+      S1: Agrupá por host y contá cuántos eventos hay en cada uno.
+
+  - id: T1-6
+    task: Listá los hosts distintos que aparecen en los eventos de red.
+    teaches: distinct / dedup
+    expect: { rows: 4 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceNetworkEvents
+          | distinct DeviceName
+        spl: |
+          index=endpoint sourcetype="Sysmon:NetworkConnect"
+          | dedup host
+        explain: |
+          `distinct` responde "¿cuáles?" y `summarize count()` responde
+          "¿cuántos de cada uno?". Elegí según la pregunta que tengas.
+      S2:
+        kql: |
+          DeviceNetworkEvents
+          | ______ DeviceName
+        spl: |
+          index=endpoint sourcetype="Sysmon:NetworkConnect"
+          | ______ host
+      S1: Sacá la lista de hosts únicos de la tabla de red.
+
+  - id: T1-7
+    task: Mostrá los procesos creados entre las 09:00 y las 10:00 del 10/03/2026.
+    teaches: rango de tiempo
+    expect: { rows: 3 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where Timestamp between (datetime(2026-03-10 09:00:00) .. datetime(2026-03-10 10:00:00))
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate"
+            earliest="2026-03-10T09:00:00" latest="2026-03-10T10:00:00"
+        explain: |
+          Acotar el tiempo es lo primero que hacés en un incidente real. Sin
+          esto consultás meses de datos y la query tarda minutos.
+
+          KQL usa `between` con `datetime()`. SPL usa `earliest`/`latest` en
+          la búsqueda base.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where Timestamp ______ (datetime(2026-03-10 09:00:00) .. datetime(2026-03-10 10:00:00))
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate"
+            ______="2026-03-10T09:00:00" ______="2026-03-10T10:00:00"
+      S1: Filtrá los procesos a la ventana de 09:00 a 10:00.
+
+  - id: T1-8
+    task: Encontrá los procesos lanzados por una aplicación de Office.
+    teaches: where + endswith / wildcard
+    expect: { rows: 2 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFolderPath contains "Office16"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*Office16*"
+        explain: |
+          Office lanzando otro programa es el patrón de acceso inicial más
+          común que existe. Acá los dos resultados son legítimos — Outlook
+          abriendo Word, y Excel corriendo un script de inventario de IT.
+
+          Esa es justamente la dificultad: el patrón sospechoso y el normal
+          se ven igual. Lo que los separa es la **intención** en la línea de
+          comandos, no la relación padre-hijo.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFolderPath ______ "Office16"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="___Office16___"
+      S1: Buscá procesos cuyo padre esté en la carpeta de Office.
+
+  # ── T1-9: el orden del pipeline ────────────────────────────────────
+  # Agregado en v2.0 por un hallazgo de uso real: Brian corrió CINCO veces
+  # la misma query fallida porque un `project` antes del `where` descartaba
+  # la columna que el filtro necesitaba. El error del motor decía "columna
+  # no encontrada" y listaba 3 columnas, sin mencionar que la columna sí
+  # existía en la tabla.
+  #
+  # Ningún ejercicio cubría esto: T1-1 enseña `where`, T1-2 enseña
+  # `project`, y ninguno enseña que el ORDEN entre los dos importa.
+  - id: T1-9
+    task: |
+      Mostrá hora, host y nombre del proceso — pero solo de los procesos
+      lanzados por una aplicación de Office.
+
+      Ojo con el orden: si filtrás por una columna, tiene que seguir
+      estando ahí cuando filtrás.
+    teaches: el orden del pipeline
+    expect: { rows: 2, columns: 3 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFolderPath contains "Office16"
+          | project Timestamp, DeviceName, FileName
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*Office16*"
+          | table _time, host, Image
+        explain: |
+          **El pipeline corre de arriba hacia abajo, y cada etapa solo ve lo
+          que le pasó la anterior.**
+
+          Si hubieras escrito esto:
+
+              DeviceProcessEvents
+              | project Timestamp, DeviceName, FileName
+              | where InitiatingProcessFolderPath contains "Office16"
+
+          falla. Y el motivo no es que `InitiatingProcessFolderPath` no
+          exista — existe perfectamente en la tabla. El motivo es que
+          `project` se quedó con 3 columnas, y para el `where` siguiente las
+          demás ya no están.
+
+          **No es que `where` deba ir primero por regla.** Es que el filtro
+          necesita la columna disponible en el momento en que filtra. Hay
+          dos formas de arreglarlo:
+
+            · poner el `where` arriba del `project`
+            · o agregar la columna a la lista del `project`
+
+          Y hay una razón para preferir la primera: filtrar temprano
+          significa que las etapas siguientes procesan menos filas. En un
+          SIEM con millones de eventos, el orden es la diferencia entre una
+          query de 2 segundos y una de 2 minutos.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | ______ InitiatingProcessFolderPath contains "Office16"
+          | ______ Timestamp, DeviceName, FileName
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*Office16*"
+          | ______ _time, host, Image
+      S1: |
+        Filtrá por procesos padre de Office y mostrá solo tres columnas.
+        El orden de las dos etapas importa.
+
+# ══════════════════════════════════════════════════════════════════════
+# T2 — Pivoteo (el umbral de L2)
+# ══════════════════════════════════════════════════════════════════════
+T2:
+  - id: T2-1
+    task: |
+      Agrupá las conexiones de red en intervalos de 1 hora y contá cuántas
+      hubo en cada uno.
+    teaches: bin / timechart
+    expect: { rows: 4 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceNetworkEvents
+          | summarize count() by bin(Timestamp, 1h)
+        spl: |
+          index=endpoint sourcetype="Sysmon:NetworkConnect"
+          | timechart span=1h count
+        explain: |
+          `bin()` redondea cada timestamp hacia abajo al intervalo, de modo
+          que los eventos cercanos caen en el mismo grupo.
+
+          **Por qué importa:** sin esto, ves "340 conexiones". Con esto, ves
+          "una conexión cada 60 segundos exactos durante 6 horas" — que es
+          beaconing de C2 y ningún humano lo hace.
+      S2:
+        kql: |
+          DeviceNetworkEvents
+          | summarize count() by ______(Timestamp, 1h)
+        spl: |
+          index=endpoint sourcetype="Sysmon:NetworkConnect"
+          | timechart ______=1h count
+      S1: Agrupá las conexiones por hora y contá cada grupo.
+
+  - id: T2-2
+    task: |
+      El host SRV-FILE-01 escribió archivos. ¿Qué procesos se crearon en ese
+      mismo host? Unificá las dos fuentes usando el host como clave.
+    teaches: join
+    expect: { rows: 2 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceFileEvents
+          | where DeviceName == "SRV-FILE-01"
+          | join (DeviceProcessEvents) on DeviceName
+        spl: |
+          index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
+          | join host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+        explain: |
+          **Este es el umbral de L2.** Un L1 corre queries sobre una tabla;
+          un L2 correlaciona entre fuentes.
+
+          El join empareja cada fila de la izquierda con **todas** las de la
+          derecha que comparten la clave. Acá: 1 archivo × 2 procesos = 2
+          filas. El resultado multiplica, no suma.
+
+          Tenelo presente: un join mal leído infla los conteos y te hace
+          reportar "hubo 40 eventos" cuando hubo 8.
+
+          Lo que habilita: "¿qué cuentas iniciaron sesión en los tres hosts
+          comprometidos?" no se responde con una sola tabla. Y esa pregunta
+          es la dimensión 2 de la rúbrica — alcance real.
+      S2:
+        kql: |
+          DeviceFileEvents
+          | where DeviceName == "SRV-FILE-01"
+          | ______ (DeviceProcessEvents) on ______
+        spl: |
+          index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
+          | ______ host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+      S1: Unificá la tabla de archivos con la de procesos usando el host como clave.
+
+  - id: T2-3
+    task: |
+      ¿Cuántos destinos distintos contactó cada host? Mostrá también cuántas
+      conexiones hizo en total.
+    teaches: dcount + múltiples agregaciones
+    expect: { rows: 4 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceNetworkEvents
+          | summarize Destinos = dcount(RemoteIP), Total = count() by DeviceName
+        spl: |
+          index=endpoint sourcetype="Sysmon:NetworkConnect"
+          | stats dc(DestinationIp) as Destinos, count as Total by host
+        explain: |
+          `dcount` cuenta valores **distintos**, no filas. La diferencia entre
+          los dos números dice mucho:
+
+          · 500 conexiones a 1 destino  → beaconing
+          · 500 conexiones a 480 destinos → escaneo
+
+          En KQL se llama `dcount`, en SPL `dc`.
+      S2:
+        kql: |
+          DeviceNetworkEvents
+          | summarize Destinos = ______(RemoteIP), Total = count() by DeviceName
+        spl: |
+          index=endpoint sourcetype="Sysmon:NetworkConnect"
+          | stats ______(DestinationIp) as Destinos, count as Total by host
+      S1: Por host, contá destinos únicos y conexiones totales.
+
+  - id: T2-4
+    task: |
+      Contá SOLO las conexiones de red reales — sin incluir las consultas DNS.
+      (Ojo: en KQL las dos cosas viven en la misma tabla.)
+    teaches: conocer el esquema del stack
+    expect: { rows: 5 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceNetworkEvents
+          | where ActionType != "DnsQueryResponse"
+        spl: |
+          index=endpoint sourcetype="Sysmon:NetworkConnect"
+        explain: |
+          Este ejercicio no enseña un operador nuevo: enseña a **no confiar en
+          el nombre de la tabla**.
+
+          `DeviceNetworkEvents` suena a "conexiones de red", pero Defender no
+          tiene tabla de DNS y mete las consultas ahí adentro. Si contás sin
+          filtrar, inflás el número. En Splunk el sourcetype ya los separa, y
+          la misma pregunta no necesita filtro.
+
+          **Esto pasa en SOCs reales todo el tiempo.** Antes de reportar un
+          número, mirá qué hay realmente en la tabla. Un conteo mal hecho en
+          un informe es un error de alcance (dimensión 2 de la rúbrica).
+      S2:
+        kql: |
+          DeviceNetworkEvents
+          | where ______ != "DnsQueryResponse"
+        spl: |
+          index=endpoint sourcetype="______"
+      S1: En KQL hay que excluir las filas de DNS; en SPL ya están separadas.

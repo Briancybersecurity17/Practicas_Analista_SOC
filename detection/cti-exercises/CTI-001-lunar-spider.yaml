@@ -1,0 +1,352 @@
+# CTI-001 — De reporte de amenaza a control medible (SPEC §10.6)
+#
+# El techo de la pista de detección: "CTI útil termina en un control
+# medible: detection, block, hunt o monitor".
+#
+# ⚠️ FUENTE REAL, VERIFICADA el 2026-10-10 contra el informe publicado.
+# Los TTPs, nombres de archivo, claves de registro, comandos, IPs y dominios
+# de abajo están EN el informe. No hay nada inventado acá: el ejercicio
+# pierde todo su valor si el reporte no es real.
+#
+# Formato de la tarea:
+#   Para cada TTP del reporte, el analista decide DETECTION / BLOCK / HUNT /
+#   MONITOR, lo justifica, y escribe la Sigma de las que eligió como
+#   detección. Se evalúa el criterio, no la coincidencia con la clave.
+
+id: CTI-001
+title: "Lunar Spider: de un clic a 2 meses dentro"
+level: L2
+estimated_minutes: 60
+kind: cti_to_control
+
+source:
+  title: "From a Single Click: How Lunar Spider Enabled a Near Two-Month Intrusion"
+  publisher: The DFIR Report
+  url: https://thedfirreport.com/2025/09/29/from-a-single-click-how-lunar-spider-enabled-a-near-two-month-intrusion/
+  published: 2025-09-29
+  verified: 2026-10-10
+
+# ── El resumen que recibe el analista ─────────────────────────────────
+# Deliberadamente NO es un escenario: es el reporte. No hay dataset que
+# consultar, no hay alerta. La entrada es inteligencia, la salida son
+# controles.
+briefing: |
+  Un usuario buscó un formulario fiscal y descargó
+  "Form_W-9_Ver-i40_53b043910-86g91352u7972-6495q3.js" — un JavaScript
+  ofuscado disfrazado de formulario W-9. Lo ejecutó.
+
+  A partir de ahí: Latrodectus como cargador, Brute Ratel C4 como
+  implante principal, Cobalt Strike como respaldo, robo de credenciales
+  de 29+ navegadores, Zerologon contra un controlador de dominio, y
+  exfiltración con Rclone durante 9 horas 46 minutos.
+
+  Tiempo total adentro: casi dos meses. No desplegaron ransomware.
+
+  Tu trabajo: convertir este reporte en controles para TU entorno.
+  Para cada TTP, decidir qué control aplica y por qué. Después, escribir
+  las reglas Sigma de lo que elegiste detectar.
+
+environment_assumptions: |
+  Asumí el mismo entorno de ACME (§SC-001): 2400 endpoints Windows,
+  Defender XDR o Splunk+Sysmon, IT corre PowerShell firmado a diario,
+  Finanzas usa macros de Excel legítimas, escáner de vulnerabilidades
+  los martes. No hay EDR en los controladores de dominio.
+
+# ── Los TTPs del reporte ──────────────────────────────────────────────
+# Cada uno con su artefacto observable REAL, textual del informe.
+ttps:
+  - id: T1189
+    name: Drive-by Compromise
+    observable: |
+      JavaScript ofuscado con nombre de formulario fiscal:
+      "Form_W-9_Ver-i40_53b043910-86g91352u7972-6495q3.js"
+    key:
+      control: MONITOR
+      why: |
+        El nombre de archivo es basura aleatoria: bloquear por nombre es
+        inútil, el próximo tiene otro. Y no podés bloquear "descargar un
+        .js" sin romper medio internet.
+
+        Lo que SÍ sirve es monitorear descargas de .js/.vbs/.hta desde el
+        navegador a carpetas de usuario — volumen bajo en un entorno
+        corporativo normal, y es el embudo por donde entra esto.
+      precision: media
+      confidence: media
+
+  - id: T1059.007
+    name: JavaScript ejecutado por el usuario
+    observable: |
+      wscript.exe o cscript.exe ejecutando un .js desde Descargas o %TEMP%,
+      que hace una petición HTTP a hxxp://91.194.11[.]64/MSI.msi
+    key:
+      control: BLOCK
+      why: |
+        Este es el control más barato y más efectivo de todo el reporte.
+        En un entorno corporativo, un usuario de Finanzas NO tiene por qué
+        ejecutar JavaScript desde el Explorador. Se bloquea con una regla
+        ASR de Defender o deshabilitando Windows Script Host para usuarios
+        no-IT.
+
+        La cadena entera de dos meses arranca acá. Bloquear el eslabón 1
+        vale más que detectar los 20 siguientes.
+      precision: alta
+      confidence: alta
+    sigma_worthy: true
+
+  - id: T1218.011
+    name: Rundll32 cargando DLL con export no estándar
+    observable: |
+      rundll32.exe invocando el export "stow" de upfilles.dll
+      (Brute Ratel). Después wscadminui.dll.
+    key:
+      control: DETECTION
+      why: |
+        El nombre del export ("stow") y el de la DLL cambian entre
+        campañas: no son durables. Lo durable es la FORMA — rundll32
+        cargando una DLL desde una ruta escribible por el usuario con un
+        export que no es DllRegisterServer/DllInstall.
+
+        Detección, no bloqueo: rundll32 es un binario legítimo que corre
+        cientos de veces por día en un endpoint normal.
+      precision: media-alta
+      confidence: media-alta
+    sigma_worthy: true
+
+  - id: T1547.001
+    name: Run key apuntando a una DLL en ruta de usuario
+    observable: |
+      Clave Run llamada "Update" → upfilles.dll, modificada después a
+      wscadminui.dll
+    key:
+      control: DETECTION
+      why: |
+        Las Run keys legítimas abundan (Chrome, OneDrive, Teams). Lo raro
+        es el VALOR: una Run key que ejecuta rundll32 contra una DLL en
+        %APPDATA% o %PROGRAMDATA%. Eso casi no tiene uso legítimo.
+
+        El nombre "Update" es un señuelo deliberado del atacante: suena
+        a algo normal. No detectes por nombre.
+      precision: media-alta
+      confidence: alta
+    sigma_worthy: true
+
+  - id: T1053.005
+    name: Scheduled task con nombre que imita componentes del sistema
+    observable: |
+      Tarea "SchedulerLsass" ejecutando
+      %ALLUSERSPROFILE%\USOShared\lsassa.exe
+    key:
+      control: DETECTION
+      why: |
+        Dos señales en una: el nombre imita un componente de Windows
+        ("Lsass") y el binario se llama lsassa.exe — typosquatting de
+        lsass.exe. Y la ruta: USOShared es una carpeta real de Windows
+        Update, pero un .exe propio ahí no lo es.
+
+        Detectable con buena precisión: tareas que ejecutan binarios
+        desde ProgramData.
+      precision: alta
+      confidence: alta
+    sigma_worthy: true
+
+  - id: T1548.002
+    name: Bypass de UAC por hijack del handler ms-settings
+    observable: |
+      Modificación del handler de protocolo "ms-settings" en el registro
+      apuntando a PowerShell; después ComputerDefaults.exe
+    key:
+      control: DETECTION
+      why: |
+        Es una técnica conocida y con un artefacto muy específico: la
+        escritura en HKCU\Software\Classes\ms-settings\shell\open\command.
+        Nada legítimo escribe ahí.
+
+        Alta precisión, pero es DETECTION y no BLOCK porque bloquear
+        escrituras al registro de clases de usuario rompe instaladores.
+      precision: alta
+      confidence: alta
+    sigma_worthy: true
+
+  - id: T1003.001
+    name: Acceso a memoria de LSASS
+    observable: |
+      Múltiples accesos a LSASS con permisos 0x1010 y después 0x1fffff
+    key:
+      control: DETECTION
+      why: |
+        El artefacto es la MÁSCARA DE ACCESO, no el proceso que la pide.
+        0x1010 (VM_READ | QUERY_INFORMATION) es el patrón clásico de
+        volcado. Detectar por "mimikatz.exe" no sirve: nadie lo llama así.
+
+        Ojo con los FP: hay EDRs, herramientas de backup y el propio
+        Defender que leen LSASS legítimamente. Hay que excluir por
+        firma del proceso que accede, no por nombre.
+      precision: media
+      confidence: alta
+    sigma_worthy: true
+
+  - id: T1552.001
+    name: Credenciales en archivos — unattend.xml
+    observable: |
+      Acceso a unattend.xml con credenciales de administrador de dominio
+      en texto plano
+    key:
+      control: HUNT
+      why: |
+        Esto NO es una detección: es una búsqueda que tenés que hacer YA,
+        en tu propio entorno, antes de que a alguien se le ocurra buscarlo.
+
+        ¿Hay unattend.xml, sysprep.inf o Autounattend.xml con credenciales
+        en tus shares y tus imágenes? Si los hay, el control no es
+        detectar que alguien los lea: es borrarlos.
+
+        Un hunt que termina en remediación, no en una regla.
+      precision: alta
+      confidence: alta
+
+  - id: T1087.002
+    name: Enumeración de AD con AdFind
+    observable: |
+      adfind.exe -f (objectcategory=person), y variantes
+    key:
+      control: DETECTION
+      why: |
+        AdFind es una herramienta legítima de administración, así que
+        bloquearla puede romper trabajo de IT. Pero los PARÁMETROS son
+        muy específicos: -f (objectcategory=person), objectcategory=computer,
+        trustdmp.
+
+        Detección por línea de comandos, con una excepción para los hosts
+        de administración de AD. Si IT no la usa, el nombre del binario
+        ya alcanza.
+      precision: media-alta
+      confidence: media-alta
+    sigma_worthy: true
+
+  - id: T1210
+    name: Zerologon (CVE-2020-1472) contra un controlador de dominio
+    observable: |
+      Binario "zero.exe" ejecutado contra el segundo controlador de
+      dominio, explotando CVE-2020-1472 (Netlogon). El informe aclara
+      que NO había EDR en los controladores de dominio — el ataque no
+      se vio desde el endpoint, se infirió del resto de la cadena.
+    key:
+      control: BLOCK
+      why: |
+        Esto no se detecta: se PARCHEA. CVE-2020-1472 tiene parche desde
+        agosto de 2020.
+
+        El control correcto es de gestión de vulnerabilidades, no de
+        detección. Y el detalle del reporte que más duele: "no hay EDR en
+        los controladores de dominio" — ahí el control es cobertura de
+        telemetría, no una regla Sigma.
+      precision: alta
+      confidence: alta
+
+  - id: T1021.002
+    name: PsExec desplegando beacons por SMB
+    observable: |
+      PsExec copiando "system.dl_" a múltiples hosts
+    key:
+      control: DETECTION
+      why: |
+        PsExec lo usa IT de verdad (el corpus benigno de este lab lo tiene
+        a propósito). Lo anómalo no es PsExec: es el PATRÓN — un host no
+        administrativo ejecutando PsExec contra varios destinos en poco
+        tiempo.
+
+        Requiere agregación por origen y ventana temporal. Es `join` +
+        `bin`: el umbral de L2.
+      precision: media
+      confidence: media-alta
+
+  - id: T1048.003
+    name: Exfiltración con Rclone por FTP
+    observable: |
+      Rclone renombrado a sihosts.exe, FTP a 45.135.232.3,
+      usuario "J0eBidenAbrabdy1aS3ha2Yeami", 9h46m de transferencia
+    key:
+      control: BLOCK
+      why: |
+        FTP saliente a internet desde un endpoint corporativo no tiene
+        caso de uso legítimo en casi ningún entorno. Se bloquea en el
+        perímetro y listo.
+
+        Y una señal de volumen que ninguna regla de proceso ve: 9 horas
+        46 minutos de transferencia sostenida. Eso es detección por
+        NetFlow/volumen, no por endpoint.
+
+        Que Rclone se llame sihosts.exe confirma por qué detectar por
+        nombre de binario es frágil.
+      precision: alta
+      confidence: alta
+
+# ── Qué se evalúa ─────────────────────────────────────────────────────
+evaluation:
+  principle: |
+    Se evalúa el CRITERIO, no la coincidencia con la clave. Un analista
+    puede elegir DETECTION donde la clave dice BLOCK y tener razón, si su
+    justificación contempla su entorno. Lo que no puede es elegir BLOCK
+    sin presupuestar qué rompe.
+
+  what_counts:
+    - id: control_fit
+      weight: 30
+      asks: |
+        ¿El control corresponde al TTP? Las señales que no se pueden
+        bloquear sin romper operación van a DETECTION; lo que ya pasó y
+        hay que buscar va a HUNT; lo que se arregla parcheando no es una
+        regla.
+
+    - id: cost_awareness
+      weight: 25
+      asks: |
+        ¿Presupuestó el costo? BLOCK sin decir qué se rompe es el error
+        más caro (§11). Bloquear Windows Script Host rompe los scripts de
+        IT: hay que decirlo y decidir el alcance.
+
+    - id: durability
+      weight: 25
+      asks: |
+        ¿Eligió artefactos durables? Detectar "upfilles.dll" o
+        "sihosts.exe" es inútil: el atacante los renombra gratis. La
+        máscara de acceso 0x1010 y la ruta de la Run key son durables.
+
+    - id: sigma_quality
+      weight: 20
+      asks: |
+        ¿Las reglas que escribió compilan y miden bien? Se corren contra
+        el corpus benigno: una regla con 200 FP no es desplegable aunque
+        detecte.
+
+  # Los errores de criterio que este ejercicio busca provocar.
+  common_errors:
+    - error: Bloquear todo
+      why_wrong: |
+        El 70% del reporte en BLOCK significa que no presupuestaste nada.
+        Bloquear rundll32 rompe Windows; bloquear AdFind rompe a IT.
+    - error: Detectar por nombre de archivo o hash
+      why_wrong: |
+        upfilles.dll, zero.exe, sihosts.exe, lsassa.exe — todos
+        renombrables. Una regla por nombre caduca con la próxima campaña.
+        El reporte mismo muestra el renombrado (Rclone → sihosts.exe).
+    - error: No marcar ningún HUNT
+      why_wrong: |
+        unattend.xml con credenciales en texto plano es un hunt
+        obligatorio: el problema ya existe en tu entorno, independiente
+        de este atacante. Un reporte que no genera ningún hunt no se leyó
+        pensando en el propio entorno.
+    - error: Escribir una Sigma para Zerologon
+      why_wrong: |
+        Se parchea. Escribir una regla para una CVE con parche de 2020 es
+        gastar esfuerzo de detección en lo que se arregla con gestión de
+        parches. Y el hallazgo real del reporte es que no había EDR en los
+        DCs: el control es cobertura, no una regla.
+
+  # Cuántos de cada control tiene la clave. No es una respuesta a copiar:
+  # es para que el evaluador detecte un sesgo sistemático.
+  key_distribution:
+    BLOCK: 3
+    DETECTION: 7
+    HUNT: 1
+    MONITOR: 1

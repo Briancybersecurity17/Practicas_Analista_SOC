@@ -1,0 +1,1219 @@
+"""
+Servidor de la consola SOC (SPEC §15).
+
+    python console/server.py          → http://127.0.0.1:8099
+
+FRONTERA DE AISLAMIENTO (SPEC §4.2 y §15.3, último punto)
+─────────────────────────────────────────────────────────
+El requisito de §15.3 es explícito: "Nada de la clave de corrección llega al
+frontend. Si está en el DOM, está filtrada."
+
+Por eso la consola NO es una página que embebe el dataset. Los eventos se
+quedan de este lado, en el mismo `QueryEngine` que usa `play.py`, y el
+navegador solo recibe:
+
+  · el metadato público de `scenario.yaml`
+  · las filas que devuelve la query que el analista escribió
+  · su propio historial y timeline
+
+`QueryEngine` ya filtra `attck`/`noise`/`chain_step` de toda salida
+(§4.2.3). Este servidor nunca abre `answer-key.yaml`, y hay un test que lo
+verifica buscando los campos de clave en cada respuesta HTTP.
+
+Solo stdlib: sin Flask, sin npm, sin build. Escucha únicamente en loopback.
+"""
+
+import json
+import mimetypes
+import sys
+from datetime import date, datetime, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "engine" / "query"))
+sys.path.insert(0, str(ROOT / "engine"))
+sys.path.insert(0, str(ROOT / "engine" / "bridge"))
+sys.path.insert(0, str(ROOT / "engine" / "sigma"))
+sys.path.insert(0, str(ROOT / "engine" / "portfolio"))
+sys.path.insert(0, str(ROOT / "training"))
+
+import yaml  # noqa: E402
+
+import blocks as pathway  # noqa: E402
+import ticket  # noqa: E402
+import track  # noqa: E402
+
+from bridge import diagnose  # noqa: E402
+from compiler import SigmaError  # noqa: E402
+from drill import grade as grade_drill  # noqa: E402
+from escalate import grade as grade_escalation  # noqa: E402
+from engine import QueryEngine  # noqa: E402
+from errors import QueryError  # noqa: E402
+from measure import DEPLOYABLE_FP_LIMIT  # noqa: E402
+from measure import compile_to_query_text as compile_rule_text  # noqa: E402
+from measure import measure as measure_rule  # noqa: E402
+from progress_track import Progress as TrainingProgress  # noqa: E402
+from publish import publish_case  # noqa: E402
+
+SCENARIO_DIR = ROOT / "scenarios" / "SC-001-macro-to-c2"
+PROGRESS = ROOT / "progress" / "brian"
+# `None` = el default de publish_case (portfolio/<perfil>/). El test lo
+# redirige a un sandbox para no escribir en el portfolio real del analista.
+PORTFOLIO_DIR = None
+
+# Campos de la clave de corrección. Nunca deben salir por HTTP.
+ANSWER_KEY_FIELDS = ("attck", "noise", "chain_step")
+
+HOST, PORT = "127.0.0.1", 8099
+
+
+def jsonable(obj):
+    """
+    PyYAML convierte los timestamps ISO de los .yaml en objetos datetime,
+    y json.dumps no los serializa. Pasa en `alert.ts`, en `time_range` y en
+    `sources[].published`. Se normaliza acá, en un solo lugar: hacerlo campo
+    por campo se rompería con cada escenario nuevo que agregue una fecha.
+    """
+    if isinstance(obj, datetime):
+        return obj.isoformat().replace("+00:00", "Z")
+    if isinstance(obj, date):
+        return obj.isoformat()
+    raise TypeError(f"No sé serializar {type(obj).__name__}")
+
+
+def dumps(obj):
+    return json.dumps(obj, ensure_ascii=False, default=jsonable)
+
+
+def rel(path):
+    """
+    Ruta relativa al repo, con barras normales.
+
+    `Path.relative_to` lanza ValueError si la ruta queda fuera del repo, y
+    eso pasa de verdad: el test redirige la sesión y el portfolio a un
+    directorio temporal. Un 500 por formatear una ruta sería absurdo.
+    """
+    try:
+        return str(Path(path).relative_to(ROOT)).replace("\\", "/")
+    except ValueError:
+        return str(path)
+
+
+# ── Estado del servidor ────────────────────────────────────────────────
+
+class Lab:
+    """
+    Los eventos viven acá, no en el navegador.
+
+    Se cachea un motor por stack: construirlo renderiza 1821 eventos y no
+    tiene sentido repetirlo en cada query.
+    """
+
+    def __init__(self):
+        self.config = yaml.safe_load(
+            (ROOT / "lab.config.yaml").read_text(encoding="utf-8"))
+        self.scenario = yaml.safe_load(
+            (SCENARIO_DIR / "scenario.yaml").read_text(encoding="utf-8"))
+        self._engines = {}
+
+    def engine(self, stack):
+        if stack not in self._engines:
+            events = []
+            for name in ("events.yaml", "noise.yaml"):
+                events.extend(yaml.safe_load(
+                    (SCENARIO_DIR / name).read_text(encoding="utf-8")) or [])
+            self._engines[stack] = QueryEngine(events, stack=stack)
+        return self._engines[stack]
+
+    # ── Sesión: se comparte con play.py, es el mismo archivo ──────────
+
+    def session_path(self):
+        return PROGRESS / "session-SC-001.json"
+
+    def load_session(self):
+        p = self.session_path()
+        if p.exists():
+            s = json.loads(p.read_text(encoding="utf-8"))
+        else:
+            s = {"scenario": "SC-001", "started": None,
+                 "queries": [], "hints_used": 0}
+        s.setdefault("timeline", [])
+        s.setdefault("pinned", [])
+        return s
+
+    def save_session(self, session):
+        p = self.session_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(session, indent=2, ensure_ascii=False,
+                                default=jsonable), encoding="utf-8")
+
+
+LAB = Lab()
+
+
+def scaffold_level(config):
+    """
+    Andamiaje visible (§15.3, primer punto): el analista tiene que saber
+    en qué nivel está. `auto` se deriva del tool_track.
+    """
+    declared = config.get("query_scaffold", "auto")
+    if declared != "auto":
+        return declared, "configurado en lab.config.yaml"
+    track = config.get("tool_track", "T0")
+    derived = {"T0": "S3", "T1": "S2", "T2": "S1"}.get(track, "S3")
+    return derived, f"derivado de tool_track {track}"
+
+
+SCAFFOLD_TEXT = {
+    "S3": "Query completa con explicación.",
+    "S2": "Plantilla con huecos para completar.",
+    "S1": "Solo la intención; la query la escribís vos.",
+    "S0": "Sin ayuda.",
+}
+
+
+# ── Endpoints ──────────────────────────────────────────────────────────
+
+def api_state(_payload):
+    """Todo lo que la consola necesita para pintarse. Solo datos públicos."""
+    sc = LAB.scenario
+    config = LAB.config
+    session = LAB.load_session()
+    level, origin = scaffold_level(config)
+    stack = config["stack"]
+
+    return {
+        "lab": {
+            "profile": config.get("profile", "analista"),
+            "stack": stack,
+            "mode": config.get("mode", "cases"),
+            "level": config.get("level", "L2"),
+            "tool_track": config.get("tool_track", "T0"),
+            "scaffold": level,
+            "scaffold_origin": origin,
+            "scaffold_help": SCAFFOLD_TEXT.get(level, ""),
+        },
+        "scenario": {
+            "id": sc["id"],
+            "title": sc["title"],
+            "level": sc["level"],
+            "estimated_minutes": sc["estimated_minutes"],
+            "objectives": sc["objectives"],
+            "environment": sc["environment"],
+            "sources": [{"title": s["title"], "publisher": s["publisher"],
+                         "url": s["url"]} for s in sc.get("sources", [])],
+            "available_data": sc["available_data"][stack],
+            "time_range": sc["available_data"]["time_range"],
+            "hints_total": len(sc.get("hints", [])),
+        },
+        "alert": sc["alert"],
+        "ticket": ticket.ensure_ticket(session),
+        "sources_list": LAB.engine(stack).available_sources(),
+        "session": {
+            "queries": session["queries"],
+            "hints_used": session["hints_used"],
+            "timeline": session["timeline"],
+            "hints_revealed": sc.get("hints", [])[: session["hints_used"]],
+        },
+    }
+
+
+def api_query(payload):
+    """Corre la query del analista. Lo único que vuelve son filas."""
+    text = (payload.get("query") or "").strip()
+    stack = payload.get("stack") or LAB.config["stack"]
+
+    if not text:
+        return {"ok": False, "error": "Escribí una query."}
+    if stack not in ("kql", "spl"):
+        return {"ok": False, "error": f"Stack inválido: {stack}"}
+
+    session = LAB.load_session()
+    if session["started"] is None:
+        session["started"] = datetime.now(timezone.utc).isoformat(
+            timespec="seconds")
+    entry = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "query": text, "stack": stack}
+
+    try:
+        result = LAB.engine(stack).run(text)
+    except QueryError as e:
+        entry["error"] = str(e).splitlines()[0]
+        entry["rows"] = None
+        session["queries"].append(entry)
+        LAB.save_session(session)
+        # El mensaje completo incluye el HINT del motor: es material didáctico,
+        # no un stacktrace. Se manda entero.
+        #
+        # Y el puente de §9.4: si el error revela un operador que falta, se
+        # adjunta el ejercicio puntual. Viene del Instructor ciego — solo
+        # habla del dataset de juguete, nada del escenario activo.
+        return {"ok": False, "error": str(e), "kind": type(e).__name__,
+                "bridge": diagnose(str(e))}
+
+    entry["rows"] = result.count
+    session["queries"].append(entry)
+    LAB.save_session(session)
+
+    rows = result.rows[:500]
+    return {
+        "ok": True,
+        "columns": result.columns,
+        "rows": rows,
+        "count": result.count,
+        "shown": len(rows),
+        "truncated": result.truncated,
+    }
+
+
+def api_hint(_payload):
+    """Pedir pistas queda registrado pero NO baja la nota (§9.3)."""
+    session = LAB.load_session()
+    hints = LAB.scenario.get("hints", [])
+    used = session["hints_used"]
+
+    if used >= len(hints):
+        return {"ok": False, "error": "No quedan más pistas."}
+
+    session["hints_used"] = used + 1
+    LAB.save_session(session)
+    return {"ok": True, "hint": hints[used], "total": len(hints),
+             "used": used + 1}
+
+
+def api_timeline_add(payload):
+    """
+    El timeline se construye solo con lo que el analista confirma (§15.3).
+    Es SU reconstrucción: el servidor no valida si está bien. Esa diferencia
+    es justamente lo que evalúa la rúbrica.
+    """
+    fact = (payload.get("fact") or "").strip()
+    if not fact:
+        return {"ok": False, "error": "El hecho no puede estar vacío."}
+
+    session = LAB.load_session()
+    session["timeline"].append({
+        "fact": fact,
+        "when": (payload.get("when") or "").strip(),
+        "evidence": (payload.get("evidence") or "").strip(),
+        "basis": payload.get("basis") or "evidencia",
+        "added": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    })
+    LAB.save_session(session)
+    return {"ok": True, "timeline": session["timeline"]}
+
+
+def api_timeline_remove(payload):
+    session = LAB.load_session()
+    i = payload.get("index")
+    if not isinstance(i, int) or not 0 <= i < len(session["timeline"]):
+        return {"ok": False, "error": "Índice fuera de rango."}
+    session["timeline"].pop(i)
+    LAB.save_session(session)
+    return {"ok": True, "timeline": session["timeline"]}
+
+
+# ── El ticket (recursos externos del 2026-10-12: LetsDefend, TryHackMe) ─
+#
+# Ciclo de vida: new → in_progress (al tomarla) → closed (con veredicto).
+# La lógica vive en engine/ticket.py, compartida con close.py — el mismo
+# principio que ya aplican track.py y drill.py: un solo lugar decide las
+# reglas, para que la consola y la CLI no puedan calificar distinto.
+#
+# AISLAMIENTO: este servidor NUNCA valida si el veredicto es correcto —
+# no puede, no lee answer-key.yaml. Solo registra la decisión, igual que
+# ya hace con el timeline. Ver el docstring de engine/ticket.py.
+
+def api_alert_take(_payload):
+    session = LAB.load_session()
+    result = ticket.take(session)
+    if result["ok"]:
+        LAB.save_session(session)
+    return result
+
+
+def api_alert_verdict(payload):
+    session = LAB.load_session()
+    result = ticket.submit_verdict(
+        session, payload.get("verdict"), payload.get("reason"))
+    if result["ok"]:
+        LAB.save_session(session)
+    return result
+
+
+def api_alert_reopen(_payload):
+    session = LAB.load_session()
+    result = ticket.reopen(session)
+    if result["ok"]:
+        LAB.save_session(session)
+    return result
+
+
+def api_alert_status(_payload):
+    """Solo lectura: el estado del ticket, para pintar el botón correcto
+    sin tener que pedir /api/state entero."""
+    session = LAB.load_session()
+    return {"ok": True, "ticket": ticket.ensure_ticket(session)}
+
+
+def api_report_save(payload):
+    """
+    Guarda el informe donde close.py y el evaluador ya lo buscan.
+
+    Gateado por el veredicto: un falso positivo no necesita el checklist
+    L2 completo — ese caso ya se cerró con su justificación corta. Guardar
+    antes de hora sería dejar escribir un informe para un caso que, según
+    lo que el propio analista declaró, no lo necesita.
+    """
+    session = LAB.load_session()
+    if not ticket.report_unlocked(session):
+        return {"ok": False, "error":
+                "El informe completo se habilita después de declarar el "
+                "ticket como Verdadero Positivo. Si es un falso positivo, "
+                "la justificación del veredicto ya es el cierre del caso."}
+
+    text = payload.get("text") or ""
+    out = PROGRESS / "informe-SC-001.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    return {"ok": True, "path": rel(out), "chars": len(text)}
+
+
+def api_report_load(_payload):
+    session = LAB.load_session()
+    if not ticket.report_unlocked(session):
+        return {"ok": False, "error":
+                "El informe completo se habilita después de declarar el "
+                "ticket como Verdadero Positivo.",
+                "locked": True}
+
+    out = PROGRESS / "informe-SC-001.md"
+    template = ROOT / "templates" / "soc-report.md"
+    if out.exists():
+        return {"ok": True, "text": out.read_text(encoding="utf-8"),
+                "source": "tu informe en progreso"}
+    if template.exists():
+        return {"ok": True, "text": template.read_text(encoding="utf-8"),
+                "source": "plantilla §12.2"}
+    return {"ok": False, "error": "No hay plantilla de informe."}
+
+
+def api_report_publish(_payload):
+    """
+    La segunda salida del cierre (§14bis.1): el artefacto público.
+
+    Se guarda primero lo que está en el editor, así que el writeup refleja
+    lo que el analista ve, no una versión anterior en disco.
+    """
+    session = LAB.load_session()
+    if not ticket.report_unlocked(session):
+        return {"ok": False, "error":
+                "El informe completo se habilita después de declarar el "
+                "ticket como Verdadero Positivo."}
+
+    sc = LAB.scenario
+    report = PROGRESS / "informe-SC-001.md"
+    if not report.exists():
+        return {"ok": False, "error": "Guardá el informe antes de publicar."}
+
+    meta = {
+        "id": sc["id"], "title": sc["title"], "level": sc["level"],
+        "sources": sc.get("sources", []),
+        "environment": sc.get("environment", {}),
+        "available_data": sc["available_data"][LAB.config["stack"]],
+    }
+    paths, missing = publish_case(
+        meta, report.read_text(encoding="utf-8"), LAB.load_session(),
+        profile=LAB.config.get("profile", "brian"),
+        out_dir=PORTFOLIO_DIR)
+
+    return {"ok": True,
+            "paths": [rel(p) for p in paths],
+            "missing": missing,
+            "draft": bool(missing)}
+
+
+# ── Pestaña Matriz de acción (§11, Fase 9) ─────────────────────────────
+#
+# AISLAMIENTO: `action-drills.yaml` tiene la señal Y su clave en el mismo
+# archivo. El navegador recibe la señal sin la clave; la clave sale recién
+# después de que el analista respondió. Mandar las dos juntas y "no
+# mostrarla" en el frontend sería lo mismo que no tener aislamiento: está
+# en el DOM, se lee con F12.
+
+def _drills():
+    data = yaml.safe_load(
+        (ROOT / "training" / "action-drills.yaml").read_text(encoding="utf-8"))
+    return data["signals"]
+
+
+def _matrix_rubric():
+    return yaml.safe_load(
+        (ROOT / "rubrics" / "action-matrix.yaml").read_text(encoding="utf-8"))
+
+
+def api_drill_get(payload):
+    """Una señal del drill, SIN su clave."""
+    drills = _drills()
+    idx = payload.get("index", 0)
+    if not isinstance(idx, int) or not 0 <= idx < len(drills):
+        return {"ok": False, "error": f"Índice fuera de rango (0..{len(drills)-1})"}
+
+    d = drills[idx]
+    rubric = _matrix_rubric()
+    return {
+        "ok": True,
+        "index": idx,
+        "total": len(drills),
+        "drill": {"id": d["id"], "signal": d["signal"].strip(),
+                  "context": d["context"].strip()},
+        "model": rubric["model"],
+        "actions": sorted({a for row in rubric["matrix"].values()
+                           for a in row.values()}),
+        "modifiers": rubric.get("modifiers", {}),
+    }
+
+
+def api_drill_answer(payload):
+    """
+    Corrige la respuesta del analista y AHORA sí devuelve la clave.
+
+    La corrección la hace `drill.py` (misma lógica, un solo lugar): la
+    consola es otra cara del mismo ejercicio, no una reimplementación.
+    """
+    drills = _drills()
+    idx = payload.get("index")
+    if not isinstance(idx, int) or not 0 <= idx < len(drills):
+        return {"ok": False, "error": "Índice fuera de rango"}
+
+    answer = {
+        "confidence": (payload.get("confidence") or "").strip().lower(),
+        "precision": (payload.get("precision") or "").strip().lower(),
+        "action": (payload.get("action") or "").strip(),
+        "error_cost": (payload.get("error_cost") or "").strip(),
+    }
+    rubric = _matrix_rubric()
+    levels = rubric["model"]["confidence"]["levels"]
+    for field in ("confidence", "precision"):
+        if answer[field] not in levels:
+            return {"ok": False,
+                    "error": f"'{field}' tiene que ser uno de: "
+                             f"{', '.join(levels)}"}
+    if not answer["action"]:
+        return {"ok": False, "error": "Elegí una acción."}
+    if len(answer["error_cost"]) < 20:
+        return {"ok": False,
+                "error": "Falta el costo del error. ¿Qué se rompe "
+                         "concretamente si te equivocás? Vale 20 puntos."}
+
+    key = drills[idx]["key"]
+    # Misma función que usa drill.py: la consola es otra cara del mismo
+    # ejercicio, no una reimplementación que pueda divergir.
+    score, notes = grade_drill(answer, key, rubric)
+
+    session = LAB.load_session()
+    session.setdefault("drills", {})[drills[idx]["id"]] = {
+        "answer": answer,
+        "score": score,
+        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    LAB.save_session(session)
+
+    return {"ok": True, "score": score,
+            "notes": [{"area": a, "verdict": v, "text": t}
+                      for a, v, t in notes],
+            "key": key, "id": drills[idx]["id"]}
+
+
+def api_matrix(_payload):
+    """La matriz de referencia, para estudiarla antes de practicar."""
+    rubric = _matrix_rubric()
+    return {"ok": True, "model": rubric["model"], "matrix": rubric["matrix"],
+            "governing_rule": rubric.get("governing_rule"),
+            "modifiers": rubric.get("modifiers", {})}
+
+
+# ── Pestaña Regla (§10, Fase 9) ────────────────────────────────────────
+
+def api_rule_measure(payload):
+    """
+    Mide una regla Sigma con ejecución doble (§10.2).
+
+    Lo que vuelve es TP, FP y las fuentes de FP — nunca qué eventos son
+    maliciosos. El analista ve "21 FP, vienen de WINWORD lanzando
+    MSOXMLMF.DLL", que es la información que endurece la regla, no la clave.
+    """
+    text = (payload.get("rule") or "").strip()
+    stack = payload.get("stack") or LAB.config["stack"]
+    if not text:
+        return {"ok": False, "error": "Escribí una regla Sigma."}
+    if stack not in ("kql", "spl"):
+        return {"ok": False, "error": f"Stack inválido: {stack}"}
+
+    try:
+        m = measure_rule(text, stack, SCENARIO_DIR,
+                         ROOT / "benign-corpus" / "acme-7d")
+    except SigmaError as e:
+        return {"ok": False, "error": str(e), "kind": "sigma"}
+
+    try:
+        compiled = compile_rule_text(text, stack,
+                                     LAB.engine(stack).mapping)
+    except SigmaError:
+        compiled = None
+
+    return {
+        "ok": True,
+        "tp": m.tp,
+        "fp": m.fp,
+        "deployable": m.deployable,
+        "fp_limit": DEPLOYABLE_FP_LIMIT,
+        "fp_sources": [{"parent": s[0][0], "cmdline": s[0][1], "count": s[1]}
+                       for s in m.fp_sources()[:8]],
+        "compiled": compiled,
+        "report": m.report(),
+    }
+
+
+def api_rule_reference(_payload):
+    """
+    La regla de referencia del ejercicio, y sus lecciones.
+
+    Se entrega siempre: no es la clave del escenario, es material didáctico
+    del ejercicio de detección (§10.4). Saber cómo se ve una regla endurecida
+    no resuelve el incidente.
+    """
+    path = ROOT / "detection" / "exercises" / "SC-001.yaml"
+    if not path.exists():
+        return {"ok": False, "error": "Falta el ejercicio de detección."}
+    ex = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return {
+        "ok": True,
+        "reference_rule": ex["reference_rule"],
+        "durability": ex["evaluation"]["durability"],
+        "evasion": ex["evaluation"]["evasion"],
+        "hardening_lesson": ex["hardening_lesson"],
+    }
+
+
+def api_checklist(_payload):
+    data = yaml.safe_load(
+        (ROOT / "rubrics" / "closing-checklist.yaml").read_text(
+            encoding="utf-8"))
+    return {"ok": True, "items": data["items"]}
+
+
+# ── Entrenamiento (v2.1) ───────────────────────────────────────────────
+#
+# La frontera de §4.2 aplicada a la pista: `exercises.yaml` tiene las
+# respuestas (el `answer` de cada T0 y la query resuelta en `scaffold.S3`).
+# `/api/training/track` y `/api/training/exercise` las retienen; salen solo
+# por `/api/training/reveal`, que las pide explícitamente y las registra.
+#
+# El dataset de entrenamiento (`oficina-limpia.yaml`) no tiene adversario ni
+# clave: se puede cachear un motor por stack sin riesgo, igual que `Lab`.
+
+_TRAINING = {"data": None, "events": None, "engines": {}}
+
+
+def _training_data():
+    if _TRAINING["data"] is None:
+        _TRAINING["data"] = track.load_exercises()
+        _TRAINING["events"] = track.load_dataset(_TRAINING["data"])
+    return _TRAINING["data"]
+
+
+def _training_engine(stack):
+    _training_data()
+    if stack not in _TRAINING["engines"]:
+        _TRAINING["engines"][stack] = track.make_engine(
+            _TRAINING["events"], stack)
+    return _TRAINING["engines"][stack]
+
+
+def _ids_by_level(data):
+    return [(level, [i["id"] for i in data.get(level, [])])
+            for level in track.LEVELS]
+
+
+def _progress():
+    return TrainingProgress(LAB.config.get("profile", "brian"),
+                            base=PROGRESS)
+
+
+def _training_stack(payload):
+    """El stack del payload si es válido; si no, el del laboratorio."""
+    asked = (payload.get("stack") or "").strip().lower()
+    return asked if asked in ("kql", "spl") else LAB.config["stack"]
+
+
+def api_training_track(payload):
+    """
+    El mapa de la pista: niveles, ejercicios, estado de cada uno.
+
+    Sin respuestas. Es lo que convierte la lista de ejercicios en un camino
+    con un "estás acá".
+    """
+    data = _training_data()
+    by_level = _ids_by_level(data)
+    prog = _progress()
+    stack = _training_stack(payload)
+
+    levels = []
+    mapped = {l["level"]: l for l in prog.map_for(by_level)["levels"]}
+    for level, ids in by_level:
+        state = mapped[level]
+        items = {i["id"]: i for i in state["items"]}
+        detail = []
+        for item in data.get(level, []):
+            text = item.get("task") or item.get("question", "")
+            detail.append({
+                **items[item["id"]],
+                "teaches": item.get("teaches", ""),
+                "summary": " ".join(text.strip().split())[:90],
+                "kind": "choice" if level == "T0" else "query",
+            })
+        levels.append({
+            "level": level,
+            "title": track.LEVEL_TITLES[level],
+            "items": detail,
+            "solved": state["solved"],
+            "total": state["total"],
+            "complete": state["complete"],
+        })
+
+    ordered = track.all_ids(data)
+    return {
+        "ok": True,
+        "stack": stack,
+        "levels": levels,
+        "resume": prog.resume_id(ordered),
+        "gate": prog.gate(by_level),
+    }
+
+
+def api_training_exercise(payload):
+    """Un ejercicio, SIN su respuesta."""
+    data = _training_data()
+    level, item = track.find(data, payload.get("id"))
+    if not item:
+        return {"ok": False, "error": f"No existe el ejercicio "
+                                      f"'{payload.get('id')}'."}
+
+    stack = _training_stack(payload)
+    scaffold = (payload.get("scaffold") or "S2").upper()
+    if scaffold not in track.SCAFFOLDS:
+        scaffold = "S2"
+
+    prog = _progress()
+    return {
+        "ok": True,
+        "exercise": track.public_view(level, item, stack, scaffold),
+        "state": prog.entry(item["id"]),
+        "next": track.next_id(data, item["id"]),
+    }
+
+
+def api_training_check(payload):
+    """
+    Verifica la respuesta del alumno y registra el intento.
+
+    Para T1/T2 **ejecuta la query** y compara el resultado, no el texto:
+    cualquier camino que llegue al resultado correcto vale. La corrección la
+    hace `track.py`, el mismo módulo que usa la CLI.
+    """
+    data = _training_data()
+    level, item = track.find(data, payload.get("id"))
+    if not item:
+        return {"ok": False, "error": "Ejercicio inexistente."}
+
+    stack = _training_stack(payload)
+    prog = _progress()
+
+    if level == "T0":
+        outcome = track.check_choice(item, payload.get("choice"))
+        prog.record_attempt(item["id"], outcome["ok"])
+        return {"ok": True, "kind": "choice", "result": outcome,
+                "state": prog.entry(item["id"]),
+                "next": track.next_id(data, item["id"]),
+                "gate": prog.gate(_ids_by_level(data))}
+
+    engine = _training_engine(stack)
+    outcome = track.verify(engine, item, payload.get("query"))
+    prog.record_attempt(item["id"], outcome["ok"])
+
+    # El puente: si el motor rechazó la query, mandarlo al ejercicio que
+    # enseña justamente eso (§9.3). Es el mismo `diagnose` del modo análisis.
+    if outcome.get("stage") == "engine":
+        outcome["bridge"] = diagnose(outcome["message"])
+
+    return {"ok": True, "kind": "query", "result": outcome,
+            "state": prog.entry(item["id"]),
+            "next": track.next_id(data, item["id"]),
+            "gate": prog.gate(_ids_by_level(data))}
+
+
+def api_training_reveal(payload):
+    """
+    La solución, porque la pidió.
+
+    Se registra ANTES de devolverla: pedir la respuesta es legítimo, pero
+    queda constancia, y el andamiaje automático de la Fase 8 la usa.
+    """
+    data = _training_data()
+    level, item = track.find(data, payload.get("id"))
+    if not item:
+        return {"ok": False, "error": "Ejercicio inexistente."}
+
+    stack = _training_stack(payload)
+    prog = _progress()
+    prog.record_reveal(item["id"])
+
+    return {"ok": True, "reveal": track.reveal(level, item, stack),
+            "state": prog.entry(item["id"])}
+
+
+def api_training_hint(payload):
+    """
+    El andamiaje S1/S2 de un ejercicio: la intención, o la plantilla.
+
+    No es la solución, así que no se registra como reveal. Es el escalón
+    intermedio que evita el salto de "no tengo idea" a "mostrame la
+    respuesta".
+    """
+    data = _training_data()
+    level, item = track.find(data, payload.get("id"))
+    if not item:
+        return {"ok": False, "error": "Ejercicio inexistente."}
+    if level == "T0":
+        return {"ok": False, "error": "Los T0 no llevan andamiaje: "
+                                      "son de opción múltiple."}
+
+    stack = _training_stack(payload)
+    want = (payload.get("scaffold") or "S2").upper()
+    blocks = item.get("scaffold", {})
+
+    if want == "S1":
+        return {"ok": True, "scaffold": "S1",
+                "hint": (blocks.get("S1") or "").strip()}
+    return {"ok": True, "scaffold": "S2",
+            "template": (blocks.get("S2", {}).get(stack) or "").strip()}
+
+
+# ── El camino de seis bloques (v2.1, SPEC-v2 §3.2) ─────────────────────
+#
+# `/api/training/track` sigue devolviendo el mapa por niveles T0/T1/T2, porque
+# es lo que la CLI y el puente de errores entienden. Lo de acá es la otra
+# vista del mismo progreso: el camino como seis tramos.
+#
+# AISLAMIENTO, y acá hay un matiz nuevo. Un drill de `action-drills.yaml` y un
+# caso de `escalation-cases.yaml` tienen la clave en el mismo archivo que el
+# enunciado. `resolve_item` manda solo el título; `/api/training/step` manda
+# el enunciado completo SIN `key`, y la clave sale recién por
+# `/api/training/judge`, después de que respondió. Es la misma regla que ya
+# aplicaba `api_drill_get`.
+
+_BLOCKS = {"doc": None, "ctx": None}
+
+
+def _pathway():
+    """Los bloques y su contexto, cargados una vez.
+
+    Se valida en el primer uso: un bloque que referencia un ejercicio
+    inexistente tiene que fallar al arrancar, no al hacer clic. El camino es
+    la puerta de entrada del simulador — romperse a mitad de camino es el
+    fallo de onboarding de la v1 otra vez.
+    """
+    if _BLOCKS["doc"] is None:
+        doc = pathway.load_blocks()
+        ctx = pathway.context(_training_data())
+        problems = pathway.validate(doc, ctx)
+        if problems:
+            raise RuntimeError(
+                "blocks.yaml tiene referencias rotas:\n  - "
+                + "\n  - ".join(problems))
+        _BLOCKS["doc"], _BLOCKS["ctx"] = doc, ctx
+    return _BLOCKS["doc"], _BLOCKS["ctx"]
+
+
+def api_training_blocks(_payload):
+    """El camino completo: seis bloques con su avance. Sin respuestas."""
+    doc, ctx = _pathway()
+    prog = _progress()
+    mapped = pathway.block_map(doc, ctx, prog.done)
+    return {
+        "ok": True,
+        "blocks": mapped["blocks"],
+        "done": mapped["done"],
+        "total": mapped["total"],
+        "resume": pathway.resume_item(mapped),
+        "gate": pathway.gate(mapped),
+    }
+
+
+def api_training_step(payload):
+    """
+    Un paso del camino, con su contenido y SIN su clave.
+
+    Un paso puede ser de cuatro tipos y cada uno trae lo suyo: una ficha trae
+    su texto, un ejercicio delega en `track.public_view`, un drill trae señal
+    y contexto, un caso de escalado trae el caso y los triggers posibles.
+    """
+    doc, ctx = _pathway()
+    kind = (payload.get("kind") or "").strip().lower()
+    step_id = (payload.get("id") or "").strip()
+    prog = _progress()
+
+    if kind == "card":
+        card = pathway.find_card(step_id, doc)
+        if not card:
+            return {"ok": False, "error": f"No existe la ficha '{step_id}'."}
+        # Leerla ES completarla: no hay nada que verificar en un texto.
+        prog.record_card(step_id)
+        return {"ok": True, "kind": "card",
+                "card": {"id": card["id"], "title": card["title"],
+                         "body": card["body"].strip(),
+                         "takeaway": card.get("takeaway", "")},
+                "state": prog.card_state(step_id)}
+
+    if kind == "exercise":
+        return api_training_exercise(payload)
+
+    if kind == "drill":
+        found = next((d for d in ctx["drills"]["signals"]
+                      if d["id"] == step_id), None)
+        if not found:
+            return {"ok": False, "error": f"No existe la señal '{step_id}'."}
+        rubric = _matrix_rubric()
+        return {
+            "ok": True, "kind": "drill",
+            "drill": {"id": found["id"], "signal": found["signal"].strip(),
+                      "context": found["context"].strip()},
+            "model": rubric["model"],
+            "actions": sorted({a for row in rubric["matrix"].values()
+                               for a in row.values()}),
+            "modifiers": rubric.get("modifiers", {}),
+            "state": prog.judgment_state(step_id),
+        }
+
+    if kind == "escalation":
+        found = next((c for c in ctx["escalations"]["cases"]
+                      if c["id"] == step_id), None)
+        if not found:
+            return {"ok": False, "error": f"No existe el caso '{step_id}'."}
+        criteria = yaml.safe_load(
+            (ROOT / "rubrics" / "escalation.yaml").read_text(encoding="utf-8"))
+        return {
+            "ok": True, "kind": "escalation",
+            "case": {"id": found["id"], "case": found["case"].strip()},
+            # Los triggers posibles son material de referencia, no la clave:
+            # saber que "credenciales privilegiadas" es un trigger no te dice
+            # si ESTE caso lo cumple. Sin la lista, el ejercicio sería
+            # adivinar vocabulario en vez de aplicar criterio.
+            "triggers": [{"id": t["id"], "text": t["text"]}
+                         for t in criteria["triggers"]],
+            "state": prog.judgment_state(step_id),
+        }
+
+    return {"ok": False,
+            "error": f"Tipo de paso desconocido: '{kind}'. "
+                     f"Los válidos son: {', '.join(pathway.KINDS)}."}
+
+
+def api_training_judge(payload):
+    """
+    Corrige un paso de criterio (bloque 4) y AHORA sí devuelve la clave.
+
+    La corrección la hacen `drill.grade` y `escalate.grade` — los mismos
+    módulos que usa la CLI. Reimplementarlo acá significaría que el día que
+    cambie un criterio, la CLI y la consola califican distinto y el alumno no
+    sabe a cuál creerle.
+    """
+    _, ctx = _pathway()
+    kind = (payload.get("kind") or "").strip().lower()
+    step_id = (payload.get("id") or "").strip()
+    prog = _progress()
+
+    if kind == "drill":
+        found = next((d for d in ctx["drills"]["signals"]
+                      if d["id"] == step_id), None)
+        if not found:
+            return {"ok": False, "error": f"No existe la señal '{step_id}'."}
+
+        answer = {
+            "confidence": (payload.get("confidence") or "").strip().lower(),
+            "precision": (payload.get("precision") or "").strip().lower(),
+            "action": (payload.get("action") or "").strip(),
+            "error_cost": (payload.get("error_cost") or "").strip(),
+        }
+        rubric = _matrix_rubric()
+        levels = rubric["model"]["confidence"]["levels"]
+        for field in ("confidence", "precision"):
+            if answer[field] not in levels:
+                return {"ok": False,
+                        "error": f"'{field}' tiene que ser uno de: "
+                                 f"{', '.join(levels)}"}
+        if not answer["action"]:
+            return {"ok": False, "error": "Elegí una acción."}
+        if len(answer["error_cost"]) < 20:
+            return {"ok": False,
+                    "error": "Falta el costo del error. ¿Qué se rompe "
+                             "concretamente si te equivocás? Vale 20 puntos."}
+
+        score, notes = grade_drill(answer, found["key"], rubric)
+        state = prog.record_judgment(step_id, score, 100, {"answer": answer})
+        return {"ok": True, "kind": "drill", "id": step_id,
+                "score": score, "max": 100,
+                "notes": [{"area": a, "verdict": v, "text": t}
+                          for a, v, t in notes],
+                "key": found["key"], "state": state}
+
+    if kind == "escalation":
+        found = next((c for c in ctx["escalations"]["cases"]
+                      if c["id"] == step_id), None)
+        if not found:
+            return {"ok": False, "error": f"No existe el caso '{step_id}'."}
+
+        if "escalate" not in payload:
+            return {"ok": False, "error": "¿Escalás o no? Falta la decisión."}
+
+        answer = {
+            "escalate": bool(payload.get("escalate")),
+            "triggers": [t for t in (payload.get("triggers") or [])
+                         if isinstance(t, str)],
+        }
+        criteria = yaml.safe_load(
+            (ROOT / "rubrics" / "escalation.yaml").read_text(encoding="utf-8"))
+
+        # `escalate.grade` devuelve sobre 40: es la parte A de §12.4, donde el
+        # resto del puntaje son la calidad del handoff, que no se mide acá.
+        score, notes = grade_escalation(answer, found["key"], criteria)
+        state = prog.record_judgment(step_id, score, 40, {"answer": answer})
+        return {"ok": True, "kind": "escalation", "id": step_id,
+                "score": score, "max": 40,
+                "notes": [{"area": a, "verdict": v, "text": t}
+                          for a, v, t in notes],
+                "key": found["key"], "state": state}
+
+    return {"ok": False,
+            "error": "Solo los pasos de criterio se corrigen acá. "
+                     "Un ejercicio va por /api/training/check."}
+
+
+def api_training_reference(_payload):
+    """
+    La referencia de Event IDs (§3.5), consultable desde cualquier pantalla.
+
+    No es la clave de nada: son hechos documentados por Microsoft. Va entera.
+    """
+    doc = pathway.load_event_ids()
+    return {"ok": True, "reference": doc["reference"]}
+
+
+def api_training_atomics(_payload):
+    """
+    Atomic Red Team: de la técnica al comando real que la produce.
+
+    Tampoco es clave de nada: son comandos públicos de un repositorio MIT.
+    Va entero, igual que la referencia de Event IDs.
+    """
+    doc = pathway.load_atomic_tests()
+    return {"ok": True, "reference": doc["reference"]}
+
+
+def api_training_telemetry(_payload):
+    """
+    DetectionLab: de dónde sale cada log y por qué a veces no está.
+
+    Arquitectura pública (DetectionLab, MIT), no clave de nada. Va entera.
+    """
+    doc = pathway.load_telemetry_architecture()
+    return {"ok": True, "reference": doc["reference"]}
+
+
+def api_training_forensics(_payload):
+    """
+    Velociraptor: cuando el log no alcanza, hay que ir a preguntarle al
+    endpoint. Arquitectura pública (Velocidex, AGPLv3), no clave de nada.
+    """
+    doc = pathway.load_forensic_triage()
+    return {"ok": True, "reference": doc["reference"]}
+
+
+def api_training_sysmon(_payload):
+    """
+    Sysmon explicado en sí mismo: catálogo completo de Event IDs + fichas
+    en profundidad. Documentación pública de Microsoft, no clave de nada.
+    """
+    doc = pathway.load_sysmon_reference()
+    return {"ok": True, "reference": doc["reference"]}
+
+
+def api_training_powershell(_payload):
+    """
+    PowerShell para SOC: triage en el endpoint + lectura de comandos
+    ofuscados. Referencia pública (Microsoft Learn), no clave de nada.
+    """
+    doc = pathway.load_powershell_triage()
+    return {"ok": True, "reference": doc["reference"]}
+
+
+ROUTES = {
+    "/api/state": api_state,
+    "/api/query": api_query,
+    "/api/hint": api_hint,
+    "/api/timeline/add": api_timeline_add,
+    "/api/timeline/remove": api_timeline_remove,
+    "/api/alert/take": api_alert_take,
+    "/api/alert/verdict": api_alert_verdict,
+    "/api/alert/reopen": api_alert_reopen,
+    "/api/alert/status": api_alert_status,
+    "/api/report/save": api_report_save,
+    "/api/report/load": api_report_load,
+    "/api/report/publish": api_report_publish,
+    "/api/checklist": api_checklist,
+    # Fase 9
+    "/api/drill/get": api_drill_get,
+    "/api/drill/answer": api_drill_answer,
+    "/api/matrix": api_matrix,
+    "/api/rule/measure": api_rule_measure,
+    "/api/rule/reference": api_rule_reference,
+    # v2.1 — entrenamiento
+    "/api/training/track": api_training_track,
+    "/api/training/exercise": api_training_exercise,
+    "/api/training/check": api_training_check,
+    "/api/training/reveal": api_training_reveal,
+    "/api/training/hint": api_training_hint,
+    # v2.1 — el camino de seis bloques
+    "/api/training/blocks": api_training_blocks,
+    "/api/training/step": api_training_step,
+    "/api/training/judge": api_training_judge,
+    "/api/training/reference": api_training_reference,
+    "/api/training/atomics": api_training_atomics,
+    "/api/training/telemetry": api_training_telemetry,
+    "/api/training/forensics": api_training_forensics,
+    "/api/training/sysmon": api_training_sysmon,
+    "/api/training/powershell": api_training_powershell,
+}
+
+# Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
+# `/api/training/step` NO está acá aunque parezca una lectura: abrir una ficha
+# la marca como leída, y eso escribe el progreso.
+READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
+             "/api/matrix", "/api/rule/reference",
+             "/api/training/track", "/api/training/blocks",
+             "/api/training/reference", "/api/alert/status",
+             "/api/training/atomics", "/api/training/telemetry",
+             "/api/training/forensics", "/api/training/sysmon",
+             "/api/training/powershell")
+
+STATIC = {"/": "index.html", "/index.html": "index.html",
+          "/console.css": "console.css", "/hud.css": "hud.css",
+          "/shell.css": "shell.css",
+          "/console.js": "console.js", "/shell.js": "shell.js"}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "SOCSim/1.0"
+
+    def log_message(self, fmt, *args):
+        if "/api/" in (args[0] if args else ""):
+            sys.stderr.write(f"  {args[0]}\n")
+
+    def _send(self, code, body, ctype):
+        data = body if isinstance(body, bytes) else body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        # Sin caché: la consola refleja el estado de la sesión en disco.
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _json(self, code, obj):
+        self._send(code, dumps(obj), "application/json; charset=utf-8")
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+
+        if path in ROUTES:
+            if path in READ_ONLY:
+                return self._json(200, ROUTES[path]({}))
+            return self._json(405, {"ok": False, "error": "Usá POST."})
+
+        if path in STATIC:
+            f = HERE / STATIC[path]
+            if not f.exists():
+                return self._json(404, {"ok": False,
+                                        "error": f"Falta {STATIC[path]}"})
+            ctype = (mimetypes.guess_type(f.name)[0]
+                     or "application/octet-stream")
+            if ctype.startswith("text/") or ctype.endswith("javascript"):
+                ctype += "; charset=utf-8"
+            return self._send(200, f.read_bytes(), ctype)
+
+        self._json(404, {"ok": False, "error": "No existe."})
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        handler = ROUTES.get(path)
+        if handler is None:
+            return self._json(404, {"ok": False, "error": "No existe."})
+
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            payload = json.loads(self.rfile.read(length) or b"{}") if length else {}
+        except (ValueError, json.JSONDecodeError) as e:
+            return self._json(400, {"ok": False, "error": f"JSON inválido: {e}"})
+
+        if not isinstance(payload, dict):
+            return self._json(400, {"ok": False,
+                                    "error": "El cuerpo tiene que ser un objeto."})
+
+        try:
+            return self._json(200, handler(payload))
+        except Exception as e:  # noqa: BLE001
+            # Un bug del servidor no debe tumbar la sesión del analista.
+            sys.stderr.write(f"  ERROR en {path}: {type(e).__name__}: {e}\n")
+            return self._json(500, {"ok": False,
+                                    "error": f"Error interno: {type(e).__name__}"})
+
+
+def main():
+    sc = LAB.scenario
+    stack = LAB.config["stack"]
+    level, origin = scaffold_level(LAB.config)
+
+    # Precalentar: que la primera query del analista no pague el renderizado.
+    engine = LAB.engine(stack)
+    for source in engine.available_sources():
+        engine.rows_for_source(source)
+
+    print(f"\n{'=' * 68}")
+    print(f"  CONSOLA SOC — {sc['id']} · {sc['title']}")
+    print(f"{'=' * 68}\n")
+    print(f"    stack {stack.upper()}  ·  modo {LAB.config['mode']}  ·  "
+          f"{LAB.config['tool_track']}/{level} ({origin})")
+    print(f"\n    →  http://{HOST}:{PORT}\n")
+    print("    Los eventos NO salen de este proceso (§15.3). El navegador")
+    print("    solo recibe las filas de las queries que escribís.\n")
+    print("    Ctrl+C para cortar.\n")
+
+    server = HTTPServer((HOST, PORT), Handler)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n  Consola cerrada. Tu sesión quedó guardada.\n")
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

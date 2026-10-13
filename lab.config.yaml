@@ -1,0 +1,43 @@
+# Configuración del lab — SPEC §3
+# Persistente y modificable en cualquier momento.
+#
+# Para un usuario NUEVO sin experiencia en SIEM, los defaults son:
+#   tool_track: T0 · query_scaffold: S3 · mode: cases · level: L1
+
+profile: brian
+
+# ── Stack de SIEM ──────────────────────────────────────────────────────
+# kql = Microsoft Sentinel / Defender XDR
+# spl = Splunk
+# Re-jugar un escenario con el otro stack es un ejercicio de transferibilidad.
+stack: kql
+
+# ── Modo de juego (SPEC §5) ────────────────────────────────────────────
+# cases    = escenarios independientes, sin continuidad
+# campaign = el adversario avanza cuando cerrás; lo no contenido vuelve
+# realtime = timeline fijo, tu lentitud le da ventaja al adversario
+mode: cases
+
+# ── Nivel de evaluación (SPEC §8.3) ────────────────────────────────────
+# L1 = ¿es malicioso? · L2 = ¿cuál es el alcance y cómo lo cierro?
+level: L2
+
+# ── Dominio de foco ────────────────────────────────────────────────────
+# null = sin sesgo · identity | endpoint | network | email | cloud
+focus: null
+
+language: es
+
+# ── Asistencia ─────────────────────────────────────────────────────────
+# hints: off | on-request | proactive
+hints: on-request
+
+# query_scaffold (SPEC §9.3): cuánta ayuda recibís para escribir queries
+#   S3 = query completa explicada · S2 = plantilla con huecos
+#   S1 = solo la intención        · S0 = nada
+#   auto = derivado de tool_track y tu desempeño
+query_scaffold: auto
+
+# tool_track (SPEC §9.2): hasta dónde llegaste con el lenguaje de consulta
+#   T0 = orientación · T1 = operadores base · T2 = pivoteo (join + bin)
+tool_track: T1

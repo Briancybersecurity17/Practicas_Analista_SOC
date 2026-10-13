@@ -1,0 +1,107 @@
+# Checklist de cierre L2 (SPEC §13)
+#
+# Origen: checklist profesional de SOC N2 aportado por Brian. No es una
+# invención del spec — es el que usan los analistas.
+#
+# Uso: auto-evaluación primero, evaluación después. La BRECHA entre ambas
+# es la señal más valiosa: marcar "sí" en algo que no hiciste es
+# sobre-confianza, un hueco de criterio más grave que no haberlo hecho.
+
+version: 1.0
+
+principle: >
+  Un buen N2 investiga, correlaciona y deja el incidente mejor preparado
+  para la siguiente decisión.
+
+items:
+  - n: 1
+    id: hypothesis
+    question: ¿Definí la hipótesis y los requirements?
+    verifies: Investigaste con dirección, no a tientas
+    evaluated_in: rubrica.dim3
+    how_to_check: >
+      ¿Las queries muestran una línea de investigación, o son intentos
+      sueltos? Una secuencia que acota progresivamente indica hipótesis.
+
+  - n: 2
+    id: internal_telemetry
+    question: ¿Corroboré con telemetría interna?
+    verifies: No concluiste solo con inteligencia externa
+    evaluated_in: rubrica.dim1
+    how_to_check: >
+      ¿Cada afirmación del informe tiene un evento del entorno detrás, o
+      hay conclusiones basadas en "así funciona esta familia de malware"?
+
+  - n: 3
+    id: evidenced_ttps
+    question: ¿Mapeé TTPs solo donde hay evidencia?
+    verifies: No decoraste el informe con MITRE
+    evaluated_in: rubrica.dim7
+    how_to_check: >
+      Cada técnica del informe contra attck_coverage de la clave. Las que
+      estén en attck_not_evidenced y el alumno declare como hecho RESTAN.
+
+  - n: 4
+    id: control_translation
+    question: ¿Traduje hallazgos en block / detect / hunt / monitor?
+    verifies: Llegaste a un control, no a una descripción
+    evaluated_in: matriz_accion
+    how_to_check: >
+      ¿El informe termina en una acción concreta, o solo describe lo que
+      pasó? Un informe sin decisión recomendada es un reporte de estado.
+
+  - n: 5
+    id: evidence_vs_inference
+    question: ¿Separé evidencia de inferencia?
+    verifies: Distinguís lo que viste de lo que deducís
+    evaluated_in: rubrica.dim7
+    how_to_check: >
+      Buscá afirmaciones factuales SIN cita de evento. Sin `evt-id`, es
+      inferencia por definición — y presentarla al mismo nivel que la
+      evidencia hace que IR arranque con un modelo mental falso.
+
+  - n: 6
+    id: pivots_timestamps
+    question: ¿Documenté pivots y timestamps?
+    verifies: Tu investigación es reproducible
+    evaluated_in: rubrica.dim6
+    how_to_check: >
+      ¿El turno siguiente podría rehacer tu investigación con lo escrito?
+
+  - n: 7
+    id: confidence_gaps
+    question: ¿Evalué confidence y gaps?
+    verifies: Graduaste la certeza y declaraste lo que falta
+    evaluated_in: informe.12_3
+    how_to_check: >
+      ¿Hay sección de gaps con contenido real? Omitirla es el fallo más
+      caro: IR asume cobertura que no existe.
+
+  - n: 8
+    id: escalation_decision
+    question: ¿Sé si debo escalar a IR/T3?
+    verifies: Tomaste la decisión de umbral conscientemente
+    evaluated_in: escalation
+    how_to_check: >
+      ¿Hay una decisión explícita y justificada contra criterios? El
+      silencio no es "no escalar": es no haberlo pensado.
+
+# ── Cómo se reporta la brecha ─────────────────────────────────────────
+gap_reporting:
+  self_yes_eval_no:
+    label: Sobre-confianza
+    severity: alta
+    note: >
+      Creés que lo hiciste y no lo hiciste. Más grave que no hacerlo, porque
+      no vas a volver a revisarlo. Se trackea como señal propia (§14).
+  self_no_eval_no:
+    label: Hueco reconocido
+    severity: media
+    note: Sabés que falta. Es honesto y accionable.
+  self_no_eval_yes:
+    label: Sub-confianza
+    severity: baja
+    note: Lo hiciste pero no lo reconocés. Suele venir de no documentarlo.
+  self_yes_eval_yes:
+    label: Calibrado
+    severity: none

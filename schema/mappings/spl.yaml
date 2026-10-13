@@ -1,0 +1,112 @@
+# Mapeo: formato neutral → esquema Splunk (SPL)
+# SPEC §2 — contraparte de kql.yaml. Mismo escenario, otra proyección.
+#
+# Referencia: Sysmon via Splunk Add-on for Microsoft Sysmon, nombres de campo
+# tal como los expone Sysmon (ParentImage, Image, CommandLine), que es lo que
+# un analista escribe en un SOC real con este stack.
+
+version: 0.1
+stack: spl
+display_name: Splunk / SPL
+
+# ──────────────────────────────────────────────────────────────────────
+# Campos presentes en todos los sourcetypes
+# ──────────────────────────────────────────────────────────────────────
+common:
+  ts:   _time
+  host: host
+  user: User
+
+# ──────────────────────────────────────────────────────────────────────
+# type neutral → index+sourcetype + mapeo de campos
+# ──────────────────────────────────────────────────────────────────────
+tables:
+
+  process_creation:
+    index: endpoint
+    sourcetype: "Sysmon:ProcessCreate"
+    fields:
+      parent.image:    ParentImage
+      parent.name:     ParentImage          # SPL no separa basename; se filtra con wildcard
+      parent.pid:      ParentProcessId
+      process.image:   Image
+      process.name:    Image
+      process.pid:     ProcessId
+      process.cmdline: CommandLine
+      integrity:       IntegrityLevel
+      hashes.sha256:   SHA256
+
+  network_connection:
+    index: endpoint
+    sourcetype: "Sysmon:NetworkConnect"
+    fields:
+      process.image: Image
+      process.name:  Image
+      process.pid:   ProcessId
+      dst.ip:        DestinationIp
+      dst.port:      DestinationPort
+      dst.hostname:  DestinationHostname
+      protocol:      Protocol
+      direction:     Initiated
+      bytes_sent:    bytes_out
+
+  dns_query:
+    index: endpoint
+    sourcetype: "Sysmon:DnsQuery"
+    fields:
+      process.image: Image
+      process.name:  Image
+      query:         QueryName
+      answer:        QueryResults
+      record_type:   QueryType
+
+  file_create:
+    index: endpoint
+    sourcetype: "Sysmon:FileCreate"
+    fields:
+      process.image: Image
+      process.name:  Image
+      file.path:     TargetFilename
+      file.name:     TargetFilename
+      hashes.sha256: SHA256
+
+  registry_set:
+    index: endpoint
+    sourcetype: "Sysmon:RegistryEvent"
+    fields:
+      process.image:  Image
+      process.name:   Image
+      registry.key:   TargetObject
+      registry.value: Details
+      registry.data:  Details
+
+# ──────────────────────────────────────────────────────────────────────
+# Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)
+# ──────────────────────────────────────────────────────────────────────
+syntax:
+  pipe: "|"
+  operators:
+    filter:       ""          # SPL filtra en la búsqueda base, sin operador
+    project:      table
+    sort:         sort
+    aggregate:    stats
+    distinct:     dedup
+    top:          head
+    join:         join
+  string_match:
+    equals:     "="
+    not_equals: "!="
+    contains:    '"*{value}*"'    # SPL usa wildcards, no un operador
+    startswith:  '"{value}*"'
+    endswith:    '"*{value}"'
+    in:          "IN"
+  aggregations:
+    count:  count
+    min:    "min({field})"
+    max:    "max({field})"
+    dcount: "dc({field})"
+  time_bucket: "timechart span={span} {agg}"
+  time_range:  "earliest={start} latest={end}"
+  sort_desc:   "-"            # sort -_time
+  sort_asc:    "+"
+  case_sensitive_strings: false

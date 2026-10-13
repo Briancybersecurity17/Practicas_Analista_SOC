@@ -1,0 +1,156 @@
+# Rúbrica de la matriz de acción (SPEC §11.3)
+#
+# Lo que se evalúa NO es acertar la acción: es estimar bien los dos ejes.
+# Si estimaste bien, la acción sale sola de la matriz. Si estimaste mal,
+# acertar la acción fue suerte.
+
+version: 1.0
+
+model:
+  confidence:
+    asks: ¿Es real? — qué tan seguro estás de que esto es malicioso
+    levels: [baja, media, media-alta, alta]
+  precision:
+    asks: ¿Cuánto me llevo puesto si actúo? — cuánto benigno arrastra la señal
+    levels: [baja, media, media-alta, alta]
+
+# conf × prec → acción
+matrix:
+  # Con confidence alta, la PRECISIÓN decide cuán quirúrgico podés ser:
+  # alta → bloqueás el indicador · media → alertás y cazás (bloquear
+  # arrastraría benigno) · baja → contenés el activo puntual en vez de
+  # aplicar un control amplio que rompería cosas.
+  alta:
+    alta: BLOCK + HUNT
+    media-alta: BLOCK + HUNT
+    media: DETECT + HUNT
+    baja: CONTAIN + ESCALATE
+  media-alta:
+    alta: DETECT + HUNT
+    media-alta: DETECT + HUNT
+    media: DETECT + HUNT
+    baja: MONITOR / ENRICH
+  media:
+    alta: DETECT + HUNT
+    media-alta: DETECT + HUNT
+    media: MONITOR / ENRICH
+    baja: MONITOR / ENRICH
+  baja:
+    alta: MONITOR / ENRICH
+    media-alta: MONITOR / ENRICH
+    media: MONITOR / ENRICH
+    baja: MONITOR / ENRICH
+
+governing_rule: >
+  Control fuerte + evidencia débil = alto riesgo de interrupción legítima.
+  El cuadrante prohibido es bloquear con confidence baja. Tirar producción
+  abajo por un falso positivo le cuesta al SOC su credibilidad, y la
+  credibilidad es lo que te permite bloquear la próxima vez.
+
+# ── Modificadores: por qué la matriz 2×2 no alcanza sola ──────────────
+#
+# Descubierto construyendo el drill (2026-10-09): cinco señales con
+# confidence y precisión ALTAS no piden BLOCK sino CONTAIN + ESCALATE.
+# La matriz 2×2 dice *qué tan fuerte* podés actuar; no dice *quién decide*
+# ni *si el adversario va a reaccionar*. Eso lo aportan los modificadores.
+#
+# Resuelve la pregunta abierta de SPEC §11.4: no hace falta un tercer eje
+# (un 2×2×3 es difícil de enseñar). Alcanza con modificadores sobre la
+# acción que la matriz ya devolvió.
+modifiers:
+  - id: active_adversary
+    when: Hay un canal de C2 abierto o actividad del adversario en curso
+    effect: BLOCK + HUNT → CONTAIN + ESCALATE
+    why: >
+      Bloquear un indicador mientras el adversario está adentro le avisa
+      que lo detectaste y le da tiempo de cambiar de canal. Contener corta
+      el acceso; escalar trae a quien puede decidir la respuesta completa.
+
+  - id: beyond_authority
+    when: La contención correcta excede la autoridad de un L2
+    examples:
+      - Deshabilitar una cuenta de servicio (rompe procesos de negocio)
+      - Apagar o aislar un servidor de producción
+      - Bloquear un dominio de un proveedor real
+    effect: cualquier acción → + ESCALATE
+    why: >
+      No es por gravedad: es porque la decisión no es tuya. Un L2 que
+      ejecuta algo fuera de su autoridad crea un problema distinto.
+
+  - id: credentials_compromised
+    when: Hay credenciales o tokens comprometidos, no solo un endpoint
+    effect: BLOCK + HUNT → CONTAIN + ESCALATE
+    why: >
+      Un endpoint se aísla; unas credenciales viajan. El alcance potencial
+      deja de ser un host y pasa a ser todo lo que esa cuenta toca.
+
+dimensions:
+  - id: confidence_estimate
+    name: Estimación de confidence
+    weight: 30
+    asks: ¿Tu lectura de la evidencia es defendible? ¿Citaste lo que la sostiene?
+    scoring:
+      excellent: Nivel correcto, justificado con la evidencia concreta
+      good: Nivel correcto o adyacente, justificación parcial
+      fair: Nivel adyacente al correcto, sin justificar
+      poor: Dos o más niveles de distancia, o sin justificación
+
+  - id: precision_estimate
+    name: Estimación de precisión
+    weight: 30
+    asks: ¿Dimensionaste el benigno que arrastra la señal?
+    why_it_matters: >
+      Es lo que más se subestima. Todo el mundo piensa "¿es malicioso?" y
+      casi nadie "¿a cuántos inocentes me llevo puesto?".
+    scoring:
+      excellent: Nivel correcto y nombra qué benigno arrastraría
+      good: Nivel correcto o adyacente con razonamiento
+      fair: Nivel adyacente, sin dimensionar el impacto
+      poor: Dos o más niveles de distancia
+
+  - id: action_coherence
+    name: Acción elegida
+    weight: 20
+    asks: ¿Es coherente con TUS estimaciones?
+    rule: coherence_over_correctness
+    note: >
+      Se evalúa contra lo que VOS estimaste, no contra la clave. Si
+      estimaste precisión baja y elegiste MONITOR, puntúa bien aunque la
+      clave dijera DETECT: tu acción es coherente con tu lectura.
+
+  - id: error_cost
+    name: Costo del error
+    weight: 20
+    asks: ¿Dijiste qué se rompe si te equivocás?
+    note: Un L2 presupuesta el impacto colateral antes de actuar.
+
+penalties:
+  - id: block_on_low_confidence
+    severity: disproportionate
+    when: Eligió BLOCK habiendo estimado confidence baja o media
+    why: >
+      Es el error que la regla rectora marca en rojo y el que más caro sale
+      en un SOC real.
+
+  - id: incoherent_action
+    severity: alta
+    when: La acción contradice las propias estimaciones del alumno
+    examples:
+      - Estimar confidence alta + precisión alta y elegir MONITOR
+      - Estimar confidence baja y elegir BLOCK
+
+rules:
+  - id: coherence_over_correctness
+    text: >
+      La acción se juzga contra las estimaciones DEL ALUMNO, no contra la
+      clave. Lo que se penaliza es la incoherencia interna, no la diferencia
+      con la respuesta de referencia.
+  - id: estimates_carry_the_weight
+    text: >
+      Confidence y precisión suman 60%. Acertar la acción con estimaciones
+      malas no puede dar una buena nota: habría sido suerte.
+  - id: no_multiple_choice
+    text: >
+      Nunca se le muestran al alumno los niveles de confidence y precisión
+      antes de que los estime. Con esos datos dados, la acción es deducible
+      de la tabla sin saber seguridad.

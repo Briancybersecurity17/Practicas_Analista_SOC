@@ -1,0 +1,249 @@
+# Drill de matriz de acción (SPEC §11.4, modo drill)
+#
+# 10 señales crudas con contexto de entorno. El alumno estima confidence y
+# precisión CON justificación, y recién después elige la acción.
+#
+# 🔒 Este archivo contiene las claves (`key:`). Lo lee el evaluador de drills,
+# no el orquestador. El alumno solo ve `signal` y `context`.
+#
+# Diseño: las señales van de obvias a ambiguas a propósito. Las últimas son
+# las que entrenan criterio — las primeras solo calibran.
+
+version: 1.0
+
+signals:
+  - id: D-01
+    signal: |
+      Hash de un payload confirmado malicioso por el proveedor de EDR y por
+      3 motores de VirusTotal. Ejecutado en 1 endpoint hace 4 minutos.
+    context: |
+      2.400 endpoints. El hash no aparece en ningún otro host.
+      Primera detección de este archivo en el entorno.
+    key:
+      confidence: alta
+      precision: alta
+      action: BLOCK + HUNT
+      reasoning: >
+        Un hash es el indicador más específico que existe: bloquearlo no
+        puede arrastrar nada benigno. Y la confirmación es múltiple.
+      error_cost: >
+        Bloquear un hash único tiene costo casi nulo. El riesgo real es NO
+        hacerlo: si hay más copias, siguen ejecutándose.
+
+  - id: D-02
+    signal: |
+      Una IP de un CDN grande apareció una vez en los logs del proxy,
+      marcada por un feed de threat intel gratuito como "asociada a malware".
+    context: |
+      La IP es 104.18.x.x (Cloudflare). Un solo hit, de un navegador, en
+      horario laboral. El feed no dice qué familia ni cuándo se observó.
+    key:
+      confidence: baja
+      precision: baja
+      action: MONITOR / ENRICH
+      reasoning: >
+        Las IPs de CDN son compartidas por millones de sitios legítimos.
+        Un hit desde un navegador en horario laboral es tráfico normal, y
+        el feed no aporta nada verificable.
+      error_cost: >
+        Bloquear una IP de Cloudflare rompe cientos de sitios legítimos de
+        una sola vez. Control fuerte + evidencia débil.
+      teaches: >
+        Un indicador de un feed no es evidencia. Es un punto de partida
+        para enriquecer.
+
+  - id: D-03
+    signal: |
+      WINWORD.EXE lanzó powershell.exe con el flag -enc y una cadena
+      base64. Host de Finanzas, usuario sin privilegios de admin.
+    context: |
+      IT corre scripts de PowerShell firmados desde \\fs01\scripts a
+      diario. Ninguno usa -enc. Finanzas usa macros de Excel legítimas
+      para los cierres mensuales.
+    key:
+      confidence: alta
+      precision: media
+      action: DETECT + HUNT
+      reasoning: >
+        Office lanzando PowerShell codificado no tiene caso de uso
+        legítimo conocido en este entorno — el flag -enc es lo que lo
+        separa de los scripts de IT. Pero la precisión no es perfecta:
+        una regla basada solo en el patrón padre-hijo arrastraría los
+        scripts de inventario.
+      error_cost: >
+        Bloquear powershell.exe en Finanzas podría romper mail merge y
+        los cierres mensuales. Alertar y cazar primero.
+      teaches: >
+        La relación padre-hijo sola no alcanza. Lo que da confidence es
+        la INTENCIÓN en la línea de comandos.
+
+  - id: D-04
+    signal: |
+      Un host creó una tarea programada que ejecuta una DLL desde
+      C:\Users\<user>\AppData\Roaming\, y 30 segundos después inició
+      conexiones periódicas a una IP externa en el puerto 443.
+    context: |
+      El dominio destino se registró hace 6 días. El host es una laptop
+      de un comercial. No hay software corporativo que instale tareas
+      desde AppData.
+    key:
+      confidence: alta
+      precision: alta
+      action: CONTAIN + ESCALATE
+      modifier: active_adversary
+      reasoning: >
+        Persistencia + C2 + dominio recién registrado es una cadena
+        completa, no un indicador suelto. Hay un adversario activo ahora
+        mismo con un canal de control abierto.
+      error_cost: >
+        Aislar una laptop cuesta una llamada al usuario. No aislarla
+        cuesta movimiento lateral.
+      teaches: >
+        Cuando hay C2 activo, la acción no es solo bloquear: hay que
+        contener y escalar, porque el adversario puede reaccionar.
+
+  - id: D-05
+    signal: |
+      Un dominio recién registrado (4 días) aparece en los logs de DNS.
+      Cero hits de conexión posterior: nadie resolvió y después conectó.
+    context: |
+      La consulta vino de un solo host, una vez. El dominio no está en
+      ningún feed de amenazas. Se parece al nombre de un proveedor real
+      de la empresa.
+    key:
+      confidence: media
+      precision: media
+      action: MONITOR / ENRICH
+      reasoning: >
+        Un dominio joven es sospechoso pero no es evidencia. Sin conexión
+        posterior no hay actividad que contener. Podría ser typosquatting
+        contra el proveedor — o el proveedor estrenando dominio.
+      error_cost: >
+        Bloquear el dominio de un proveedor real rompe una relación
+        comercial. Primero verificá con el proveedor.
+      teaches: >
+        "Recién registrado" es un dato de contexto, no un veredicto.
+        Ponelo en watchlist y enriquecé.
+
+  - id: D-06
+    signal: |
+      Un servidor de producción estableció 340 conexiones salientes al
+      mismo destino en 6 horas, con intervalos de ~60 segundos y jitter.
+    context: |
+      Es SRV-APP-02, servidor de la aplicación de facturación. El destino
+      es un proveedor de monitoreo SaaS. El equipo de infraestructura
+      instaló un agente APM hace dos semanas.
+    key:
+      confidence: baja
+      precision: media
+      action: MONITOR / ENRICH
+      reasoning: >
+        El patrón ES idéntico a beaconing de C2 — y acá está la trampa.
+        Pero hay una explicación legítima conocida y verificable: un
+        agente APM hace exactamente esto. Antes de actuar, confirmá con
+        infraestructura qué proceso origina las conexiones.
+      error_cost: >
+        Bloquear el destino en un servidor de producción tira el
+        monitoreo de facturación. Y si te equivocás una vez así, la
+        próxima vez que pidas bloquear algo te van a pedir pruebas
+        durante dos horas.
+      teaches: >
+        El patrón de beaconing es necesario pero no suficiente. Siempre
+        preguntá qué proceso lo origina y si hay una explicación conocida.
+
+  - id: D-07
+    signal: |
+      Un escaneo de puertos desde un host interno hacia 260 destinos en
+      el rango 10.20.3.x, en 30 minutos.
+    context: |
+      El origen es SRV-APP-02. Hoy es martes. No tenés acceso al
+      calendario de escaneos autorizados en este momento.
+    key:
+      confidence: baja
+      precision: media
+      action: MONITOR / ENRICH
+      reasoning: >
+        El escaneo es real, lo que falta es saber si está autorizado. La
+        acción correcta es VERIFICAR, no decidir a ciegas. Un escáner de
+        vulnerabilidades corporativo produce exactamente esta señal.
+      error_cost: >
+        Contener el escáner de vulnerabilidades corporativo te deja sin
+        gestión de vulnerabilidades y te gana una conversación incómoda.
+      teaches: >
+        Cuando te falta un dato verificable (el calendario de escaneos),
+        la acción es conseguirlo — no adivinar. "No sé todavía" es una
+        respuesta válida de L2 si viene con el plan para saberlo.
+
+  - id: D-08
+    signal: |
+      Cuenta de servicio svc_backup inició sesión interactiva en una
+      estación de trabajo de Finanzas a las 09:47.
+    context: |
+      svc_backup normalmente solo hace logon tipo 5 (servicio) en
+      servidores, a las 03:00. Nunca antes inició sesión en una
+      workstation. La cuenta tiene acceso de lectura a todos los
+      recursos compartidos.
+    key:
+      confidence: alta
+      precision: alta
+      action: CONTAIN + ESCALATE
+      modifier: beyond_authority
+      reasoning: >
+        Una cuenta de servicio haciendo algo que nunca hizo, en un lugar
+        donde nunca estuvo, en un horario que no es el suyo. Las tres
+        anomalías juntas no tienen explicación benigna.
+      error_cost: >
+        Deshabilitar svc_backup rompe los backups — por eso es
+        CONTAIN + ESCALATE y no BLOCK: la decisión de romper backups es
+        de IR, no de un L2.
+      teaches: >
+        El escalado no es solo por gravedad: también es porque la
+        contención correcta excede tu autoridad (SPEC §12.4).
+
+  - id: D-09
+    signal: |
+      Un usuario recibió 47 prompts de MFA en 20 minutos. Aprobó el
+      último.
+    context: |
+      El usuario está de vacaciones según RRHH. Los intentos vienen de
+      una IP en otro país. La cuenta tiene acceso a la VPN corporativa.
+    key:
+      confidence: alta
+      precision: alta
+      action: CONTAIN + ESCALATE
+      modifier: credentials_compromised
+      reasoning: >
+        MFA fatigue exitoso. El "aprobó el último" es la diferencia entre
+        un intento fallido y un compromiso confirmado: el adversario ya
+        tiene sesión válida.
+      error_cost: >
+        Revocar las sesiones de un usuario de vacaciones no le cuesta
+        nada a nadie. No hacerlo le cuesta la VPN a la empresa.
+      teaches: >
+        El volumen de intentos es la señal; la aprobación es el
+        compromiso. Distinguí "intentaron" de "lograron".
+
+  - id: D-10
+    signal: |
+      Un ejecutable firmado por Microsoft (certutil.exe) descargó un
+      archivo desde una URL externa.
+    context: |
+      El host es de IT. El usuario es t.admin. La URL es un repositorio
+      de GitHub de una herramienta de administración conocida. certutil
+      no se usa normalmente para descargas en este entorno.
+    key:
+      confidence: media-alta
+      precision: media
+      action: DETECT + HUNT
+      reasoning: >
+        certutil como downloader es un LOLBin clásico (T1105), pero el
+        contexto apunta a un admin usando una herramienta legítima de
+        forma poco ortodoxa. Confidence media: el comportamiento es
+        sospechoso, el contexto lo atenúa.
+      error_cost: >
+        Bloquear certutil.exe rompe la gestión de certificados de todo
+        el dominio. Es un binario del sistema con usos legítimos.
+      teaches: >
+        Firma válida ≠ uso legítimo, pero contexto de admin + destino
+        conocido ≠ incidente. Alertá, verificá con la persona, y si es
+        legítimo convertilo en una excepción documentada.

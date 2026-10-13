@@ -1,0 +1,309 @@
+"""
+Compilador Sigma → AST del motor de queries.
+
+SPEC §10.1 — la simetría que hace esto barato:
+
+    escenario.yaml  (eventos neutrales)   ──▶ renderer ──▶  KQL / SPL
+    regla.sigma     (detección neutral)   ──▶ backend  ──▶  KQL / SPL
+
+El `logsource.category` de Sigma y nuestro `type` del formato neutral son el
+MISMO vocabulario. Por eso la pista de detección se monta casi gratis sobre
+la infraestructura de los escenarios.
+
+Subconjunto soportado (riesgo #10): modificadores `contains`, `startswith`,
+`endswith`, `all`, `re`, y condiciones con `and`/`or`/`not`/`1 of`/`all of`.
+"""
+
+import re as _re
+import sys
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "query"))
+
+from qast import BoolOp, Comparison, Not, Query, Where  # noqa: E402
+
+SUPPORTED_MODIFIERS = {"contains", "startswith", "endswith", "all", "re"}
+
+UNSUPPORTED_HINTS = {
+    "base64": "Los modificadores de base64 no están soportados en este lab.",
+    "base64offset": "Los modificadores de base64 no están soportados.",
+    "cidr": "El modificador |cidr no está soportado. Usá startswith sobre la IP.",
+    "windash": "El modificador |windash no está soportado.",
+    "utf16": "Los modificadores de encoding no están soportados.",
+    "wide": "Los modificadores de encoding no están soportados.",
+}
+
+
+class SigmaError(Exception):
+    """La regla no se puede compilar."""
+
+
+def parse_rule(text):
+    """Lee una regla Sigma desde YAML y valida su estructura mínima."""
+    try:
+        rule = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        raise SigmaError(f"YAML inválido:\n  {e}")
+
+    if not isinstance(rule, dict):
+        raise SigmaError("La regla tiene que ser un mapa YAML")
+
+    for required in ("title", "logsource", "detection"):
+        if required not in rule:
+            raise SigmaError(
+                f"Falta el campo obligatorio '{required}'.\n"
+                f"   Una regla Sigma necesita al menos: title, logsource, detection"
+            )
+
+    detection = rule["detection"]
+    if "condition" not in detection:
+        raise SigmaError(
+            "Falta 'condition' dentro de detection.\n"
+            "   Es la que combina los bloques: 'selection and not filter'"
+        )
+
+    category = rule["logsource"].get("category")
+    if not category:
+        raise SigmaError(
+            "Falta 'category' en logsource.\n"
+            "   Categorías disponibles: process_creation, network_connection,\n"
+            "   dns_query, file_create, registry_set"
+        )
+
+    return rule
+
+
+def split_field(key):
+    """'CommandLine|contains|all' → ('CommandLine', ['contains', 'all'])"""
+    parts = key.split("|")
+    field = parts[0]
+    modifiers = [m.strip().lower() for m in parts[1:]]
+
+    for m in modifiers:
+        if m in UNSUPPORTED_HINTS:
+            raise SigmaError(
+                f"Modificador no soportado: |{m}\n"
+                f"   {UNSUPPORTED_HINTS[m]}\n"
+                f"   Soportados: {', '.join(sorted(SUPPORTED_MODIFIERS))}"
+            )
+        if m not in SUPPORTED_MODIFIERS:
+            raise SigmaError(
+                f"Modificador desconocido: |{m}\n"
+                f"   Soportados: {', '.join(sorted(SUPPORTED_MODIFIERS))}"
+            )
+    return field, modifiers
+
+
+def build_comparison(field, modifiers, value, column_for):
+    """Un par campo/valor de Sigma → una condición del AST."""
+    column = column_for(field)
+
+    if "re" in modifiers:
+        return Comparison(column, "re", value)
+    if "contains" in modifiers:
+        return Comparison(column, "contains", value)
+    if "startswith" in modifiers:
+        return Comparison(column, "startswith", value)
+    if "endswith" in modifiers:
+        return Comparison(column, "endswith", value)
+    return Comparison(column, "==", value)
+
+
+def build_selection(block, column_for):
+    """
+    Un bloque de detección → condición.
+
+    Dentro de un bloque: los campos se combinan con AND.
+    Una lista de valores en un campo: OR (salvo que lleve |all).
+    """
+    if isinstance(block, list):
+        # Lista de mapas: OR entre ellos
+        return BoolOp("or", [build_selection(b, column_for) for b in block])
+
+    if not isinstance(block, dict):
+        raise SigmaError(f"Bloque de detección inválido: {block!r}")
+
+    conditions = []
+    for key, value in block.items():
+        field, modifiers = split_field(key)
+        if isinstance(value, list):
+            parts = [build_comparison(field, modifiers, v, column_for) for v in value]
+            op = "and" if "all" in modifiers else "or"
+            conditions.append(parts[0] if len(parts) == 1 else BoolOp(op, parts))
+        else:
+            conditions.append(build_comparison(field, modifiers, value, column_for))
+
+    if not conditions:
+        raise SigmaError("Bloque de detección vacío")
+    return conditions[0] if len(conditions) == 1 else BoolOp("and", conditions)
+
+
+def resolve_condition(expr, blocks):
+    """
+    Evalúa la expresión `condition` de Sigma.
+
+    Soporta: nombres de bloque, and/or/not, paréntesis, '1 of x*',
+    'all of x*', 'them'.
+    """
+    # El `*` tiene que quedar pegado al nombre: "filter_*" es un token, no
+    # "filter_" seguido de basura. Con \b el asterisco se perdía y
+    # `not 1 of filter_*` — la construcción más común en reglas endurecidas —
+    # no compilaba.
+    tokens = _re.findall(r"\(|\)|[\w*]+", expr.lower())
+    pos = [0]
+
+    def peek():
+        return tokens[pos[0]] if pos[0] < len(tokens) else None
+
+    def take():
+        tok = peek()
+        if tok is not None:
+            pos[0] += 1
+        return tok
+
+    def matching(pattern):
+        if pattern == "them":
+            names = list(blocks)
+        elif pattern.endswith("*"):
+            prefix = pattern[:-1]
+            names = [n for n in blocks if n.lower().startswith(prefix)]
+        else:
+            names = [n for n in blocks if n.lower() == pattern]
+        if not names:
+            raise SigmaError(
+                f"La condición menciona '{pattern}' pero no hay un bloque que "
+                f"coincida.\n   Bloques definidos: "
+                f"{', '.join(n for n in blocks if n != 'condition')}"
+            )
+        return [blocks[n] for n in names]
+
+    def primary():
+        tok = take()
+        if tok is None:
+            raise SigmaError("La condición termina de forma inesperada")
+        if tok == "(":
+            inner = parse_or()
+            if take() != ")":
+                raise SigmaError("Falta cerrar un paréntesis en la condición")
+            return inner
+        if tok == "not":
+            return Not(primary())
+        if tok in ("1", "all"):
+            nxt = take()
+            if nxt != "of":
+                raise SigmaError(f"Se esperaba 'of' después de '{tok}'")
+            pattern = take()
+            parts = matching(pattern)
+            if tok == "1":
+                return parts[0] if len(parts) == 1 else BoolOp("or", parts)
+            return parts[0] if len(parts) == 1 else BoolOp("and", parts)
+        parts = matching(tok)
+        return parts[0] if len(parts) == 1 else BoolOp("or", parts)
+
+    def parse_and():
+        operands = [primary()]
+        while peek() == "and":
+            take()
+            operands.append(primary())
+        return operands[0] if len(operands) == 1 else BoolOp("and", operands)
+
+    def parse_or():
+        operands = [parse_and()]
+        while peek() == "or":
+            take()
+            operands.append(parse_and())
+        return operands[0] if len(operands) == 1 else BoolOp("or", operands)
+
+    result = parse_or()
+    if pos[0] != len(tokens):
+        raise SigmaError(f"No entiendo el resto de la condición: "
+                         f"'{' '.join(tokens[pos[0]:])}'")
+    return result
+
+
+def compile_rule(rule, stack, mapping):
+    """
+    Regla Sigma → Query del motor.
+
+    `mapping` es schema/mappings/{stack}.yaml: el mismo que usa el
+    renderizador de escenarios. Esa es la simetría de §10.1.
+    """
+    category = rule["logsource"]["category"]
+    if category not in mapping["tables"]:
+        raise SigmaError(
+            f"logsource.category '{category}' no existe en este lab.\n"
+            f"   Disponibles: {', '.join(sorted(mapping['tables']))}"
+        )
+
+    spec = mapping["tables"][category]
+    source = spec["table"] if stack == "kql" else spec["sourcetype"]
+
+    # Sigma usa nombres de campo de Sysmon; hay que traducirlos al stack.
+    # El mapeo neutral ya tiene la correspondencia en los dos sentidos.
+    sysmon_to_neutral = {}
+    spl_tables = mapping if stack == "spl" else None
+    for neutral, column in spec["fields"].items():
+        sysmon_to_neutral.setdefault(column.lower(), neutral)
+
+    def column_for(sigma_field):
+        """Nombre de campo de Sigma → columna del stack elegido."""
+        key = sigma_field.lower()
+        # Si ya es una columna de este stack, se usa tal cual
+        for neutral, column in spec["fields"].items():
+            if column.lower() == key:
+                return column
+        # Si es un nombre de Sysmon, se traduce por el neutral equivalente
+        neutral = SIGMA_FIELD_TO_NEUTRAL.get(key)
+        if neutral and neutral in spec["fields"]:
+            return spec["fields"][neutral]
+        for common_neutral, common_col in mapping["common"].items():
+            if common_col.lower() == key or common_neutral == key:
+                return common_col
+        raise SigmaError(
+            f"Campo desconocido: '{sigma_field}'\n"
+            f"   Campos de esta categoría: "
+            f"{', '.join(sorted(set(spec['fields'].values())))}"
+        )
+
+    detection = rule["detection"]
+    blocks = {}
+    for name, block in detection.items():
+        if name == "condition":
+            continue
+        blocks[name] = build_selection(block, column_for)
+
+    if not blocks:
+        raise SigmaError("La regla no define ningún bloque de detección")
+
+    condition = resolve_condition(str(detection["condition"]), blocks)
+    return Query(source=source, source_display=source, stages=[Where(condition)])
+
+
+# Nombres de campo de Sigma (convención Sysmon) → nuestro formato neutral.
+# Es la tabla que permite escribir reglas Sigma estándar y correrlas en
+# cualquiera de los dos stacks.
+SIGMA_FIELD_TO_NEUTRAL = {
+    "parentimage": "parent.image",
+    "parentcommandline": "parent.cmdline",
+    "parentprocessid": "parent.pid",
+    "image": "process.image",
+    "commandline": "process.cmdline",
+    "processid": "process.pid",
+    "integritylevel": "integrity",
+    "sha256": "hashes.sha256",
+    "hashes": "hashes.sha256",
+    "destinationip": "dst.ip",
+    "destinationport": "dst.port",
+    "destinationhostname": "dst.hostname",
+    "protocol": "protocol",
+    "initiated": "direction",
+    "queryname": "query",
+    "queryresults": "answer",
+    "querytype": "record_type",
+    "targetfilename": "file.path",
+    "targetobject": "registry.key",
+    "details": "registry.data",
+    "eventtype": "registry.value",
+}

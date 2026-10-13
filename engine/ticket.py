@@ -1,0 +1,176 @@
+"""
+El ciclo de vida del ticket (SPEC-v2, recursos externos del 2026-10-12).
+
+QUÉ PROBLEMA RESUELVE
+──────────────────────
+Hasta acá, "trabajar SC-001" era: abrís la consola, escribís queries, al
+final corrés `close.py` y escribís un informe largo. No había un momento
+donde el sistema preguntara "¿tomás este caso?" ni "¿es real o no?" antes
+del informe completo.
+
+Un SOC real no funciona así (LetsDefend, TryHackMe SOC Simulator): la
+mayoría de las alertas que llegan a una cola son falsos positivos, y se
+cierran en minutos con una justificación corta. El informe L2 completo —
+hipótesis, TTPs, alcance, escalado— es el camino de la minoría de casos que
+SÍ son reales. Tratar cada alerta como si mereciera el tratamiento completo
+no es más riguroso: es entrenar mal el reflejo de triage, que es la primera
+habilidad de un L1/L2, antes que investigar a fondo.
+
+EL ESTADO DEL TICKET
+─────────────────────
+    new          → llegó, nadie la tomó
+    in_progress  → el analista la tomó, está investigando
+    closed       → tiene veredicto y está cerrada
+
+Y el veredicto, una vez que se decide cerrar:
+    verdict: "TP" | "FP"
+    verdict_reason: por qué (obligatorio, con un mínimo de caracteres —
+                    mismo patrón que `error_cost` en los drills de criterio)
+
+LA FRONTERA DE AISLAMIENTO, APLICADA ACÁ (SPEC §4.2 / scenarios/ISOLATION.md)
+──────────────────────────────────────────────────────────────────────────
+Este módulo NO sabe si el veredicto del analista es correcto. No puede
+saberlo: la respuesta vive en `answer-key.yaml`, que solo lee el subagente
+evaluador al cerrar el caso, nunca el servidor ni este módulo. Comparar acá
+sería la misma fuga que comparar una query contra la clave en el motor.
+
+Lo que este módulo hace es registrar la decisión, igual que `api_timeline_add`
+registra un hecho del timeline sin validar si es correcto — "esa diferencia
+es justamente lo que evalúa la rúbrica" (server.py, el mismo comentario que
+ya existe para el timeline, repetido acá porque es el mismo principio).
+
+EL GATE: FP cierra, TP abre el checklist L2
+────────────────────────────────────────────
+Si el veredicto es FP, el caso se cierra ahí — no se exige el checklist L2
+ni el informe completo, porque descartar un falso positivo con una buena
+justificación ES el trabajo completo para ese caso.
+
+Si el veredicto es TP, recién ahí `report_unlocked()` habilita el informe.
+Si el analista cerró como FP un caso que en realidad era TP (o viceversa),
+eso no lo sabe el servidor — lo sabe el evaluador, al leer answer-key.yaml,
+y rubrics/L2.yaml#false_negatives ya penaliza desproporcionadamente
+"cerró el caso como falso positivo" cuando no correspondía (peso 15,
+`penalty: disproportionate`). No hace falta un criterio de evaluación
+nuevo: el veredicto explícito simplemente le da al evaluador una señal más
+clara que la que tenía antes, que era inferirlo de la prosa del informe.
+"""
+
+from datetime import datetime, timezone
+
+STATUSES = ("new", "in_progress", "closed")
+VERDICTS = ("TP", "FP")
+
+# Mismo umbral que exige `training/progress_track.py` y el bloque 4 para el
+# costo del error de un drill: una justificación de una palabra no es una
+# justificación.
+MIN_REASON_CHARS = 20
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def ensure_ticket(session):
+    """
+    El campo `ticket` en la sesión, con sus defaults.
+
+    Mismo patrón que `Lab.load_session()` ya usa para `timeline`/`pinned`:
+    `setdefault`, no migración. Una sesión de antes de esta función sigue
+    cargando sin romperse — el progreso real no se toca por un cambio de
+    esquema.
+    """
+    session.setdefault("ticket", {
+        "status": "new",
+        "taken_at": None,
+        "verdict": None,
+        "verdict_reason": None,
+        "closed_at": None,
+    })
+    return session["ticket"]
+
+
+def take(session):
+    """
+    Tomar ownership de la alerta. 'new' → 'in_progress'.
+
+    Tomar un caso dos veces no es un error — es releer el mismo botón, y
+    LetsDefend lo permite sin quejarse. Lo que sí importa es que
+    `taken_at` quede fijo en la PRIMERA vez: es el dato que mide cuánto
+    tardó el analista en empezar, no cuántas veces volvió a mirar.
+    """
+    t = ensure_ticket(session)
+    if t["status"] == "closed":
+        return {"ok": False, "error":
+                "El ticket ya está cerrado. No se puede volver a tomar."}
+    if t["status"] == "new":
+        t["status"] = "in_progress"
+        t["taken_at"] = now()
+    return {"ok": True, "ticket": t}
+
+
+def submit_verdict(session, verdict, reason):
+    """
+    Cierra el ticket con un veredicto TP/FP y su justificación.
+
+    No valida si el veredicto es CORRECTO — eso no lo sabe el servidor (ver
+    el docstring del módulo). Valida solo que la forma de la respuesta sea
+    la de una decisión real: un valor de la lista cerrada, una justificación
+    con sustancia.
+    """
+    t = ensure_ticket(session)
+
+    if t["status"] == "closed":
+        return {"ok": False, "error": "El ticket ya está cerrado."}
+    if t["status"] == "new":
+        return {"ok": False, "error":
+                "Tomá la alerta antes de emitir un veredicto."}
+
+    verdict = (verdict or "").strip().upper()
+    if verdict not in VERDICTS:
+        return {"ok": False, "error":
+                f"El veredicto tiene que ser uno de: {', '.join(VERDICTS)}"}
+
+    reason = (reason or "").strip()
+    if len(reason) < MIN_REASON_CHARS:
+        return {"ok": False, "error":
+                f"Falta justificar el veredicto (mínimo "
+                f"{MIN_REASON_CHARS} caracteres). ¿Qué viste en los datos "
+                f"que te lleva a esa conclusión?"}
+
+    t["status"] = "closed"
+    t["verdict"] = verdict
+    t["verdict_reason"] = reason
+    t["closed_at"] = now()
+    return {"ok": True, "ticket": t}
+
+
+def reopen(session):
+    """
+    Reabrir un ticket cerrado.
+
+    Existe por la misma razón que `/api/timeline/remove` existe: el
+    analista se puede equivocar, y un simulador que no deja corregir un
+    veredicto apresurado enseña a no dudar de la primera impresión — que es
+    exactamente lo que NO queremos entrenar.
+    """
+    t = ensure_ticket(session)
+    if t["status"] != "closed":
+        return {"ok": False, "error": "El ticket no está cerrado."}
+    t["status"] = "in_progress"
+    t["verdict"] = None
+    t["verdict_reason"] = None
+    t["closed_at"] = None
+    return {"ok": True, "ticket": t}
+
+
+def report_unlocked(session):
+    """
+    ¿Se puede acceder al informe L2 completo?
+
+    Solo con veredicto TP. Un FP no necesita el checklist de 15 preguntas:
+    la justificación corta del veredicto ES el cierre completo de ese caso,
+    igual que en un SOC real la mayoría de las alertas no generan un
+    informe de incidente.
+    """
+    t = ensure_ticket(session)
+    return t["status"] == "closed" and t["verdict"] == "TP"

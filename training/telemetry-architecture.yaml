@@ -1,0 +1,205 @@
+# DetectionLab: de dónde sale cada log y por qué a veces no está (2026-10-12)
+#
+# QUÉ ES ESTO Y POR QUÉ NO SE INSTALA EL LAB
+# ────────────────────────────────────────────
+# DetectionLab (Chris Long, github.com/clong/DetectionLab, licencia MIT) es
+# un framework que levanta un dominio Windows completo — DC, servidor de
+# Windows Event Forwarding, workstations — pre-cargado con la telemetría
+# que un SOC real necesita: Sysmon con config modular, WEF, PowerShell
+# logging, osquery+Fleet, Zeek/Suricata.
+#
+# No es una técnica ni un comando — es ARQUITECTURA: qué fuente de
+# telemetría existe, qué aporta que las demás no, y por qué casi nunca
+# viene habilitada por defecto. Es el hueco que quedaba entre
+# event-ids.yaml (qué Event ID importa) y atomic-tests.yaml (qué comando lo
+# genera): falta la pregunta "¿por qué NO tengo este log, y qué tendría que
+# estar configurado para tenerlo?" — pregunta real de L1/L2, no teórica.
+#
+# No se levanta el lab (serían varias VMs de Windows Server + Domain
+# Controller, fuera de alcance de "un comando, sin npm, sin build"). Se
+# aprende el mapa que el lab ya resuelve en producción.
+#
+# VERIFICACIÓN: arquitectura confirmada contra el README del repositorio
+# (2026-10-12). Los campos de Sysmon/WEF ya mencionados en otras fichas
+# (ej. ProcessAccess de T1003.001 en atomic-tests.yaml) se referencian
+# cruzado para que la conexión sea explícita, no una lista aislada.
+
+version: 1.0
+
+reference:
+  title: "De dónde sale cada log: arquitectura de telemetría"
+  intro: |
+    Hasta ahora viste QUÉ dice un log (Event IDs) y QUÉ comando lo genera
+    (Atomic Red Team). Falta la pregunta que un analista se hace cuando un
+    log que debería estar ahí, no está: **¿de qué fuente depende, y por qué
+    no viene habilitada por defecto?**
+
+    Un entorno real no tiene toda la telemetría posible encendida. Cada
+    fuente cuesta algo — volumen, licencias, rendimiento — y "no tenemos
+    ese log" es una respuesta operativa válida, no un callejón sin salida.
+    Saber qué pedir que se habilite es parte del trabajo.
+  further_reading:
+    - label: DetectionLab — repositorio (Chris Long, MIT)
+      url: https://github.com/clong/DetectionLab
+      note: |
+        Framework que automatiza un dominio Windows completo pre-cargado
+        con esta telemetría. Se describe la arquitectura; el lab no se
+        levanta dentro de este proyecto.
+
+  sources:
+    - id: sysmon
+      name: Sysmon
+      question: ¿Qué telemetría de proceso/red/registro tengo MÁS ALLÁ de lo que Windows audita nativo?
+      what_it_adds: |
+        Windows nativo (4688, 4624...) audita eventos de seguridad amplios.
+        Sysmon es más fino: Event ID 1 (creación de proceso, con hash
+        incluido siempre, no opcional como en 4688), ID 3 (conexión de
+        red), ID 10 (ProcessAccess — qué proceso abrió un handle hacia
+        otro), ID 11 (creación de archivo), ID 13 (modificación de
+        registro).
+      why_it_is_missing: |
+        No viene instalado en Windows — es una herramienta separada de
+        Sysinternals/Microsoft que alguien tiene que desplegar e instalar
+        con una config (el archivo XML que decide qué filtrar, porque
+        loguear todo sin filtro ahoga el SIEM en volumen). Ningún entorno
+        lo tiene "por accidente".
+      connects_to:
+        - ref: atomic-tests.yaml#T1003.001
+          why: >
+            El campo que de verdad distingue un dump de LSASS legítimo de
+            uno malicioso es Sysmon Event ID 10 (ProcessAccess) — y esa
+            ficha ya aclaraba "no todos los entornos lo habilitan por el
+            volumen". Acá está el por qué: ID 10 es ruidoso si no se filtra
+            bien, porque leer memoria de otro proceso ocurre todo el
+            tiempo por motivos legítimos (antivirus, debuggers).
+        - ref: event-ids.yaml#4688
+          why: >
+            4688 es el equivalente nativo de Sysmon Event ID 1 — mismo
+            dato, dos fuentes distintas. Si el entorno tiene Sysmon, 4688
+            puede ser redundante; si no lo tiene, 4688 (con cmdline
+            habilitada) es lo único que hay.
+      trap: >
+        Tener Sysmon instalado no significa tener la señal que buscás: la
+        config XML decide qué se loguea. Un Sysmon con la config por
+        defecto de Microsoft no filtra casi nada útil — las configs que
+        importan (ej. la de Olaf Hartong o SwiftOnSecurity) son
+        curaciones de la comunidad, no lo que trae de fábrica.
+
+    - id: wef
+      name: Windows Event Forwarding (WEF)
+      question: ¿Cómo llegan los eventos de 500 endpoints a un solo lugar, sin un agente de terceros?
+      what_it_adds: |
+        Un mecanismo NATIVO de Windows (sin instalar nada adicional en el
+        endpoint) donde cada máquina se suscribe a un servidor colector y
+        le reenvía los eventos que matchean un filtro XML. El servidor
+        colector es donde el SIEM realmente lee.
+      why_it_is_missing: |
+        Requiere configurar las suscripciones (qué eventos reenviar, a
+        qué colector) vía GPO en todo el dominio — trabajo de
+        administración, no algo que "ya viene así". Sin WEF, cada log
+        vive solo en la máquina que lo generó: si esa máquina se apaga o
+        se borra el log local, se perdió. Es la diferencia entre "¿este
+        host tiene el evento?" y "¿el SIEM lo tiene?" — dos preguntas
+        distintas que un L1 a veces confunde.
+      connects_to:
+        - ref: event-ids.yaml
+          why: >
+            Todos los Event IDs de la referencia asumen que de alguna
+            forma llegan al SIEM. WEF (o un agente de terceros, que hace
+            lo mismo con otro mecanismo) es el "cómo" que la ficha de cada
+            Event ID no necesita explicar, pero que sin él, el Event ID
+            jamás sale de la máquina local.
+      trap: >
+        "No encontré el evento" tiene dos causas muy distintas: no ocurrió,
+        o sí ocurrió pero nunca llegó al SIEM (el filtro de WEF no lo
+        incluía, o el host no estaba suscripto). Confirmar la ausencia
+        de un evento directo en la máquina (si hay acceso) antes de
+        concluir "no pasó".
+
+    - id: powershell-logging
+      name: "PowerShell logging (ScriptBlock + Transcript)"
+      question: ¿Veo el CÓDIGO que corrió, o solo que "corrió powershell.exe"?
+      what_it_adds: |
+        Module Logging y Script Block Logging escriben el contenido real
+        del script o comando ejecutado — incluido código generado
+        dinámicamente (ej. algo que se decodifica desde base64 y se
+        ejecuta en memoria, donde 4688 solo vería el `-enc` y la cadena
+        codificada, no lo que esa cadena realmente hace al decodificarse).
+      why_it_is_missing: |
+        Deshabilitado por defecto en casi todas las versiones de Windows.
+        Se habilita vía GPO ("Turn on PowerShell Script Block Logging").
+        El volumen es alto — PowerShell se usa para tareas legítimas de
+        IT constantemente — así que muchos entornos lo posponen.
+      connects_to:
+        - ref: event-ids.yaml#4688
+          why: >
+            La trampa de 4688 ya documentada ("NO trae la línea de
+            comandos por defecto") es un problema más chico que este: aun
+            con la cmdline habilitada, 4688 ve el comando TAL COMO SE
+            ESCRIBIÓ, no el código que termina ejecutándose después de
+            decodificar o desofuscar. El Script Block Logging sí lo ve.
+      trap: >
+        Ver `-enc` seguido de una cadena base64 no es en sí mismo
+        sospechoso — es una forma común y legítima de pasar scripts largos
+        por la línea de comandos. Sin Script Block Logging para decodificar
+        automáticamente, la única opción es decodificar la cadena a mano,
+        lo que vuelve el triage de 10 segundos en 10 minutos.
+
+    - id: osquery
+      name: osquery
+      question: ¿Cuál es el estado ACTUAL del endpoint, no un evento que pasó?
+      what_it_adds: |
+        Consultas tipo SQL contra el estado vivo de la máquina: procesos
+        corriendo ahora, conexiones de red abiertas ahora, usuarios
+        locales, tareas programadas, extensiones de navegador instaladas.
+        No es un log de eventos — es una fotografía en el momento en que
+        se pregunta.
+      why_it_is_missing: |
+        Es un AGENTE que hay que desplegar e inscribir contra un servidor
+        de administración (Fleet es el que usa DetectionLab). Sin el
+        agente instalado, no hay nada que preguntar — la diferencia con
+        Windows Event Log es que ahí el sistema loguea solo; acá alguien
+        tiene que instalar algo primero.
+      connects_to:
+        - ref: atomic-tests.yaml#T1547.001
+          why: >
+            La ficha de la Run key explica que no hay Event ID nativo de
+            "valor de registro modificado" salvo Sysmon 13. Una query de
+            osquery contra la tabla `startup_items` respondería lo mismo
+            sin depender de haber tenido Sysmon corriendo EN EL MOMENTO en
+            que se escribió la clave — es estado actual, no histórico.
+      trap: >
+        osquery responde "qué hay ahora", no "qué pasó". Si la persistencia
+        ya se eliminó entre que el atacante la puso y que investigás, una
+        consulta de osquery no la va a encontrar — para eso hace falta el
+        evento histórico (Sysmon, WEF), no el estado presente.
+
+    - id: network-sensors
+      name: Zeek / Suricata (sensores de red)
+      question: ¿Qué ve la RED que el endpoint no puede ocultar sobre sí mismo?
+      what_it_adds: |
+        Visibilidad desde un punto de observación distinto al endpoint:
+        metadata de conexión (Zeek, estilo NetFlow enriquecido) y firmas de
+        intrusión (Suricata) sobre el tráfico que pasa por el cable o el
+        switch, no sobre lo que el sistema operativo decide reportar.
+      why_it_is_missing: |
+        Requiere un punto de captura de red (puerto espejo, TAP, o estar en
+        línea) — no es algo que se "habilite" en un endpoint, es
+        infraestructura de red aparte. Entornos sin un equipo de redes
+        involucrado en seguridad casi nunca lo tienen.
+      connects_to:
+        - ref: event-ids.yaml
+          why: >
+            Ningún Event ID de endpoint ve tráfico de red directamente
+            (los C2 beacons de SC-001 se ven por el PROCESO que llama, no
+            por el contenido de la conexión). Un sensor de red vería el
+            mismo beacon desde el lado de la red, incluso si el endpoint
+            estuviera comprometido al punto de falsificar sus propios
+            logs.
+      trap: >
+        Si el adversario comprometió el host, cualquier log que ese host
+        genera es, en teoría, algo que el adversario podría manipular con
+        suficiente acceso. Un sensor de red no depende de que el endpoint
+        diga la verdad — por eso complementa, no duplica, la telemetría de
+        endpoint. "Tengo EDR" no es lo mismo que "tengo visibilidad de
+        red".

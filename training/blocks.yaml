@@ -1,0 +1,382 @@
+# Los seis bloques del camino de entrenamiento (SPEC-v2 §3.2)
+#
+# QUÉ ES UN BLOQUE, Y POR QUÉ NO ES UN NIVEL
+# ──────────────────────────────────────────
+# `exercises.yaml` agrupa por T0/T1/T2, que es la **dificultad** del ejercicio.
+# Un bloque es el **tramo del camino**: responde una pregunta ("¿qué estoy
+# mirando?", "¿cómo cuento?") y mezcla lo que haga falta para responderla —
+# fichas de lectura, ejercicios de query, drills de criterio.
+#
+# Los dos conviven a propósito. T1-5 sigue siendo un T1 para el motor, la CLI y
+# el puente de errores; para el camino es el bloque 2. Si se hubieran
+# renombrado los niveles, los IDs T1-4..T1-8 cambiaban y con ellos la CLI, el
+# puente y buena parte de los 950 tests, sin que el alumno gane nada.
+#
+# CÓMO SE LEE `items`
+# ───────────────────
+# Cada ítem es un paso del bloque, con `kind`:
+#
+#   card      una ficha de lectura (definida acá, en `cards`)
+#   exercise  un ejercicio de exercises.yaml o de event-ids.yaml, por ID
+#   drill     una señal de action-drills.yaml, por ID (D-01..D-10)
+#   escalation  un caso de escalation-cases.yaml, por ID (E-01..E-10)
+#
+# `blocks.py` resuelve cada ID contra su archivo. Un ID que no existe es un
+# error de carga, no un ítem que se ignora en silencio: un bloque al que le
+# falta un paso se nota en el mapa, no en un stacktrace tres pantallas después.
+#
+# EL BLOQUE 0 TIENE QUE SER CORTO
+# ───────────────────────────────
+# §10.1 decisión #4: no hay examen de entrada. El ajuste lo hace el desempeño.
+# La contraparte de esa decisión es que **el bloque 0 tiene que costarle dos
+# minutos a quien ya sabe**: 4 fichas que se leen en 30 segundos cada una, y se
+# pueden saltear. Si el bloque 0 se vuelve un curso, la decisión #4 se rompe.
+
+version: 1.0
+
+blocks:
+  # ════════════════════════════════════════════════════════════════════
+  - id: B0
+    title: Orientación
+    question: ¿Qué estoy mirando?
+    teaches: |
+      Qué es un SIEM, por qué los datos están en tablas, qué vive en cada una,
+      y cómo se lee un evento suelto.
+    note: |
+      Si ya trabajaste con un SIEM, las cuatro fichas te van a costar dos
+      minutos. Saltealas: los ejercicios están al final del bloque.
+    items:
+      - { kind: card,     id: C-siem }
+      - { kind: card,     id: C-tablas }
+      - { kind: card,     id: C-evento }
+      - { kind: card,     id: C-eventids }
+      - { kind: exercise, id: T0-1 }
+      - { kind: exercise, id: T0-2 }
+      - { kind: exercise, id: T0-3 }
+      - { kind: exercise, id: T0-4 }
+      - { kind: exercise, id: T0-5 }
+      - { kind: exercise, id: T0-6 }
+      - { kind: exercise, id: T0-7 }
+      - { kind: exercise, id: T0-8 }
+      - { kind: exercise, id: T0-9 }
+
+  # ════════════════════════════════════════════════════════════════════
+  - id: B1
+    title: Primeras queries
+    question: ¿Cómo me quedo solo con lo que importa?
+    teaches: |
+      `where` para filtrar filas, `project`/`table` para elegir columnas, las
+      comparaciones de texto, y el orden del pipeline.
+    items:
+      - { kind: exercise, id: T1-1 }
+      - { kind: exercise, id: T1-2 }
+      - { kind: exercise, id: T1-3 }
+      - { kind: exercise, id: T1-8 }
+      - { kind: exercise, id: T1-9 }
+
+  # ════════════════════════════════════════════════════════════════════
+  - id: B2
+    title: Agregar y ordenar
+    question: ¿Cómo cuento, agrupo y priorizo?
+    teaches: |
+      `summarize count() by` / `stats count by`, `order by` / `sort`,
+      `distinct`, rangos de tiempo, y cómo se lee un resultado agregado.
+    note: |
+      El salto de este bloque no es de sintaxis: es que dejás de mirar eventos
+      sueltos y empezás a mirar **formas**. Un conteo por host te dice dónde
+      mirar antes de saber qué buscar.
+    items:
+      - { kind: exercise, id: T1-4 }
+      - { kind: exercise, id: T1-5 }
+      - { kind: exercise, id: T1-6 }
+      - { kind: exercise, id: T1-7 }
+
+  # ════════════════════════════════════════════════════════════════════
+  - id: B3
+    title: Pivotear
+    question: ¿Cómo conecto dos fuentes de datos?
+    teaches: |
+      `join` para correlacionar, `bin()` para agrupar por ventanas de tiempo y
+      ver beaconing, `dcount()` para contar distintos.
+    note: |
+      Éste es el umbral de L2. Un L1 responde la alerta que le llegó; un L2
+      pregunta "¿qué más pasó alrededor?", y eso se hace pivoteando.
+    items:
+      - { kind: exercise, id: T2-1 }
+      - { kind: exercise, id: T2-2 }
+      - { kind: exercise, id: T2-3 }
+      - { kind: exercise, id: T2-4 }
+
+  # ════════════════════════════════════════════════════════════════════
+  - id: B4
+    title: Criterio
+    question: ¿Qué hago con lo que encontré?
+    teaches: |
+      Evidencia contra inferencia contra supuesto. Alcance: investigar no es
+      lo mismo que comprometido. La matriz de acción (confianza × precisión).
+      Cuándo escalar, y qué no justifica escalar.
+    note: |
+      Acá no hay sintaxis que practicar. Lo que se entrena es la decisión, y
+      se corrige distinto: no hay una acción correcta por señal, hay acciones
+      cuyo costo de error es proporcional a la evidencia que tenés.
+
+      Una cosa que este bloque NO simula: el reloj. Acá tenés todo el tiempo
+      que quieras para pensar. En un turno real no — la decisión se toma con
+      una cola de alertas que crece. "Confianza media, acción reversible, y
+      sigo" suele valer más que una certeza que llega 40 minutos tarde.
+    items:
+      - { kind: card,       id: C-evidencia }
+      - { kind: drill,      id: D-01 }
+      - { kind: drill,      id: D-02 }
+      - { kind: drill,      id: D-03 }
+      - { kind: card,       id: C-alcance }
+      - { kind: drill,      id: D-05 }
+      - { kind: drill,      id: D-07 }
+      - { kind: drill,      id: D-09 }
+      - { kind: card,       id: C-escalar }
+      - { kind: escalation, id: E-01 }
+      - { kind: escalation, id: E-02 }
+      - { kind: escalation, id: E-08 }
+      - { kind: escalation, id: E-07 }
+
+  # ════════════════════════════════════════════════════════════════════
+  - id: B5
+    title: Simulaciones de decisión
+    question: Te llega esto. ¿Qué hacés primero?
+    teaches: |
+      Una situación en curso, varias alertas a la vez, y una secuencia de
+      pasos que ordenás vos. Se evalúa el orden, no la coincidencia.
+    status: pending
+    note: |
+      Todavía no está construido. Es la fase v2.2 del plan: 8 situaciones
+      evaluadas por orden parcial, con restricciones preferibles y
+      obligatorias (§3.4).
+    items: []
+
+# ══════════════════════════════════════════════════════════════════════
+# Fichas de lectura
+#
+# Una ficha es una pantalla, no un capítulo. Regla de longitud: si no se lee
+# en 30 segundos, se parte en dos o se recorta. El material largo va a la
+# referencia consultable (event-ids.yaml), no acá.
+#
+# `body` admite el markdown mínimo que renderiza mdLite: **negrita**,
+# `código`, párrafos, y tablas simples.
+# ══════════════════════════════════════════════════════════════════════
+
+cards:
+  - id: C-siem
+    title: Qué es un SIEM, y por qué todo está en tablas
+    body: |
+      Un SIEM es un lugar donde se juntan los logs de toda la organización
+      para poder preguntarles cosas. Nada más que eso.
+
+      Los equipos generan eventos todo el tiempo: se abrió un proceso, se
+      conectó a una IP, se escribió un archivo. Cada uno de esos eventos se
+      envía al SIEM y queda guardado como **una fila**. Las filas del mismo
+      tipo se guardan juntas, en una **tabla**.
+
+      Por qué importa: no podés "buscar en el SIEM" en general. Preguntás a
+      una tabla. Si buscás una conexión de red en la tabla de procesos, no es
+      que no encontrás nada sospechoso — es que estás mirando el lugar
+      equivocado.
+
+      **La primera pregunta de toda investigación es siempre la misma:
+      ¿dónde vive este dato?**
+    takeaway: Un SIEM responde preguntas sobre tablas. Elegir la tabla es el primer paso, no un detalle.
+
+  - id: C-tablas
+    title: Las tablas de este laboratorio
+    body: |
+      Este simulador tiene cinco tipos de evento. Cómo se llaman depende del
+      stack, y por eso los ejercicios existen en los dos:
+
+      | Qué pasó | KQL (Defender) | SPL (Splunk) |
+      |---|---|---|
+      | Se creó un proceso | `DeviceProcessEvents` | `Sysmon:ProcessCreate` |
+      | Se abrió una conexión | `DeviceNetworkEvents` | `Sysmon:NetworkConnect` |
+      | Se resolvió un dominio | `DeviceNetworkEvents` | `Sysmon:DnsQuery` |
+      | Se escribió un archivo | `DeviceFileEvents` | `Sysmon:FileCreate` |
+      | Se tocó el registro | `DeviceRegistryEvents` | `Sysmon:RegistryEvent` |
+
+      Mirá la tercera fila. **Defender no tiene una tabla de DNS**: las
+      consultas viven dentro de `DeviceNetworkEvents`. Splunk sí tiene un
+      sourcetype propio. Es la diferencia entre stacks que más errores de
+      conteo causa — y tiene su propio ejercicio al final del bloque.
+
+      Una aclaración sobre la columna de Splunk: acá cada tipo tiene su
+      sourcetype porque el nombre dice qué contiene, que es cómodo para
+      aprender. En un Splunk real con el add-on oficial de Sysmon, el
+      sourcetype suele ser uno solo
+      (`XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`) y el tipo de
+      evento se distingue por `EventCode` (1=proceso, 3=red, 11=archivo,
+      13=registro, 22=DNS). Si alguna vez escribís SPL en un SOC, preguntá
+      cómo está indexado Sysmon antes de asumir el nombre del sourcetype.
+    takeaway: Cinco tipos de evento, cuatro tablas en KQL. DNS no tiene tabla propia en Defender.
+
+  - id: C-evento
+    title: Anatomía de un evento
+    body: |
+      Todo evento de este laboratorio responde cuatro preguntas, siempre las
+      mismas:
+
+      - **¿Cuándo?** — `Timestamp` en KQL, `_time` en SPL. El mismo dato con
+        dos nombres; es lo que más cuesta al cambiar de stack.
+      - **¿Dónde?** — `DeviceName` / `host`. En qué equipo pasó.
+      - **¿Quién?** — `AccountName` / `User`. Con qué cuenta.
+
+      Fijate: `host` y `_time` van en minúscula, pero `User` no. No es un
+      error de tipeo — `host` y `_time` son campos propios de Splunk;
+      `User`, `Image` y `ParentImage` son campos de Sysmon, y Sysmon respeta
+      su capitalización original.
+      - **¿Qué?** — depende del tipo: el proceso que se creó, la IP a la que
+        se conectó, el archivo que se escribió.
+
+      Y en los eventos de proceso hay un quinto campo que vale más que los
+      otros cuatro juntos: **quién lanzó a quién**.
+      `InitiatingProcessFileName` en KQL, `ParentImage` en SPL.
+
+      `explorer.exe` lanzando `WINWORD.EXE` es un usuario haciendo doble clic.
+      `WINWORD.EXE` lanzando `powershell.exe` es una macro. Mismo
+      `powershell.exe`, significados opuestos — y la diferencia está
+      enteramente en el padre.
+    takeaway: Cuándo, dónde, quién, qué. Y en procesos, el padre es el campo que decide el significado.
+
+  - id: C-eventids
+    title: Los Event IDs de Windows
+    body: |
+      Cuando los eventos vienen del log de seguridad de Windows, cada uno
+      trae un **Event ID**: un número que dice qué pasó. Son cientos, pero
+      ocho cubren la mayor parte de lo que vas a ver en L1 y L2.
+
+      Cuatro para empezar, en una línea cada uno:
+
+      | ID | Qué es |
+      |---|---|
+      | **4624** | Inicio de sesión exitoso. El `LogonType` es la clave: 2=consola, 3=red, 10=RDP |
+      | **4688** | Proceso creado. El equivalente nativo de Sysmon 1 |
+      | **4672** | Privilegios especiales. Ruidoso: cada logon de SYSTEM lo dispara |
+      | **1102** | El log de auditoría fue borrado. **Esto siempre es una señal** |
+
+      No los memorices por número: memorizá qué pregunta responde cada uno.
+
+      Hay otros cuatro —4625 (logon fallido), 4648 (credenciales explícitas),
+      4720 (cuenta creada) y 4698 (tarea programada)— que están en la
+      referencia con sus campos y su trampa, no en esta tabla: memorizar ocho
+      filas de una tabla no enseña tanto como saber que la referencia existe
+      y abrirla cuando haga falta.
+
+      La ficha completa de cada evento —campos, códigos de error, y la trampa
+      que tiene— se abre con `?` desde cualquier pantalla. Tres de los ocho
+      engañan lo suficiente como para tener su propio ejercicio, al final de
+      este bloque.
+    takeaway: Ocho Event IDs cubren L1/L2. La referencia completa se abre con ?.
+
+  - id: C-evidencia
+    title: Evidencia, inferencia y supuesto
+    body: |
+      Las tres se parecen cuando escribís un informe, y no valen lo mismo.
+
+      - **Evidencia** es lo que viste en los datos. "El proceso
+        `rundll32.exe` se conectó a 185.x.x.x a las 09:42" — hay una fila que
+        lo dice.
+      - **Inferencia** es lo que se deduce de la evidencia. "Esa conexión es
+        un C2" — razonable, pero es tu lectura, no un dato.
+      - **Supuesto** es lo que completaste sin mirar. "El atacante entró por
+        phishing" — puede ser cierto y aun así no lo verificaste.
+
+      Por qué la distinción es operativa y no filosófica: **las tres se
+      escriben parecido y se actúan distinto.** Aislar un host por evidencia
+      es una decisión defendible. Aislarlo por un supuesto es una decisión que
+      no vas a poder justificar cuando te pregunten.
+
+      La regla práctica al escribir: si no podés señalar la fila, no es
+      evidencia. Decilo igual, pero decilo como lo que es.
+
+      Y hay un cuarto caso que no es ninguno de los tres: **la ausencia de
+      datos**. "No encontré el evento" puede significar que no pasó, que no
+      se audita (la GPO que lo registra no está activada), o que el host
+      dejó de reportar al SIEM. Las tres se escriben igual —"sin evidencia de
+      ejecución"— y valen distinto. Antes de escribir eso, verificá que el
+      dato existiría si lo que buscás hubiera pasado de verdad.
+    takeaway: Si no podés señalar la fila que lo prueba, no es evidencia. Escribilo como inferencia.
+
+  - id: C-alcance
+    title: Alcance — investigar no es comprometido
+    body: |
+      Dos preguntas que se confunden todo el tiempo:
+
+      - *¿Cuántos hosts tengo que investigar?*
+      - *¿Cuántos hosts están comprometidos?*
+
+      Si una alerta dice que 40 equipos contactaron un dominio sospechoso,
+      tenés 40 para investigar. No tenés 40 comprometidos. Quizá 39 lo
+      resolvieron por DNS y uno solo completó la conexión y ejecutó algo.
+
+      Pasa más seguido de lo que parece: una URL en un mail masivo la
+      resuelven decenas de agentes de seguridad validándola antes de que
+      llegue a la bandeja de entrada, y un sinkhole de DNS corta ahí. La
+      consulta es real; la conexión nunca existió.
+
+      El error de inflar el alcance cuesta caro en las dos direcciones. Si
+      reportás 40 comprometidos, se activa una respuesta a incidente mayor que
+      el incidente. Si reportás 1 porque solo mirás el host de la alerta, el
+      resto sigue corriendo.
+
+      La salida es verificar antes de afirmar: una query que cuente **hosts
+      distintos** con la señal, y otra que cuente los que pasaron del contacto
+      a la ejecución. Son dos números distintos y los dos van en el informe.
+
+      Y el matiz que lo vuelve criterio: **"un solo host" sin haber
+      verificado el alcance no es un hallazgo, es una suposición.**
+    takeaway: Alcance de investigación y alcance de compromiso son dos números. Verificá los dos.
+
+  - id: C-escalar
+    title: Cuándo escalar, y qué no alcanza
+    body: |
+      Escalar a respuesta a incidentes no es pedir ayuda porque el caso es
+      difícil. Es transferir una decisión que no te corresponde tomar.
+
+      **Dispara escalado:**
+
+      - Credenciales privilegiadas comprometidas (una cuenta de servicio, un
+        admin de dominio). Esa cuenta toca todo lo que toca.
+      - Una acción de contención que rompe producción. Deshabilitar
+        `svc_backup` apaga los backups: eso no lo decide un L2 solo.
+      - Exfiltración de datos en curso.
+      - Ransomware con cifrado activo.
+      - Alcance más allá de tu autoridad: varios sitios, varios dominios.
+
+      **No alcanza por sí solo:**
+
+      - Que la alerta sea de severidad crítica. La severidad la puso una regla,
+        no una investigación.
+      - Que el caso sea complicado o te dé inseguridad. Eso se resuelve
+        preguntando, no escalando — y no entender todavía un binario no
+        justifica escalar: si el desconocimiento propio alcanzara, nunca
+        aprenderías, y además IR tampoco conoce todas las familias.
+      - Que haya malware confirmado en un endpoint, contenido y con alcance
+        verificado. Ese caso es tuyo: resolverlo es exactamente lo que se
+        espera de un L2.
+      - Que haya mucho volumen. 340 alertas idénticas del mismo script de IT
+        es una regla mal afinada, no un incidente — eso se arregla con
+        tuning, no escalando. El volumen *se siente* como gravedad y no lo es.
+
+      Un disparador más, aparte de los de arriba: **que el runbook lo diga.**
+      En un SOC con SLA hay escalados que no se deciden con criterio, están
+      en la matriz de severidad del contrato o en el playbook — "DC
+      comprometido → escalar, siempre" es procedimiento, no criterio. El
+      criterio de esta ficha es para lo que el runbook no cubre, que suele
+      ser la mayoría de los casos interesantes, pero no todos. Preguntá cuál
+      es tu runbook el primer día.
+
+      El costo del error va en las dos direcciones, y no es simétrico. No
+      escalar con un trigger cumplido deja un incidente corriendo. Escalar sin
+      trigger quema credibilidad: **al tercer falso escalado dejan de
+      atenderte rápido, y eso te cuesta el escalado que sí importaba.**
+
+      Y si escalás, llevá cuatro cosas: qué pasó (evidencia), qué contuviste
+      ya, qué verificaste y qué no, y **qué le pedís a IR**. Si no podés
+      completar la cuarta, probablemente todavía no es un escalado — es una
+      pregunta.
+    takeaway: Escalás cuando la decisión no es tuya, no cuando el caso es difícil.

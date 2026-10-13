@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+
+# Herramientas de verificación: artefactos de sesión, no del proyecto.
+.playwright-mcp/
+*.png
+
+# El progreso es de quien juega, no del repo. Si alguna vez se versiona
+# esto, se versiona el progreso de Brian y lo hereda el que clone.
+progress/*/session-*.json
+progress/*/training*.json
+progress/*/realtime-*.json
+progress/*/selfcheck-*.json
+progress/*/interview.json

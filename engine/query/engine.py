@@ -1,0 +1,168 @@
+"""
+Fachada del motor de queries: la única entrada pública.
+
+    from engine import QueryEngine
+    engine = QueryEngine(events, stack="kql")
+    result = engine.run('DeviceProcessEvents | where FileName == "rundll32.exe"')
+
+SPEC §4.2.3 — el orquestador usa SOLO esta clase. Nunca lee `events.yaml`
+directamente: le pasa la ruta al motor y recibe filas ya filtradas.
+"""
+
+import sys
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "renderer"))
+
+from errors import QueryError, QuerySyntaxError, SchemaError, UnsupportedError  # noqa: E402,F401
+from executor import execute  # noqa: E402
+from kql_parser import parse_kql  # noqa: E402
+from render import load_mapping, load_schema, render_event  # noqa: E402
+from spl_parser import parse_spl  # noqa: E402
+
+
+class QueryResult:
+    def __init__(self, rows, truncated=False, query_text="", stack="kql"):
+        self.rows = rows
+        self.truncated = truncated
+        self.query_text = query_text
+        self.stack = stack
+
+    @property
+    def count(self):
+        return len(self.rows)
+
+    @property
+    def columns(self):
+        if not self.rows:
+            return []
+        cols = []
+        for row in self.rows:
+            for key in row:
+                if key not in cols:
+                    cols.append(key)
+        return cols
+
+    def format_table(self, max_rows=20, max_width=60):
+        if not self.rows:
+            return "Sin resultados (0 filas)."
+
+        cols = self.columns
+        shown = self.rows[:max_rows]
+
+        def cell(value):
+            text = "" if value is None else str(value)
+            return text[: max_width - 1] + "…" if len(text) > max_width else text
+
+        widths = {
+            c: min(max_width, max(len(c), *(len(cell(r.get(c))) for r in shown)))
+            for c in cols
+        }
+
+        head = " | ".join(c.ljust(widths[c]) for c in cols)
+        rule = "-+-".join("-" * widths[c] for c in cols)
+        body = [
+            " | ".join(cell(r.get(c)).ljust(widths[c]) for c in cols) for r in shown
+        ]
+
+        out = [head, rule] + body
+        if len(self.rows) > max_rows:
+            out.append(f"... {len(self.rows) - max_rows} filas más")
+        out.append("")
+        out.append(f"{self.count} fila{'s' if self.count != 1 else ''}")
+        if self.truncated:
+            out.append("(resultado truncado por el límite del motor)")
+        return "\n".join(out)
+
+    def __repr__(self):
+        return f"<QueryResult {self.count} filas>"
+
+
+class QueryEngine:
+    """
+    Ejecuta KQL o SPL sobre un conjunto de eventos en formato neutral.
+
+    Los eventos conservan su clave de corrección internamente; el motor la
+    filtra de toda salida (SPEC §4.2.3, riesgo #2b).
+    """
+
+    MAX_ROWS = 1000
+
+    def __init__(self, events, stack="kql"):
+        if stack not in ("kql", "spl"):
+            raise ValueError(f"Stack no soportado: {stack!r}. Usá 'kql' o 'spl'.")
+        self.stack = stack
+        self.events = events
+        self.schema = load_schema()
+        self.mapping = load_mapping(stack)
+        self._cache = {}
+        self._source_index = self._build_source_index()
+
+    @classmethod
+    def from_files(cls, paths, stack="kql"):
+        """Carga eventos desde YAML. El orquestador llama a esto sin leer el archivo."""
+        events = []
+        for path in [paths] if isinstance(paths, (str, Path)) else paths:
+            p = Path(path)
+            if not p.exists():
+                continue
+            with open(p, encoding="utf-8") as f:
+                data = yaml.safe_load(f) or []
+            events.extend(data if isinstance(data, list) else data.get("events", []))
+        return cls(events, stack)
+
+    def _build_source_index(self):
+        """Cómo se llama cada tipo de evento en este stack."""
+        index = {}
+        for etype, spec in self.mapping["tables"].items():
+            if self.stack == "kql":
+                names = [spec["table"]]
+            else:
+                names = [spec["sourcetype"], spec["index"], spec["sourcetype"].lower()]
+            for name in names:
+                index.setdefault(name.lower(), set()).add(etype)
+        return index
+
+    def available_sources(self):
+        if self.stack == "kql":
+            return sorted({s["table"] for s in self.mapping["tables"].values()})
+        return sorted({s["sourcetype"] for s in self.mapping["tables"].values()})
+
+    def rows_for_source(self, source):
+        key = str(source).lower()
+        if key in self._cache:
+            return self._cache[key]
+
+        types = self._source_index.get(key)
+        if not types:
+            raise SchemaError(
+                f"Fuente desconocida: '{source}'\n"
+                f"   Disponibles: {', '.join(self.available_sources())}"
+            )
+
+        rows = []
+        for event in self.events:
+            if event.get("type") not in types:
+                continue
+            spec = self.mapping["tables"][event["type"]]
+            _, rendered = render_event(event, self.stack, self.schema, self.mapping)
+            # Tipos que comparten tabla y se distinguen por un filtro fijo
+            # (ej. dns_query vive en DeviceNetworkEvents con ActionType)
+            if "filter" in spec and self.stack == "kql" and len(types) > 1:
+                rendered.setdefault("ActionType", spec["filter"].split('"')[1])
+            rows.append(rendered)
+
+        self._cache[key] = rows
+        return rows
+
+    def parse(self, query_text):
+        return (parse_kql if self.stack == "kql" else parse_spl)(query_text)
+
+    def run(self, query_text, limit=None):
+        query = self.parse(query_text)
+        rows, truncated = execute(
+            query, self.rows_for_source, limit=limit or self.MAX_ROWS
+        )
+        return QueryResult(rows, truncated, query_text, self.stack)

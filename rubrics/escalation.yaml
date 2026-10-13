@@ -1,0 +1,162 @@
+# Criterios de escalado a IR (SPEC §12.4)
+#
+# Versionados y ajustables por organización: cada SOC define su umbral según
+# su dotación, su autoridad delegada y su tolerancia al riesgo.
+#
+# El umbral importa EN LAS DOS DIRECCIONES:
+#   · Escalar de más quema al equipo de IR. Al tercer falso escalado dejan
+#     de atenderte rápido, y eso te cuesta el escalado que sí importaba.
+#   · Escalar de menos deja un incidente corriendo mientras investigás con
+#     herramientas de L2 algo que necesita autoridad de IR.
+
+version: 1.0
+
+triggers:
+  - id: multiple_hosts
+    text: Múltiples hosts confirmados
+    why: Deja de ser un caso y pasa a ser un incidente
+    threshold: 2 o más hosts con actividad maliciosa confirmada
+
+  - id: privileged_credentials
+    text: Credenciales privilegiadas o de servicio comprometidas
+    why: >
+      El alcance potencial deja de ser un host y pasa a ser todo lo que esa
+      cuenta toca. Un endpoint se aísla; unas credenciales viajan.
+
+  - id: persistence_critical_asset
+    text: Persistencia en un activo crítico
+    why: Requiere decisión de negocio sobre downtime
+
+  - id: exfiltration
+    text: Exfiltración confirmada o probable
+    why: Dispara obligaciones legales y de notificación
+
+  - id: ransomware
+    text: Ransomware en cualquier etapa
+    why: La ventana de contención se mide en minutos
+
+  - id: beyond_authority
+    text: La contención correcta excede tu autoridad
+    why: >
+      Apagar un servidor de producción o romper los backups no lo decide un
+      L2. No es por gravedad: la decisión no es tuya.
+
+  - id: active_adversary
+    text: Adversario activo en el entorno
+    why: Alguien mirando en tiempo real puede reaccionar a tu contención
+
+# ── Lo que NO justifica escalar por sí solo ───────────────────────────
+# Entrenar esto importa tanto como los triggers: escalar de más tiene costo.
+not_sufficient:
+  - id: single_host_contained
+    text: Un solo host, contenido, sin credenciales comprometidas
+    instead: Cerralo vos. Sos el dueño del caso (SPEC §8.3).
+
+  - id: high_severity_alert
+    text: La alerta vino con severidad "Crítica" del EDR
+    instead: >
+      La severidad de la herramienta es una sugerencia, no un veredicto.
+      Escalás por lo que encontraste, no por cómo vino etiquetado.
+
+  - id: unfamiliar_malware
+    text: No conocés esa familia de malware
+    instead: >
+      Investigá y preguntá. Desconocimiento propio no es criterio de
+      escalado — si lo fuera, nunca aprenderías.
+
+  - id: lots_of_alerts
+    text: Hay muchas alertas del mismo tipo
+    instead: >
+      Volumen no es gravedad. Puede ser una regla mal afinada: eso se
+      resuelve con detection engineering (§10), no escalando.
+
+  - id: uncertainty
+    text: No estás seguro de si es malicioso
+    instead: >
+      Seguí investigando o dejalo en MONITOR. Escalar la incertidumbre le
+      pasa tu trabajo a IR.
+
+# ── El paquete de handoff ─────────────────────────────────────────────
+handoff:
+  success_criterion: >
+    IR puede arrancar sin re-investigar lo que ya hiciste y sin preguntarte
+    nada. Cada pregunta que tendría que hacerte es un punto menos.
+
+  required_sections:
+    - id: why_escalates
+      name: Por qué escala
+      must_have: El trigger concreto, no "es grave"
+
+    - id: current_state
+      name: Estado ahora
+      must_have: >
+        ¿El adversario sigue activo? Hora del último evento observado.
+        IR necesita saber si corre o si tiene tiempo.
+
+    - id: already_done
+      name: Ya ejecutado
+      must_have: Acciones con su hora. Qué está contenido y desde cuándo.
+
+    - id: not_done
+      name: No hecho / gaps
+      must_have: >
+        Lo que NO hiciste, CON EL PORQUÉ. "svc_backup NO deshabilitada —
+        rompería backups, requiere decisión de IR" le ahorra a IR quince
+        minutos y una decisión a ciegas.
+      weight_note: Es la sección que más distingue un buen handoff
+
+    - id: access
+      name: Acceso
+      must_have: Dónde están tus queries, el timeline, la evidencia
+
+    - id: contact
+      name: Contacto
+      must_have: Quién sos y hasta cuándo estás disponible
+
+# ── Evaluación ────────────────────────────────────────────────────────
+rubric:
+  decision:
+    weight: 40
+    dimensions:
+      - id: correct_call
+        weight: 15
+        asks: ¿La decisión de escalar o no es la correcta?
+      - id: justification
+        weight: 25
+        asks: >
+          ¿Justificaste contra criterios concretos, o dijiste "es grave"?
+        note: >
+          Pesa más que el sí/no. Acertar sin justificar fue suerte; podés
+          acertar la próxima por la razón equivocada.
+
+  handoff:
+    weight: 60
+    dimensions:
+      - id: completeness
+        weight: 20
+        asks: ¿Están las 6 secciones?
+      - id: not_done_explicit
+        weight: 20
+        asks: ¿Lo no hecho está explícito y con su porqué?
+      - id: actionable
+        weight: 20
+        asks: ¿IR puede arrancar sin preguntarte nada?
+        how_to_check: >
+          Contá las preguntas que IR tendría que hacerte. Cada una resta.
+
+  penalties:
+    - id: escalated_without_trigger
+      severity: alta
+      when: Escaló sin que se cumpla ningún trigger
+      why: Quema la credibilidad del SOC ante IR
+
+    - id: missed_trigger
+      severity: disproportionate
+      when: No escaló habiendo triggers cumplidos
+      why: >
+        Deja un incidente corriendo. Es el error que la dimensión 4 de la
+        rúbrica L2 penaliza, y suele venir acompañado de alcance incompleto.
+
+    - id: vague_justification
+      severity: media
+      when: Justificó con "es grave" o "parece serio" en vez de criterios

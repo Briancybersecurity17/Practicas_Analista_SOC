@@ -1,0 +1,224 @@
+# Sysmon: la herramienta que ya mencionamos 10 veces, explicada en sí misma
+# (2026-10-12)
+#
+# QUÉ ES ESTO Y POR QUÉ APARECE RECIÉN AHORA
+# ─────────────────────────────────────────────
+# Sysmon (System Monitor, Mark Russinovich y Thomas Garnier, parte de
+# Sysinternals/Microsoft) ya se mencionó de pasada en atomic-tests.yaml,
+# telemetry-architecture.yaml, forensic-triage.yaml y event-ids.yaml — IDs
+# 1, 3, 10, 13 — siempre como "esto es lo que Sysmon vería", nunca
+# explicado como sistema propio: su filosofía de diseño, su config XML, y
+# el catálogo completo de 29 Event IDs que tiene (no solo los 4 que ya
+# salieron de pasada).
+#
+# LA FILOSOFÍA, en palabras de su propia documentación (Microsoft Learn):
+# "Sysmon no provee análisis de los eventos que genera, ni intenta
+# ocultarse de un atacante". Es un sensor, no un motor de detección — el
+# motor es el SIEM (o este simulador) que lee lo que Sysmon escribió.
+#
+# No se instala la herramienta — mismo patrón que el resto de esta ronda.
+# Se aprende qué ve cada Event ID y por qué varias piezas que YA existen
+# en el simulador (la carga de la DLL en SC-001, la query DNS del C2, la
+# Run key de ACME-INTRUDER-01) tienen una mitad de la historia que Sysmon
+# vería y que todavía no habíamos conectado.
+#
+# VERIFICACIÓN: catálogo completo de los 29 Event IDs (+ el 255 de error)
+# y la tabla de condiciones de filtrado, confirmados contra la página
+# oficial de Microsoft Learn (learn.microsoft.com/sysinternals/downloads/
+# sysmon, autoría de Mark Russinovich, 2026-10-12). No se copia la página
+# completa — se cita la tabla y se profundiza solo en los IDs que conectan
+# con contenido ya existente del simulador.
+
+version: 1.0
+
+reference:
+  title: "Sysmon: qué ve cada Event ID, y por qué importa"
+  intro: |
+    Ya usamos Sysmon como referencia cruzada en varias fichas — "esto es lo
+    que Sysmon vería" — sin explicar nunca qué ES Sysmon. Acá está completo:
+    su filosofía, el catálogo de los 29 Event IDs que puede generar, y en
+    profundidad los que conectan con algo que ya investigaste en SC-001 o
+    que ya está en el repertorio de ACME-INTRUDER-01.
+
+    La idea de diseño que vale la pena quedarse: Sysmon **loguea
+    comportamiento**, no lo juzga. El mismo Event ID 10 (ProcessAccess) se
+    dispara para un antivirus leyendo memoria de un proceso Y para un
+    atacante robando credenciales de LSASS — Sysmon no distingue, distinguís
+    vos con la config de filtrado y con criterio.
+  further_reading:
+    - label: Sysmon — Sysinternals (Microsoft Learn, Mark Russinovich)
+      url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+      note: |
+        Fuente primaria y completa: las 29 fichas de Event ID, la sintaxis
+        de configuración XML, y las condiciones de filtrado. Se cita la
+        tabla; la página completa no se reproduce.
+
+  full_catalog:
+    note: |
+      Los 29 Event IDs que Sysmon puede generar (más el 255 de error). No
+      todos están habilitados por defecto — varios (red, ImageLoad) hay que
+      pedirlos explícito en la config porque son los más ruidosos.
+    events:
+      - { id: 1, name: "ProcessCreate", what: "Creación de proceso, con línea de comandos completa y hash" }
+      - { id: 2, name: "FileCreateTime", what: "Se modificó la fecha de creación de un archivo (anti-forense típico)" }
+      - { id: 3, name: "NetworkConnect", what: "Conexión TCP/UDP saliente — deshabilitado por defecto" }
+      - { id: 4, name: "ServiceStateChange", what: "El propio servicio de Sysmon arrancó o se detuvo" }
+      - { id: 5, name: "ProcessTerminate", what: "Un proceso terminó" }
+      - { id: 6, name: "DriverLoad", what: "Se cargó un driver en el kernel" }
+      - { id: 7, name: "ImageLoad", what: "Una DLL se cargó en un proceso — deshabilitado por defecto, muy ruidoso" }
+      - { id: 8, name: "CreateRemoteThread", what: "Un proceso creó un hilo DENTRO de otro proceso (inyección de código)" }
+      - { id: 9, name: "RawAccessRead", what: "Lectura cruda de disco/volumen (evade el control de acceso normal a archivos)" }
+      - { id: 10, name: "ProcessAccess", what: "Un proceso abrió un handle hacia otro (ej. para leer su memoria)" }
+      - { id: 11, name: "FileCreate", what: "Se creó o sobrescribió un archivo" }
+      - { id: 12, name: "RegistryEvent (create/delete)", what: "Se creó o borró una clave/valor de registro" }
+      - { id: 13, name: "RegistryEvent (value set)", what: "Se escribió un valor DWORD/QWORD en el registro" }
+      - { id: 14, name: "RegistryEvent (rename)", what: "Se renombró una clave o valor de registro" }
+      - { id: 15, name: "FileCreateStreamHash", what: "Se creó un stream alternativo de archivo (ej. Zone.Identifier de algo descargado)" }
+      - { id: 16, name: "ServiceConfigurationChange", what: "Cambió la propia configuración de Sysmon" }
+      - { id: 17, name: "PipeEvent (created)", what: "Se creó un named pipe (IPC, usado también por malware)" }
+      - { id: 18, name: "PipeEvent (connected)", what: "Un cliente se conectó a un named pipe" }
+      - { id: 19, name: "WmiEvent (filter)", what: "Se registró un filtro de evento WMI — mecanismo de persistencia" }
+      - { id: 20, name: "WmiEvent (consumer)", what: "Se registró un consumer WMI" }
+      - { id: 21, name: "WmiEvent (binding)", what: "Un consumer WMI se asoció a un filtro — completa la persistencia WMI" }
+      - { id: 22, name: "DNSEvent", what: "Un proceso resolvió un nombre DNS" }
+      - { id: 23, name: "FileDelete (archived)", what: "Se borró un archivo, y Sysmon guarda una copia" }
+      - { id: 24, name: "ClipboardChange", what: "Cambió el contenido del portapapeles" }
+      - { id: 25, name: "ProcessTampering", what: "Técnicas de process hollowing/herpaderping detectadas" }
+      - { id: 26, name: "FileDeleteDetected", what: "Se borró un archivo, sin guardar copia (versión liviana del 23)" }
+      - { id: 27, name: "FileBlockExecutable", what: "Sysmon BLOQUEÓ la creación de un ejecutable (acción activa, no solo log)" }
+      - { id: 28, name: "FileBlockShredding", what: "Sysmon bloqueó un intento de shredding de archivo (ej. SDelete)" }
+      - { id: 29, name: "FileExecutableDetected", what: "Se creó un archivo ejecutable (detección, sin bloquear)" }
+      - { id: 255, name: "Error", what: "Error interno de Sysmon" }
+
+  design:
+    title: Cómo se configura (filosofía, no un manual completo)
+    body: |
+      La config es un XML con reglas `include`/`exclude` por Event ID.
+      Reglas del mismo campo se combinan con OR; campos distintos, con AND.
+      Las condiciones disponibles: `is`, `contains`, `excludes`, `begin
+      with`, `end with`, `image` (compara contra el nombre del binario sin
+      importar el path completo), entre otras.
+
+      Por qué esto importa más que memorizar sintaxis: habilitar TODO
+      (ej. Event ID 7, ImageLoad, cada DLL que carga cada proceso) ahoga el
+      SIEM en volumen sin agregar señal. La config real de un entorno es
+      casi siempre una curación — las configs comunitarias (ej. la de
+      SwiftOnSecurity) son exactamente eso: años de ajuste para quedarse con
+      el volumen que importa y descartar el ruido.
+    example: |
+      <NetworkConnect onmatch="exclude">
+        <Image condition="contains">iexplore.exe</Image>
+      </NetworkConnect>
+
+  deep_dives:
+    - id: sysmon-7-imageload
+      event_id: 7
+      name: ImageLoad
+      question: ¿Qué DLL se cargó, en qué proceso, con qué firma?
+      why_it_matters: |
+        Deshabilitado por defecto — "genera una cantidad significativa de
+        logging" según la propia documentación de Microsoft. Cuando está
+        habilitado, ve el momento exacto en que una DLL entra a la memoria
+        de un proceso, con su hash y si está firmada.
+      connects_to:
+        - ref: atomic-tests.yaml#T1218.011
+          why: >
+            La ficha de rundll32+comsvcs.dll documenta Sysmon Event ID 1
+            (creación de rundll32.exe) y 10 (ProcessAccess hacia lsass),
+            pero no el momento en que comsvcs.dll se CARGA dentro de
+            rundll32 — eso es exactamente lo que el ID 7 vería, y es la
+            pieza que faltaba en esa ficha.
+        - ref: event-ids.yaml#SC-001
+          why: >
+            La cadena de SC-001 tiene rundll32 cargando la DLL maliciosa
+            desde Temp (evt-0046, luego evt-0048). El ID 7 vería esa carga
+            específica, con el hash de la DLL — complementario al FileCreate
+            (ID 11) que ve la escritura del archivo en disco.
+      trap: >
+        Habilitarlo sin filtro es ahogar el log: cada proceso carga decenas
+        de DLLs legítimas del sistema al arrancar. La señal útil casi
+        siempre es "¿esta DLL se cargó desde una ruta que NO es
+        System32/Program Files?" — mismo principio que ya vimos en la
+        trampa de T1036.005.
+
+    - id: sysmon-22-dns
+      event_id: 22
+      name: DNSEvent
+      question: ¿Qué proceso resolvió qué nombre, y a qué IP resultó?
+      why_it_matters: |
+        Ningún Event ID nativo de Windows Security registra consultas DNS
+        — la auditoría de seguridad de Windows no cubre esto. Sin Sysmon 22
+        (o un sensor de red, como ya explicó telemetry-architecture.yaml),
+        la resolución DNS de un proceso es invisible para el SIEM de
+        endpoint.
+      connects_to:
+        - ref: event-ids.yaml#SC-001
+          why: >
+            SC-001 tiene exactamente este evento en la cadena (evt-0050,
+            `type: dns_query`, el C2 resolviendo su dominio). El Sysmon 22
+            es la fuente real detrás de ese dato neutral del escenario —
+            sin él habilitado, ese paso de la cadena no deja ningún rastro
+            de endpoint.
+        - ref: telemetry-architecture.yaml#network-sensors
+          why: >
+            Zeek también vería esta resolución, pero desde la red. Sysmon
+            22 la ve desde el endpoint, con el proceso que la originó — algo
+            que un sensor de red por sí solo no puede atribuir a un
+            proceso específico.
+      trap: >
+        La disponibilidad depende de la versión: "la telemetría para este
+        evento se agregó en Windows 8.1, no está disponible en Windows 7 o
+        anterior" (Microsoft Learn, textual). Un host viejo simplemente no
+        lo tiene, sin importar la configuración.
+
+    - id: sysmon-12-14-registry-lifecycle
+      event_id: "12 / 14"
+      name: RegistryEvent (create/delete, rename)
+      question: ¿Cuándo se CREÓ la clave, no solo cuándo se le escribió un valor?
+      why_it_matters: |
+        El ID 13 (que ya mencionamos varias veces) ve cuando se ESCRIBE un
+        valor DWORD/QWORD. Pero una Run key nueva primero necesita que la
+        CLAVE exista — eso es el ID 12, un evento distinto y anterior en el
+        tiempo. El ID 14 completa la familia con el renombrado.
+      connects_to:
+        - ref: atomic-tests.yaml#T1547.001
+          why: >
+            La ficha de la Run key solo mencionaba el ID 13 (RegistryEvent -
+            value set). Si la clave "Update" de ACME-INTRUDER-01 no existía
+            antes (caso típico: `HKCU\...\Run` ya existe de fábrica, pero
+            una subclave nueva no), el ID 12 sería el primer rastro, antes
+            de que el 13 capture el valor.
+      trap: >
+        La clave `Run` estándar YA EXISTE en un Windows limpio — lo que se
+        crea es el VALOR dentro de ella ("Update"), no la clave en sí. Por
+        eso en el caso de ACME-INTRUDER-01 el evento relevante es el 13
+        (value set), no el 12 (key create). El 12 importa para mecanismos
+        que sí necesitan una clave nueva (ej. una subclave de servicio
+        creada desde cero).
+
+    - id: sysmon-8-createremotethread
+      event_id: 8
+      name: CreateRemoteThread
+      question: ¿Un proceso metió un hilo de ejecución DENTRO de otro proceso?
+      why_it_matters: |
+        Es la firma clásica de inyección de código: un proceso (el
+        atacante) crea un hilo que corre dentro del espacio de memoria de
+        OTRO proceso (la víctima) — técnica usada para esconder código
+        malicioso corriendo "dentro" de un proceso legítimo como
+        explorer.exe o svchost.exe.
+      connects_to:
+        - ref: atomic-tests.yaml#T1003.001
+          why: >
+            Vecino conceptual directo: la ficha de ProcDump sobre LSASS usa
+            ProcessAccess (ID 10, abrir un handle de LECTURA). La inyección
+            de código es un paso más agresivo — no solo leer la memoria de
+            otro proceso, sino ESCRIBIR ejecución dentro de ella. Ninguna
+            técnica del repertorio actual de ACME-INTRUDER-01 la usa
+            todavía, pero es la pregunta natural que sigue a ProcessAccess.
+      trap: >
+        No todo CreateRemoteThread es malicioso — depuradores y algunas
+        herramientas legítimas de automatización también inyectan hilos.
+        Igual que con ProcessAccess, el proceso OBJETIVO es la señal más
+        fuerte: un hilo inyectado hacia lsass.exe o hacia un proceso del
+        navegador pesa muchísimo más que uno hacia una herramienta de
+        diagnóstico conocida.

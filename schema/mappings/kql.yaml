@@ -1,0 +1,110 @@
+# Mapeo: formato neutral → esquema Microsoft Defender XDR / Sentinel (KQL)
+# SPEC §2 — este archivo y spl.yaml son los ÚNICOS lugares donde vive el
+# conocimiento de esquema por stack. Nada de esto se repite en el código.
+#
+# Referencia: Microsoft Defender XDR Advanced Hunting schema.
+# Los nombres de tabla y columna siguen la convención documentada de Defender.
+
+version: 0.1
+stack: kql
+display_name: Microsoft Sentinel / Defender XDR
+
+# ──────────────────────────────────────────────────────────────────────
+# Columnas presentes en todas las tablas
+# ──────────────────────────────────────────────────────────────────────
+common:
+  ts:   Timestamp
+  host: DeviceName
+  user: AccountName
+
+# ──────────────────────────────────────────────────────────────────────
+# type neutral → tabla KQL + mapeo de campos
+# ──────────────────────────────────────────────────────────────────────
+tables:
+
+  process_creation:
+    table: DeviceProcessEvents
+    fields:
+      parent.image:    InitiatingProcessFolderPath
+      parent.name:     InitiatingProcessFileName     # derivado: basename de parent.image
+      parent.pid:      InitiatingProcessId
+      process.image:   FolderPath
+      process.name:    FileName                      # derivado: basename de process.image
+      process.pid:     ProcessId
+      process.cmdline: ProcessCommandLine
+      integrity:       ProcessIntegrityLevel
+      hashes.sha256:   SHA256
+
+  network_connection:
+    table: DeviceNetworkEvents
+    fields:
+      process.image: InitiatingProcessFolderPath
+      process.name:  InitiatingProcessFileName
+      process.pid:   InitiatingProcessId
+      dst.ip:        RemoteIP
+      dst.port:      RemotePort
+      dst.hostname:  RemoteUrl
+      protocol:      Protocol
+      direction:     ActionType
+      bytes_sent:    SentBytes
+
+  dns_query:
+    table: DeviceNetworkEvents          # Defender no tiene tabla DNS dedicada
+    filter: 'ActionType == "DnsQueryResponse"'
+    fields:
+      process.image: InitiatingProcessFolderPath
+      process.name:  InitiatingProcessFileName
+      query:         RemoteUrl
+      answer:        RemoteIP
+      record_type:   AdditionalFields
+
+  file_create:
+    table: DeviceFileEvents
+    filter: 'ActionType == "FileCreated"'
+    fields:
+      process.image: InitiatingProcessFolderPath
+      process.name:  InitiatingProcessFileName
+      file.path:     FolderPath
+      file.name:     FileName
+      hashes.sha256: SHA256
+
+  registry_set:
+    table: DeviceRegistryEvents
+    filter: 'ActionType == "RegistryValueSet"'
+    fields:
+      process.image:  InitiatingProcessFolderPath
+      process.name:   InitiatingProcessFileName
+      registry.key:   RegistryKey
+      registry.value: RegistryValueName
+      registry.data:  RegistryValueData
+
+# ──────────────────────────────────────────────────────────────────────
+# Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)
+# ──────────────────────────────────────────────────────────────────────
+syntax:
+  pipe: "|"
+  operators:
+    filter:       where
+    project:      project
+    sort:         order by
+    aggregate:    summarize
+    distinct:     distinct
+    top:          top
+    join:         join
+  string_match:
+    equals:     "=="
+    not_equals: "!="
+    contains:    contains
+    startswith:  startswith
+    endswith:    endswith
+    in:          in
+  aggregations:
+    count:  "count()"
+    min:    "min({field})"
+    max:    "max({field})"
+    dcount: "dcount({field})"
+  time_bucket: "bin({field}, {span})"
+  time_range:  "{field} between (datetime({start}) .. datetime({end}))"
+  sort_desc:   desc
+  sort_asc:    asc
+  case_sensitive_strings: false   # KQL == es case-insensitive para strings

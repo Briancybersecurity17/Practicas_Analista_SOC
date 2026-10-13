@@ -1,0 +1,137 @@
+# Ejercicio de detección para SC-001 (SPEC §10)
+#
+# 🔒 Contiene la regla de referencia. Lo lee el evaluador, no el orquestador.
+#
+# El ciclo: escribir → probar (ejecución doble) → endurecer → re-medir.
+# Lo que se entrena no es escribir la regla: es bajarle los falsos positivos
+# sin perder la detección.
+
+scenario: SC-001
+title: Detectar la cadena macro → LOLBin → C2
+
+briefing: |
+  Ya investigaste SC-001. Ahora el objetivo es que no vuelva a pasar sin que
+  nadie se entere: escribí una regla Sigma que habría detectado esta cadena.
+
+  Tu regla se mide dos veces:
+    · contra el dataset del escenario  → true positives
+    · contra 7 días de actividad normal → falsos positivos
+
+  Una regla con muchos FP no se despliega. Nadie la mira al tercer día.
+
+target:
+  chain_event: evt-0041
+  describe: WINWORD.EXE lanzando rundll32.exe con una DLL desde Temp
+  attck: [T1204.002, T1218.011]
+
+# Pistas progresivas — no dan la regla
+hints:
+  - level: 1
+    text: |
+      ¿Qué hizo exactamente el proceso de la alerta? Mirá la relación
+      padre-hijo y la línea de comandos por separado.
+  - level: 2
+    text: |
+      Si tu regla solo mira "Office lanza X", vas a arrastrar todo lo
+      legítimo que Office lanza. ¿Qué parte de la línea de comandos es
+      específica del ataque y no aparece en el uso normal?
+  - level: 3
+    text: |
+      rundll32 es un binario legítimo de Windows: el nombre no es el
+      indicador. Lo sospechoso es QUÉ DLL carga, DESDE DÓNDE, y con qué
+      export. Mirá `,DllRegisterServer` y la ruta de la DLL.
+
+# ── Regla de referencia ───────────────────────────────────────────────
+reference_rule: |
+  title: Office Spawning Rundll32 With DLL From User Writable Path
+  id: a1f4c8e2-3b7d-4e91-8c52-6d0a9b3e7f14
+  status: experimental
+  description: >
+    Detecta una aplicación de Office lanzando rundll32 para cargar una DLL
+    desde una ruta escribible por el usuario. Patrón de acceso inicial de
+    IcedID y familias similares.
+  references:
+    - https://thedfirreport.com/2023/05/22/icedid-macro-ends-in-nokoyawa-ransomware/
+  logsource:
+    category: process_creation
+    product: windows
+  detection:
+    parent_office:
+      ParentImage|endswith:
+        - '\WINWORD.EXE'
+        - '\EXCEL.EXE'
+        - '\POWERPNT.EXE'
+        - '\OUTLOOK.EXE'
+    child_rundll:
+      Image|endswith: '\rundll32.exe'
+    suspicious_path:
+      CommandLine|contains:
+        - '\AppData\Local\Temp\'
+        - '\AppData\Roaming\'
+        - '\Downloads\'
+        - '\Users\Public\'
+    condition: parent_office and child_rundll and suspicious_path
+  falsepositives:
+    - Instaladores que usan rundll32 desde Temp (raro desde Office)
+  level: high
+  tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.t1218.011
+
+# ── Lo que se evalúa ──────────────────────────────────────────────────
+evaluation:
+  must_detect:
+    - evt-0041
+  must_not_flag:
+    describe: >
+      Los señuelos del corpus benigno que una regla mal hecha arrastra.
+    examples:
+      - Get-InventoryReport.ps1 lanzado por Excel (script de IT, diario)
+      - MailMergeHelper.ps1 lanzado por Word (plantilla corporativa)
+      - rundll32.exe shell32.dll,Control_RunDLL (panel de control)
+      - GoogleUpdate escribiendo goopdate.dll en AppData
+
+  durability:
+    fragile_patterns:
+      - pattern: 'Hashes|contains'
+        why: Muere cuando el atacante recompila
+      - pattern: 'Factura_4471.dll'
+        why: Muere con un rename — es el artefacto, no el comportamiento
+      - pattern: 'inv-acme.net'
+        why: El dominio es desechable
+    durable_patterns:
+      - pattern: ParentImage de Office + Image rundll32
+        why: Es parte del TTP, no del artefacto
+      - pattern: 'CommandLine|contains ",DllRegisterServer"'
+        why: El export abusado es estable entre campañas
+      - pattern: Rutas escribibles por el usuario
+        why: El atacante necesita escribir en algún lado sin privilegios
+
+  evasion:
+    - technique: Renombrar la DLL
+      defeats: Reglas que matchean el nombre del archivo
+      survives: Reglas sobre la ruta y el export
+    - technique: Mover la DLL a otra carpeta de usuario
+      defeats: Reglas con una sola ruta hardcodeada
+      survives: Reglas con la lista de rutas escribibles
+    - technique: Usar otro LOLBin (regsvr32, mshta)
+      defeats: Esta regla
+      note: >
+        Legítimo: una regla cubre un TTP, no todos. Por eso la cobertura se
+        mide en MITRE y no en "cuántas reglas tengo".
+
+# ── El ciclo de hardening ─────────────────────────────────────────────
+hardening_lesson: |
+  El primer intento típico es:
+
+      parent: ParentImage|endswith: ['\WINWORD.EXE', '\EXCEL.EXE']
+      child:  Image|endswith: '\powershell.exe'
+      condition: parent and child
+
+  Esa regla da 0 TP y 157 FP sobre este entorno: no detecta nada (la cadena
+  usa rundll32, no powershell) y marca todos los scripts legítimos de IT.
+
+  El salto conceptual es dejar de describir la RELACIÓN padre-hijo y empezar
+  a exigir INTENCIÓN. La relación "Office lanza algo" describe el
+  comportamiento normal de una oficina.

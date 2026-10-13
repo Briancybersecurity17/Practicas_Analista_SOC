@@ -1,0 +1,162 @@
+"""
+Ejecución doble: medir una regla Sigma contra el ataque Y contra lo benigno.
+
+SPEC §10.2 — acá está el valor del ciclo. Una regla probada solo contra el
+ataque siempre parece perfecta. El corpus benigno es el que enseña.
+
+    contra el dataset del escenario  →  True Positives
+    contra el corpus benigno         →  False Positives
+"""
+
+import sys
+from collections import Counter
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "engine" / "query"))
+
+from compiler import SigmaError, compile_rule, parse_rule  # noqa: E402
+from engine import QueryEngine  # noqa: E402
+from executor import execute  # noqa: E402
+
+# Si la regla deja más FP que esto, no se despliega: nadie la mira al
+# tercer día. El número sale de la realidad operativa, no es arbitrario.
+DEPLOYABLE_FP_LIMIT = 5
+
+
+class Measurement:
+    def __init__(self, rule, tp_rows, fp_rows, chain_total):
+        self.rule = rule
+        self.tp_rows = tp_rows
+        self.fp_rows = fp_rows
+        self.chain_total = chain_total
+
+    @property
+    def tp(self):
+        return len(self.tp_rows)
+
+    @property
+    def fp(self):
+        return len(self.fp_rows)
+
+    @property
+    def deployable(self):
+        return self.tp > 0 and self.fp <= DEPLOYABLE_FP_LIMIT
+
+    def fp_sources(self, limit=5):
+        """De dónde vienen los falsos positivos — lo que guía el hardening."""
+        counter = Counter()
+        for row in self.fp_rows:
+            key = (
+                row.get("InitiatingProcessFileName")
+                or row.get("ParentImage", "").split("\\")[-1]
+                or "?",
+                (row.get("ProcessCommandLine") or row.get("CommandLine")
+                 or row.get("RegistryValueName") or row.get("RemoteUrl") or "")[:70],
+            )
+            counter[key] += 1
+        return counter.most_common(limit)
+
+    def report(self):
+        lines = []
+        status_tp = "✅" if self.tp > 0 else "❌"
+        if self.fp == 0:
+            status_fp = "✅"
+        elif self.fp <= DEPLOYABLE_FP_LIMIT:
+            status_fp = "⚠"
+        else:
+            status_fp = "❌"
+
+        lines.append(f"  Dataset del escenario : {self.tp:>4} hits  →  "
+                     f"{self.tp} TP  {status_tp}")
+        lines.append(f"  Corpus benigno (7d)   : {self.fp:>4} hits  →  "
+                     f"{self.fp} FP  {status_fp}")
+        lines.append("")
+
+        if self.tp == 0:
+            lines.append("  ❌ NO DETECTA. Una regla con 0 TP es inútil por")
+            lines.append("     perfecta que sea su tasa de falsos positivos.")
+        elif self.fp > DEPLOYABLE_FP_LIMIT:
+            lines.append(f"  ❌ INDESPLEGABLE con {self.fp} falsos positivos.")
+            lines.append("     Nadie mira esta alerta al tercer día.")
+        elif self.fp > 0:
+            lines.append(f"  ⚠  Desplegable, pero {self.fp} FP generan ruido.")
+        else:
+            lines.append("  ✅ DESPLEGABLE.")
+
+        if self.fp:
+            lines.append("")
+            lines.append("  Top fuentes de falsos positivos:")
+            for (proc, cmd), count in self.fp_sources():
+                lines.append(f"    {count:>4} × {proc:<16} {cmd}")
+
+        return "\n".join(lines)
+
+
+def load_dataset(path):
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return data or []
+
+
+def measure(rule_text, stack, scenario_dir, benign_dir):
+    """Compila la regla y la corre contra los dos datasets."""
+    rule = parse_rule(rule_text)
+
+    chain = load_dataset(Path(scenario_dir) / "events.yaml")
+    noise = load_dataset(Path(scenario_dir) / "noise.yaml")
+    benign = load_dataset(Path(benign_dir) / "events.yaml")
+
+    # El dataset del escenario incluye su ruido: una regla tiene que
+    # distinguir el ataque del ruido que lo rodea, no solo encontrarlo.
+    attack_engine = QueryEngine(chain + noise, stack=stack)
+    benign_engine = QueryEngine(benign, stack=stack)
+
+    query = compile_rule(rule, stack, attack_engine.mapping)
+
+    tp_rows, _ = execute(query, attack_engine.rows_for_source, limit=5000)
+    fp_rows, _ = execute(query, benign_engine.rows_for_source, limit=5000)
+
+    # Un hit sobre el ruido del propio escenario también es un FP
+    chain_ids = {e["id"] for e in chain}
+    chain_engine = QueryEngine(chain, stack=stack)
+    chain_only, _ = execute(query, chain_engine.rows_for_source, limit=5000)
+
+    true_positives = chain_only
+    false_positives = fp_rows + [r for r in tp_rows if r not in chain_only]
+
+    return Measurement(rule, true_positives, false_positives, len(chain))
+
+
+def compile_to_query_text(rule_text, stack, mapping):
+    """El KQL/SPL que la regla produce — se le muestra al alumno (§10.4)."""
+    rule = parse_rule(rule_text)
+    query = compile_rule(rule, stack, mapping)
+    where = query.stages[0].condition
+
+    def render(cond, depth=0):
+        from qast import BoolOp, Comparison, Not
+        if isinstance(cond, BoolOp):
+            parts = [render(o, depth + 1) for o in cond.operands]
+            joined = f" {cond.op} ".join(parts)
+            return f"({joined})" if depth else joined
+        if isinstance(cond, Not):
+            return f"not ({render(cond.operand, depth + 1)})"
+        if isinstance(cond, Comparison):
+            if stack == "kql":
+                if cond.op in ("contains", "startswith", "endswith"):
+                    return f'{cond.field} {cond.op} "{cond.value}"'
+                return f'{cond.field} == "{cond.value}"'
+            if cond.op == "contains":
+                return f'{cond.field}="*{cond.value}*"'
+            if cond.op == "startswith":
+                return f'{cond.field}="{cond.value}*"'
+            if cond.op == "endswith":
+                return f'{cond.field}="*{cond.value}"'
+            return f'{cond.field}="{cond.value}"'
+        return str(cond)
+
+    if stack == "kql":
+        return f"{query.source}\n| where {render(where)}"
+    return f'index=endpoint sourcetype="{query.source}"\n| search {render(where)}'

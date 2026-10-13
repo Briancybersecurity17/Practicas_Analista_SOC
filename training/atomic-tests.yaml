@@ -1,0 +1,242 @@
+# Atomic Red Team — qué comando real genera cada técnica (2026-10-12)
+#
+# QUÉ ES ESTO Y POR QUÉ NO SE INSTALA EL FRAMEWORK
+# ─────────────────────────────────────────────────
+# Atomic Red Team (Red Canary, github.com/redcanaryco/atomic-red-team,
+# licencia MIT) es una biblioteca de "atomics": un script corto por técnica
+# MITRE que ejecuta el comportamiento MÍNIMO de esa técnica en una máquina
+# real, para comprobar si la detección la agarra. No es un framework de
+# post-explotación — es más chico y más específico que eso.
+#
+# Mismo patrón que ya elegimos con Sigma (§10): en vez de correr el
+# framework real, el simulador ya GENERA la telemetría de la cadena
+# (scenarios/SC-001-macro-to-c2/generate.py) con el comportamiento exacto
+# que un atomic produciría. Lo que faltaba no era ejecución — es la
+# conexión explícita entre la técnica, el comando atomic REAL que la
+# produce, y qué queda logueado. Eso es lo que agrega este archivo.
+#
+# Las 5 técnicas de acá ya están en el repertorio de ACME-INTRUDER-01
+# (adversaries/acme-intruder-01.yaml, ttp_pool) y/o en la cadena de SC-001.
+# No son una lista nueva de técnicas: son las mismas, miradas desde "qué
+# comando exacto las produce" en vez de "qué evento queda".
+#
+# VERIFICACIÓN: cada `atomic_command` se copió textual del YAML de
+# definición del atomic en el repo público de Red Canary (rama master,
+# 2026-10-12). Se eligió, de los tests disponibles para cada técnica, el
+# que mejor coincide con lo que el escenario ya modela — no el primero de
+# la lista.
+
+version: 1.0
+
+reference:
+  title: "Atomic Red Team — de la técnica al comando real"
+  intro: |
+    MITRE ATT&CK te dice QUÉ hace un adversario (la técnica). Un atomic test
+    te dice CÓMO se ve eso en la práctica: el comando exacto que un analista
+    de Red Canary escribió para reproducir el comportamiento mínimo.
+
+    No vas a ejecutar estos comandos. Vas a leerlos para responder la
+    pregunta que de verdad importa en una detección: **¿qué 2-3 campos del
+    log distinguen esto del uso legítimo del mismo binario?**
+  further_reading:
+    - label: Atomic Red Team — repositorio (Red Canary, MIT)
+      url: https://github.com/redcanaryco/atomic-red-team
+      note: |
+        Biblioteca pública de atomics por técnica MITRE. Se cita el comando
+        de cada test; el repositorio completo no se porta a este proyecto.
+
+  tests:
+    - id: T1218.011
+      technique: "T1218.011 — System Binary Proxy Execution: Rundll32"
+      name: Dump de LSASS con comsvcs.dll (variante del atomic #2 de T1003.001)
+      connects_to:
+        scenario: SC-001
+        describe: >
+          Es la MISMA familia de abuso que la cadena de SC-001 (rundll32
+          cargando una DLL del sistema con un export específico) — ahí era
+          DllRegisterServer sobre una DLL en Temp; acá es MiniDump sobre
+          comsvcs.dll.
+      atomic_command: |
+        C:\Windows\System32\rundll32.exe C:\windows\System32\comsvcs.dll, MiniDump (Get-Process lsass).id $env:TEMP\lsass-comsvcs.dmp full
+      what_it_does: >
+        rundll32 carga comsvcs.dll (una DLL legítima del sistema, parte de
+        COM+) y llama a su export MiniDump para volcar la memoria del
+        proceso LSASS — que contiene credenciales en memoria — a un archivo
+        en %TEMP%.
+      what_gets_logged: |
+        - Windows 4688 (si está habilitada la cmdline — ver event-ids.yaml):
+          `ParentImage` = powershell.exe o cmd.exe, `Image` = rundll32.exe,
+          `CommandLine` con `comsvcs.dll` y `MiniDump` textual.
+        - Sysmon Event ID 1 (equivalente nativo de 4688): mismos campos,
+          más el hash de rundll32.exe — que es el hash legítimo de Windows,
+          así que NO sirve para esto.
+        - Sysmon Event ID 10 (ProcessAccess): rundll32.exe accediendo a
+          lsass.exe con un `GrantedAccess` de lectura de memoria completa.
+          Este es el que de verdad lo distingue — no todos los entornos lo
+          habilitan por el volumen.
+      the_trap: >
+        rundll32.exe es un binario 100% legítimo de Windows, firmado por
+        Microsoft, y comsvcs.dll también lo es. No hay NADA en el binario o
+        el hash que sea sospechoso: el binario es el mismo que usa medio
+        Windows para tareas normales. Lo que es anómalo es el EXPORT
+        (`MiniDump`) combinado con el PROCESO OBJETIVO (lsass.exe) — exacto
+        mismo patrón que SC-001 con `DllRegisterServer`: el comportamiento
+        delata, no el archivo.
+      distinguishing_fields:
+        - CommandLine|contains ",MiniDump" junto con "comsvcs.dll"
+        - ProcessAccess (Sysmon 10) con TargetImage = lsass.exe
+      source: https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.001/T1003.001.yaml
+
+    - id: T1547.001
+      technique: "T1547.001 — Boot or Logon Autostart Execution: Registry Run Keys"
+      name: "Reg Key Run"
+      connects_to:
+        adversary: ACME-INTRUDER-01
+        describe: >
+          Turno 1 del adversario (persistence_runkey) usa exactamente este
+          mecanismo con una Run key llamada "Update" — ver
+          adversaries/acme-intruder-01.yaml.
+      atomic_command: |
+        REG ADD "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /V "Atomic Red Team" /t REG_SZ /F /D "#{command_to_execute}"
+      what_it_does: >
+        Agrega un valor a la clave Run del registro. Windows ejecuta todo lo
+        que está ahí cada vez que el usuario inicia sesión — sin necesidad
+        de ningún servicio ni tarea programada.
+      what_gets_logged: |
+        - Sysmon Event ID 13 (RegistryEvent - value set): `TargetObject`
+          con la ruta completa de la clave Run, `Details` con el comando.
+        - Windows NO tiene un Event ID nativo de "valor de registro
+          modificado" en Security por defecto — es Sysmon o nada, salvo que
+          se configure SACL de auditoría sobre esa clave puntual.
+        - El 4688 del PROCESO que corre en el próximo logon (ej.
+          powershell.exe) con el padre siendo explorer.exe o winlogon.exe.
+      the_trap: >
+        La clave Run tiene entradas legítimas en casi cualquier máquina
+        (OneDrive, el agente de EDR, utilidades de fabricante). Contar
+        "cuántas entradas hay" no dice nada. Lo que sí importa: ¿el NOMBRE
+        del valor intenta pasar por algo del sistema ("Update", "Windows
+        Defender Helper") sin estar firmado por Microsoft ni vivir en
+        Program Files? Cruzar el nombre del valor contra la ruta real del
+        binario que apunta es la señal.
+      distinguishing_fields:
+        - TargetObject|contains "CurrentVersion\\Run" (Sysmon 13)
+        - El binario al que apunta NO vive en Program Files/Windows y SÍ
+          tiene un nombre que imita un servicio del sistema
+      source: https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.001/T1547.001.yaml
+
+    - id: T1053.005
+      technique: "T1053.005 — Scheduled Task/Job: Scheduled Task"
+      name: "Scheduled Task Startup Script"
+      connects_to:
+        adversary: ACME-INTRUDER-01
+        describe: >
+          ttp_pool.persistence incluye T1053.005 como alternativa a la Run
+          key — el adversario usa uno u otro, no los dos a la vez, en la
+          cadena nominal.
+      atomic_command: |
+        schtasks /create /tn "T1053_005_OnLogon" /sc onlogon /tr "cmd.exe /c calc.exe"
+        schtasks /create /tn "T1053_005_OnStartup" /sc onstart /ru system /tr "cmd.exe /c calc.exe"
+      what_it_does: >
+        Crea una tarea programada que corre en cada inicio de sesión o en
+        cada arranque del sistema — igual que una Run key, pero con más
+        opciones (correr como SYSTEM, triggers más flexibles, sobrevive a
+        algunos métodos de limpieza que solo miran el registro).
+      what_gets_logged: |
+        - Windows 4698 (A scheduled task was created) — ver event-ids.yaml,
+          ya está en la referencia de Windows. `TaskName` y `TaskContent`
+          (XML con el comando completo).
+        - Sysmon Event ID 1 del proceso schtasks.exe ejecutándolo, con la
+          `CommandLine` completa visible.
+      the_trap: >
+        Tareas programadas legítimas (actualizadores, backups, scripts de
+        IT) son normales en cualquier entorno — el volumen de 4698 por sí
+        solo no dice nada, igual que con la Run key. La señal está en el
+        `TaskContent`: ¿el `Actions` apunta a un binario fuera de rutas de
+        sistema, o el `Command` es algo como `cmd.exe /c` seguido de una
+        cadena codificada? Un backup legítimo no necesita camuflarse.
+      distinguishing_fields:
+        - TaskContent/Actions/Exec/Command fuera de rutas de sistema
+        - El trigger es `onlogon`/`onstart` (no un horario de negocio
+          razonable) combinado con un comando ofuscado
+      source: https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1053.005/T1053.005.yaml
+
+    - id: T1036.005
+      technique: "T1036.005 — Masquerading: Match Legitimate Name or Location"
+      name: Masquerade as a built-in system executable
+      connects_to:
+        scenario: SC-001
+        describe: >
+          SC-001 enseña esta técnica aplicada al NOMBRE de la DLL
+          (`hardening_lesson`: una regla que matchea el nombre de archivo
+          muere con un rename). El atomic real de Red Canary la aplica al
+          nombre de un EJECUTABLE — mismo principio, otro objeto.
+      atomic_command: |
+        Add-Type -TypeDefinition @'
+        public class Test {
+            public static void Main(string[] args) {
+                System.Console.WriteLine("tweet, tweet");
+            }
+        }
+        '@ -OutputAssembly "#{executable_filepath}"
+        Start-Process -FilePath "#{executable_filepath}"
+      what_it_does: >
+        Compila un ejecutable propio al vuelo (con PowerShell, sin tocar
+        disco con un compilador externo) y lo guarda con el nombre de un
+        binario legítimo de Windows (ej. "svchost.exe") en una ruta que NO
+        es la del sistema real.
+      what_gets_logged: |
+        - Sysmon Event ID 1 / Windows 4688: `Image` dice "svchost.exe", pero
+          el campo que importa es `Image` COMPLETO (ruta), no solo el
+          nombre — y el hash no va a coincidir con el svchost.exe real de
+          Microsoft.
+        - `OriginalFileName` (metadata interna del PE) suele seguir diciendo
+          el nombre real con el que se compiló, si el atacante no lo tocó
+          — es el campo que más cuesta falsear bien.
+      the_trap: >
+        El NOMBRE del proceso en la lista de procesos no prueba nada — es
+        texto que el atacante elige. La pregunta correcta nunca es "¿cómo
+        se llama?" sino "¿desde dónde corre y con qué hash?". svchost.exe
+        real vive SOLO en System32, firmado por Microsoft. Un "svchost.exe"
+        en AppData o Downloads ya es la detección completa, sin necesitar
+        mirar nada más.
+      distinguishing_fields:
+        - Image path NO es el de System32/Windows para un nombre de sistema
+        - Hash / firma no coincide con el binario real de Microsoft
+      source: https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1036.005/T1036.005.yaml
+
+    - id: T1003.001
+      technique: "T1003.001 — OS Credential Dumping: LSASS Memory"
+      name: Dump LSASS.exe Memory using ProcDump
+      connects_to:
+        adversary: ACME-INTRUDER-01
+        describe: >
+          ttp_pool.credential_access incluye T1003.001 — el turno 2 del
+          adversario ("Obtener credenciales con más alcance") es donde este
+          atomic encajaría si se modelara en detalle.
+      atomic_command: |
+        procdump.exe -accepteula -ma lsass.exe lsass_dump.dmp
+      what_it_does: >
+        ProcDump es una herramienta LEGÍTIMA de Microsoft Sysinternals para
+        diagnosticar procesos que cuelgan. El flag `-ma` (memoria completa)
+        aplicado a lsass.exe la convierte en una herramienta de robo de
+        credenciales — mismo binario, mismo propósito de diseño, uso
+        completamente distinto según el objetivo.
+      what_gets_logged: |
+        - Sysmon Event ID 10 (ProcessAccess): procdump.exe accediendo a
+          lsass.exe. Es la señal más fuerte — casi nada legítimo necesita
+          abrir un handle de lectura completa sobre lsass.
+        - Windows 4688 con `Image` = procdump.exe y `CommandLine` con
+          `-ma lsass` — visible SOLO si la cmdline está habilitada (la
+          trampa de 4688 ya documentada en event-ids.yaml).
+      the_trap: >
+        ProcDump es una firma de Microsoft, de uso diario en IT para
+        diagnosticar aplicaciones que no responden. Bloquearlo por hash o
+        por nombre de archivo rompe un flujo de trabajo legítimo de
+        soporte. La detección correcta no es "¿corrió procdump?" sino
+        "¿procdump (o cualquier otra cosa) abrió un handle hacia lsass.exe
+        específicamente?" — el proceso objetivo es la señal, no la
+        herramienta.
+      distinguishing_fields:
+        - ProcessAccess (Sysmon 10) con TargetImage terminando en lsass.exe
+        - CommandLine|contains "lsass" sin importar qué binario lo invoque
+      source: https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.001/T1003.001.yaml

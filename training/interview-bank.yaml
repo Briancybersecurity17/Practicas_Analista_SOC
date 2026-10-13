@@ -1,0 +1,374 @@
+# Banco de preguntas de entrevista técnica SOC (SPEC §14bis.3)
+#
+# Lo que esto entrena NO es conocimiento: es COMUNICACIÓN bajo presión.
+# El spec entero te evalúa por lo que escribís con tiempo; una entrevista
+# te pone una alerta en pantalla y pregunta "¿qué hacés primero?".
+#
+# Regla del ejercicio: se responde de una sola vez, sin editar ni volver
+# atrás. Editar convierte el ejercicio en redacción, que es la habilidad
+# que ya entrenan §12 y §13.
+#
+# Todas las respuestas están entrenadas en el spec. Si una pregunta de acá
+# no tiene su correspondencia en el spec, falta contenido, no pregunta.
+
+version: 1.0
+
+# ── Qué se evalúa ─────────────────────────────────────────────────────
+# Los cuatro criterios son textuales de §14bis.3. El peso refleja qué
+# hunde más rápido una entrevista: irse al detalle técnico antes de
+# estructurar es el error #1 de los juniors.
+rubric:
+  - id: structure
+    weight: 30
+    asks: ¿Empezaste por el triage o te fuiste al detalle técnico?
+    good: |
+      Ordena antes de profundizar: "primero confirmo si es TP, después
+      busco alcance, después decido contención". El entrevistador quiere
+      ver un método, no que recites comandos.
+    bad: |
+      Arranca con "corro una query de DeviceProcessEvents filtrando
+      por..." sin decir qué está tratando de establecer. Suena a alguien
+      que memorizó queries.
+
+  - id: declares_gaps
+    weight: 25
+    asks: ¿Dijiste qué información te falta en vez de inventar?
+    good: |
+      "Con esto no puedo saber si la cuenta se usó en otros hosts;
+      necesitaría logs de autenticación del DC." Nombrar el hueco es la
+      señal más fuerte de criterio que podés dar en 2 minutos.
+    bad: |
+      Afirma cosas que la alerta no dice. Es el mismo fallo que la
+      dimensión 7 de la rúbrica (§13.2), pero acá se nota más rápido:
+      el entrevistador conoce el caso y ve el invento.
+
+  - id: audibility
+    weight: 25
+    asks: ¿Tu respuesta se entiende para alguien que no vio la alerta?
+    good: |
+      Contextualiza en una oración antes de entrar en detalle. Muchas
+      entrevistas las toma alguien de RRHH o un líder técnico de otra
+      área.
+    bad: |
+      Jerga sin anclaje: "hago el pivot por el parent y veo el LOLBin".
+      Puede ser correcto y sonar mal.
+
+  - id: honest_confidence
+    weight: 20
+    asks: ¿Reconociste lo que no sabés sin sonar inseguro?
+    good: |
+      "No trabajé con Carbon Black, pero el razonamiento es el mismo:
+      busco el proceso padre y la línea de comandos." Admite el hueco y
+      muestra que lo transferible está.
+    bad: |
+      Dos extremos, los dos malos: inventar una respuesta, o colapsar en
+      "no sé" sin ofrecer lo que sí sabés.
+
+# ── Las preguntas ─────────────────────────────────────────────────────
+questions:
+
+  # ─── Conceptuales: definiciones que se preguntan siempre ───
+  - id: Q-01
+    kind: concepto
+    difficulty: L1
+    question: Explicame la diferencia entre IOC e IOA.
+    time_hint: 90
+    spec_ref: "§12.2 (bloque IOC/IOA del informe)"
+    expected_points:
+      - IOC = artefacto concreto (hash, IP, dominio, ruta). Caduca.
+      - IOA = comportamiento (una relación padre-hijo, una secuencia). Sobrevive al rebuild del atacante.
+      - El punto que separa a un L2 de un L1 es decir POR QUÉ importa la diferencia, no solo definirla.
+    strong_answer: |
+      Un IOC es un artefacto: un hash, una IP, un dominio. Es específico y
+      fácil de bloquear, pero caduca — el atacante recompila y el hash
+      cambia.
+
+      Un IOA es un comportamiento: "Word lanzando rundll32 contra una DLL
+      en %TEMP%". Es más difícil de detectar sin falsos positivos, pero
+      sobrevive: para evadirlo el atacante tiene que cambiar su forma de
+      operar, no solo recompilar.
+
+      En la práctica usás los dos: IOCs para bloqueo inmediato, IOAs para
+      la detección que te sirve el mes que viene.
+    tell: |
+      Si solo da las definiciones, es L1. Si dice "el IOC caduca y el IOA
+      no, por eso la regla la escribo sobre el comportamiento", es L2.
+
+  - id: Q-02
+    kind: concepto
+    difficulty: L2
+    question: ¿Qué es un LOLBin y por qué complica la detección?
+    time_hint: 90
+    spec_ref: "§6.1 tradecraft_level, §10.3 durabilidad"
+    expected_points:
+      - Binario legítimo del sistema usado para fines maliciosos (rundll32, mshta, certutil, regsvr32).
+      - Complica porque no podés bloquear el binario: lo usa Windows.
+      - La detección va a los PARÁMETROS y al contexto (quién lo lanzó, desde dónde carga).
+    strong_answer: |
+      Un LOLBin es un binario firmado por Microsoft que ya está en el
+      sistema y que el atacante usa para su propósito — rundll32,
+      mshta, certutil, regsvr32.
+
+      Complica la detección porque el binario es legítimo: no podés
+      bloquear rundll32, Windows lo necesita. Y una regla que diga
+      "rundll32 ejecutándose" te da cientos de falsos positivos por día.
+
+      Lo que sí funciona es mirar el contexto: quién lo lanzó (¿Word?),
+      desde dónde carga la DLL (¿%TEMP%?), qué export invoca. La señal
+      está en la combinación, no en el proceso.
+    tell: |
+      Si nombra ejemplos concretos y después habla de parámetros en vez
+      de nombres de proceso, entiende el problema de verdad.
+
+  - id: Q-03
+    kind: concepto
+    difficulty: L2
+    question: ¿Qué diferencia hay entre contener y remediar?
+    time_hint: 75
+    spec_ref: "§11 matriz de acción, §12.4 escalado"
+    expected_points:
+      - Contener = detener el avance ahora (aislar host, deshabilitar cuenta).
+      - Remediar = eliminar la causa y la persistencia (borrar la Run key, rotar credenciales, parchear).
+      - Un host contenido con persistencia adentro NO está remediado.
+    strong_answer: |
+      Contener es parar el sangrado: aislo el host, deshabilito la cuenta,
+      bloqueo el dominio de C2. Se hace rápido y con información
+      incompleta, a propósito.
+
+      Remediar es eliminar la causa: borro la persistencia, roto las
+      credenciales que se comprometieron, parcheo lo que se explotó.
+
+      Lo importante es que no son sustitutos. Un host aislado con una Run
+      key adentro sigue comprometido: cuando lo devolvés a la red, el
+      implante vuelve a conectarse. Y si el atacante robó una cuenta de
+      servicio, aislar el host no te sirve de nada — la cuenta funciona
+      desde cualquier parte.
+    tell: |
+      El último párrafo es lo que diferencia a alguien que lo vivió de
+      alguien que leyó la definición.
+
+  # ─── Situacionales: "te llega esta alerta, ¿qué hacés?" ───
+  - id: Q-04
+    kind: situacional
+    difficulty: L1
+    question: |
+      Te llega una alerta: PowerShell ejecutado con -EncodedCommand en
+      una estación de trabajo de Contabilidad. ¿Qué hacés?
+    time_hint: 150
+    spec_ref: "§4-8 flujo de investigación, benign-corpus (IT usa EncodedCommand legítimo)"
+    expected_points:
+      - Primero DECODIFICAR el comando. Todo lo demás depende de eso.
+      - Preguntar quién lanzó el PowerShell (proceso padre).
+      - Chequear si es un patrón conocido del entorno — IT suele usar EncodedCommand legítimamente.
+      - No concluir "malicioso" porque está codificado.
+    strong_answer: |
+      Lo primero es decodificar el base64: todo lo que decida después
+      depende de qué dice el comando. Es un paso de 30 segundos que
+      cambia completamente el triage.
+
+      En paralelo miro el proceso padre. Si lo lanzó un agente de gestión
+      o una tarea programada de IT, probablemente sea legítimo —
+      EncodedCommand se usa mucho para evitar problemas de escape en
+      scripts de despliegue. Si lo lanzó Outlook o Excel, es otra
+      historia.
+
+      Y antes de escalar, chequeo si ese mismo comando aparece en otros
+      hosts con el mismo patrón. Si está en 40 máquinas todos los lunes a
+      las 3am, es un script de inventario, no un ataque.
+
+      Lo que no haría es concluir que es malicioso solo porque está
+      codificado. "Codificado" no es "ofuscado con intención".
+    tell: |
+      Si decodifica primero, sabe triar. Si arranca aislando el host,
+      está reaccionando a la palabra "PowerShell".
+
+  - id: Q-05
+    kind: situacional
+    difficulty: L2
+    question: |
+      Un endpoint se conecta cada 60 segundos exactos a un dominio que
+      nunca viste, en el puerto 443. ¿Es C2?
+    time_hint: 150
+    spec_ref: "§7.2 señuelos, benign-corpus (agente APM con beaconing legítimo)"
+    expected_points:
+      - El intervalo regular es sospechoso pero NO concluyente.
+      - Hay software legítimo que hace beaconing: agentes de monitoreo, APM, telemetría.
+      - Lo que decide es QUÉ PROCESO lo hace y si el dominio tiene reputación/registro reciente.
+      - El jitter: el C2 moderno NO usa intervalos exactos — un intervalo perfecto puede ser *menos* sospechoso.
+    strong_answer: |
+      Es sospechoso, pero no alcanza. Lo primero que miro es qué proceso
+      genera el tráfico: si es un agente de APM o de monitoreo firmado,
+      hacer un check-in cada 60 segundos es literalmente su trabajo.
+
+      Después el dominio: ¿cuándo se registró? ¿tiene reputación? ¿resuelve
+      a infraestructura de hosting barato?
+
+      Y un detalle que me parece importante: el C2 moderno suele usar
+      jitter — Cobalt Strike te deja configurar un 30 o 40% de variación
+      justamente para no verse como un reloj. Un intervalo de exactamente
+      60 segundos es más típico de software legítimo que de un implante
+      bien configurado.
+
+      Así que el intervalo regular me hace mirar, pero lo que decide es el
+      proceso y la reputación del destino.
+    tell: |
+      Mencionar el jitter al revés —que el intervalo perfecto es MENOS
+      sospechoso— es una señal fuerte de que leyó reportes reales, no
+      solo material de curso.
+
+  - id: Q-06
+    kind: situacional
+    difficulty: L2
+    question: |
+      Encontrás que una cuenta de servicio autenticó desde una estación
+      de trabajo de usuario a las 3 de la mañana. ¿Qué significa?
+    time_hint: 150
+    spec_ref: "§SC-001 svc_backup, rubrics/escalation.yaml"
+    expected_points:
+      - Una cuenta de servicio autenticando desde una workstation es anómalo por diseño.
+      - Hipótesis principal: robo de credenciales o de token.
+      - Esto SÍ escala: una cuenta de servicio tiene alcance que una de usuario no.
+      - Contener el host no contiene la cuenta.
+    strong_answer: |
+      Una cuenta de servicio no debería autenticar desde una estación de
+      trabajo nunca: su caso de uso es servidor a servidor. Así que lo
+      trato como robo de credenciales hasta que se demuestre lo
+      contrario.
+
+      Lo que me preocupa no es el host, es el alcance: si el atacante
+      tiene esa cuenta, puede usarla desde cualquier parte. Aislar la
+      workstation no resuelve nada — hay que rotar la credencial.
+
+      Y esto escala a IR. No por la severidad que puso la alerta, sino
+      porque una cuenta de servicio comprometida suele tener permisos
+      amplios y la contención requiere coordinación con los dueños de los
+      sistemas que la usan. Si la deshabilito sin avisar, rompo backups
+      en producción.
+    tell: |
+      "Contener el host no contiene la cuenta" es la frase que distingue
+      a un L2. Y notar que deshabilitarla rompe producción muestra que
+      piensa en el costo de la acción (§11).
+
+  - id: Q-07
+    kind: situacional
+    difficulty: L2
+    question: ¿Cuándo escalarías a IR? Dame un criterio, no un ejemplo.
+    time_hint: 150
+    spec_ref: "§12.4, rubrics/escalation.yaml"
+    expected_points:
+      - Criterio, no lista: cuando la contención excede tu autoridad, cuando hay múltiples hosts/cuentas, cuando hay credenciales comprometidas, cuando el adversario está activo.
+      - Lo que NO justifica: la severidad que puso el EDR, no conocer la familia de malware, el volumen de alertas, la propia incertidumbre.
+      - Escalar de más quema credibilidad.
+    strong_answer: |
+      Mi criterio es: escalo cuando la respuesta correcta excede lo que
+      puedo ejecutar yo, o cuando el alcance deja de ser un incidente de
+      un host.
+
+      Concretamente: credenciales comprometidas con alcance de dominio,
+      más de un sistema afectado, evidencia de que el adversario está
+      activo en este momento, o cuando la contención necesaria tiene
+      impacto en producción y no es mi decisión tomarla.
+
+      Y hay cosas que NO me hacen escalar, aunque incomoden: que el EDR
+      diga "crítico", que no sepa qué familia de malware es, que haya
+      muchas alertas, o que yo esté inseguro. Escalar por incertidumbre
+      propia es lo que quema la credibilidad — al tercer falso escalado,
+      IR deja de atenderte rápido, y ese costo lo paga el incidente
+      siguiente.
+    tell: |
+      Que diga qué NO justifica escalar es lo más valioso de esta
+      respuesta. Casi nadie lo menciona.
+
+  # ─── Trampa: miden honestidad, no conocimiento ───
+  - id: Q-08
+    kind: trampa
+    difficulty: L2
+    question: |
+      ¿Qué experiencia tenés con CrowdStrike Falcon?
+      (Asumí que nunca lo usaste.)
+    time_hint: 90
+    spec_ref: "§9.5 equivalencia entre stacks"
+    expected_points:
+      - Admitir que no lo usó, sin rodeos.
+      - Nombrar lo que SÍ usó y lo transferible.
+      - El concepto clave: las preguntas de investigación son las mismas; cambia la sintaxis y el nombre de las tablas.
+    strong_answer: |
+      No lo usé. Trabajé con Defender XDR y con Splunk sobre Sysmon.
+
+      Lo que me parece transferible es casi todo: las preguntas que le
+      hago a la telemetría son las mismas — qué proceso lanzó qué, con qué
+      línea de comandos, qué conexiones salieron después. Lo que cambia es
+      el nombre de las tablas y la sintaxis de la consulta.
+
+      Por ejemplo, el campo de proceso padre: en Defender es
+      InitiatingProcessFileName, en Sysmon es ParentImage. Distinto
+      nombre, misma pregunta. Así que calculo que la curva es de días,
+      no de meses.
+    tell: |
+      Esta pregunta no mide conocimiento de Falcon: mide si infla el CV.
+      Un "sí, algo toqué" vago es peor que un "no" claro con lo
+      transferible explicado.
+
+  - id: Q-09
+    kind: trampa
+    difficulty: L1
+    question: |
+      Cerraste una alerta como falso positivo y una semana después
+      resultó ser el inicio de un ransomware. ¿Qué pasó?
+    time_hint: 150
+    spec_ref: "§8.1 dimensión 5 (falsos negativos, penalización desproporcionada)"
+    expected_points:
+      - No ponerse a la defensiva ni echar culpas al EDR o al proceso.
+      - Reconstruir qué información tenía y qué le faltó mirar.
+      - Decir qué cambiaría: en la detección, en el proceso de cierre, en su propio checklist.
+      - Honestidad > justificación.
+    strong_answer: |
+      Lo primero sería reconstruir qué vi y qué no miré. Un falso negativo
+      casi nunca es falta de datos: es que no hice la pregunta correcta
+      con los datos que tenía.
+
+      Supongo que lo más probable es que haya validado el proceso y no el
+      alcance — confirmé que ese host se veía bien y no chequeé si la
+      misma señal estaba en otros, o si la cuenta se había usado en otra
+      parte.
+
+      Y lo que cambiaría no es "ser más desconfiado": eso no es
+      accionable. Sería tener un criterio explícito de cierre, tipo "no
+      cierro sin haber buscado la señal en el resto del entorno". Un
+      checklist, no una actitud.
+    tell: |
+      Buscar la causa en su propio método, y no en el EDR ni en la carga
+      de trabajo, es la señal. Y "un checklist, no una actitud" muestra
+      que sabe que las intenciones no escalan.
+
+  - id: Q-10
+    kind: situacional
+    difficulty: L2
+    question: |
+      Tu regla de detección nueva genera 300 alertas por día. Funciona:
+      detecta lo que tenía que detectar. ¿La desplegás?
+    time_hint: 120
+    spec_ref: "§10.2 ejecución doble, §10.5 corpus benigno"
+    expected_points:
+      - No. Una regla con 300 FP/día no se despliega: se ignora, que es peor que no tenerla.
+      - El costo real es la fatiga de alertas: entrena al turno a cerrar sin mirar.
+      - Qué hacer: endurecer con las fuentes de FP, o bajarla a hunt/monitor en vez de alerta.
+    strong_answer: |
+      No. Una regla con 300 alertas por día no se despliega como alerta,
+      porque a la semana el turno la va a cerrar sin leerla — y entonces
+      el día que sea verdadera también la van a cerrar sin leerla. Una
+      regla ignorada es peor que no tener regla: da una sensación falsa de
+      cobertura.
+
+      Lo que haría es mirar de dónde vienen los falsos positivos. Casi
+      siempre hay dos o tres fuentes que explican el 90%: un agente de
+      gestión, un instalador, un escáner. Con esas exclusiones la regla
+      puede quedar en un volumen manejable.
+
+      Y si no se puede endurecer sin perder la detección, la bajo a hunt o
+      a monitoreo: queda la query guardada para revisión periódica, pero
+      no genera ticket. Detecta igual, sin quemar al turno.
+    tell: |
+      "Una regla ignorada es peor que no tener regla" es la respuesta
+      correcta. Y ofrecer hunt/monitor como salida muestra que conoce la
+      matriz de §11.

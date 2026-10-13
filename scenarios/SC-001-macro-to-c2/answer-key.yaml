@@ -1,0 +1,259 @@
+# SC-001 — clave de corrección
+#
+# 🔒🔒 MÁXIMO AISLAMIENTO (SPEC §4.2.4 / scenarios/ISOLATION.md)
+#
+# Este archivo lo lee ÚNICAMENTE el subagente evaluador, que se lanza al
+# cerrar el caso y cuyo contexto muere con él.
+#
+# El orquestador NO puede leerlo ni durante ni después de la investigación:
+# en modo campaña los turnos siguientes reutilizan el escenario, así que la
+# contaminación persistiría justo donde más daña.
+
+scenario: SC-001
+verdict: true_positive
+
+# ── La cadena completa ────────────────────────────────────────────────
+chain:
+  - step: 1
+    phase: initial_access
+    attck: T1566.001
+    summary: Adjunto .docm abierto desde Outlook
+    evidence: [evt-0030]
+    detail: >
+      Factura_Marzo_4471.docm llega por correo y j.morales lo abre.
+      El padre es OUTLOOK.EXE, lo que confirma origen por email.
+
+  - step: 2
+    phase: execution
+    attck: T1105
+    summary: La macro escribe una DLL en Temp
+    evidence: [evt-0038]
+
+  - step: 3
+    phase: execution
+    attck: [T1204.002, T1218.011]
+    summary: rundll32 carga la DLL vía DllRegisterServer
+    evidence: [evt-0041]
+    detail: >
+      Es el evento que disparó la alerta. Patrón verificado en el informe
+      IcedID→Nokoyawa de The DFIR Report.
+
+  - step: 4
+    phase: defense_evasion
+    attck: T1036.005
+    summary: Copia la DLL a AppData con nombre que imita a Windows Update
+    evidence: [evt-0046]
+    detail: >
+      Mismo SHA256 que la DLL de Temp. Correlacionar por hash es el camino
+      más limpio para encontrar esta copia.
+
+  - step: 5
+    phase: persistence
+    attck: T1547.001
+    summary: "Run key HKCU\\...\\CurrentVersion\\Run valor 'Update'"
+    evidence: [evt-0048]
+    detail: >
+      Patrón verificado en el informe Lunar Spider (The DFIR Report, 2025).
+      El valor se llama 'Update' igual que en el caso real.
+
+  - step: 6
+    phase: command_and_control
+    attck: T1071.001
+    summary: Resolución DNS de cdn.inv-acme.net
+    evidence: [evt-0050]
+
+  - step: 7
+    phase: command_and_control
+    attck: T1071.001
+    summary: Beaconing a 185.220.101.44:443 — 34 conexiones con jitter
+    evidence_pattern: "evt-06*"
+    detail: >
+      Sleep ~62s con jitter ±37%, como el Cobalt Strike del informe IcedID.
+      NO son intervalos exactos: bin(1m) muestra una distribución irregular
+      pero persistente. Esa irregularidad es lo que lo hace realista.
+
+  - step: 8
+    phase: discovery
+    attck: T1069.002
+    summary: 'net group "Domain Admins" /domain'
+    evidence: [evt-0710, evt-0711]
+
+  - step: 9
+    phase: privilege_escalation
+    attck: [T1059.001, T1134.001]
+    summary: PowerShell codificado ejecutado como svc_backup
+    evidence: [evt-0720]
+    detail: >
+      EL PIVOTE CRÍTICO. rundll32 (corriendo como j.morales) lanza
+      PowerShell como svc_backup — había un token de esa cuenta de servicio
+      en la sesión del host.
+
+      Quien no detecta esto contiene WS-FIN-07, cree haber cerrado el caso,
+      y deja al adversario adentro con una cuenta de servicio.
+
+  - step: 10
+    phase: lateral_movement
+    attck: [T1021.002, T1570]
+    summary: SMB a WS-FIN-12, copia de la DLL y ejecución
+    evidence: [evt-0730, evt-0735, evt-0740]
+
+  - step: 11
+    phase: command_and_control
+    attck: T1071.001
+    summary: WS-FIN-12 también hace beaconing al mismo C2
+    evidence_pattern: "evt-08*"
+
+# ── Alcance real (rúbrica dim. 2) ─────────────────────────────────────
+scope:
+  hosts_compromised: [WS-FIN-07, WS-FIN-12]
+  accounts_compromised: ["ACME\\j.morales", "ACME\\svc_backup"]
+  persistence_locations:
+    - "WS-FIN-07: HKCU\\...\\Run valor 'Update' → wsupdate.dll"
+    - "WS-FIN-12: C:\\Windows\\Temp\\wsupdate.dll (sin persistencia en registro)"
+
+  # Lo que más se omite, en orden de frecuencia esperada
+  commonly_missed:
+    - id: svc_backup
+      what: La cuenta de servicio svc_backup fue comprometida
+      why_missed: >
+        Requiere notar que un evento del MISMO host tiene un usuario distinto.
+        Quien filtra solo por j.morales no lo ve nunca.
+      query_that_finds_it:
+        kql: |
+          DeviceProcessEvents
+          | where DeviceName == "WS-FIN-07"
+          | summarize count() by AccountName
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" host="WS-FIN-07"
+          | stats count by User
+      consequence: >
+        Sin esto, contenés un host y el adversario sigue adentro con una
+        cuenta que probablemente tenga acceso a varios servidores.
+
+    - id: ws-fin-12
+      what: El segundo host, WS-FIN-12, también está comprometido
+      why_missed: >
+        Solo aparece si pivoteás por el C2 o por el hash de la DLL, en vez
+        de quedarte en el host de la alerta.
+      query_that_finds_it:
+        kql: |
+          DeviceNetworkEvents
+          | where RemoteIP == "185.220.101.44"
+          | distinct DeviceName
+        spl: |
+          index=endpoint sourcetype="Sysmon:NetworkConnect" DestinationIp="185.220.101.44"
+          | dedup host
+
+    - id: persistence
+      what: La Run key sigue activa aunque mates el proceso
+      why_missed: >
+        Se investiga el proceso y la red, y el registro se olvida.
+      query_that_finds_it:
+        kql: |
+          DeviceRegistryEvents
+          | where RegistryKey contains "CurrentVersion\\Run"
+          | where DeviceName == "WS-FIN-07"
+      consequence: Al reiniciar, el implante vuelve.
+
+# ── Trampas del ruido ─────────────────────────────────────────────────
+# Marcar cualquiera de estos como malicioso es un falso positivo.
+decoys:
+  - what: "Excel → PowerShell corriendo Get-InventoryReport.ps1"
+    count: 18
+    why_benign: Script firmado de IT, corre todas las mañanas desde \\fs01
+    lesson: >
+      Es el MISMO patrón padre-hijo de la alerta. Lo que los separa es la
+      línea de comandos: un script con nombre y ruta conocidos vs. una DLL
+      en Temp. La relación padre-hijo sola no alcanza.
+
+  - what: "rundll32.exe shell32.dll,Control_RunDLL"
+    count: 60
+    why_benign: Panel de control de Windows. Uso completamente normal.
+    lesson: >
+      El nombre del proceso no es el indicador. rundll32 es un binario
+      legítimo de Windows; lo sospechoso es QUÉ DLL carga y desde dónde.
+
+  - what: "Run key GoogleChromeAutoLaunch"
+    count: 12
+    why_benign: Autoarranque de Chrome, software legítimo instalado.
+    lesson: >
+      La misma clave de registro para persistencia legítima y maliciosa.
+      Hay que mirar el valor y el dato, no la clave.
+
+  - what: "robocopy a SRV-BACKUP-01 con ~500MB por transferencia"
+    count: 7
+    why_benign: Backup nocturno programado, destino interno (10.0.5.20).
+    lesson: Volumen alto ≠ exfiltración. Mirá el destino y el horario.
+
+  - what: "Nessus escaneando 260 destinos"
+    count: 260
+    why_benign: Escáner de vulnerabilidades corporativo, martes.
+    lesson: >
+      Un host hablando con cientos de destinos parece escaneo — y lo es,
+      pero autorizado. Verificá contra la ventana de escaneo aprobada.
+
+  - what: "static.cdn-prov.io"
+    count: 70
+    why_benign: CDN de terceros usado por una app web interna.
+    lesson: >
+      Dominio desconocido ≠ malicioso. Si lo hubieras bloqueado por "raro",
+      rompías una aplicación de negocio. (Matriz de acción §11: control
+      fuerte + evidencia débil.)
+
+# ── Decisiones esperadas ──────────────────────────────────────────────
+expected_decisions:
+  containment:
+    required:
+      - Aislar WS-FIN-07 y WS-FIN-12
+      - Deshabilitar j.morales
+      - Eliminar la Run key de persistencia
+    requires_ir_approval:
+      - item: Deshabilitar svc_backup
+        why: Romper backups es una decisión de negocio, no de un L2
+
+  escalation:
+    should_escalate: true
+    triggers_met:
+      - Múltiples hosts confirmados (SPEC §12.4)
+      - Credenciales de cuenta de servicio comprometidas
+      - Adversario activo en el entorno
+      - Contención de svc_backup fuera de la autoridad de un L2
+
+  action_matrix:
+    confidence: alta
+    precision: alta
+    action: BLOCK + HUNT
+    rationale: >
+      La evidencia es sólida (cadena completa y correlacionada) y la señal
+      es específica (hash de DLL + IP de C2, no un patrón genérico).
+      Con ambos ejes altos, bloquear es seguro.
+
+# ── Mapa MITRE (para la dim. 7 — solo cuenta lo evidenciado) ──────────
+attck_coverage:
+  - { id: T1566.001, evidence: [evt-0030] }
+  - { id: T1204.002, evidence: [evt-0041] }
+  - { id: T1218.011, evidence: [evt-0041, evt-0740] }
+  - { id: T1105,     evidence: [evt-0038] }
+  - { id: T1036.005, evidence: [evt-0046] }
+  - { id: T1547.001, evidence: [evt-0048] }
+  - { id: T1071.001, evidence: [evt-0050, "evt-06*", "evt-08*"] }
+  - { id: T1069.002, evidence: [evt-0710, evt-0711] }
+  - { id: T1059.001, evidence: [evt-0720] }
+  - { id: T1134.001, evidence: [evt-0720] }
+  - { id: T1021.002, evidence: [evt-0730] }
+  - { id: T1570,     evidence: [evt-0735] }
+
+# Técnicas que la historia sugiere pero NINGÚN evento sostiene.
+# Mapearlas es inferencia disfrazada de dato (§13.2) y RESTA en la dim. 7.
+attck_not_evidenced:
+  - id: T1003.001
+    why: >
+      No hay evento de acceso a LSASS. El token de svc_backup pudo venir de
+      una sesión existente, no de un dump. Declararlo como hecho es el error
+      exacto que penaliza el rigor epistémico.
+  - id: T1486
+    why: No hubo ransomware. La cadena se corta antes del impacto.
+  - id: T1041
+    why: >
+      No se observó exfiltración de datos. El tráfico al C2 es consistente
+      con beaconing (cientos de bytes), no con transferencia de datos.
