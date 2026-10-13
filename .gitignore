@@ -2,6 +2,10 @@ __pycache__/
 *.pyc
 .venv/
 
+# Workspace de ejecución de planes (superpowers): ledger y briefs de sesión,
+# no contenido del proyecto.
+.superpowers/
+
 # Herramientas de verificación: artefactos de sesión, no del proyecto.
 .playwright-mcp/
 *.png
