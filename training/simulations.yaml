@@ -1,0 +1,290 @@
+# Bloque 5 del camino: simulaciones de decisión (SPEC-v2 §3.4).
+#
+# QUÉ ES CADA SITUACIÓN
+# ──────────────────────
+# `situation` es lo que le llega al alumno: varias alertas a la vez, sin
+# que ninguna diga qué hacer. `options` son los pasos posibles — más de
+# los 4 que hay que elegir, a propósito: parte del criterio es DESCARTAR
+# lo irrelevante, no solo ordenar lo que importa.
+#
+# LA CLAVE: ORDEN PARCIAL, NO UNA LISTA (§3.4)
+# ─────────────────────────────────────────────
+# `required_before` es una lista de pares [antes, despues] sobre los
+# `id` de `options`. No dice "este es el paso 1" — dice "si elegís los
+# dos, este va antes que aquel". Cualquier secuencia de 4 pasos que
+# respete todos los pares puntúa completo en esa parte, sin importar en
+# qué posición exacta caiga cada uno.
+#
+# `relevant` es el subconjunto de `options` que de verdad hace falta
+# elegir. El resto son distractores: irrelevantes, tardíos, o
+# directamente malos (como cerrar el ticket sin investigar).
+#
+# 🔒 AISLAMIENTO: este archivo tiene el enunciado Y la clave juntos,
+# igual que action-drills.yaml y escalation-cases.yaml. El servidor
+# manda `situation`+`options` sin `key`; `key` sale recién en la
+# respuesta de /api/training/judge, después de responder.
+#
+# SIN SC-001: los hosts y nombres de estas 8 situaciones son ficticios
+# propios. Ninguno referencia el caso que el alumno investiga en el modo
+# análisis — ver la trampa #15 de CLAUDE.md.
+
+version: "1.0"
+
+situations:
+  - id: SIM-01
+    title: "09:42, martes"
+    situation: |
+      Tres alertas entraron en los últimos 4 minutos:
+
+        [Alta]   WS-FIN-07 · Office lanzó rundll32
+        [Media]  WS-FIN-07 · Conexión saliente a dominio nuevo
+        [Crít]   SRV-DC-01 · 847 fallos de autenticación en 2 minutos
+    options:
+      - { id: cmdline,    label: "Decodificar/mirar la cmdline de rundll32" }
+      - { id: isolate_ws, label: "Aislar WS-FIN-07" }
+      - { id: dc_origin,  label: "Revisar de qué origen vienen los 847 fallos" }
+      - { id: disable_jm, label: "Deshabilitar la cuenta de j.morales" }
+      - { id: notify_ir,  label: "Avisar a IR" }
+      - { id: domain_rep, label: "Chequear reputación del dominio nuevo" }
+      - { id: restart_ws, label: "Reiniciar WS-FIN-07" }
+      - { id: close_tix,  label: "Cerrar el ticket como falso positivo" }
+    key:
+      required_before:
+        - [cmdline, isolate_ws]
+        - [dc_origin, disable_jm]
+      relevant: [cmdline, isolate_ws, dc_origin, domain_rep]
+      reasoning: |
+        El DC con 847 fallos supera en impacto a la alerta de endpoint:
+        priorizar su origen va antes que actuar sobre WS-FIN-07. Pero
+        dentro de WS-FIN-07, mirar qué hace rundll32 antes de aislar es
+        lo que decide si aislar aporta algo o solo corta el rastro.
+      error_cost: |
+        Aislar sin mirar la cmdline pierde el contexto del proceso en
+        memoria. Deshabilitar la cuenta antes de ver el origen de los
+        fallos pierde de dónde vienen.
+
+  - id: SIM-02
+    title: "14:10, jueves"
+    situation: |
+      Una sola alerta, pero con un detalle raro:
+
+        [Media]  WS-RRHH-03 · PowerShell con -enc lanzado por WINWORD.EXE
+    options:
+      - { id: decode_b64,  label: "Decodificar el base64 del -enc" }
+      - { id: check_macro, label: "Revisar si el documento tiene una macro" }
+      - { id: isolate_host, label: "Aislar WS-RRHH-03" }
+      - { id: block_hash,  label: "Bloquear el hash del payload decodificado" }
+      - { id: call_user,   label: "Llamar al usuario antes que nada" }
+      - { id: escalate_ir, label: "Escalar a IR de entrada" }
+      - { id: close_benign, label: "Cerrar como actividad benigna de IT" }
+      - { id: full_av_scan, label: "Correr un escaneo de antivirus completo" }
+    key:
+      required_before:
+        - [decode_b64, block_hash]
+        - [check_macro, isolate_host]
+      relevant: [decode_b64, check_macro, isolate_host, block_hash]
+      reasoning: |
+        No se puede bloquear un hash que todavía no se extrajo: decodificar
+        viene antes que bloquear. Y antes de aislar el host, conviene saber
+        si el vector fue una macro de ese mismo documento — si lo fue, aislar
+        no corta nada que no se haya ejecutado ya, pero sí avisa qué buscar.
+      error_cost: |
+        Bloquear un hash a ciegas (sin decodificar) puede bloquear el string
+        equivocado. Aislar antes de revisar la macro no es grave, pero
+        perder el orden de investigación sí retrasa entender el vector real.
+
+  - id: SIM-03
+    title: "03:15, sábado"
+    situation: |
+      Dos alertas de madrugada, fin de semana:
+
+        [Alta]  SRV-WEB-02 · Proceso web spawneó una shell (w3wp.exe → cmd.exe)
+        [Baja]  SRV-WEB-02 · Pico de CPU sostenido hace 20 minutos
+    options:
+      - { id: check_shell_cmd, label: "Ver qué comandos corrió la shell" }
+      - { id: isolate_web,     label: "Aislar SRV-WEB-02 de la red" }
+      - { id: check_webshell,  label: "Buscar un webshell en el directorio del sitio" }
+      - { id: notify_oncall,   label: "Avisar al on-call antes de tocar nada" }
+      - { id: restart_iis,     label: "Reiniciar el servicio de IIS" }
+      - { id: check_cpu_hist,  label: "Comparar el pico de CPU con el histórico" }
+      - { id: patch_now,       label: "Aplicar el último parche de seguridad ya" }
+      - { id: delete_shell,    label: "Borrar el archivo de la shell encontrada" }
+    key:
+      required_before:
+        - [check_shell_cmd, isolate_web]
+        - [check_webshell, delete_shell]
+      relevant: [check_shell_cmd, check_webshell, isolate_web, notify_oncall]
+      reasoning: |
+        Un server web comprometido de madrugada en fin de semana es alto
+        impacto: ver qué corrió la shell antes de aislar decide si aislar
+        corta algo en curso o solo cierra la puerta ya usada. Encontrar el
+        webshell antes de borrarlo preserva la muestra para análisis — y
+        avisar al on-call corresponde, un server de producción no se toca
+        solo.
+      error_cost: |
+        Borrar el webshell antes de analizarlo pierde la única copia del
+        artefacto. Aislar sin ver los comandos de la shell puede ser
+        prematuro si el impacto real ya pasó hace 20 minutos.
+
+  - id: SIM-04
+    title: "11:30, lunes"
+    situation: |
+      Una alerta de email, con un adjunto de por medio:
+
+        [Media]  l.gomez@acme.local recibió un adjunto .exe disfrazado de .pdf,
+                 lo abrió hace 6 minutos
+    options:
+      - { id: check_process,  label: "Ver si el .exe generó un proceso en el host" }
+      - { id: isolate_laptop, label: "Aislar la laptop de l.gomez" }
+      - { id: check_network,  label: "Ver si el host hizo alguna conexión nueva" }
+      - { id: delete_email,   label: "Eliminar el correo de otras bandejas" }
+      - { id: reset_password, label: "Resetear la contraseña de l.gomez" }
+      - { id: check_other_recipients, label: "Ver si alguien más recibió el mismo adjunto" }
+      - { id: reply_sender,   label: "Responder al remitente preguntando qué es" }
+      - { id: scan_usb,       label: "Revisar si conectó un USB ese día" }
+    key:
+      required_before:
+        - [check_process, isolate_laptop]
+        - [check_process, check_network]
+      relevant: [check_process, check_network, isolate_laptop, check_other_recipients]
+      reasoning: |
+        Antes de aislar o de mirar la red hay que confirmar que el .exe
+        corrió de verdad — un adjunto abierto no siempre ejecuta nada.
+        Ver si otros recibieron el mismo adjunto mide el alcance de la
+        campaña, que es exactamente lo que separa "un usuario" de "un
+        ataque dirigido a RRHH".
+      error_cost: |
+        Aislar sin saber si el proceso corrió reacciona a una alerta, no a
+        un hecho confirmado. No chequear otros destinatarios subestima el
+        alcance: si fue un envío masivo, hay más laptops en la misma
+        situación ahora mismo.
+
+  - id: SIM-05
+    title: "16:50, miércoles"
+    situation: |
+      Una alerta de exfiltración potencial:
+
+        [Alta]  WS-DEV-11 · 2.3 GB subidos a un servicio de almacenamiento
+                en la nube en los últimos 10 minutos
+    options:
+      - { id: check_what_files, label: "Ver qué archivos se subieron" }
+      - { id: block_upload,     label: "Bloquear la subida en el proxy" }
+      - { id: check_user_role,  label: "Ver si el usuario tiene motivo legítimo (backup, deploy)" }
+      - { id: isolate_dev,      label: "Aislar WS-DEV-11" }
+      - { id: escalate_dpo,     label: "Escalar al oficial de protección de datos" }
+      - { id: check_data_class, label: "Ver si esos archivos tienen datos sensibles" }
+      - { id: shutdown_host,    label: "Apagar WS-DEV-11 de inmediato" }
+      - { id: call_legal,       label: "Llamar a legal antes de cualquier otra cosa" }
+    key:
+      required_before:
+        - [check_what_files, escalate_dpo]
+        - [check_user_role, isolate_dev]
+      relevant: [check_what_files, check_user_role, check_data_class, isolate_dev]
+      reasoning: |
+        Escalar a protección de datos sin saber qué archivos se subieron
+        es un escalado sin contenido. Y aislar sin chequear si el usuario
+        tiene un motivo legítimo (un dev subiendo un build a un bucket es
+        rutina en algunos equipos) puede cortar un proceso de negocio real
+        por una lectura apresurada del volumen.
+      error_cost: |
+        Escalar sin verificar el contenido hace perder tiempo a DPO con
+        una alarma sin sustento. Aislar sin chequear el rol puede romper
+        un deploy en curso por una señal que tenía explicación.
+
+  - id: SIM-06
+    title: "08:05, viernes"
+    situation: |
+      Dos alertas sobre la misma cuenta, separadas por días:
+
+        [Media]  Cuenta svc_backup usada para un logon interactivo (type 2) ayer
+        [Alta]   svc_backup ejecutó un comando no relacionado a backups, ahora
+    options:
+      - { id: check_cmd_svc,    label: "Ver qué comando ejecutó svc_backup" }
+      - { id: disable_svc,      label: "Deshabilitar la cuenta svc_backup" }
+      - { id: check_backup_jobs, label: "Confirmar que los backups programados no se rompen al deshabilitarla" }
+      - { id: check_logon_src,  label: "Ver desde qué host se originó el logon interactivo de ayer" }
+      - { id: rotate_creds,     label: "Rotar las credenciales de svc_backup" }
+      - { id: notify_ir,        label: "Avisar a IR: cuenta de servicio con uso anómalo" }
+      - { id: ignore_alert,     label: "Marcar como ruido: las cuentas de servicio generan falsos positivos" }
+      - { id: restart_backup_svc, label: "Reiniciar el servicio de backup" }
+    key:
+      required_before:
+        - [check_cmd_svc, notify_ir]
+        - [check_backup_jobs, disable_svc]
+      relevant: [check_cmd_svc, check_logon_src, check_backup_jobs, disable_svc]
+      reasoning: |
+        Una cuenta de servicio con un logon interactivo y un comando fuera
+        de su función es, por definición, credenciales privilegiadas con
+        uso anómalo — eso dispara escalado (§3.6 del camino de criterio),
+        pero recién después de ver qué comando corrió, para que IR reciba
+        algo concreto. Deshabilitarla sin confirmar qué backups dependen de
+        ella puede romper producción — y eso es exactamente lo que dice la
+        ficha de escalado sobre contención que rompe producción.
+      error_cost: |
+        Deshabilitar svc_backup sin chequear los jobs puede tirar abajo los
+        backups de la noche. Avisar a IR sin saber qué comando corrió es un
+        escalado sin contenido.
+
+  - id: SIM-07
+    title: "19:20, martes"
+    situation: |
+      Una alerta de ransomware en curso:
+
+        [Crít]  WS-CONT-05 · Cifrado masivo de archivos detectado, en progreso
+    options:
+      - { id: isolate_now,     label: "Aislar WS-CONT-05 de la red YA" }
+      - { id: check_spread,    label: "Ver si el cifrado ya llegó a algún share de red" }
+      - { id: escalate_ir_now, label: "Escalar a IR de inmediato" }
+      - { id: identify_family, label: "Identificar la familia de ransomware por la nota/extensión" }
+      - { id: check_backups,   label: "Verificar que los backups no están en el mismo segmento" }
+      - { id: negotiate,       label: "Contactar a quien dejó la nota de rescate" }
+      - { id: full_report,     label: "Escribir el informe completo antes de actuar" }
+      - { id: reimage_now,     label: "Reimagear WS-CONT-05 inmediatamente" }
+    key:
+      required_before:
+        - [isolate_now, identify_family]
+        - [isolate_now, check_backups]
+      relevant: [isolate_now, check_spread, escalate_ir_now, check_backups]
+      reasoning: |
+        Con cifrado EN CURSO, aislar es lo primero — es la única acción
+        reversible y barata que de verdad para el daño mientras se
+        investiga el resto. Ransomware con cifrado activo dispara escalado
+        siempre (ficha de escalado, §3.6): eso no espera a que termine el
+        triage. Identificar la familia y revisar backups importan, pero
+        después de haber cortado la propagación.
+      error_cost: |
+        No aislar primero deja que el cifrado siga avanzando mientras se
+        identifica la familia. Reimagear antes de que IR intervenga
+        destruye la evidencia forense del incidente.
+
+  - id: SIM-08
+    title: "10:00, jueves"
+    situation: |
+      Una alerta de bajo volumen que se repite seguido:
+
+        [Baja]  340 alertas idénticas de "PowerShell ejecutó un script firmado"
+                en los últimos 30 minutos, todas del mismo agente de IT
+    options:
+      - { id: check_script_sig, label: "Confirmar que el script está firmado por IT" }
+      - { id: check_source_host, label: "Ver si las 340 vienen del mismo host o de varios" }
+      - { id: escalate_volume,  label: "Escalar por el volumen: 340 alertas es demasiado" }
+      - { id: tune_rule,        label: "Ajustar la regla para que no dispare con este script firmado" }
+      - { id: isolate_all,      label: "Aislar todos los hosts que dispararon la alerta" }
+      - { id: disable_it_agent, label: "Deshabilitar el agente de IT que lo ejecuta" }
+      - { id: close_as_fp,      label: "Cerrar las 340 como falso positivo sin más" }
+      - { id: notify_it_team,   label: "Avisar al equipo de IT que generó el volumen" }
+    key:
+      required_before:
+        - [check_script_sig, tune_rule]
+        - [check_source_host, tune_rule]
+      relevant: [check_script_sig, check_source_host, tune_rule, notify_it_team]
+      reasoning: |
+        Mucho volumen del mismo script firmado, de un agente conocido, es
+        una regla mal afinada, no un incidente — la ficha de escalado lo
+        dice explícito: el volumen se siente como gravedad y no lo es.
+        Pero afinar la regla a ciegas (sin confirmar la firma y el origen)
+        puede abrir un hueco real si alguien falsificara esa firma después.
+      error_cost: |
+        Escalar por volumen sin verificar quema credibilidad para el
+        próximo escalado real. Ajustar la regla sin confirmar firma+origen
+        puede crear una excepción que un atacante futuro aproveche.
