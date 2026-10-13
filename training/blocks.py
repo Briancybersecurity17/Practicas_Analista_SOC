@@ -35,6 +35,11 @@ ROOT = HERE.parent
 
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
+# simulations.py vive en la raíz del repo, al lado de drill.py/escalate.py
+# (no en training/) — mismo motivo que ellos: una CLI standalone, si
+# existiera algún día, lo importaría igual sin pasar por training/.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import yaml  # noqa: E402
 
@@ -43,7 +48,7 @@ import track  # noqa: E402
 # Los `kind` que un ítem puede tener. Un kind desconocido es un error de
 # carga: un bloque con un paso que nadie sabe mostrar se nota acá, no tres
 # pantallas después.
-KINDS = ("card", "exercise", "drill", "escalation")
+KINDS = ("card", "exercise", "drill", "escalation", "simulation")
 
 # Qué bloques hay que completar para abrir el modo análisis.
 #
@@ -100,6 +105,13 @@ def load_drills(path=None):
 def load_escalations(path=None):
     path = Path(path) if path else HERE / "escalation-cases.yaml"
     return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def load_simulations(path=None):
+    if path:
+        return yaml.safe_load(Path(path).read_text(encoding="utf-8"))["situations"]
+    import simulations as sim_engine
+    return sim_engine.load_simulations()
 
 
 def cards_by_id(doc):
@@ -173,16 +185,29 @@ def resolve_item(item, ctx):
             "interaction": "matrix",
         }
 
-    found = next((c for c in ctx["escalations"]["cases"]
-                  if c["id"] == item_id), None)
+    if kind == "escalation":
+        found = next((c for c in ctx["escalations"]["cases"]
+                      if c["id"] == item_id), None)
+        if not found:
+            raise ValueError(
+                f"El caso '{item_id}' no está en escalation-cases.yaml")
+        return {
+            "kind": "escalation",
+            "id": item_id,
+            "title": " ".join(found["case"].strip().split())[:90],
+            "interaction": "escalation",
+        }
+
+    found = next((s for s in ctx["simulations"]
+                  if s["id"] == item_id), None)
     if not found:
         raise ValueError(
-            f"El caso '{item_id}' no está en escalation-cases.yaml")
+            f"La situación '{item_id}' no está en simulations.yaml")
     return {
-        "kind": "escalation",
+        "kind": "simulation",
         "id": item_id,
-        "title": " ".join(found["case"].strip().split())[:90],
-        "interaction": "escalation",
+        "title": " ".join(found["situation"].strip().split())[:90],
+        "interaction": "sequence",
     }
 
 
@@ -194,6 +219,7 @@ def context(exercises=None):
         else track.load_exercises(),
         "drills": load_drills(),
         "escalations": load_escalations(),
+        "simulations": load_simulations(),
     }
 
 

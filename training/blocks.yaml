@@ -146,12 +146,21 @@ blocks:
     teaches: |
       Una situación en curso, varias alertas a la vez, y una secuencia de
       pasos que ordenás vos. Se evalúa el orden, no la coincidencia.
-    status: pending
     note: |
-      Todavía no está construido. Es la fase v2.2 del plan: 8 situaciones
-      evaluadas por orden parcial, con restricciones preferibles y
-      obligatorias (§3.4).
-    items: []
+      No hay una secuencia única correcta. La clave define restricciones
+      ("esto antes que aquello"), no una lista: cualquier orden que las
+      respete puntúa completo. Lo que también se evalúa es qué 4 pasos
+      elegiste de la lista más larga — incluir algo irrelevante cuesta
+      tanto como el orden equivocado.
+    items:
+      - { kind: simulation, id: SIM-01 }
+      - { kind: simulation, id: SIM-02 }
+      - { kind: simulation, id: SIM-03 }
+      - { kind: simulation, id: SIM-04 }
+      - { kind: simulation, id: SIM-05 }
+      - { kind: simulation, id: SIM-06 }
+      - { kind: simulation, id: SIM-07 }
+      - { kind: simulation, id: SIM-08 }
 
 # ══════════════════════════════════════════════════════════════════════
 # Fichas de lectura
