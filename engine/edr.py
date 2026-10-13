@@ -72,3 +72,53 @@ def list_devices(engine):
     devices = [{"hostname": h, "department": department_for(h)} for h in hosts]
     devices.sort(key=lambda d: (d["department"], d["hostname"]))
     return devices
+
+
+SHELL_IMAGES = ("cmd.exe", "powershell.exe")
+
+
+def _host_exists(engine, hostname):
+    return any(d["hostname"] == hostname for d in list_devices(engine))
+
+
+def device_activity(engine, hostname, category):
+    """
+    La actividad de UN dispositivo para una de las cuatro pestañas.
+
+    None si el host no existe en el dataset (distinto de [] = existe pero
+    sin eventos en esta categoría — ver Review Focus del plan).
+    """
+    if not _host_exists(engine, hostname):
+        return None
+
+    escaped = hostname.replace('"', '\\"')
+
+    if category == "processes":
+        result = engine.run(
+            f'DeviceProcessEvents | where DeviceName == "{escaped}"')
+        return result.rows
+
+    if category == "network":
+        # Excluye las DNS queries: comparten tabla (DeviceNetworkEvents)
+        # pero ActionType las distingue — el motor las marca como
+        # "DnsQueryResponse" (schema/mappings/kql.yaml, dns_query.filter),
+        # no "DnsQuery".
+        result = engine.run(
+            f'DeviceNetworkEvents | where DeviceName == "{escaped}"')
+        return [r for r in result.rows if r.get("ActionType") != "DnsQueryResponse"]
+
+    if category == "terminal":
+        result = engine.run(
+            f'DeviceProcessEvents | where DeviceName == "{escaped}"')
+        return [r for r in result.rows
+                if str(r.get("FileName", "")).lower() in SHELL_IMAGES]
+
+    if category == "browser":
+        # Ningún tipo de evento del schema actual cubre historial de
+        # navegador (no hay tabla de visitas a URL). Vacío a propósito,
+        # no un bug: no se inventa una fuente que no existe.
+        return []
+
+    raise ValueError(
+        f"Categoría de actividad desconocida: {category!r}. "
+        f"Válidas: processes, network, terminal, browser.")
