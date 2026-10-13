@@ -596,9 +596,20 @@ function renderHistory(queries) {
     row.appendChild(el("span", "hist-n", String(n)));
     row.appendChild(el("span", "hist-rows" + (q.error ? " err" : ""),
       q.error ? "error" : `${q.rows} filas`));
-    row.appendChild(el("span", "hist-q", q.query.replace(/\s+/g, " ")));
-    row.title = "Clic para volver a cargar esta query";
+
+    // Una entrada de Log Management (point-and-click) no tiene `.query`
+    // -- viene de engine/logmgmt.py vía /api/logmgmt/run, no de texto
+    // escrito a mano. Mostrar algo legible en vez de romper el panel.
+    const label = q.built_via === "point_and_click"
+      ? `[Log Management] ${q.source} · ${q.filters.length} filtro${q.filters.length === 1 ? "" : "s"}`
+      : (q.query || "").replace(/\s+/g, " ");
+    row.appendChild(el("span", "hist-q", label));
+
+    row.title = q.built_via === "point_and_click"
+      ? "Armado con Log Management -- no hay texto de query para recargar"
+      : "Clic para volver a cargar esta query";
     row.addEventListener("click", () => {
+      if (q.built_via === "point_and_click") return;
       $("#query").value = q.query;
       $("#query").focus();
     });
