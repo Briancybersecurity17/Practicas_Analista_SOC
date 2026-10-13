@@ -2489,7 +2489,7 @@ function renderEmailDetail() {
 
   if (email.url || email.attachment) {
     const indicators = node("div", "email-indicators");
-    indicators.append(node("p", "email-indicators-head", "Indicios a examinar:"));
+    indicators.append(node("p", "email-indicators-head", "Enlaces y adjuntos:"));
     if (email.url) indicators.append(node("p", "email-indicator", `URL: ${email.url}`));
     if (email.attachment) {
       indicators.append(node("p", "email-indicator", `Adjunto: ${email.attachment}`));
@@ -2524,7 +2524,7 @@ function openEmailDetail(id) {
 
 async function deleteCurrentEmail() {
   if (!EMAIL.selectedId) return;
-  if (!window.confirm("¿Eliminar este correo? No se puede deshacer en esta sesión.")) {
+  if (!window.confirm("¿Eliminar este correo? Podés deshacerlo con \"Restaurar bandeja\".")) {
     return;
   }
   const r = await api("/api/email/delete", { id: EMAIL.selectedId });
@@ -2536,9 +2536,19 @@ async function deleteCurrentEmail() {
   await runEmailFilter();
 }
 
+async function restoreEmailInbox() {
+  const r = await api("/api/email/restore", {});
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo restaurar la bandeja", true);
+    return;
+  }
+  await runEmailFilter();
+}
+
 function wireEmailSecurity() {
   q("#email-filter-sender").addEventListener("input", runEmailFilter);
   q("#email-filter-recipient").addEventListener("input", runEmailFilter);
+  q("#email-restore").addEventListener("click", restoreEmailInbox);
   q("#email-list").addEventListener("click", (ev) => {
     const row = ev.target.closest("[data-email-id]");
     if (!row) return;

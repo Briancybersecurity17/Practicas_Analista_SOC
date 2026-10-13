@@ -1279,6 +1279,20 @@ def api_email_delete(payload):
     return {"ok": True, "deleted_ids": deleted}
 
 
+def api_email_restore(_payload):
+    """
+    Deshace TODAS las eliminaciones de Email Security sin tocar nada más
+    de la sesión del caso. Antes de esto, la única forma de recuperar un
+    correo eliminado era play.py --reset, que borra queries/timeline/
+    ticket junto con todo -- un costo real para repetir el ejercicio de
+    phishing (hallado en la revisión final de este plan).
+    """
+    session = LAB.load_session()
+    session["email_deleted"] = []
+    LAB.save_session(session)
+    return {"ok": True, "deleted_ids": []}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -1328,6 +1342,7 @@ ROUTES = {
     # v2.5 — Organización ACME / Email Security
     "/api/email/inbox": api_email_inbox,
     "/api/email/delete": api_email_delete,
+    "/api/email/restore": api_email_restore,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.

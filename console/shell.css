@@ -1711,15 +1711,20 @@
   font: 400 13px/1.5 var(--mono, monospace);
   margin: 10px 0;
 }
+/* Estilo NEUTRO a propósito: antes esta caja tenía --crit (rojo) y solo
+   aparecía en el correo de phishing, así que funcionaba como un cartel
+   de "este es el malo" sin que el analista mirara el contenido (hallado
+   en la revisión final de este plan). Ahora también aparece en correos
+   legítimos con adjunto/URL real -- el color no puede delatar nada. */
 .email-indicators {
-  border-left: 3px solid var(--crit, #f85149);
+  border-left: 3px solid var(--line, #262e3a);
   padding: 8px 10px;
   margin-top: 10px;
   background: var(--bg-input, #0a0e14);
 }
 .email-indicators-head {
   font-weight: 600;
-  color: var(--crit, #f85149);
+  color: var(--fg, #d7dde6);
 }
 .email-indicator {
   font: 400 12px/1.5 var(--mono, monospace);

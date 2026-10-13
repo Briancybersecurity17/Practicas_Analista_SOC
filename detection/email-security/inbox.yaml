@@ -4,8 +4,16 @@
 # 2026-10-13-email-security-design.md).
 #
 # `phishing` es documentación interna -- NUNCA viaja al frontend
-# (ver engine/email_security.py:public_view). `url`/`attachment` SOLO
-# existen en las entradas de phishing.
+# (ver engine/email_security.py:public_view).
+#
+# `url`/`attachment` NO son exclusivos del correo de phishing -- algunos
+# correos legítimos (email-06, email-07) también los tienen, a propósito
+# (hallado en la revisión final de este plan: cuando SOLO el phishing
+# tenía estos campos, la caja "Indicios a examinar" en la UI funcionaba
+# como un cartel de "este es el malo", sin que el analista tuviera que
+# mirar el contenido. Decisión de Brian: la presencia del campo no puede
+# ser la respuesta -- el analista tiene que decidir por remitente
+# externo, URL rara, nombre de archivo con doble extensión, etc.)
 
 - id: "email-01"
   from: "it-notificaciones@acme.local"
@@ -110,6 +118,7 @@
     Saludos,
     L. Castro
   phishing: false
+  attachment: "planilla_gastos_Q1.xlsx"
 
 - id: "email-07"
   from: "it-notificaciones@acme.local"
@@ -125,3 +134,4 @@
 
     IT ACME
   phishing: false
+  url: "https://intranet.acme.local/seguridad/politica-contrasenas"
