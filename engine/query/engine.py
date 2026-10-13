@@ -166,3 +166,13 @@ class QueryEngine:
             query, self.rows_for_source, limit=limit or self.MAX_ROWS
         )
         return QueryResult(rows, truncated, query_text, self.stack)
+
+    def run_ast(self, query, limit=None):
+        """
+        Como run(), pero el caller ya construyó el AST (ej. el
+        point-and-click de Log Management) — se salta parse().
+        """
+        rows, truncated = execute(
+            query, self.rows_for_source, limit=limit or self.MAX_ROWS
+        )
+        return QueryResult(rows, truncated, repr(query), self.stack)
