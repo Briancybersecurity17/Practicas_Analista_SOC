@@ -1,0 +1,40 @@
+# Indicadores curados de reportes reales ya citados en el proyecto.
+# NADA generado ni inventado para esta lista -- cada `value` está en el
+# `report` que lo acompaña, verificable ahí (SPEC-v2.5-EDR.md §5.2).
+#
+# type ∈ {ip, domain, hash_sha256, filename}
+
+- value: "185.220.101.44"
+  type: ip
+  source: "SC-001 — C2 de la cadena macro→DLL"
+  report: "scenarios/SC-001-macro-to-c2/generate.py"
+
+- value: "cdn.inv-acme.net"
+  type: domain
+  source: "SC-001 — dominio C2 de la cadena macro→DLL"
+  report: "scenarios/SC-001-macro-to-c2/generate.py"
+
+- value: "9f2b7c41e8a03d5e6417b2c0d8e5a1934f7c2b8e0d461a9c3f5e7b2048d6c1a3"
+  type: hash_sha256
+  source: "SC-001 — hash de Factura_4471.dll (luego wsupdate.dll)"
+  report: "scenarios/SC-001-macro-to-c2/generate.py"
+
+- value: "91.194.11.64"
+  type: ip
+  source: "CTI-001 — Lunar Spider, dropper inicial (hxxp://91.194.11[.]64/MSI.msi)"
+  report: "detection/cti-exercises/CTI-001-lunar-spider.yaml"
+
+- value: "45.135.232.3"
+  type: ip
+  source: "CTI-001 — Lunar Spider, exfiltración vía Rclone renombrado"
+  report: "detection/cti-exercises/CTI-001-lunar-spider.yaml"
+
+- value: "upfilles.dll"
+  type: filename
+  source: "CTI-001 — Lunar Spider, Brute Ratel C4 (export \"stow\")"
+  report: "detection/cti-exercises/CTI-001-lunar-spider.yaml"
+
+- value: "wscadminui.dll"
+  type: filename
+  source: "CTI-001 — Lunar Spider, Brute Ratel C4 (renombre posterior)"
+  report: "detection/cti-exercises/CTI-001-lunar-spider.yaml"
