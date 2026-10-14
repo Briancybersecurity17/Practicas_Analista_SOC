@@ -53,6 +53,7 @@ import threat_intel  # noqa: E402
 import email_security  # noqa: E402
 import ticket  # noqa: E402
 import track  # noqa: E402
+import playbook  # noqa: E402
 
 from bridge import diagnose  # noqa: E402
 from compiler import SigmaError  # noqa: E402
@@ -369,6 +370,76 @@ def api_alert_status(_payload):
     sin tener que pedir /api/state entero."""
     session = LAB.load_session()
     return {"ok": True, "ticket": ticket.ensure_ticket(session)}
+
+
+# ── Monitoring + Case Management + Playbook (2026-10-14) ───────────────
+#
+# AISLAMIENTO: monitoring-alerts.yaml es contenido curado a mano, mismo
+# nivel que action-drills.yaml — ninguna alerta deriva de
+# scenarios/*/generate.py. playbook-generic.yaml no tiene clave que
+# proteger: es un árbol de navegación, no un ejercicio con respuesta
+# correcta (ver el propio YAML).
+
+def _monitoring_alerts():
+    data = yaml.safe_load(
+        (ROOT / "training" / "monitoring-alerts.yaml").read_text(
+            encoding="utf-8"))
+    return data["alerts"]
+
+
+def api_monitoring_alerts(_payload):
+    """El catálogo completo, con el status derivado del ticket de cada
+    alerta (si lo tiene). Una sola sesión por scenario hoy (SC-001), así
+    que el ticket que importa es siempre el de la sesión activa."""
+    session = LAB.load_session()
+    t = ticket.ensure_ticket(session)
+    out = []
+    for a in _monitoring_alerts():
+        entry = dict(a)
+        if t.get("alert_id") == a["id"]:
+            entry["status"] = (
+                "closed" if t["status"] == "closed" else "investigation")
+        else:
+            entry["status"] = "main"
+        out.append(entry)
+    return {"ok": True, "alerts": out}
+
+
+def api_monitoring_create_ticket(payload):
+    """Toma una alerta del catálogo como ticket. Mismo patrón que
+    api_alert_take, pero fijando además de qué alerta se trata."""
+    alert_id = (payload.get("alert_id") or "").strip()
+    alerts = {a["id"]: a for a in _monitoring_alerts()}
+    if alert_id not in alerts:
+        return {"ok": False,
+                "error": f"No existe la alerta '{alert_id}'."}
+
+    session = LAB.load_session()
+    t = ticket.ensure_ticket(session)
+    t["alert_id"] = alert_id
+    result = ticket.take(session)
+    if result["ok"]:
+        LAB.save_session(session)
+    return result
+
+
+def api_playbook_get(payload):
+    pb = playbook.load_playbook()
+    node_id = (payload.get("node_id") or "start").strip()
+    n = playbook.node(pb, node_id)
+    if n is None:
+        return {"ok": False, "error": f"No existe el nodo '{node_id}'."}
+    return {"ok": True, "node": n}
+
+
+def api_playbook_advance(payload):
+    node_id = (payload.get("node_id") or "").strip()
+    choice = (payload.get("choice") or "").strip()
+    session = LAB.load_session()
+    result = playbook.advance(session, node_id, choice)
+    if result["ok"]:
+        LAB.save_session(session)
+    return result
 
 
 def api_report_save(payload):
@@ -1400,6 +1471,11 @@ ROUTES = {
     "/api/email/inbox": api_email_inbox,
     "/api/email/delete": api_email_delete,
     "/api/email/restore": api_email_restore,
+    # Monitoring + Case Management + Playbook
+    "/api/monitoring/alerts": api_monitoring_alerts,
+    "/api/monitoring/create-ticket": api_monitoring_create_ticket,
+    "/api/playbook/get": api_playbook_get,
+    "/api/playbook/advance": api_playbook_advance,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
@@ -1415,7 +1491,8 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/edr/devices", "/api/edr/device",
              "/api/logmgmt/sources", "/api/logmgmt/fields",
              "/api/threat-intel/lookup",
-             "/api/email/inbox")
+             "/api/email/inbox",
+             "/api/monitoring/alerts", "/api/playbook/get")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",

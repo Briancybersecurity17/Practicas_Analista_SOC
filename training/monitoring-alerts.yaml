@@ -1,0 +1,59 @@
+# El catálogo de alertas de Monitoring (spec
+# 2026-10-14-monitoring-casos-playbook-design.md §2, §3.1).
+#
+# SC-001 ES LA ÚNICA CON is_case: true. El MITRE/descripción de su
+# tarjeta es contenido NUEVO, curado a mano acá — NUNCA deriva de
+# scenarios/SC-001-macro-to-c2/generate.py (ese archivo tiene la cadena
+# completa evento-por-evento, que es la clave de corrección). Las
+# técnicas de acá son de ALTO NIVEL, el tipo de cosa que un L1 vería en
+# una alerta real antes de investigar, no la hoja de ruta del caso.
+#
+# Las demás (is_case: false) son genéricas, sin dataset propio — sirven
+# para validar que Monitoring/Investigation/Closed funcionan con más de
+# una alerta en pantalla. Brian ya anticipó escalar esto a ~30 alertas
+# de varios tipos en una ronda futura.
+
+alerts:
+  - id: SC-001
+    rule: "SOC-144 — Macro de Office con descarga posterior"
+    severity: Alta
+    alert_type: Malware
+    mitre: [T1566.001, T1204.002]
+    summary: "Posible ejecución de macro maliciosa en estación de Finanzas"
+    is_case: true
+    scenario: SC-001
+
+  - id: ALERT-02
+    rule: "SOC-170 — Passwd en URL solicitada"
+    severity: Alta
+    alert_type: "Web Attack"
+    mitre: [T1190]
+    summary: "Posible LFI: 'passwd' detectado en URL solicitada"
+    hostname: "WebServer1006"
+    source_ip: "106.55.45.162"
+    destination_ip: "172.16.17.13"
+    requested_url: "https://172.16.17.13/?file=../../../../etc/passwd"
+    is_case: false
+
+  - id: ALERT-03
+    rule: "SOC-120 — Phishing detectado, interno a interno"
+    severity: Media
+    alert_type: Phishing
+    mitre: [T1566.002]
+    summary: "Correo con link sospechoso enviado desde cuenta interna comprometida"
+    hostname: "WS-RRHH-04"
+    source_ip: "10.10.4.12"
+    destination_ip: "10.10.2.8"
+    is_case: false
+
+  - id: ALERT-04
+    rule: "SOC-165 — Posible payload de SQL Injection"
+    severity: Alta
+    alert_type: "Web Attack"
+    mitre: [T1190]
+    summary: "Patrón de SQL Injection detectado en parámetro de formulario web"
+    hostname: "WebServer1002"
+    source_ip: "198.51.100.23"
+    destination_ip: "172.16.17.10"
+    requested_url: "https://172.16.17.10/login?user=admin' OR '1'='1"
+    is_case: false
