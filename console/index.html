@@ -51,7 +51,7 @@
         <span class="menu-item-go" aria-hidden="true">▸</span>
       </button>
 
-      <button class="menu-item" data-go="analyze">
+      <button class="menu-item" data-go="monitoring">
         <span class="menu-item-k">02</span>
         <span class="menu-item-body">
           <span class="menu-item-t">Analizar alertas</span>
@@ -207,6 +207,67 @@
           </div>
         </div>
       </section>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MONITORING ═══════════════════════════════════════════════════════ -->
+<div class="screen sub" id="screen-monitoring" hidden>
+  <div class="mon-wrap">
+    <header class="sub-head">
+      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <h2>Monitoring</h2>
+    </header>
+
+    <nav class="mon-nav" id="mon-nav">
+      <button class="mon-nav-item" data-mon="main" aria-current="true">Main Channel</button>
+      <button class="mon-nav-item" data-mon="investigation">Investigation Channel</button>
+      <button class="mon-nav-item" data-mon="closed">Closed Alerts</button>
+    </nav>
+
+    <div class="mon-body" id="mon-body">
+      <section class="mon-section" data-mon-section="main">
+        <div class="mon-list" id="mon-list-main"></div>
+      </section>
+
+      <section class="mon-section" data-mon-section="investigation" hidden>
+        <div class="mon-list" id="mon-list-investigation"></div>
+      </section>
+
+      <section class="mon-section" data-mon-section="closed" hidden>
+        <div class="mon-list" id="mon-list-closed"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- CASE MANAGEMENT ───────────────────────────────────────────────────── -->
+<div class="screen sub" id="screen-case" hidden>
+  <div class="mon-wrap">
+    <header class="sub-head">
+      <button class="small ghost" data-go="monitoring">◂ Monitoring</button>
+      <h2>Incident Details</h2>
+    </header>
+
+    <div class="mon-case-detail" id="mon-case-detail"></div>
+
+    <div class="mon-case-actions">
+      <button class="primary" id="btn-mon-start-playbook">Start Playbook</button>
+    </div>
+  </div>
+</div>
+
+<!-- WIZARD DEL PLAYBOOK (overlay) — mismo patrón que #ref-overlay ──────── -->
+<div class="playbook-overlay" id="playbook-overlay" hidden role="dialog"
+     aria-modal="true" aria-labelledby="playbook-question">
+  <div class="playbook-sheet" id="playbook-sheet">
+    <header class="playbook-head">
+      <button class="small ghost" id="btn-playbook-close" aria-label="Cerrar">✕</button>
+    </header>
+    <p class="playbook-q" id="playbook-question"></p>
+    <div class="playbook-opts" id="playbook-options"></div>
+    <div class="playbook-nav">
+      <button class="small ghost" id="btn-playbook-back">◂ Atrás</button>
     </div>
   </div>
 </div>

@@ -194,12 +194,14 @@ const KINDS = {
 };
 
 const SCREENS = {
-  splash:   "#screen-splash",
-  menu:     "#screen-menu",
-  options:  "#screen-options",
-  training: "#screen-training",
-  org:      "#screen-org",
-  analyze:  "#app",
+  splash:      "#screen-splash",
+  menu:        "#screen-menu",
+  options:     "#screen-options",
+  training:    "#screen-training",
+  org:         "#screen-org",
+  monitoring:  "#screen-monitoring",
+  case:        "#screen-case",
+  analyze:     "#app",
 };
 
 /* ── Navegación ──────────────────────────────────────────────────────── */
@@ -218,6 +220,7 @@ async function go(name) {
   if (name === "menu") await refreshMenu();
   if (name === "options") renderOptions();
   if (name === "org") await openOrg();
+  if (name === "monitoring") await openMonitoring();
 
   for (const [key, sel] of Object.entries(SCREENS)) {
     const el = q(sel);
@@ -281,7 +284,7 @@ async function refreshMenu() {
   if (t.done === t.total) meta.dataset.done = "1";
   else delete meta.dataset.done;
 
-  const item = q('.menu-item[data-go="analyze"]');
+  const item = q('.menu-item[data-go="monitoring"]');
   const aMeta = q("#menu-analyze-meta");
   if (t.gate.open) {
     delete item.dataset.locked;
@@ -2400,6 +2403,243 @@ function wireOrg() {
   });
 }
 
+/* ── Monitoring: Main / Investigation / Closed ──────────────────────────
+ * Reemplaza la entrada directa a "analyze" del menú (spec
+ * 2026-10-14-monitoring-casos-playbook-design.md §6.1): el analista
+ * elige una alerta de una cola antes de investigarla, en vez de entrar
+ * directo a SC-001 como hacía hasta ahora. */
+
+const MON = { alerts: [] };
+
+async function openMonitoring() {
+  const r = await api("/api/monitoring/alerts", {});
+  if (!r.ok) { window.SOCConsole.toast(r.error || "No se pudo cargar Monitoring", true); return; }
+  MON.alerts = r.alerts;
+  renderMonitoringLists();
+}
+
+function renderMonitoringLists() {
+  const byStatus = { main: [], investigation: [], closed: [] };
+  for (const a of MON.alerts) byStatus[a.status].push(a);
+
+  for (const [status, list] of Object.entries(byStatus)) {
+    const host = q(`#mon-list-${status}`);
+    host.replaceChildren();
+    for (const a of list) host.append(monitoringRow(a, status));
+    if (!list.length) {
+      host.append(node("p", "mon-empty", "Nada acá por ahora."));
+    }
+  }
+}
+
+function monitoringRow(alert, status) {
+  const row = node("div", "mon-row");
+  row.dataset.severity = alert.severity.toLowerCase();
+
+  const head = node("div", "mon-row-h");
+  head.append(node("span", "mon-sev", alert.severity));
+  head.append(node("span", "mon-rule", alert.rule));
+  head.append(node("span", "mon-type", alert.alert_type));
+  row.append(head);
+
+  row.append(node("p", "mon-summary", alert.summary));
+
+  if (alert.mitre && alert.mitre.length) {
+    const tags = node("div", "mon-mitre");
+    for (const t of alert.mitre) tags.append(node("span", "chip", t));
+    row.append(tags);
+  }
+
+  if (status === "main") {
+    const btn = node("button", "small primary", "Create Ticket");
+    btn.type = "button";
+    btn.addEventListener("click", () => confirmCreateTicket(alert));
+    row.append(btn);
+  } else if (status === "investigation") {
+    row.classList.add("mon-row-clickable");
+    row.addEventListener("click", () => openCaseManagement(alert.id));
+  } else if (status === "closed") {
+    const btn = node("button", "small ghost", "Reabrir");
+    btn.type = "button";
+    btn.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      const r = await window.SOCConsole.api("/api/alert/reopen", {});
+      if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+      openMonitoring();
+    });
+    row.append(btn);
+  }
+
+  return row;
+}
+
+function confirmCreateTicket(alert) {
+  // Mismo mecanismo que Email Security: window.confirm() nativo, no hay
+  // componente de modal reusable en el proyecto.
+  const ok = window.confirm(
+    `Create ticket for ${alert.id}: ${alert.rule}?`);
+  if (!ok) return;
+  createTicket(alert.id);
+}
+
+async function createTicket(alertId) {
+  const r = await api("/api/monitoring/create-ticket", { alert_id: alertId });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+  await openMonitoring();
+  openCaseManagement(alertId);
+}
+
+function wireMonitoring() {
+  q("#mon-nav").addEventListener("click", (ev) => {
+    const item = ev.target.closest(".mon-nav-item");
+    if (!item) return;
+    const target = item.dataset.mon;
+    for (const btn of document.querySelectorAll(".mon-nav-item")) {
+      btn.toggleAttribute("aria-current", btn === item);
+    }
+    for (const sec of document.querySelectorAll(".mon-section")) {
+      sec.hidden = sec.dataset.monSection !== target;
+    }
+  });
+}
+
+/* ── Case Management ─────────────────────────────────────────────────── */
+
+const CASE = { alert: null };
+
+async function openCaseManagement(alertId) {
+  let alert = MON.alerts.find((a) => a.id === alertId);
+  if (!alert) {
+    await openMonitoring();
+    alert = MON.alerts.find((a) => a.id === alertId);
+  }
+  if (!alert) { window.SOCConsole.toast("No se encontró la alerta", true); return; }
+
+  CASE.alert = alert;
+  const host = q("#mon-case-detail");
+  host.replaceChildren();
+
+  const row = (k, v) => {
+    const r = node("div", "mon-case-row");
+    r.append(node("span", "mon-case-k", k));
+    r.append(node("span", "mon-case-v", v || "—"));
+    return r;
+  };
+  host.append(row("Incident Name", alert.rule));
+  host.append(row("Description", alert.summary));
+  host.append(row("Incident Type", alert.alert_type));
+
+  go("case");
+}
+
+/* ── El wizard del playbook ──────────────────────────────────────────── */
+
+const PB = { current: null, history: [] };
+
+async function openPlaybookWizard() {
+  PB.history = [];
+  await loadPlaybookNode("start");
+  q("#playbook-overlay").hidden = false;
+}
+
+async function loadPlaybookNode(nodeId) {
+  const r = await api("/api/playbook/get", { node_id: nodeId });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+  renderPlaybookNode(r.node);
+}
+
+function renderPlaybookNode(n) {
+  PB.current = n;
+
+  if (n.terminal) {
+    q("#playbook-overlay").hidden = true;
+    finishPlaybook(n.outcome);
+    return;
+  }
+
+  q("#playbook-question").textContent = n.question;
+  const opts = q("#playbook-options");
+  opts.replaceChildren();
+  for (const opt of n.options) {
+    const btn = node("button", "playbook-opt", opt.label);
+    btn.type = "button";
+    btn.addEventListener("click", () => chooseInPlaybook(n.id, opt.label));
+    opts.append(btn);
+  }
+
+  q("#btn-playbook-back").disabled = PB.history.length === 0;
+}
+
+async function chooseInPlaybook(nodeId, label) {
+  const r = await api("/api/playbook/advance", { node_id: nodeId, choice: label });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+  PB.history.push(nodeId);
+  renderPlaybookNode(r.node);
+}
+
+function playbookBack() {
+  const prev = PB.history.pop();
+  if (!prev) return;
+  loadPlaybookNode(prev);
+}
+
+async function finishPlaybook(outcome) {
+  const alert = CASE.alert;
+  if (!alert) return;
+
+  if (alert.is_case) {
+    // SC-001: el playbook terminó, ahora sí a la consola real — mismo
+    // boot() que ya usa go("analyze") hoy, sin tocar console.js.
+    const ok = await window.SOCConsole.boot();
+    if (!ok) return;
+    go("analyze");
+    return;
+  }
+
+  // Alerta simple: resumen + cierre directo con veredicto, sin consola
+  // de queries detrás.
+  renderSimpleCaseClose(outcome);
+}
+
+function renderSimpleCaseClose(outcome) {
+  const host = q("#mon-case-detail");
+  const box = node("div", "mon-case-close");
+  box.append(node("p", "mon-case-close-h",
+    outcome === "fp"
+      ? "El playbook llevó a cerrar como falso positivo."
+      : "El playbook terminó — cerrá el caso con tu veredicto."));
+
+  const verdictRow = node("div", "opt-choices");
+  pickRow(verdictRow, ["TP", "FP"]);
+  if (outcome === "fp") verdictRow.dataset.value = "FP";
+
+  const reason = document.createElement("textarea");
+  reason.rows = 3;
+  reason.placeholder = "¿Qué viste que te lleva a esa conclusión?";
+
+  const submit = node("button", "primary", "Cerrar caso");
+  submit.type = "button";
+  submit.addEventListener("click", async () => {
+    const r = await window.SOCConsole.api("/api/alert/verdict", {
+      verdict: verdictRow.dataset.value, reason: reason.value,
+    });
+    if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+    window.SOCConsole.toast("Caso cerrado.");
+    go("monitoring");
+  });
+
+  box.append(verdictRow, reason, submit);
+  host.append(box);
+}
+
+function wireCaseManagement() {
+  q("#btn-mon-start-playbook").addEventListener("click", openPlaybookWizard);
+  q("#btn-playbook-back").addEventListener("click", playbookBack);
+  q("#btn-playbook-close").addEventListener("click", () => {
+    q("#playbook-overlay").hidden = true;
+  });
+}
+
 /* ── Organización ACME: Log Management (SPEC-v2.5-EDR.md §3) ───────────
  * Point-and-click sobre el mismo motor que ya corre KQL/SPL -- nunca un
  * segundo motor. Ver docs/superpowers/specs/2026-10-13-log-management-design.md.
@@ -2787,6 +3027,8 @@ function bootShell() {
   wireLogMgmt();
   wireThreatIntel();
   wireEmailSecurity();
+  wireMonitoring();
+  wireCaseManagement();
 
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
   // HTML, así que no hay un parpadeo de la consola antes del primer paint.
