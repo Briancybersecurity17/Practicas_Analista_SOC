@@ -1,0 +1,68 @@
+# El playbook genérico del bloque Monitoring (spec
+# 2026-10-14-monitoring-casos-playbook-design.md §3.2/§4).
+#
+# QUÉ ES: un árbol de preguntas que ORDENA la investigación, no la
+# CORRIGE. Ninguna opción es "la incorrecta" — cada una lleva al
+# siguiente paso lógico de la misma forma. La evaluación de qué tan bien
+# se investigó sigue viviendo en el veredicto TP/FP del ticket y, a
+# futuro, en una dimensión nueva de rubrics/L2.yaml (fuera de esta
+# etapa).
+#
+# EL NODO DE CONTENCIÓN (`contain_confirm`) ES SÍ/NO SIN VERIFICAR NADA:
+# no consulta engine/edr.py en el momento, no bloquea si la respuesta no
+# coincide con la realidad. Decisión explícita de Brian: el playbook
+# ayuda, no vigila — fallar acá es parte de aprender. La declaración
+# queda guardada en session["ticket"]["playbook_progress"] con su
+# timestamp, lista para que una evaluación posterior (fuera de esta
+# etapa) la compare contra el estado real si hace falta.
+
+nodes:
+  start:
+    question: "¿El tráfico/actividad es malicioso?"
+    options:
+      - { label: "Sí", next: attack_type }
+      - { label: "No — falso positivo", next: close_fp }
+
+  attack_type:
+    question: "¿Qué tipo de ataque es?"
+    options:
+      - { label: "Command Injection", next: planned_check }
+      - { label: "IDOR", next: planned_check }
+      - { label: "LFI/RFI", next: planned_check }
+      - { label: "SQL Injection", next: planned_check }
+      - { label: "XSS", next: planned_check }
+      - { label: "Malware/Macro", next: planned_check }
+      - { label: "Otro", next: planned_check }
+
+  planned_check:
+    question: "¿Es un test planeado (pentest, simulación anunciada)?"
+    options:
+      - { label: "Planeado", next: close_fp }
+      - { label: "No planeado", next: traffic_direction }
+
+  traffic_direction:
+    question: "¿Dirección del tráfico?"
+    options:
+      - { label: "Interna → Interna", next: contain_decision }
+      - { label: "Interna → Internet", next: contain_decision }
+      - { label: "Internet → Interna", next: contain_decision }
+
+  contain_decision:
+    question: "¿Corresponde contener (aislar el endpoint)?"
+    options:
+      - { label: "Sí", next: contain_confirm }
+      - { label: "No", next: finish_investigate }
+
+  contain_confirm:
+    question: "¿Ya aislaste el endpoint desde Endpoint Security?"
+    options:
+      - { label: "Sí, ya lo contuve", next: finish_investigate }
+      - { label: "Todavía no", next: finish_investigate }
+
+  close_fp:
+    terminal: true
+    outcome: fp
+
+  finish_investigate:
+    terminal: true
+    outcome: investigate

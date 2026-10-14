@@ -1,0 +1,70 @@
+"""
+Motor del playbook genérico de Monitoring (spec
+2026-10-14-monitoring-casos-playbook-design.md §4).
+
+Mismo principio que drill.py/simulations.py: funciones puras, sin
+Flask, sin corrección — ESTE árbol no tiene clave, porque ninguna rama
+es "la incorrecta" (ver el YAML). Lo único que hace este módulo es
+navegar y dejar constancia de por dónde pasó el analista.
+
+AISLAMIENTO: no hay nada que proteger acá — a diferencia de
+drill.py/simulations.py, playbook-generic.yaml no tiene una sección
+`key:` separada del enunciado. Todo el árbol se puede servir entero,
+siempre.
+"""
+
+from pathlib import Path
+
+import yaml
+
+from ticket import ensure_ticket, now
+
+ROOT = Path(__file__).resolve().parent
+PLAYBOOK_FILE = ROOT / "training" / "playbook-generic.yaml"
+
+
+def load_playbook():
+    return yaml.safe_load(PLAYBOOK_FILE.read_text(encoding="utf-8"))
+
+
+def node(playbook, node_id):
+    n = playbook["nodes"].get(node_id)
+    if n is None:
+        return None
+    return {"id": node_id, **n}
+
+
+def advance(session, node_id, choice_label):
+    """
+    Busca `choice_label` entre las opciones del nodo `node_id`, registra
+    el paso en session["ticket"]["playbook_progress"], y devuelve el
+    nodo siguiente (o terminal).
+
+    No valida si la elección fue "buena" — solo si existe como opción
+    real de ESE nodo. Elegir algo que no es una opción válida es un
+    error de forma (un bug de frontend, un id viejo), no una respuesta
+    incorrecta.
+    """
+    playbook = load_playbook()
+    current = node(playbook, node_id)
+    if current is None:
+        return {"ok": False, "error": f"No existe el nodo '{node_id}'."}
+    if current.get("terminal"):
+        return {"ok": False,
+                "error": f"El nodo '{node_id}' ya es un terminal; no "
+                         f"tiene opciones para avanzar."}
+
+    match = next((o for o in current["options"]
+                  if o["label"] == choice_label), None)
+    if match is None:
+        valid = ", ".join(o["label"] for o in current["options"])
+        return {"ok": False,
+                "error": f"'{choice_label}' no es una opción de este "
+                         f"paso. Válidas: {valid}."}
+
+    t = ensure_ticket(session)
+    t["playbook_progress"].append(
+        {"node": node_id, "label": choice_label, "ts": now()})
+
+    next_node = node(playbook, match["next"])
+    return {"ok": True, "node": next_node}
