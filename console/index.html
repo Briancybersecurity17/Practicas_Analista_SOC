@@ -365,6 +365,49 @@
           </div>
         </article>
 
+        <!-- SIMULACIÓN DE DECISIÓN (kind: simulation) ───────────────────
+             Arrastrar 4 de N opciones a los slots, en el orden en que se
+             harían. Se evalúa el orden (restricciones "antes de") y qué
+             se eligió, no una lista única correcta. -->
+        <article class="tr-judge" id="tr-sim" hidden>
+          <header class="tr-card-h">
+            <span class="tr-kind" data-kind="simulation">simulación</span>
+            <span class="tr-id" id="tr-sim-id"></span>
+            <span class="tr-badge" id="tr-sim-badge"></span>
+          </header>
+
+          <div class="tr-signal">
+            <span class="tr-signal-k">la situación</span>
+            <p class="tr-signal-v" id="tr-sim-situation"></p>
+          </div>
+
+          <div class="tr-sim-board">
+            <div class="tr-sim-col">
+              <p class="tr-label">Opciones disponibles</p>
+              <div class="tr-sim-pool" id="tr-sim-pool"></div>
+            </div>
+            <div class="tr-sim-col">
+              <p class="tr-label">Tu secuencia — arrastrá acá, en orden</p>
+              <ol class="tr-sim-slots" id="tr-sim-slots">
+                <li class="tr-sim-slot" data-slot="0"></li>
+                <li class="tr-sim-slot" data-slot="1"></li>
+                <li class="tr-sim-slot" data-slot="2"></li>
+                <li class="tr-sim-slot" data-slot="3"></li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="tr-actions">
+            <button type="button" class="primary" id="btn-tr-sim-answer">Evaluar</button>
+            <span class="tr-scaffold-tag">La clave aparece recién al evaluar</span>
+          </div>
+
+          <div class="tr-feedback" id="tr-sim-feedback"></div>
+          <div class="tr-nav">
+            <button class="small" id="btn-tr-sim-next" hidden>Siguiente paso ▸</button>
+          </div>
+        </article>
+
         <!-- EJERCICIO (kind: exercise) ────────────────────────────────── -->
         <article class="tr-card" id="tr-card" hidden>
           <header class="tr-card-h">

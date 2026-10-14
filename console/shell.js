@@ -190,6 +190,7 @@ const KINDS = {
   exercise:   { label: "ejercicio", short: "ej.",   mark: "▸" },
   drill:      { label: "drill",     short: "drill", mark: "◆" },
   escalation: { label: "escalado",  short: "escal", mark: "▲" },
+  simulation: { label: "simulación", short: "sim.",  mark: "⇅" },
 };
 
 const SCREENS = {
@@ -531,6 +532,7 @@ const STEP_VIEWS = {
   exercise:   "#tr-card",
   drill:      "#tr-drill",
   escalation: "#tr-esc",
+  simulation: "#tr-sim",
 };
 
 function showView(which) {
@@ -556,6 +558,7 @@ async function openStep(kind, id, blockId) {
   if (kind === "card")       renderCard(r);
   if (kind === "drill")      renderDrill(r);
   if (kind === "escalation") renderEscalation(r);
+  if (kind === "simulation") renderSimulation(r);
 
   showView(kind);
   // Abrir una ficha ya la marca leída, así que el mapa tiene que recargarse
@@ -887,6 +890,173 @@ function escKeyBox(key) {
     const why = node("div", "tr-reveal-why");
     why.innerHTML = mdBlock(key.why);
     box.append(why);
+  }
+  return box;
+}
+
+/* ── Paso tipo simulación: arrastrar la secuencia ───────────────────────
+ *
+ * Estado local de la pantalla: qué opciones quedan en el pool y qué id
+ * (o null) ocupa cada uno de los 4 slots. No vive en SH.judge porque
+ * SH.judge es el contrato que ya usan drill/escalation (model/actions/
+ * modifiers) y una simulación no tiene nada de eso — forzarlo ahí
+ * mezclaría dos formas que no se parecen.
+ */
+let SIM_BOARD = { options: [], slots: [null, null, null, null] };
+
+function renderSimulation(r) {
+  const s = r.simulation;
+  const st = r.state || {};
+  SH.judge = { kind: "simulation", id: s.id };
+
+  q("#tr-sim-id").textContent = s.id;
+  q("#tr-sim-situation").textContent = s.situation;
+
+  const badge = q("#tr-sim-badge");
+  if (st.passed) {
+    badge.dataset.state = "solved";
+    badge.textContent = `aprobado · ${st.best}/${st.max}`;
+  } else if (st.attempts) {
+    badge.dataset.state = "new";
+    badge.textContent = `${st.attempts} intento(s) · mejor ${st.best}/${st.max}`;
+  } else {
+    badge.dataset.state = "new";
+    badge.textContent = "sin responder";
+  }
+
+  SIM_BOARD = { options: s.options.slice(), slots: [null, null, null, null] };
+  renderSimBoard();
+  q("#tr-sim-feedback").replaceChildren();
+  q("#btn-tr-sim-next").hidden = true;
+}
+
+/* Pinta el pool y los 4 slots a partir de SIM_BOARD. Se llama entera
+ * después de cualquier cambio en vez de parchear el DOM a mano: con 8-10
+ * fichas arrastrables, redibujar todo es más simple que llevar la cuenta
+ * de qué nodo mover, y el costo es insignificante a este tamaño. */
+function renderSimBoard() {
+  const pool = q("#tr-sim-pool");
+  pool.replaceChildren();
+  const placed = new Set(SIM_BOARD.slots.filter(Boolean));
+  for (const opt of SIM_BOARD.options) {
+    if (placed.has(opt.id)) continue;
+    pool.append(simChip(opt));
+  }
+
+  const slotsEl = q("#tr-sim-slots");
+  for (const li of slotsEl.children) {
+    const idx = Number(li.dataset.slot);
+    const optId = SIM_BOARD.slots[idx];
+    li.replaceChildren();
+    li.removeAttribute("data-filled");
+    if (optId) {
+      const opt = SIM_BOARD.options.find((o) => o.id === optId);
+      li.dataset.filled = "1";
+      li.append(simChip(opt, idx));
+    } else {
+      li.append(node("span", "tr-sim-slot-hint", `${idx + 1}`));
+    }
+  }
+
+  const complete = SIM_BOARD.slots.every(Boolean);
+  q("#btn-tr-sim-answer").disabled = !complete;
+}
+
+function simChip(opt, fromSlot) {
+  const chip = node("button", "tr-sim-chip", opt.label);
+  chip.type = "button";
+  chip.draggable = true;
+  chip.dataset.optId = opt.id;
+  if (fromSlot !== undefined) chip.dataset.fromSlot = String(fromSlot);
+
+  chip.addEventListener("dragstart", (ev) => {
+    ev.dataTransfer.setData("text/plain", opt.id);
+    ev.dataTransfer.effectAllowed = "move";
+  });
+
+  // Click también mueve la ficha al primer slot libre — drag-and-drop
+  // real, pero sin dejar a quien no puede arrastrar (teclado, táctil
+  // torpe) sin forma de avanzar.
+  chip.addEventListener("click", () => {
+    if (fromSlot !== undefined) {
+      SIM_BOARD.slots[fromSlot] = null;
+    } else {
+      const free = SIM_BOARD.slots.findIndex((v) => v === null);
+      if (free === -1) return;
+      SIM_BOARD.slots[free] = opt.id;
+    }
+    renderSimBoard();
+  });
+
+  return chip;
+}
+
+function wireSimDragTargets() {
+  const pool = q("#tr-sim-pool");
+  pool.addEventListener("dragover", (ev) => ev.preventDefault());
+  pool.addEventListener("drop", (ev) => {
+    ev.preventDefault();
+    const optId = ev.dataTransfer.getData("text/plain");
+    removeFromSlots(optId);
+    renderSimBoard();
+  });
+
+  for (const li of q("#tr-sim-slots").children) {
+    li.addEventListener("dragover", (ev) => ev.preventDefault());
+    li.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      const optId = ev.dataTransfer.getData("text/plain");
+      const idx = Number(li.dataset.slot);
+      // Soltar sobre un slot ocupado desplaza esa ficha de vuelta al
+      // pool: nunca dos ids en el mismo slot, nunca el mismo id en dos
+      // slots a la vez.
+      removeFromSlots(optId);
+      SIM_BOARD.slots[idx] = optId;
+      renderSimBoard();
+    });
+  }
+}
+
+/* Saca `optId` de cualquier slot que lo tenga. Se llama ANTES de
+ * colocarlo en el destino — es lo que evita el bug de la Review Focus
+ * #4: arrastrar una ficha ya colocada a otro slot la mueve, no la
+ * duplica. */
+function removeFromSlots(optId) {
+  const at = SIM_BOARD.slots.indexOf(optId);
+  if (at !== -1) SIM_BOARD.slots[at] = null;
+}
+
+async function answerSimulation() {
+  const j = SH.judge;
+  if (!j || j.kind !== "simulation") return;
+  if (!SIM_BOARD.slots.every(Boolean)) {
+    window.SOCConsole.toast("Completá los 4 pasos antes de evaluar", true);
+    return;
+  }
+
+  const r = await api("/api/training/judge", {
+    kind: "simulation", id: j.id, order: SIM_BOARD.slots,
+  });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  renderJudgeResult(q("#tr-sim-feedback"), r, simKeyBox);
+  updateJudgeBadge(q("#tr-sim-badge"), r);
+  labelNext(q("#btn-tr-sim-next"));
+  loadPath(true);
+}
+
+function simKeyBox(key) {
+  const box = node("div", "tr-reveal");
+  box.append(node("p", "tr-reveal-h", "razonamiento de referencia"));
+  const why = node("div", "tr-reveal-why");
+  why.innerHTML = mdBlock(key.reasoning || "");
+  box.append(why);
+
+  if (key.error_cost) {
+    box.append(node("p", "tr-reveal-h", "costo del error"));
+    const ec = node("div", "tr-reveal-why");
+    ec.innerHTML = mdBlock(key.error_cost);
+    box.append(ec);
   }
   return box;
 }
@@ -1289,7 +1459,8 @@ function wireTraining() {
   // camino. "Siguiente" no es "el próximo ejercicio del nivel" — es el ítem
   // que sigue en el bloque, y al terminarlo, el primero del bloque siguiente.
   for (const id of ["#btn-tr-next", "#btn-tr-doc-next",
-                    "#btn-tr-drill-next", "#btn-tr-esc-next"]) {
+                    "#btn-tr-drill-next", "#btn-tr-esc-next",
+                    "#btn-tr-sim-next"]) {
     q(id).addEventListener("click", goNextStep);
   }
 
@@ -1303,6 +1474,9 @@ function wireTraining() {
   });
   q("#btn-tr-drill-mods").addEventListener("click", showModifiers);
   q("#tr-d-cost").addEventListener("input", costCounter);
+
+  q("#btn-tr-sim-answer").addEventListener("click", answerSimulation);
+  wireSimDragTargets();
 
   // Ctrl+Enter ejecuta, como en el editor del modo análisis.
   q("#tr-query").addEventListener("keydown", (ev) => {

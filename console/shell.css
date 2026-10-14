@@ -316,6 +316,70 @@
   color: var(--fg-faint, #5d6876);
 }
 
+/* Bloque 5: tablero de arrastre de la simulación de decisión ----------
+   Tokens: --line/--fg/--bg/--bg-raised/--fg-dim ya existen en
+   console.css (:root) con estos mismos valores de fallback. */
+.tr-sim-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 12px 0;
+}
+@media (max-width: 720px) {
+  .tr-sim-board { grid-template-columns: 1fr; }
+}
+
+.tr-sim-col .tr-label { margin-bottom: 6px; }
+
+.tr-sim-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 48px;
+  padding: 8px;
+  border: 1px dashed var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+
+.tr-sim-chip {
+  padding: 6px 10px;
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  background: var(--bg-raised, #1b222c);
+  color: var(--fg, #d6dde6);
+  font: 500 12px/1.3 var(--sans, sans-serif);
+  cursor: grab;
+  text-align: left;
+}
+.tr-sim-chip:active { cursor: grabbing; }
+.tr-sim-chip:hover { border-color: var(--accent-dim, #2a4866); }
+
+.tr-sim-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.tr-sim-slot {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  background: var(--bg, #0d1117);
+}
+.tr-sim-slot[data-filled="1"] { border-style: solid; }
+.tr-sim-slot:not([data-filled="1"]) { border-style: dashed; }
+
+.tr-sim-slot-hint {
+  color: var(--fg-faint, #5d6876);
+  font: 700 11px/1 var(--mono, monospace);
+}
+
 /* ── ENTRENAMIENTO ───────────────────────────────────────────────────── */
 
 .tr-progress {
@@ -578,6 +642,7 @@
                                    border-color: var(--accent-dim, #2a4866); }
 .tr-kind[data-kind="drill"]      { color: var(--magenta, var(--fg-dim, #8b97a6)); }
 .tr-kind[data-kind="escalation"] { color: var(--media, #e3b341); }
+.tr-kind[data-kind="simulation"] { color: var(--baja, #6e9fd8); }
 
 .tr-card-h {
   display: flex;
