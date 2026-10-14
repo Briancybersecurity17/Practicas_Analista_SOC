@@ -1,12 +1,20 @@
 # El catálogo de alertas de Monitoring (spec
 # 2026-10-14-monitoring-casos-playbook-design.md §2, §3.1).
 #
-# SC-001 ES LA ÚNICA CON is_case: true. El MITRE/descripción de su
-# tarjeta es contenido NUEVO, curado a mano acá — NUNCA deriva de
+# SC-001 ES LA ÚNICA CON is_case: true. Su tarjeta NUNCA deriva de
 # scenarios/SC-001-macro-to-c2/generate.py (ese archivo tiene la cadena
-# completa evento-por-evento, que es la clave de corrección). Las
-# técnicas de acá son de ALTO NIVEL, el tipo de cosa que un L1 vería en
-# una alerta real antes de investigar, no la hoja de ruta del caso.
+# completa evento-por-evento, que es la clave de corrección) — copia
+# literal el `alert.title`/`alert.description` PÚBLICOS de
+# scenarios/SC-001-macro-to-c2/scenario.yaml, que ya dicen
+# explícitamente "Esta es la única información que tenés".
+#
+# HALLAZGO DE LA REVISIÓN FINAL (2026-10-14): la primera versión de esta
+# tarjeta decía "macro maliciosa" y "con descarga posterior", y traía
+# MITRE ya asignado (T1566.001/T1204.002) — eso le regalaba al analista
+# la conclusión que el objetivo #1 del caso le pide determinar
+# ("¿es un verdadero positivo?"). Sin `mitre` acá: cualquier técnica
+# puesta de antemano presupone qué pasó, que es justo lo que el caso
+# pide investigar. Mismo patrón que las trampas #15/#16 de CLAUDE.md.
 #
 # Las demás (is_case: false) son genéricas, sin dataset propio — sirven
 # para validar que Monitoring/Investigation/Closed funcionan con más de
@@ -15,11 +23,10 @@
 
 alerts:
   - id: SC-001
-    rule: "SOC-144 — Macro de Office con descarga posterior"
+    rule: "Proceso de Office creó un proceso hijo inusual"
     severity: Alta
-    alert_type: Malware
-    mitre: [T1566.001, T1204.002]
-    summary: "Posible ejecución de macro maliciosa en estación de Finanzas"
+    alert_type: EDR
+    summary: "WINWORD.EXE lanzó rundll32.exe en WS-FIN-07. Usuario: ACME\\j.morales (Finanzas, sin privilegios de administrador)."
     is_case: true
     scenario: SC-001
 

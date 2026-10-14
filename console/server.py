@@ -406,8 +406,19 @@ def api_monitoring_alerts(_payload):
 
 
 def api_monitoring_create_ticket(payload):
-    """Toma una alerta del catálogo como ticket. Mismo patrón que
-    api_alert_take, pero fijando además de qué alerta se trata."""
+    """
+    Toma una alerta del catálogo como ticket. Mismo patrón que
+    api_alert_take, pero fijando además de qué alerta se trata.
+
+    HALLAZGO DE LA REVISIÓN FINAL: hoy hay un solo archivo de sesión
+    (`session-SC-001.json`, ver `Lab.session_path`), así que hay un solo
+    ticket para las 4 alertas del catálogo. Sin este chequeo, tomar una
+    alerta B mientras A está `in_progress` pisaba silenciosamente
+    `alert_id`/`taken_at` de A — A volvía a aparecer en Main como si
+    nunca se hubiera tomado, perdiendo su progreso. Hasta que el ticket
+    sea por alerta (fuera de esta etapa), la regla es: una sola alerta
+    activa a la vez, y pedir otra se rechaza nombrando cuál está activa.
+    """
     alert_id = (payload.get("alert_id") or "").strip()
     alerts = {a["id"]: a for a in _monitoring_alerts()}
     if alert_id not in alerts:
@@ -416,6 +427,12 @@ def api_monitoring_create_ticket(payload):
 
     session = LAB.load_session()
     t = ticket.ensure_ticket(session)
+    active = t.get("alert_id")
+    if active and active != alert_id and t["status"] != "closed":
+        return {"ok": False,
+                "error": f"Ya tenés '{active}' activa (in_progress). "
+                         f"Cerrala antes de tomar '{alert_id}'."}
+
     t["alert_id"] = alert_id
     result = ticket.take(session)
     if result["ok"]:

@@ -63,8 +63,12 @@ def advance(session, node_id, choice_label):
                          f"paso. Válidas: {valid}."}
 
     t = ensure_ticket(session)
+    # `alert_id`: para que una evaluación futura (fuera de esta etapa)
+    # pueda separar los pasos de una alerta de los de otra, si el
+    # analista llegó a investigar más de una en la misma sesión.
     t["playbook_progress"].append(
-        {"node": node_id, "label": choice_label, "ts": now()})
+        {"node": node_id, "label": choice_label, "ts": now(),
+         "alert_id": t.get("alert_id")})
 
     next_node = node(playbook, match["next"])
     return {"ok": True, "node": next_node}

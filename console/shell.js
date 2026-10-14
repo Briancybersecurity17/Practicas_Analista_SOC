@@ -2458,7 +2458,35 @@ function monitoringRow(alert, status) {
   } else if (status === "investigation") {
     row.classList.add("mon-row-clickable");
     row.addEventListener("click", () => openCaseManagement(alert.id));
+    // Un caso real ya tomado no tiene por qué rehacer el playbook cada
+    // vez que se vuelve — ir directo a la consola (hallazgo de la
+    // revisión final: sin esto, la única entrada a #app era terminar el
+    // wizard de nuevo, y eso reescribía playbook_progress en cada visita).
+    if (alert.is_case) {
+      const open = node("button", "small ghost", "Abrir consola");
+      open.type = "button";
+      open.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        CASE.alert = alert;
+        const ok = await window.SOCConsole.boot();
+        if (!ok) return;
+        go("analyze");
+      });
+      row.append(open);
+    }
   } else if (status === "closed") {
+    if (alert.is_case) {
+      const open = node("button", "small ghost", "Abrir consola");
+      open.type = "button";
+      open.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        CASE.alert = alert;
+        const ok = await window.SOCConsole.boot();
+        if (!ok) return;
+        go("analyze");
+      });
+      row.append(open);
+    }
     const btn = node("button", "small ghost", "Reabrir");
     btn.type = "button";
     btn.addEventListener("click", async (ev) => {
@@ -2529,6 +2557,23 @@ async function openCaseManagement(alertId) {
   host.append(row("Description", alert.summary));
   host.append(row("Incident Type", alert.alert_type));
 
+  // El resto de los campos libres del YAML (hostname, IPs, URL, lo que
+  // tenga cada alerta según su tipo) — sin esto, una alerta is_case:
+  // false no muestra NADA para investigar (hallazgo de la revisión
+  // final). severity ya se ve en Monitoring; mitre ya se ve como chips
+  // arriba de la fila; status/scenario/is_case/id son metadatos
+  // internos, no datos de la alerta.
+  const SKIP = new Set(["id", "rule", "summary", "alert_type", "severity",
+                        "mitre", "status", "scenario", "is_case"]);
+  const LABELS = {
+    hostname: "Hostname", source_ip: "Source IP",
+    destination_ip: "Destination IP", requested_url: "Requested URL",
+  };
+  for (const [key, value] of Object.entries(alert)) {
+    if (SKIP.has(key)) continue;
+    host.append(row(LABELS[key] || key, value));
+  }
+
   go("case");
 }
 
@@ -2587,7 +2632,12 @@ async function finishPlaybook(outcome) {
   const alert = CASE.alert;
   if (!alert) return;
 
-  if (alert.is_case) {
+  // Un terminal "fp" cierra directo con el formulario corto, sea o no
+  // un caso real — spec §6.2. El criterio para ir a la consola no es
+  // solo is_case, es is_case Y que el playbook haya terminado en
+  // "investigate" (hallazgo de la revisión final: antes, un caso real
+  // SIEMPRE entraba a la consola sin mirar el outcome).
+  if (alert.is_case && outcome === "investigate") {
     // SC-001: el playbook terminó, ahora sí a la consola real — mismo
     // boot() que ya usa go("analyze") hoy, sin tocar console.js.
     const ok = await window.SOCConsole.boot();
@@ -2596,13 +2646,18 @@ async function finishPlaybook(outcome) {
     return;
   }
 
-  // Alerta simple: resumen + cierre directo con veredicto, sin consola
-  // de queries detrás.
+  // Alerta simple, o un caso real que dio falso positivo: resumen +
+  // cierre directo con veredicto, sin consola de queries detrás.
   renderSimpleCaseClose(outcome);
 }
 
 function renderSimpleCaseClose(outcome) {
   const host = q("#mon-case-detail");
+  // Sacar una caja de cierre anterior antes de agregar la nueva: sin
+  // esto, repetir el playbook (ej. tras "Reabrir") apilaba una caja de
+  // cierre arriba de la otra en vez de reemplazarla.
+  const old = host.querySelector(".mon-case-close");
+  if (old) old.remove();
   const box = node("div", "mon-case-close");
   box.append(node("p", "mon-case-close-h",
     outcome === "fp"
@@ -2611,7 +2666,16 @@ function renderSimpleCaseClose(outcome) {
 
   const verdictRow = node("div", "opt-choices");
   pickRow(verdictRow, ["TP", "FP"]);
-  if (outcome === "fp") verdictRow.dataset.value = "FP";
+  if (outcome === "fp") {
+    // Precargar FP tiene que pasar por el click real del botón, no solo
+    // setear dataset.value: eso deja la pantalla mostrando TP/FP sin
+    // nada marcado mientras igual se envía FP — el analista ve un
+    // formulario que no refleja lo que va a mandar (hallazgo de la
+    // revisión final).
+    const fpBtn = Array.from(verdictRow.children)
+      .find((b) => b.dataset.value === "FP");
+    if (fpBtn) fpBtn.click();
+  }
 
   const reason = document.createElement("textarea");
   reason.rows = 3;
@@ -2637,6 +2701,21 @@ function wireCaseManagement() {
   q("#btn-playbook-back").addEventListener("click", playbookBack);
   q("#btn-playbook-close").addEventListener("click", () => {
     q("#playbook-overlay").hidden = true;
+  });
+
+  // Mismo patrón que #ref-overlay (línea ~2188): con el wizard abierto,
+  // Esc lo cierra y NO navega al menú — el listener global de Esc
+  // escucha en burbuja, hay que cortarle el evento acá. Sin esto, Esc
+  // con el playbook abierto mandaba al menú y dejaba el overlay
+  // flotando encima, clickeable, sobre una pantalla distinta (hallazgo
+  // de la revisión final).
+  document.addEventListener("keydown", (ev) => {
+    if (q("#playbook-overlay").hidden) return;
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      q("#playbook-overlay").hidden = true;
+    }
   });
 }
 
