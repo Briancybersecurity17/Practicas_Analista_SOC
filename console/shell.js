@@ -907,7 +907,7 @@ let SIM_BOARD = { options: [], slots: [null, null, null, null] };
 function renderSimulation(r) {
   const s = r.simulation;
   const st = r.state || {};
-  SH.judge = { kind: "simulation", id: s.id };
+  SH.judge = { kind: "simulation", id: s.id, options: s.options };
 
   q("#tr-sim-id").textContent = s.id;
   q("#tr-sim-situation").textContent = s.situation;
@@ -1059,6 +1059,22 @@ async function answerSimulation() {
 
 function simKeyBox(key) {
   const box = node("div", "tr-reveal");
+
+  // Los pasos relevantes, con su label — no solo el id. Sin esto, el
+  // alumno lee el razonamiento en prosa pero nunca ve una lista
+  // explícita de cuáles eran los 4 pasos que de verdad importaban.
+  if (key.relevant && key.relevant.length) {
+    const opts = (SH.judge && SH.judge.options) || [];
+    const labelOf = (id) => {
+      const found = opts.find((o) => o.id === id);
+      return found ? found.label : id;
+    };
+    box.append(node("p", "tr-reveal-h", "los pasos que importaban"));
+    const ul = node("ul", "md-list");
+    for (const id of key.relevant) ul.append(node("li", null, labelOf(id)));
+    box.append(ul);
+  }
+
   box.append(node("p", "tr-reveal-h", "razonamiento de referencia"));
   const why = node("div", "tr-reveal-why");
   why.innerHTML = mdBlock(key.reasoning || "");

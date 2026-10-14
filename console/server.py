@@ -1039,10 +1039,11 @@ def api_training_judge(payload):
             return {"ok": False, "error": f"No existe la situación '{step_id}'."}
 
         order = payload.get("order")
-        if not isinstance(order, list) or len(order) != 4:
+        if (not isinstance(order, list) or len(order) != 4
+                or not all(isinstance(o, str) for o in order)):
             return {"ok": False,
-                    "error": "Elegí exactamente 4 pasos, en el orden en "
-                             "que los harías."}
+                    "error": "Elegí exactamente 4 pasos (como texto), en "
+                             "el orden en que los harías."}
         if len(set(order)) != len(order):
             return {"ok": False,
                     "error": "Hay un paso repetido en tu secuencia — "
@@ -1054,7 +1055,8 @@ def api_training_judge(payload):
                     "error": f"'{bad[0]}' no es una opción de esta "
                              f"situación."}
 
-        score, notes = grade_simulation(order, found["key"])
+        labels = {o["id"]: o["label"] for o in found["options"]}
+        score, notes = grade_simulation(order, found["key"], labels)
         state = prog.record_judgment(step_id, score, 100,
                                       {"answer": {"order": order}})
         return {"ok": True, "kind": "simulation", "id": step_id,

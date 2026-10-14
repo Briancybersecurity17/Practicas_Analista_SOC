@@ -83,13 +83,25 @@ def shuffled_options(sim_id, options, key=None):
         shuffled = shuffle_with(f"{sim_id}::{attempt}")
 
 
-def grade(answer, key):
+def grade(answer, key, labels=None):
     """
     answer: lista ordenada de ids elegidos por el alumno (hasta 4).
     key: {"required_before": [[a,b],...], "relevant": [id,...]}.
+    labels: {id: texto legible}, opcional — las notas nombran el label
+        en vez del id interno (hallazgo de la revisión final: el
+        alumno nunca ve `dc_origin` en la UI, solo "Revisar de qué
+        origen vienen los 847 fallos"; una nota con el id crudo es
+        indescifrable para quien respondió). Sin `labels`, se mantiene
+        el comportamiento anterior (el id crudo entre comillas), para
+        no romper a quien llame a `grade()` sin pasarlo.
 
     Devuelve (score 0-100, notes: list[(area, verdict, text)]).
     """
+    labels = labels or {}
+
+    def fmt(item_id):
+        return f"'{labels.get(item_id, item_id)}'"
+
     notes = []
     score = 0.0
 
@@ -126,11 +138,11 @@ def grade(answer, key):
                 if positions[a] < positions[b]:
                     score += per_pair
                     notes.append(("orden", "ok",
-                                  f"'{a}' antes de '{b}': correcto."))
+                                  f"{fmt(a)} antes de {fmt(b)}: correcto."))
                 else:
                     notes.append(("orden", "violated",
-                                  f"Pusiste '{b}' antes de '{a}', y el "
-                                  f"orden correcto es al revés."))
+                                  f"Pusiste {fmt(b)} antes de {fmt(a)}, y "
+                                  f"el orden correcto es al revés."))
             elif has_a or has_b:
                 faltante = a if not has_a else b
                 if faltante not in relevant:
@@ -138,9 +150,9 @@ def grade(answer, key):
                     # la restricción queda satisfecha por defecto.
                     score += per_pair
                     notes.append(("orden", "ok",
-                                  f"'{a}' antes de '{b}': no aplica, "
-                                  f"'{faltante}' no era un paso relevante "
-                                  f"de esta situación."))
+                                  f"{fmt(a)} antes de {fmt(b)}: no aplica, "
+                                  f"{fmt(faltante)} no era un paso "
+                                  f"relevante de esta situación."))
                 else:
                     # Falta SOLO uno, y SÍ era relevante elegirlo: no se
                     # violó activamente el orden, pero tampoco se
@@ -148,16 +160,16 @@ def grade(answer, key):
                     # activa.
                     score += per_pair * 0.5
                     notes.append(("orden", "missing",
-                                  f"Para aplicar el criterio de '{a}' "
-                                  f"antes de '{b}' hace falta elegir los "
-                                  f"dos; te faltó '{faltante}'."))
+                                  f"Para aplicar el criterio de {fmt(a)} "
+                                  f"antes de {fmt(b)} hace falta elegir "
+                                  f"los dos; te faltó {fmt(faltante)}."))
             else:
                 # Faltan los DOS: ni se violó ni se aplicó el criterio.
                 # Sin crédito — a diferencia de "falta uno", acá no hubo
                 # ningún intento de aplicarlo.
                 notes.append(("orden", "missing",
-                              f"No elegiste ni '{a}' ni '{b}' — no se "
-                              f"puede evaluar ese criterio de orden."))
+                              f"No elegiste ni {fmt(a)} ni {fmt(b)} — no "
+                              f"se puede evaluar ese criterio de orden."))
 
     # ── relevant incluidos: 30 puntos repartidos ───────────────────────
     if relevant:
@@ -167,7 +179,7 @@ def grade(answer, key):
                 score += per_item
             else:
                 notes.append(("relevante", "missing",
-                              f"'{r}' era un paso relevante y no lo "
+                              f"{fmt(r)} era un paso relevante y no lo "
                               f"elegiste."))
 
     # ── distractores evitados: 30 puntos de base, se resta por cada uno
@@ -189,7 +201,7 @@ def grade(answer, key):
         for d in distractors:
             score -= per_slot
             notes.append(("distractor", "distractor",
-                          f"'{d}' no era uno de los pasos relevantes de "
-                          f"esta situación."))
+                          f"{fmt(d)} no era uno de los pasos relevantes "
+                          f"de esta situación."))
 
     return max(0, min(100, round(score))), notes
