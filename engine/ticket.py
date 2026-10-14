@@ -78,6 +78,11 @@ def ensure_ticket(session):
     `setdefault`, no migración. Una sesión de antes de esta función sigue
     cargando sin romperse — el progreso real no se toca por un cambio de
     esquema.
+
+    `alert_id` y `playbook_progress` (Monitoring, 2026-10-14): qué alerta
+    del catálogo es este ticket, y el historial append-only de lo que el
+    analista fue respondiendo en el playbook. `reopen()` NO los toca —
+    reabrir corrige el veredicto, no borra lo que ya se investigó.
     """
     session.setdefault("ticket", {
         "status": "new",
@@ -85,8 +90,18 @@ def ensure_ticket(session):
         "verdict": None,
         "verdict_reason": None,
         "closed_at": None,
+        "alert_id": None,
+        "playbook_progress": [],
     })
-    return session["ticket"]
+    t = session["ticket"]
+    # Una sesión creada ANTES de esta extensión ya tiene la clave
+    # "ticket" (con sus 5 campos viejos) — el setdefault de arriba no la
+    # toca, porque la clave ya existe. Sin esto, t["playbook_progress"]
+    # revienta con KeyError en cualquier ticket que ya estuviera
+    # `in_progress` o `closed` antes de esta ronda.
+    t.setdefault("alert_id", None)
+    t.setdefault("playbook_progress", [])
+    return t
 
 
 def take(session):
