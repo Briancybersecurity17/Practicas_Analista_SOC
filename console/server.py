@@ -59,6 +59,7 @@ from compiler import SigmaError  # noqa: E402
 from drill import grade as grade_drill  # noqa: E402
 from escalate import grade as grade_escalation  # noqa: E402
 from simulations import grade as grade_simulation  # noqa: E402
+from simulations import shuffled_options  # noqa: E402
 from engine import QueryEngine  # noqa: E402
 from errors import QueryError  # noqa: E402
 from errors import SchemaError  # noqa: E402
@@ -935,13 +936,18 @@ def api_training_step(payload):
         if not found:
             return {"ok": False,
                     "error": f"No existe la situación '{step_id}'."}
+        # Mezcladas, no en el orden del YAML: servirlas en el orden en
+        # que se curan (relevantes primero, distractores después)
+        # convertía "elegir las primeras 4, en orden" en una estrategia
+        # ganadora sin leer la situación (hallazgo de la revisión final).
+        shuffled = shuffled_options(step_id, found["options"], found["key"])
         return {
             "ok": True, "kind": "simulation",
             "simulation": {
                 "id": found["id"],
                 "situation": found["situation"].strip(),
                 "options": [{"id": o["id"], "label": o["label"]}
-                            for o in found["options"]],
+                            for o in shuffled],
             },
             "state": prog.judgment_state(step_id),
         }

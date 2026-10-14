@@ -27,6 +27,7 @@ responsabilidad del caller (server.py), igual que `drill.grade` y
 `escalate.grade`.
 """
 
+import random
 from pathlib import Path
 
 import yaml
@@ -38,6 +39,48 @@ SIMULATIONS_FILE = ROOT / "training" / "simulations.yaml"
 def load_simulations():
     doc = yaml.safe_load(SIMULATIONS_FILE.read_text(encoding="utf-8"))
     return doc["situations"]
+
+
+def shuffled_options(sim_id, options, key=None):
+    """
+    Las `options` de una situación, en un orden que NO es el del YAML.
+
+    Hallazgo de la revisión final (2026-10-13): el YAML cura primero las
+    opciones relevantes y después los distractores, por legibilidad del
+    archivo. Servirlas en ese mismo orden convierte "clickear las
+    primeras 4, en orden" en una estrategia que aprueba sin leer nada —
+    pasaba en las 8 situaciones reales. Mezclar rompe esa correlación.
+
+    Determinística por `sim_id` (misma mezcla cada vez que se llama con
+    el mismo id): un intento se puede revisar después mirando la sesión
+    guardada, sin que el orden mostrado haya sido distinto en cada carga.
+
+    Con `key`, además se garantiza que la mezcla elegida no deja que
+    "las primeras 4, en el orden servido" por sí solas alcancen el
+    umbral de aprobación (60/100): un shuffle al azar puede, por pura
+    coincidencia aritmética, converger a un puntaje alto sin que el
+    alumno haya mirado la situación. Se prueban variantes de la seed
+    hasta encontrar una que no lo permita — mismo id de situación sigue
+    dando mezclas reproducibles entre sí, solo cambia cuál.
+    """
+    def shuffle_with(seed):
+        rnd = random.Random(seed)
+        out = list(options)
+        rnd.shuffle(out)
+        return out
+
+    shuffled = shuffle_with(sim_id)
+    if key is None:
+        return shuffled
+
+    attempt = 0
+    while True:
+        first_four = [o["id"] for o in shuffled[:4]]
+        score, _ = grade(first_four, key)
+        if score < 60 or attempt >= 50:
+            return shuffled
+        attempt += 1
+        shuffled = shuffle_with(f"{sim_id}::{attempt}")
 
 
 def grade(answer, key):
@@ -61,8 +104,19 @@ def grade(answer, key):
             seen.add(item)
 
     positions = {item: i for i, item in enumerate(answer)}
+    relevant = key.get("relevant", [])
 
     # ── required_before: 40 puntos repartidos entre los pares ─────────
+    #
+    # La restricción es CONDICIONAL ("si elegís los dos, este va antes
+    # que aquel" — SPEC-v2-APP.md §3.4), no una exigencia de elegir
+    # ambos ids. Si el id que falta no es uno de los `relevant`, no
+    # tiene sentido pedirle al alumno que lo elija solo para satisfacer
+    # el orden: esa omisión ya se cobra, una sola vez, en la categoría
+    # `relevant` de abajo. Cobrarla también acá le niega el 100 a quien
+    # responde exactamente las 4 opciones relevantes en un orden válido
+    # (hallazgo de la revisión final, 2026-10-13: pasaba en 5 de las 8
+    # situaciones reales).
     pairs = key.get("required_before", [])
     if pairs:
         per_pair = 40 / len(pairs)
@@ -78,15 +132,25 @@ def grade(answer, key):
                                   f"Pusiste '{b}' antes de '{a}', y el "
                                   f"orden correcto es al revés."))
             elif has_a or has_b:
-                # Falta SOLO uno: no se violó activamente el orden, pero
-                # tampoco se demostró el criterio. Pesa menos que una
-                # violación activa.
-                score += per_pair * 0.5
                 faltante = a if not has_a else b
-                notes.append(("orden", "missing",
-                              f"Para aplicar el criterio de '{a}' antes "
-                              f"de '{b}' hace falta elegir los dos; te "
-                              f"faltó '{faltante}'."))
+                if faltante not in relevant:
+                    # El id que falta ni siquiera era relevante elegirlo:
+                    # la restricción queda satisfecha por defecto.
+                    score += per_pair
+                    notes.append(("orden", "ok",
+                                  f"'{a}' antes de '{b}': no aplica, "
+                                  f"'{faltante}' no era un paso relevante "
+                                  f"de esta situación."))
+                else:
+                    # Falta SOLO uno, y SÍ era relevante elegirlo: no se
+                    # violó activamente el orden, pero tampoco se
+                    # demostró el criterio. Pesa menos que una violación
+                    # activa.
+                    score += per_pair * 0.5
+                    notes.append(("orden", "missing",
+                                  f"Para aplicar el criterio de '{a}' "
+                                  f"antes de '{b}' hace falta elegir los "
+                                  f"dos; te faltó '{faltante}'."))
             else:
                 # Faltan los DOS: ni se violó ni se aplicó el criterio.
                 # Sin crédito — a diferencia de "falta uno", acá no hubo
@@ -96,7 +160,6 @@ def grade(answer, key):
                               f"puede evaluar ese criterio de orden."))
 
     # ── relevant incluidos: 30 puntos repartidos ───────────────────────
-    relevant = key.get("relevant", [])
     if relevant:
         per_item = 30 / len(relevant)
         for r in relevant:

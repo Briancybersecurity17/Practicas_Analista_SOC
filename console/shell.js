@@ -991,12 +991,23 @@ function simChip(opt, fromSlot) {
   return chip;
 }
 
+/* Un drop con un `optId` que no es una opción de ESTA situación (texto
+ * seleccionado en la página, un link, una ficha arrastrada desde otra
+ * vista) no puede tocar el tablero: `simChip(undefined)` revienta en
+ * `opt.label` y deja el render a mitad de camino, con el id basura
+ * atascado en SIM_BOARD.slots para siempre (hallazgo de la revisión
+ * final — el tablero quedaba inutilizable hasta reabrir el paso). */
+function isValidSimOption(optId) {
+  return SIM_BOARD.options.some((o) => o.id === optId);
+}
+
 function wireSimDragTargets() {
   const pool = q("#tr-sim-pool");
   pool.addEventListener("dragover", (ev) => ev.preventDefault());
   pool.addEventListener("drop", (ev) => {
     ev.preventDefault();
     const optId = ev.dataTransfer.getData("text/plain");
+    if (!isValidSimOption(optId)) return;
     removeFromSlots(optId);
     renderSimBoard();
   });
@@ -1006,6 +1017,7 @@ function wireSimDragTargets() {
     li.addEventListener("drop", (ev) => {
       ev.preventDefault();
       const optId = ev.dataTransfer.getData("text/plain");
+      if (!isValidSimOption(optId)) return;
       const idx = Number(li.dataset.slot);
       // Soltar sobre un slot ocupado desplaza esa ficha de vuelta al
       // pool: nunca dos ids en el mismo slot, nunca el mismo id en dos
