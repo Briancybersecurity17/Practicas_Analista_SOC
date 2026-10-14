@@ -7,7 +7,11 @@ __pycache__/
 .superpowers/
 
 # Herramientas de verificación: artefactos de sesión, no del proyecto.
+# ref-overlay-*.yml fueron snapshots de accesibilidad de Playwright que
+# quedaron versionados por error (hasta 2026-10-14) — nunca referenciados
+# desde ningún lado, 420KB de basura. No deberían volver a aparecer.
 .playwright-mcp/
+ref-overlay-*.yml
 *.png
 
 # El progreso es de quien juega, no del repo. Si alguna vez se versiona
