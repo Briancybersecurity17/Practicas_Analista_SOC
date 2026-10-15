@@ -26,6 +26,14 @@ const deviceGroups = {};  // hostname → {group} (tinte de contención)
 const labels = [];        // rótulos interiores (fade de fachada)
 const pickables = [];     // hitboxes de planta (clic para entrar)
 let selected = null;      // floor.id en vista interior | null
+const calloutGroup = new THREE.Group(); // carteles HUD por planta (ocultos en interior)
+const callouts = [];                    // {line, halo, sprite, a} por planta
+const calloutSprites = [];              // sprites del raycast de clic
+let calloutAnimStart = -99;             // reloj del trazo (re)al volver al overview
+let hoverFloor = null;                  // floor.id bajo el puntero | null
+const CALL_NPTS = 25;                   // puntos del puntero cartel↔ancla
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
 
 // ── Helpers de material/geometría (verbatim del prototipo) ─────────
 const mat = (color, roughness = .45, metalness = .3, transparent = false, opacity = 1) =>
@@ -82,6 +90,49 @@ function makeLabel(text, colorHex) {
 function labelScale(name, maxW) {
   const w = Math.min(maxW, Math.max(.7, name.length * .165));
   return [w, w * .187, 1];
+}
+
+// Cartel flotante de planta: nombre + contador + estado, borde y
+// franja lateral del color del depto — se lee desde fuera sin zoom.
+function makeCallout(name, sub, colorHex) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 224;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "rgba(7,21,33,0.92)";
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 500, 212, 16);
+  ctx.fill();
+  ctx.strokeStyle = colorHex;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.fillStyle = colorHex;
+  ctx.fillRect(10, 44, 10, 136);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#e8faff";
+  ctx.font = "700 54px Arial";
+  ctx.fillText(name.toUpperCase(), 268, 86);
+  ctx.fillStyle = colorHex;
+  ctx.font = "600 28px Consolas,monospace";
+  ctx.fillText(sub, 268, 158);
+  const tex = new THREE.CanvasTexture(c);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  s.scale.set(3.3,1.44,1);
+  return s;
+}
+
+// Halo del callout: gradiente radial aditivo que late con el trazo.
+function makeGlow(colorHex) {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  const grad = ctx.createRadialGradient(32, 32, 1, 32, 32, 31);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(.28, colorHex);
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending }));
 }
 
 // ── Pisos = departamentos (1ª aparición, como la lista vieja) ───────
@@ -229,6 +280,59 @@ function build() {
   const roof = mesh(new THREE.BoxGeometry(7.9, .16, 5.1), mat(0x16344a, .4, .5),
     building, 0, (floors.length - 1) * FLOOR_H + 3.45, 0);
   roof.castShadow = false;
+  buildCallouts(); // carteles laterales con línea puntero + LED
+}
+
+function clearCallouts() {
+  while (calloutGroup.children.length) {
+    const o = calloutGroup.children[0];
+    calloutGroup.remove(o);
+    disposeTree(o);
+  }
+  callouts.length = 0;
+  calloutSprites.length = 0;
+}
+
+function buildCallouts() {
+  clearCallouts();
+  floors.forEach((f, i) => {
+    const side = i % 2 === 0 ? 1 : -1; // pares a la derecha, impares a la izquierda
+    const y = i * FLOOR_H;
+    const a = new THREE.Vector3(side*3.86, y + 2.3, 2.5); // enganche en la piel del edificio
+    const b = new THREE.Vector3(side*7.9, y + 3.1, 2.5);  // centro del cartel flotante
+    const count = f.devices.length;
+    const unit = f.isServer ? "SERVIDORES" : "ENDPOINTS";
+    const sub = count === 0 ? `0 ${unit} · SIN EQUIPO` : `${count} ${unit} · OPERATIVO`;
+    const sprite = makeCallout(f.name, sub, f.color);
+    sprite.position.copy(b);
+    sprite.renderOrder = 2;
+    sprite.userData.calloutDept = f.id;
+    calloutGroup.add(sprite);
+    calloutSprites.push(sprite);
+    // El brillo vive EN EL CARTEL (halo suave pulsante detrás) — el
+    // punto LED suelto en la esquina se veía desprolijo, fuera.
+    const halo = makeGlow(f.color);
+    halo.position.copy(b);
+    halo.scale.set(4.8,2.4,1);
+    halo.material.opacity = .14;
+    halo.renderOrder = 1;
+    calloutGroup.add(halo);
+    // línea de CALL_NPTS puntos (A→centro como base); el vértice final
+    // se recoloca cada frame justo sobre el BORDE del cartel — ver updateCallouts
+    const pts = [];
+    for (let k = 0; k < CALL_NPTS; k++) pts.push(a.clone().lerp(b, k / (CALL_NPTS - 1)));
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: f.color, transparent: true, opacity: 0 }));
+    line.geometry.setDrawRange(0, 0);
+    calloutGroup.add(line);
+    callouts.push({ line, halo, sprite, a });
+    if (deptVisuals[f.id]) {
+      deptVisuals[f.id].callout = sprite;
+      deptVisuals[f.id].line = line;
+      deptVisuals[f.id].halo = halo;
+    }
+  });
 }
 
 // Rótulos solo desde la fachada frontal. Banda ESTRECHA (.47–.54 de
@@ -240,13 +344,145 @@ function updateLabels() {
   labels.forEach(l => { l.material.opacity = f; l.visible = f > .02; });
 }
 
+// Borde del cartel en dirección a la torre. El cartel es un sprite que
+// SIEMPRE mira a la cámara, así que el borde se resuelve EN PANTALLA:
+// dirección NDC centro→ancla, caminado hasta el rectángulo del cartel
+// (hw/hh convertidos a NDC con fov, aspecto y profundidad del centro) y
+// unproject a la profundidad del centro → el final cae EXACTO sobre el
+// borde visible, en cualquier ángulo. (Cortar un rayo 3D "centro→ancla"
+// contra el plano del cartel no sirve: el rayo se sale del plano ya de
+// entrada y el punto resultante caía dentro/fuera del cartel a la deriva.)
+function cardEdgePoint(card, anchor) {
+  const cN = card.position.clone().project(camera), aN = anchor.clone().project(camera);
+  const su = aN.x - cN.x, sv = aN.y - cN.y;
+  if (Math.abs(su) < 1e-5 && Math.abs(sv) < 1e-5) return card.position.clone(); // ancla clavada tras el centro
+  const dir = camera.getWorldDirection(new THREE.Vector3());
+  const Z = new THREE.Vector3().subVectors(card.position, camera.position).dot(dir);
+  if (!(Z > .1)) return card.position.clone(); // cartel a la espalda de la cámara
+  const T = Math.tan(camera.fov * Math.PI / 360), A = camera.aspect || 1;
+  const hwN = (card.scale.x / 2) / (T * A * Z), hhN = (card.scale.y / 2) / (T * Z); // semiejes del cartel en NDC
+  const s = Math.min(Math.abs(su) > 1e-5 ? hwN / Math.abs(su) : Infinity,
+    Math.abs(sv) > 1e-5 ? hhN / Math.abs(sv) : Infinity);
+  const e = new THREE.Vector3(cN.x + su * s, cN.y + sv * s, cN.z).unproject(camera);
+  return e.lerp(card.position,.03); // 3% de solape escondido bajo el cartel
+}
+
+// Motor de la animación b+a: trazo escalonado de abajo hacia arriba
+// (0.14s de desfase, 0.7s de dibujo) + halo pulsante del cartel (~2.2s)
+function updateCallouts(t) {
+  camera.updateMatrixWorld();
+  callouts.forEach((c, i) => {
+    const local = t - i * .14, p = Math.min(1, Math.max(0, local / .7));
+    const on = hoverFloor === c.sprite.userData.calloutDept;
+    // trazo ancla→borde: todos los vértices se reposicionan por frame
+    const e = cardEdgePoint(c.sprite, c.a);
+    const pos = c.line.geometry.attributes.position, n = pos.count;
+    for (let k = 0; k < n; k++) {
+      const f = k / (n - 1);
+      pos.setXYZ(k, c.a.x + (e.x - c.a.x) * f, c.a.y + (e.y - c.a.y) * f, c.a.z + (e.z - c.a.z) * f);
+    }
+    pos.needsUpdate = true;
+    c.line.geometry.setDrawRange(0, Math.round(p * CALL_NPTS));
+    c.line.material.opacity = (on ? 1 : (hoverFloor ? .3 : .85)) * p;
+    // el cartel brilla: halo suave con pulso lento (~2.2s)
+    c.halo.material.opacity = ((on ? .30 : .15) + (on ? .06 : .08) * Math.sin(local * 2.85)) * Math.min(1, p * 2);
+  });
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const w = stage.clientWidth, h = stage.clientHeight;
   if (!w || !h) return; // sección oculta: pausa de render
   controls.update();
+  updateCallouts((performance.now() - calloutAnimStart) / 1000);
   updateLabels();
   renderer.render(scene, camera);
+}
+
+// Cámara animada (650ms, ease-out cúbico) entre poses congeladas.
+function animateCamera(position, target) {
+  const fromP = camera.position.clone(), fromT = controls.target.clone(),
+    toP = new THREE.Vector3(...position), toT = new THREE.Vector3(...target),
+    start = performance.now(), duration = 650;
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration), e = 1 - Math.pow(1 - t, 3);
+    camera.position.lerpVectors(fromP, toP, e);
+    controls.target.lerpVectors(fromT, toT, e);
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function enterDept(id) {
+  selected = id;
+  calloutGroup.visible = false; // sin carteles en interior
+  const g = floorGroups[id];
+  if (g) {
+    const p = new THREE.Vector3();
+    g.getWorldPosition(p);
+    animateCamera([0,p.y+4.6,9.6],[0,p.y+1.1,0]); // frente al piso, encuadre completo
+  }
+}
+
+function overview() {
+  selected = null;
+  calloutGroup.visible = true;
+  calloutAnimStart = performance.now(); // (re)traza las líneas
+  animateCamera([12.5,13,16.5],[0,5.6,0]);
+}
+
+// Hover: ilumina la planta al pasar sobre su callout (y viceversa).
+function applyHover() {
+  floors.forEach((f) => {
+    const v = deptVisuals[f.id];
+    if (!v) return;
+    const on = hoverFloor === f.id;
+    v.edges.material.color.set(on ? 0xffffff : f.color);
+    v.bar.material.color.set(on ? new THREE.Color(f.color).lerp(new THREE.Color(0xffffff), .45) : f.color);
+    if (v.callout) {
+      v.callout.scale.set(on ? 3.55 : 3.3, on ? 1.55 : 1.44, 1);
+      v.callout.material.opacity = hoverFloor ? (on ? 1 : .72) : .95;
+    }
+    if (v.halo) v.halo.scale.set(on ? 5.4 : 4.8, on ? 2.8 : 2.4, 1);
+  });
+}
+
+function pickDept(e) {
+  const r = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hc = raycaster.intersectObjects(calloutSprites, false)[0];
+  if (hc) return hc.object.userData.calloutDept;
+  const hp = raycaster.intersectObjects(pickables, false)[0];
+  return hp ? hp.object.userData.deptId : null;
+}
+
+// Clic ≠ arrastre: OrbitControls rota con pointerdown+movimiento, así que
+// entrar a un departamento recién en pointerup y solo si el puntero se
+// movió menos de 6px — si no, "rotar la vista" zomeaba sin querer cada vez
+// que el arranque caía sobre una sala.
+function wireInteraction() {
+  let downX = 0, downY = 0;
+  canvas.addEventListener("pointerdown", e => { downX = e.clientX; downY = e.clientY; });
+  canvas.addEventListener("pointerup", e => {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return; // arrastre
+    const r = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hitC = raycaster.intersectObjects(calloutSprites, false)[0]; // clic en cartel
+    const hit = raycaster.intersectObjects(pickables, false)[0];
+    const target = hitC && (!hit || hitC.distance < hit.distance) ? hitC.object : (hit ? hit.object : null);
+    if (target) enterDept(target.userData.calloutDept || target.userData.deptId);
+  });
+  canvas.addEventListener("pointermove", e => {
+    const id = pickDept(e);
+    if (id !== hoverFloor) { hoverFloor = id; canvas.style.cursor = id ? "pointer" : ""; applyHover(); }
+  });
+  canvas.addEventListener("pointerleave", () => {
+    if (hoverFloor !== null) { hoverFloor = null; canvas.style.cursor = ""; applyHover(); }
+  });
 }
 
 // ── Punto de entrada (lo llama shell.js al abrir la sección) ────────
@@ -294,6 +530,7 @@ export function initBuilding(opts) {
 
   building = new THREE.Group();
   scene.add(building);
+  scene.add(calloutGroup); // carteles HUD (ocultos al entrar a una planta)
 
   scene.add(new THREE.GridHelper(40, 40, 0x1d607a, 0x123146)).position.y = -.42;
 
@@ -305,6 +542,19 @@ export function initBuilding(opts) {
     camera.updateProjectionMatrix();
   }).observe(stage);
 
+  wireInteraction();
+
   build();
   animate();
+
+  // Esc en fase de CAPTURA y solo con una planta abierta: corta el
+  // "Esc → menú" del shell sin robarle la vista general (con la sección
+  // oculta —ficha u otra sección— el Esc global del shell sigue mando).
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || selected === null) return;
+    if (!stage.clientWidth) return; // escenario oculto: no tocar
+    ev.preventDefault();
+    ev.stopPropagation(); // fase captura: corta el "Esc → menú" del shell
+    overview();
+  }, true);
 }
