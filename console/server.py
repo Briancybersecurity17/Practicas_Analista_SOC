@@ -1519,6 +1519,9 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",
           "/shell.css": "shell.css",
           "/console.js": "console.js", "/shell.js": "shell.js",
+          "/org-building.js": "org-building.js",
+          "/vendor/three.module.js": "vendor/three.module.js",
+          "/vendor/OrbitControls.js": "vendor/OrbitControls.js",
           "/img/Soc_Menu.png": "img/Soc_Menu.png"}
 
 
