@@ -2055,3 +2055,13 @@
   word-break: break-all;
 }
 .email-empty { color: var(--fg-faint, #5d6876); }
+
+/* Edificio 3D (spec 2026-10-15): escenario + panel de inventario. */
+.org-edr-3d { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; min-height: 480px; }
+.org-3d-stage { position: relative; min-height: 480px; border: 1px solid var(--line, #262e3a); border-radius: var(--r, 4px); overflow: hidden; background: var(--bg-panel, #0a121c); }
+.org-3d-stage canvas { display: block; width: 100%; height: 100%; outline: none; }
+.org-3d-panel { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 480px; }
+.org-3d-dept, .org-3d-chip, .org-host-row.contained { font-family: var(--mono, monospace); }
+.org-3d-dept { display: flex; justify-content: space-between; gap: 8px; }
+.org-3d-chip { font: 700 10px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); text-transform: uppercase; }
+.org-host-row.contained { color: var(--crit, #d6333f); border-color: var(--crit, #d6333f); }

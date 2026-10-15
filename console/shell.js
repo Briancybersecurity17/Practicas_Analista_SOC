@@ -2376,7 +2376,11 @@ function wireReference() {
  * están construidas más abajo en este mismo archivo.
  */
 
-const ORG = { devices: null, selected: null };
+/* ── Organización ACME (SPEC-v2.5-EDR.md §4) ────────────────────────
+   * Configuración global de la organización.
+   */
+const ORG_NAME = "ACME"; 
+const ORG = { devices: null, selected: null, building: null };
 
 async function openOrg() {
   if (!ORG.devices) {
@@ -2387,38 +2391,20 @@ async function openOrg() {
     }
     ORG.devices = r.devices;
   }
-  renderEDRList();
+  if (!ORG.building) {
+    ORG.building = await import("./org-building.js");
+    ORG.building.initBuilding({
+      stage: q("#org-3d-stage"),
+      panel: q("#org-3d-panel"),
+      devices: ORG.devices,
+      onDeviceOpen: (h) => openDeviceDetail(h),
+    });
+  }
 }
 
-function renderEDRList() {
-  const list = q("#org-edr-list");
-  list.replaceChildren();
+function showBuildingView() {
   q("#org-edr-detail").hidden = true;
-  list.hidden = false;
-
-  const groups = [];
-  let current = null;
-  for (const d of ORG.devices) {
-    if (!current || current.department !== d.department) {
-      current = { department: d.department, hosts: [] };
-      groups.push(current);
-    }
-    current.hosts.push(d);
-  }
-
-  for (const g of groups) {
-    const section = node("div", "org-dept");
-    section.append(node("h3", "org-dept-h", g.department));
-    const rows = node("div", "org-dept-hosts");
-    for (const d of g.hosts) {
-      const row = node("button", "org-host-row");
-      row.dataset.hostname = d.hostname;
-      row.append(node("span", "org-host-name", d.hostname));
-      rows.append(row);
-    }
-    section.append(rows);
-    list.append(section);
-  }
+  q("#org-edr-3d").hidden = false;
 }
 
 async function openDeviceDetail(hostname) {
@@ -2435,7 +2421,7 @@ function renderDeviceDetail() {
   const d = ORG.selected;
   if (!d) return;
 
-  q("#org-edr-list").hidden = true;
+  q("#org-edr-3d").hidden = true;
   const detail = q("#org-edr-detail");
   detail.hidden = false;
   detail.replaceChildren();
@@ -2516,6 +2502,9 @@ async function toggleContainment(hostname, nextState) {
 }
 
 function wireOrg() {
+  q("#screen-org .sub-head h2").textContent = "Organización " + ORG_NAME;
+  document.querySelector('[data-go="org"] .menu-item-t').textContent = "Organización " + ORG_NAME;
+
   q("#org-nav").addEventListener("click", (ev) => {
     const item = ev.target.closest(".org-nav-item");
     if (!item) return;
@@ -2532,21 +2521,16 @@ function wireOrg() {
     if (target === "email-security") openEmailSecurity();
   });
 
-  q("#org-edr-list").addEventListener("click", (ev) => {
-    const row = ev.target.closest("[data-hostname]");
-    if (!row) return;
-    openDeviceDetail(row.dataset.hostname);
-  });
-
   q("#org-edr-detail").addEventListener("click", (ev) => {
     if (ev.target.closest("[data-org-back]")) {
-      renderEDRList();
+      showBuildingView();
       return;
     }
     const toggle = ev.target.closest(".org-containment");
     if (toggle) {
       const nextState = toggle.dataset.contained !== "1";
       toggleContainment(toggle.dataset.hostname, nextState);
+      if (ORG.building) ORG.building.updateContainment(toggle.dataset.hostname, nextState);
       return;
     }
     const tab = ev.target.closest(".org-tab");
