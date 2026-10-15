@@ -2,6 +2,11 @@ __pycache__/
 *.pyc
 .venv/
 
+# Prototipo de laboratorio del edificio 3D (2026-10-15): ya cumplió
+# iterando el diseño con Brian — lo válido es su incorporación a la
+# consola (docs/superpowers/specs/2026-10-15-edificio-3d-organizacion-design.md).
+edificio3d-backend/
+
 # Workspace de ejecución de planes (superpowers): ledger y briefs de sesión,
 # no contenido del proyecto.
 .superpowers/
