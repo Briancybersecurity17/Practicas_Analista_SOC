@@ -1,0 +1,310 @@
+// org-building.js — torre 3D de la sección "Organización → Endpoint Security".
+// Puerto de `edificio3d-backend/public/index.html` (spec aprobada:
+// docs/superpowers/specs/2026-10-15-edificio-3d-organizacion-design.md).
+// Módulo ESM de estado compartido (singleton por página): SOLO LECTURA —
+// no tiene red ni operaciones de escritura; los datos entran por `devices`
+// y la apertura de la ficha sale por `onDeviceOpen`.
+import * as THREE from "three";
+import { OrbitControls } from "./vendor/OrbitControls.js";
+
+// ── Constantes congeladas (spec §2) ─────────────────────────────────
+const FLOOR_H = 3.4;   // separación entre plantas de la torre
+const DESK_CAP = 24;   // equipos en escritorios; el resto vive en el panel
+const PALETTE = ["#33d8ff", "#9d8cff", "#5cf0ad", "#ffb45b", "#ff6b8b", "#7dd3fc"];
+
+// ── Estado del módulo (singleton) ───────────────────────────────────
+let stage = null;
+let panel = null;
+let onDeviceOpen = null;
+let renderer = null, scene = null, camera = null, controls = null;
+let canvas = null;
+let building = null;
+let floors = [];
+const floorGroups = {};   // floor.id → THREE.Group (entrada por planta)
+const deptVisuals = {};   // floor.id → {edges, bar} (hover de planta)
+const deviceGroups = {};  // hostname → {group} (tinte de contención)
+const labels = [];        // rótulos interiores (fade de fachada)
+const pickables = [];     // hitboxes de planta (clic para entrar)
+let selected = null;      // floor.id en vista interior | null
+
+// ── Helpers de material/geometría (verbatim del prototipo) ─────────
+const mat = (color, roughness = .45, metalness = .3, transparent = false, opacity = 1) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, transparent, opacity });
+const dark = mat(0x0a1724, .35, .55), edge = mat(0x23536b, .3, .65), floorMat = mat(0x10283a, .65, .2);
+
+function mesh(geo, material, parent, x, y, z) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+// Solo las ARISTAS de color por sala: el relleno translúcido viejo,
+// al apilar plantas en la torre, se leía como un gran plano diagonal.
+function lineBox(w, h, d, color, parent, x, y, z) {
+  const e = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity: .95 }));
+  e.position.set(x, y, z);
+  parent.add(e);
+  return e;
+}
+
+// depthTest ACTIVO: de frente (por la apertura abierta) los rótulos se
+// ven igual, pero desde atrás la pared los tapa — con el viejo
+// depthTest:false se leían los nombres a través del edificio entero.
+function makeLabel(text, colorHex) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 96;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#06121de8";
+  ctx.fillRect(0, 8, 512, 80);
+  ctx.strokeStyle = colorHex;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(2, 9, 508, 78);
+  ctx.fillStyle = "#e8faff";
+  ctx.font = "bold 30px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text.slice(0, 28), 256, 49);
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true }));
+  m.scale.set(2.3, .43, 1);
+  labels.push(m);
+  return m;
+}
+
+// Rótulo proporcional: el ancho crece con el nombre pero respeta el
+// espacio disponible del slot (maxW) — sin esto, los WS-FIN-* se pisaban.
+function labelScale(name, maxW) {
+  const w = Math.min(maxW, Math.max(.7, name.length * .165));
+  return [w, w * .187, 1];
+}
+
+// ── Pisos = departamentos (1ª aparición, como la lista vieja) ───────
+function groupFloors(devices) {
+  const map = new Map();
+  for (const d of devices) {
+    if (!map.has(d.department)) map.set(d.department, []);
+    map.get(d.department).push({
+      name: d.hostname,
+      contained: !!d.contained,
+      isServer: d.hostname.toUpperCase().startsWith("SRV-"),
+    });
+  }
+  return [...map].map(([name, list], i) => ({
+    id: i,
+    name,
+    color: PALETTE[i % PALETTE.length],
+    devices: list,
+    isServer: list.length > 0 && list.every((x) => x.isServer),
+  }));
+}
+
+// Estación de trabajo: monitor + teclado en escritorio.
+function createComputer(parent, name, x, z, color, maxW = 2) {
+  const g = new THREE.Group();
+  parent.add(g);
+  mesh(new THREE.BoxGeometry(.68, .46, .09), dark, g, x, .66, z);
+  mesh(new THREE.BoxGeometry(.6, .37, .025), mat(color, .22, .3), g, x, .67, z + .052);
+  mesh(new THREE.BoxGeometry(.07, .2, .07), edge, g, x, .39, z);
+  mesh(new THREE.BoxGeometry(.38, .045, .22), dark, g, x, .29, z + .04);
+  mesh(new THREE.BoxGeometry(.45, .025, .16), edge, g, x, .28, z + .18);
+  const label = makeLabel(name, color);
+  label.position.set(x, .99, z);
+  label.scale.set(...labelScale(name, maxW));
+  g.add(label);
+  return g;
+}
+
+// Rack de servidor con 4 unidades y LED.
+function createServer(parent, name, x, z, color, maxW = 2) {
+  const g = new THREE.Group();
+  parent.add(g);
+  mesh(new THREE.BoxGeometry(.66, 1.55, .62), dark, g, x, .82, z);
+  for (let j = 0; j < 4; j++) {
+    mesh(new THREE.BoxGeometry(.5, .27, .035), edge, g, x, .28 + j * .34, z + .33);
+    mesh(new THREE.BoxGeometry(.05, .04, .025), mat(color), g, x - .18, .28 + j * .34, z + .355);
+    mesh(new THREE.BoxGeometry(.05, .04, .025), mat(0x8ba4b8), g, x - .08, .28 + j * .34, z + .355);
+  }
+  const label = makeLabel(name, color);
+  label.position.set(x, 1.22, z + .45);
+  label.scale.set(...labelScale(name, maxW));
+  g.add(label);
+  return g;
+}
+
+function disposeTree(obj) {
+  obj.traverse(o => {
+    if (o.geometry && !o.isSprite) o.geometry.dispose();
+    if (o.material) {
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+        m.map?.dispose();
+        m.dispose();
+      }
+    }
+  });
+}
+
+// ── Piel de la sala ─────────────────────────────────────────────────
+function roomShell(floor, group) {
+  // Pieles de la sala: NO proyectan sombra — en torre apilada, losas y
+  // muros sombreaban los pisos de abajo con cuñas diagonales feas.
+  const slab = mesh(new THREE.BoxGeometry(7.6, .16, 5), floorMat, group, 0, .05, 0);
+  slab.castShadow = false; // la losa SÍ recibe: sombras de escritorios
+  [mesh(new THREE.BoxGeometry(7.6, 3.3, .13), dark, group, 0, 1.7, -2.5),
+   mesh(new THREE.BoxGeometry(.13, 3.3, 5), dark, group, -3.8, 1.7, 0),
+   mesh(new THREE.BoxGeometry(.13, 3.3, 5), dark, group, 3.8, 1.7, 0)]
+    .forEach(m => { m.castShadow = false; m.receiveShadow = false; }); // paredes limpias: la luz rasante proyectaba manchones de monitores y racks
+  const bar = mesh(new THREE.BoxGeometry(7.6, .12, .13), mat(floor.color), group, 0, 3.35, 2.5);
+  bar.castShadow = false;
+  const edges = lineBox(7.6, 3.3, 5, floor.color, group, 0, 1.7, 0);
+  // Sin rótulo de departamento dentro: los carteles HUD (callouts) ya
+  // rotulan cada planta — los rótulos viejos solo añadían chip fantasma.
+  const hit = mesh(new THREE.BoxGeometry(7.6, 3.8, 5), mat(floor.color, .5, 0, true, .015), group, 0, 1.75, 0);
+  hit.material.side = THREE.DoubleSide;
+  hit.castShadow = false;
+  hit.receiveShadow = false;
+  hit.userData.deptId = floor.id;
+  pickables.push(hit);
+  return { edges, bar }; // refs para el resaltado de hover
+}
+
+// Piso legible pase lo que pase: se renderizan hasta DESK_CAP equipos
+// repartidos por toda la sala; el resto se anuncia con un cartel
+// "+N EN EL PANEL" y la lista completa vive en el panel lateral.
+function roomContent(floor, group) {
+  const list = floor.devices;
+  const shown = list.slice(0, DESK_CAP), extra = list.length - shown.length, n = shown.length;
+  const cols = Math.min(6, Math.max(2, Math.ceil(Math.sqrt(n * 1.5)))), rows = Math.max(1, Math.ceil(n / cols));
+  const spacingX = Math.min(1.95, 5.9 / Math.max(cols, 1)), spacingZ = Math.min(1.6, 3.4 / Math.max(rows, 1));
+  const maxW = Math.max(.8, spacingX - .12); // el rótulo nunca puede pisar al vecino
+  const color = new THREE.Color(floor.color).getHex();
+  shown.forEach((ep, j) => {
+    const row = Math.floor(j / cols), inRow = row === rows - 1 ? n - (rows - 1) * cols : cols,
+      cx = ((j % cols) - (inRow - 1) / 2) * spacingX, rz = -1.7 + row * spacingZ;
+    const g = ep.isServer
+      ? createServer(group, ep.name, cx, rz, color, maxW)
+      : createComputer(group, ep.name, cx, rz, color, maxW);
+    deviceGroups[ep.name] = { group: g }; // ref para el tinte de contención
+  });
+  if (extra > 0) {
+    const more = makeLabel("+" + extra + " EN EL PANEL", floor.color);
+    more.position.set(0, .55, 1.98);
+    more.scale.set(2.4, .45, 1);
+    group.add(more);
+  }
+}
+
+// ── Torre de N plantas (layout único: 'planta' NO se portó) ─────────
+function build() {
+  while (building.children.length) {
+    const o = building.children[0];
+    building.remove(o);
+    disposeTree(o);
+  }
+  pickables.length = 0;
+  labels.length = 0;
+  Object.keys(floorGroups).forEach(k => delete floorGroups[k]);
+  Object.keys(deptVisuals).forEach(k => delete deptVisuals[k]);
+  Object.keys(deviceGroups).forEach(k => delete deviceGroups[k]);
+  // La placa NO recibe sombra: las losas de piso no proyectan, la luz
+  // las atraviesa y los equipos dejaban sombras dobles saliéndose por la base.
+  const base = mesh(new THREE.BoxGeometry(18, .35, 12), mat(0x0a1b2a, .8, .3), building, 0, -.2, 0);
+  base.castShadow = false;
+  base.receiveShadow = false;
+  floors.forEach((f, i) => {
+    const group = new THREE.Group();
+    group.position.set(0, i * FLOOR_H, 0);
+    building.add(group);
+    floorGroups[f.id] = group;
+    deptVisuals[f.id] = roomShell(f, group);
+    roomContent(f, group);
+  });
+  // Techo: cierra la silueta JUSTO por encima de las paredes del ático
+  // (piso del ático en (N-1)*FLOOR_H; paredes suben 3.35 → techo en +3.45).
+  const roof = mesh(new THREE.BoxGeometry(7.9, .16, 5.1), mat(0x16344a, .4, .5),
+    building, 0, (floors.length - 1) * FLOOR_H + 3.45, 0);
+  roof.castShadow = false;
+}
+
+// Rótulos solo desde la fachada frontal. Banda ESTRECHA (.47–.54 de
+// frente): al 100% o fuera — con la banda ancha anterior quedaban a
+// media opacidad y se leían como cajas fantasma vacías en el muro.
+function updateLabels() {
+  const v = camera.position.clone().normalize(); // el edificio vive en el origen
+  const f = Math.min(1, Math.max(0, (v.z - .47) / .07));
+  labels.forEach(l => { l.material.opacity = f; l.visible = f > .02; });
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return; // sección oculta: pausa de render
+  controls.update();
+  updateLabels();
+  renderer.render(scene, camera);
+}
+
+// ── Punto de entrada (lo llama shell.js al abrir la sección) ────────
+export function initBuilding(opts) {
+  if (renderer) return; // singleton: la escena ya vive en el stage
+  stage = opts.stage;
+  panel = opts.panel;
+  onDeviceOpen = opts.onDeviceOpen;
+  floors = groupFloors(opts.devices || []);
+
+  canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-label", "Edificio 3D interactivo");
+  stage.appendChild(canvas);
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x07111d, 26, 64);
+
+  camera = new THREE.PerspectiveCamera(42, stage.clientWidth / stage.clientHeight, .1, 150);
+  camera.position.set(14, 12, 19);
+
+  controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = .09;
+  controls.target.set(0, 3, 0);
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.minDistance = 7;
+  controls.maxDistance = 38;
+  controls.zoomSpeed = .5; // rueda suave: sin esto, dos tics ya atravesaban la pared
+
+  scene.add(new THREE.HemisphereLight(0x9cecff, 0x102032, 2));
+  const key = new THREE.DirectionalLight(0xffffff, 2.3);
+  key.position.set(8, 18, 10);
+  key.castShadow = true;
+  scene.add(key);
+  const fill = new THREE.PointLight(0x18bfff, 35, 30);
+  fill.position.set(-7, 7, 4);
+  scene.add(fill);
+
+  building = new THREE.Group();
+  scene.add(building);
+
+  scene.add(new THREE.GridHelper(40, 40, 0x1d607a, 0x123146)).position.y = -.42;
+
+  new ResizeObserver(() => {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }).observe(stage);
+
+  build();
+  animate();
+}
