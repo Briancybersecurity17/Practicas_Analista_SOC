@@ -422,6 +422,7 @@ function enterDept(id) {
     g.getWorldPosition(p);
     animateCamera([0,p.y+4.6,9.6],[0,p.y+1.1,0]); // frente al piso, encuadre completo
   }
+  renderPanel();
 }
 
 function overview() {
@@ -429,6 +430,7 @@ function overview() {
   calloutGroup.visible = true;
   calloutAnimStart = performance.now(); // (re)traza las líneas
   animateCamera([12.5,13,16.5],[0,5.6,0]);
+  renderPanel();
 }
 
 // Hover: ilumina la planta al pasar sobre su callout (y viceversa).
@@ -482,6 +484,88 @@ function wireInteraction() {
   });
   canvas.addEventListener("pointerleave", () => {
     if (hoverFloor !== null) { hoverFloor = null; canvas.style.cursor = ""; applyHover(); }
+  });
+}
+
+// Panel lateral: navegación pura (spec §7) — el prototipo tenía CRUD acá.
+// Re-invocable desde cualquier transición; jamás innerHTML (textContent).
+function renderPanel() {
+  if (!panel) return;
+  panel.textContent = "";
+  const f = floors.find(x => x.id === selected);
+  if (!f) {
+    const h = document.createElement("h3");
+    h.className = "org-3d-title";
+    h.textContent = "Departamentos";
+    panel.appendChild(h);
+    for (const dept of floors) {
+      const b = document.createElement("button");
+      b.className = "org-3d-dept";
+      b.dataset.dept = String(dept.id);
+      const unit = dept.isServer ? "SERVIDORES" : "ENDPOINTS";
+      const aislados = dept.devices.filter(x => x.contained).length;
+      const name = document.createElement("span");
+      name.textContent = dept.name;
+      const qty = document.createElement("span");
+      qty.textContent = `${dept.devices.length} ${unit}`;
+      const state = document.createElement("span");
+      if (aislados > 0) {
+        state.textContent = `${aislados} AISLADO`; // rojo vía CSS (.org-3d-state-crit)
+        state.className = "org-3d-state-crit";
+      } else {
+        state.textContent = "OPERATIVO";
+        state.className = "org-3d-state";
+      }
+      b.append(name, qty, state);
+      panel.appendChild(b);
+    }
+    return;
+  }
+  const h = document.createElement("h3");
+  h.className = "org-3d-title";
+  h.textContent = f.name;
+  panel.appendChild(h);
+  if (f.devices.length > DESK_CAP) {
+    const chip = document.createElement("p");
+    chip.className = "org-3d-chip";
+    chip.textContent = `+${f.devices.length - DESK_CAP} EN EL PANEL`;
+    panel.appendChild(chip);
+  }
+  const list = document.createElement("div");
+  list.className = "org-3d-hosts";
+  if (f.devices.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "org-empty";
+    empty.textContent = "Sin equipos en este departamento.";
+    list.appendChild(empty);
+  }
+  for (const d of f.devices) {
+    const row = document.createElement("button");
+    row.className = d.contained ? "org-host-row contained" : "org-host-row";
+    row.dataset.hostname = d.name;
+    row.textContent = d.name;
+    list.appendChild(row);
+  }
+  panel.appendChild(list);
+  const back = document.createElement("button");
+  back.className = "small ghost org-3d-back";
+  back.dataset.overview = "1";
+  back.textContent = "↩ Vista general";
+  panel.appendChild(back);
+}
+
+// Un solo listener delegado en el panel (dept / hostname / overview).
+function wirePanel() {
+  if (!panel) return;
+  panel.addEventListener("click", (ev) => {
+    const el = ev.target;
+    if (!el || !el.closest) return;
+    const dept = el.closest("[data-dept]");
+    if (dept) { enterDept(Number(dept.dataset.dept)); return; }
+    const host = el.closest("[data-hostname]");
+    if (host) { if (onDeviceOpen) onDeviceOpen(host.dataset.hostname); return; }
+    const back = el.closest("[data-overview]");
+    if (back) overview();
   });
 }
 
@@ -543,8 +627,10 @@ export function initBuilding(opts) {
   }).observe(stage);
 
   wireInteraction();
+  wirePanel();
 
   build();
+  renderPanel();
   animate();
 
   // Esc en fase de CAPTURA y solo con una planta abierta: corta el
