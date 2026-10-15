@@ -26,7 +26,9 @@ const deptVisuals = {};   // floor.id → {edges, bar} (hover de planta)
 const deviceGroups = {};  // hostname → {group} (tinte de contención)
 const labels = [];        // rótulos interiores (fade de fachada)
 const pickables = [];     // hitboxes de planta (clic para entrar)
+const devicePickables = []; // equipos individuales (clic para abrir ficha)
 let selected = null;      // floor.id en vista interior | null
+let lastHovered = null;      // equipo resaltado en el frame anterior
 const calloutGroup = new THREE.Group(); // carteles HUD por planta (ocultos en interior)
 const callouts = [];                    // {line, halo, sprite, a} por planta
 const calloutSprites = [];              // sprites del raycast de clic
@@ -181,17 +183,19 @@ function groupFloors(devices) {
 function createComputer(parent, name, x, z, color, maxW = 2) {
   const g = new THREE.Group();
   parent.add(g);
-  mesh(new THREE.BoxGeometry(.68, .46, .09), dark, g, x, .66, z);
-  const screen = mat(color, .22, .3); // material propio → tinte de contención
+  mesh(new THREE.BoxGeometry(.68, .46, .09), dark.clone(), g, x, .66, z);
+  const screen = mat(color, .22, .3).clone(); // material ÚNICO por equipo
   mesh(new THREE.BoxGeometry(.6, .37, .025), screen, g, x, .67, z + .052);
-  mesh(new THREE.BoxGeometry(.07, .2, .07), edge, g, x, .39, z);
-  mesh(new THREE.BoxGeometry(.38, .045, .22), dark, g, x, .29, z + .04);
-  mesh(new THREE.BoxGeometry(.45, .025, .16), edge, g, x, .28, z + .18);
+  mesh(new THREE.BoxGeometry(.07, .2, .07), edge.clone(), g, x, .39, z);
+  mesh(new THREE.BoxGeometry(.38, .045, .22), dark.clone(), g, x, .29, z + .04);
+  mesh(new THREE.BoxGeometry(.45, .025, .16), edge.clone(), g, x, .28, z + .18);
   const label = makeLabel(name, color);
   label.position.set(x, .99, z);
   label.scale.set(...labelScale(name, maxW));
   g.add(label);
-  g.userData.tint = [screen]; // el rótulo NO cambia de color
+  g.userData.tint = [screen]; 
+  g.userData.hostname = name;
+  devicePickables.push(g);
   return g;
 }
 
@@ -199,20 +203,22 @@ function createComputer(parent, name, x, z, color, maxW = 2) {
 function createServer(parent, name, x, z, color, maxW = 2) {
   const g = new THREE.Group();
   parent.add(g);
-  mesh(new THREE.BoxGeometry(.66, 1.55, .62), dark, g, x, .82, z);
+  mesh(new THREE.BoxGeometry(.66, 1.55, .62), dark.clone(), g, x, .82, z);
   const tint = []; // LEDs del depto → tinte de contención (el rótulo no)
   for (let j = 0; j < 4; j++) {
-    mesh(new THREE.BoxGeometry(.5, .27, .035), edge, g, x, .28 + j * .34, z + .33);
-    const led = mat(color);
+    mesh(new THREE.BoxGeometry(.5, .27, .035), edge.clone(), g, x, .28 + j * .34, z + .33);
+    const led = mat(color).clone();
     tint.push(led);
     mesh(new THREE.BoxGeometry(.05, .04, .025), led, g, x - .18, .28 + j * .34, z + .355);
-    mesh(new THREE.BoxGeometry(.05, .04, .025), mat(0x8ba4b8), g, x - .08, .28 + j * .34, z + .355);
+    mesh(new THREE.BoxGeometry(.05, .04, .025), mat(0x8ba4b8).clone(), g, x - .08, .28 + j * .34, z + .355);
   }
   const label = makeLabel(name, color);
   label.position.set(x, 1.22, z + .45);
   label.scale.set(...labelScale(name, maxW));
   g.add(label);
   g.userData.tint = tint;
+  g.userData.hostname = name;
+  devicePickables.push(g);
   return g;
 }
 
@@ -280,6 +286,7 @@ function roomContent(floor, group) {
 
 // ── Torre de N plantas (layout único: 'planta' NO se portó) ─────────
 function build() {
+  console.log("3D-Saga: Iniciando build()");
   while (building.children.length) {
     const o = building.children[0];
     building.remove(o);
@@ -469,10 +476,31 @@ function updateCallouts(t) {
 function animate() {
   requestAnimationFrame(animate);
   const w = stage.clientWidth, h = stage.clientHeight;
-  if (!w || !h) return; // sección oculta: pausa de render
+  if (!w || !h) return; 
   controls.update();
   updateCallouts((performance.now() - calloutAnimStart) / 1000);
   updateLabels();
+  
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(devicePickables, true)[0];
+  
+  if (lastHovered) {
+    lastHovered.traverse(o => { 
+      if(o.material && o.material.emissive) o.material.emissive.set(0x000000); 
+    });
+    lastHovered = null;
+  }
+  
+  if (hit) {
+    let g = hit.object;
+    while(g && !g.userData.hostname) g = g.parent;
+    if (g) {
+      g.traverse(o => { 
+        if(o.material && o.material.emissive) o.material.emissive.set(0x333333); 
+      });
+      lastHovered = g;
+    }
+  }
   renderer.render(scene, camera);
 }
 
@@ -550,7 +578,21 @@ function wireInteraction() {
     pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
     pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hitC = raycaster.intersectObjects(calloutSprites, false)[0]; // clic en cartel
+    
+    // 1. Prioridad: Equipos individuales (abren la ficha)
+    const hitDev = raycaster.intersectObjects(devicePickables, true)[0];
+    if (hitDev) {
+      const g = hitDev.object.traverse(o => {}); // buscar el Group padre con hostname
+      let targetG = hitDev.object;
+      while(targetG && !targetG.userData.hostname) targetG = targetG.parent;
+      if (targetG && targetG.userData.hostname) {
+        onDeviceOpen(targetG.userData.hostname);
+        return;
+      }
+    }
+    
+    // 2. Carteles HUD o Hitboxes de planta (zoom al depto)
+    const hitC = raycaster.intersectObjects(calloutSprites, false)[0]; 
     const hit = raycaster.intersectObjects(pickables, false)[0];
     const target = hitC && (!hit || hitC.distance < hit.distance) ? hitC.object : (hit ? hit.object : null);
     if (target) enterDept(target.userData.calloutDept || target.userData.deptId);
@@ -707,6 +749,7 @@ export function initBuilding(opts) {
   wirePanel();
 
   build();
+  console.log("3D-Saga: Edificio construido. Niños:", building.children.length);
   renderPanel();
   animate();
 

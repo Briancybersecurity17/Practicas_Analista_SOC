@@ -2417,6 +2417,75 @@ async function openDeviceDetail(hostname) {
   renderDeviceDetail();
 }
 
+function createEventTable(data, columns) {
+  const table = node("table", "org-ev-table");
+  const thead = node("thead", "org-ev-head");
+  const headerRow = node("tr");
+  columns.forEach(([key, label]) => {
+    headerRow.append(node("th", null, label));
+  });
+  thead.append(headerRow);
+  table.append(thead);
+
+  const tbody = node("tbody", "org-ev-body");
+  data.forEach(row => {
+    const tr = node("tr", "org-ev-main");
+    const toggle = node("span", "org-ev-toggle", "▾");
+    const firstCol = columns[0];
+    const firstTd = node("td", null, "");
+    firstTd.prepend(toggle);
+    firstTd.append(document.createTextNode(row[firstCol[0]] || "-"));
+    tr.append(firstTd);
+    for (let i = 1; i < columns.length; i++) {
+      const [key] = columns[i];
+      tr.append(node("td", null, row[key] || "-"));
+    }
+    tbody.append(tr);
+
+    const detailTr = node("tr", "org-ev-detail");
+    detailTr.hidden = true;
+    const detailTd = node("td", null, "");
+    detailTd.colSpan = columns.length;
+    const detailContent = node("div", "org-ev-content");
+    const mainKeys = columns.map(c => c[0]);
+    Object.entries(row).forEach(([key, val]) => {
+      if (!mainKeys.includes(key) && typeof val === "string") {
+        const rowDiv = node("div", "org-ev-detail-row");
+        rowDiv.style.display = "flex";
+        rowDiv.style.marginBottom = "4px";
+        rowDiv.style.alignItems = "baseline";
+
+        const label = node("span", "org-ev-detail-label", key.replace(/([A-Z])/g, ' $1').trim());
+        label.style.width = "160px";
+        label.style.flexShrink = "0";
+        label.style.fontWeight = "bold";
+        label.style.color = "var(--accent, #4da3ff)";
+        label.style.fontSize = "10px";
+        label.style.textTransform = "uppercase";
+        
+        const valDiv = node("span", "org-ev-detail-val", val);
+        valDiv.style.fontFamily = "var(--mono, monospace)";
+        valDiv.style.wordBreak = "break-all";
+        
+        rowDiv.append(label);
+        rowDiv.append(valDiv);
+        detailContent.append(rowDiv);
+      }
+    });
+    detailTd.append(detailContent);
+    detailTr.append(detailTd);
+    tbody.append(detailTr);
+
+    tr.addEventListener("click", () => {
+      const isOpen = !detailTr.hidden;
+      detailTr.hidden = isOpen;
+      toggle.classList.toggle("open", !isOpen);
+    });
+  });
+  table.append(tbody);
+  return table;
+}
+
 function renderDeviceDetail() {
   const d = ORG.selected;
   if (!d) return;
@@ -2451,12 +2520,12 @@ function renderDeviceDetail() {
   const tabs = node("div", "org-dev-tabs");
   const panels = node("div", "org-dev-panels");
   const CATS = [
-    ["processes", "Procesos"],
-    ["network", "Red"],
-    ["terminal", "Terminal"],
-    ["browser", "Navegador"],
+    ["processes", "Procesos", [["Timestamp", "Event Time"], ["ProcessId", "Process ID"], ["FileName", "Process Name"], ["InitiatingProcessFileName", "Parent Process"], ["ProcessCommandLine", "Command Line"]]],
+    ["network", "Red", [["Timestamp", "Event Time"], ["LocalIP", "Local IP"], ["RemoteIP", "Remote IP/URL"], ["Port", "Port"], ["Protocol", "Protocol"]]],
+    ["terminal", "Terminal", [["Timestamp", "Event Time"], ["AccountName", "User"], ["CommandLine", "Command Line l"]]],
+    ["browser", "Navegador", [["Timestamp", "Event Time"], ["AccountName", "User"], ["Url", "URL"], ["Title", "Page Title"]]],
   ];
-  CATS.forEach(([key, label], i) => {
+  CATS.forEach(([key, label, cols], i) => {
     const tab = node("button", i === 0 ? "org-tab active" : "org-tab", label);
     tab.dataset.cat = key;
     tabs.append(tab);
@@ -2467,20 +2536,7 @@ function renderDeviceDetail() {
     if (!rows.length) {
       panel.append(node("p", "org-empty", "Sin eventos en esta categoría."));
     } else {
-      for (const row of rows) {
-        const line = node("div", "org-ev-row");
-        if (key === "network" && (row.RemoteIP || row.RemoteUrl)) {
-          const text = node("span", null, JSON.stringify(row));
-          line.append(text);
-          const remoteValue = row.RemoteIP || row.RemoteUrl;
-          const btn = node("button", "small ghost ti-jump", "Buscar en Threat Intel");
-          btn.addEventListener("click", () => openTIFromNetworkRow(remoteValue));
-          line.append(btn);
-        } else {
-          line.textContent = JSON.stringify(row);
-        }
-        panel.append(line);
-      }
+      panel.append(createEventTable(rows, cols));
     }
     panels.append(panel);
   });
