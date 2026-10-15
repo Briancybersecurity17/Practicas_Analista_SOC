@@ -40,6 +40,11 @@ python test_all.py
 
 Plan completo en [SPEC.md §17](SPEC.md).
 
+> **SPEC-v2 / v2.5 — app y Organización ACME:** la tabla de arriba cubre
+> solo la SPEC **v1**. El estado de las rondas v2+ y **todo el pendiente
+> priorizado** vive en [`docs/BACKLOG.md`](docs/BACKLOG.md) (fuente única
+> de verdad) y [`docs/handlers/estado-detallado.md`](docs/handlers/estado-detallado.md).
+
 ---
 
 ## Jugar un incidente
