@@ -1231,7 +1231,11 @@ def api_edr_devices(_payload):
     """
     config = LAB.config
     engine = LAB.engine(config["stack"])
-    return {"ok": True, "devices": edr.list_devices(engine)}
+    session = LAB.load_session()
+    devices = edr.list_devices(engine)
+    for d in devices:
+        d["contained"] = edr.is_contained(session, d["hostname"])
+    return {"ok": True, "devices": devices}
 
 
 def api_edr_device(payload):
