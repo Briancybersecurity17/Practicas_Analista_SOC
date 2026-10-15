@@ -11,6 +11,7 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
 const FLOOR_H = 3.4;   // separación entre plantas de la torre
 const DESK_CAP = 24;   // equipos en escritorios; el resto vive en el panel
 const PALETTE = ["#33d8ff", "#9d8cff", "#5cf0ad", "#ffb45b", "#ff6b8b", "#7dd3fc"];
+const ISOLATED = "#d6333f"; // rojo de contención (fallback de --crit, spec §6)
 
 // ── Estado del módulo (singleton) ───────────────────────────────────
 let stage = null;
@@ -94,7 +95,7 @@ function labelScale(name, maxW) {
 
 // Cartel flotante de planta: nombre + contador + estado, borde y
 // franja lateral del color del depto — se lee desde fuera sin zoom.
-function makeCallout(name, sub, colorHex) {
+function makeCallout(name, sub, colorHex, redText = "") {
   const c = document.createElement("canvas"); c.width = 512; c.height = 224;
   const ctx = c.getContext("2d");
   ctx.fillStyle = "rgba(7,21,33,0.92)";
@@ -113,7 +114,28 @@ function makeCallout(name, sub, colorHex) {
   ctx.fillText(name.toUpperCase(), 268, 86);
   ctx.fillStyle = colorHex;
   ctx.font = "600 28px Consolas,monospace";
-  ctx.fillText(sub, 268, 158);
+  // Sub a dos tonos: el fragmento redText ("X AISLADO") en rojo; sin
+  // fragmento, la línea centrada de siempre (idéntico al prototipo).
+  if (redText && sub.includes(redText)) {
+    const i = sub.indexOf(redText);
+    const pre = sub.slice(0, i), post = sub.slice(i + redText.length);
+    const wPre = ctx.measureText(pre).width;
+    const wRed = ctx.measureText(redText).width;
+    const wPost = ctx.measureText(post).width;
+    let x0 = 268 - (wPre + wRed + wPost) / 2;
+    ctx.textAlign = "left";
+    ctx.fillStyle = colorHex;
+    ctx.fillText(pre, x0, 158);
+    x0 += wPre;
+    ctx.fillStyle = ISOLATED;
+    ctx.fillText(redText, x0, 158);
+    x0 += wRed;
+    ctx.fillStyle = colorHex;
+    ctx.fillText(post, x0, 158);
+    ctx.textAlign = "center";
+  } else {
+    ctx.fillText(sub, 268, 158);
+  }
   const tex = new THREE.CanvasTexture(c);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
   s.scale.set(3.3,1.44,1);
@@ -160,7 +182,8 @@ function createComputer(parent, name, x, z, color, maxW = 2) {
   const g = new THREE.Group();
   parent.add(g);
   mesh(new THREE.BoxGeometry(.68, .46, .09), dark, g, x, .66, z);
-  mesh(new THREE.BoxGeometry(.6, .37, .025), mat(color, .22, .3), g, x, .67, z + .052);
+  const screen = mat(color, .22, .3); // material propio → tinte de contención
+  mesh(new THREE.BoxGeometry(.6, .37, .025), screen, g, x, .67, z + .052);
   mesh(new THREE.BoxGeometry(.07, .2, .07), edge, g, x, .39, z);
   mesh(new THREE.BoxGeometry(.38, .045, .22), dark, g, x, .29, z + .04);
   mesh(new THREE.BoxGeometry(.45, .025, .16), edge, g, x, .28, z + .18);
@@ -168,6 +191,7 @@ function createComputer(parent, name, x, z, color, maxW = 2) {
   label.position.set(x, .99, z);
   label.scale.set(...labelScale(name, maxW));
   g.add(label);
+  g.userData.tint = [screen]; // el rótulo NO cambia de color
   return g;
 }
 
@@ -176,15 +200,19 @@ function createServer(parent, name, x, z, color, maxW = 2) {
   const g = new THREE.Group();
   parent.add(g);
   mesh(new THREE.BoxGeometry(.66, 1.55, .62), dark, g, x, .82, z);
+  const tint = []; // LEDs del depto → tinte de contención (el rótulo no)
   for (let j = 0; j < 4; j++) {
     mesh(new THREE.BoxGeometry(.5, .27, .035), edge, g, x, .28 + j * .34, z + .33);
-    mesh(new THREE.BoxGeometry(.05, .04, .025), mat(color), g, x - .18, .28 + j * .34, z + .355);
+    const led = mat(color);
+    tint.push(led);
+    mesh(new THREE.BoxGeometry(.05, .04, .025), led, g, x - .18, .28 + j * .34, z + .355);
     mesh(new THREE.BoxGeometry(.05, .04, .025), mat(0x8ba4b8), g, x - .08, .28 + j * .34, z + .355);
   }
   const label = makeLabel(name, color);
   label.position.set(x, 1.22, z + .45);
   label.scale.set(...labelScale(name, maxW));
   g.add(label);
+  g.userData.tint = tint;
   return g;
 }
 
@@ -240,7 +268,7 @@ function roomContent(floor, group) {
     const g = ep.isServer
       ? createServer(group, ep.name, cx, rz, color, maxW)
       : createComputer(group, ep.name, cx, rz, color, maxW);
-    deviceGroups[ep.name] = { group: g }; // ref para el tinte de contención
+    deviceGroups[ep.name] = { group: g, tint: g.userData.tint };
   });
   if (extra > 0) {
     const more = makeLabel("+" + extra + " EN EL PANEL", floor.color);
@@ -293,6 +321,22 @@ function clearCallouts() {
   calloutSprites.length = 0;
 }
 
+// Sub-linea del callout: fórmula congelada (spec §6/§2 containment).
+function calloutSub(floor) {
+  const n = floor.devices.length;
+  const x = floor.devices.filter(d => d.contained).length;
+  const unit = floor.isServer ? "SERVIDORES" : "ENDPOINTS";
+  if (n === 0) return `0 ${unit} · SIN EQUIPO`;
+  if (x === 0) return `${n} ${unit} · OPERATIVO`;
+  return `${n} ${unit} · ${x} AISLADO · ${n - x} OPERATIVO`;
+}
+
+// Fragmento del sub a pintar en rojo ("X AISLADO") o "" si no hay.
+function calloutRed(floor) {
+  const x = floor.devices.filter(d => d.contained).length;
+  return x > 0 ? `${x} AISLADO` : "";
+}
+
 function buildCallouts() {
   clearCallouts();
   floors.forEach((f, i) => {
@@ -300,10 +344,7 @@ function buildCallouts() {
     const y = i * FLOOR_H;
     const a = new THREE.Vector3(side*3.86, y + 2.3, 2.5); // enganche en la piel del edificio
     const b = new THREE.Vector3(side*7.9, y + 3.1, 2.5);  // centro del cartel flotante
-    const count = f.devices.length;
-    const unit = f.isServer ? "SERVIDORES" : "ENDPOINTS";
-    const sub = count === 0 ? `0 ${unit} · SIN EQUIPO` : `${count} ${unit} · OPERATIVO`;
-    const sprite = makeCallout(f.name, sub, f.color);
+    const sprite = makeCallout(f.name, calloutSub(f), f.color, calloutRed(f));
     sprite.position.copy(b);
     sprite.renderOrder = 2;
     sprite.userData.calloutDept = f.id;
@@ -333,6 +374,42 @@ function buildCallouts() {
       deptVisuals[f.id].halo = halo;
     }
   });
+}
+
+// Regenera SOLO el cartel de una planta (textura nueva, misma posición):
+// el resto de la escena queda intacto — sin reconstruir nada.
+function rebuildCallout(floor) {
+  const ref = deptVisuals[floor.id];
+  if (!ref || !ref.callout) return;
+  const old = ref.callout;
+  const sprite = makeCallout(floor.name, calloutSub(floor), floor.color, calloutRed(floor));
+  sprite.position.copy(old.position);
+  sprite.renderOrder = 2;
+  sprite.userData.calloutDept = floor.id;
+  const si = calloutSprites.indexOf(old);
+  if (si >= 0) calloutSprites[si] = sprite;
+  const co = callouts.find(c => c.sprite === old);
+  if (co) co.sprite = sprite;
+  calloutGroup.remove(old);
+  disposeTree(old); // libera textura+material del cartel viejo
+  calloutGroup.add(sprite);
+  ref.callout = sprite;
+}
+
+// Contención en vivo (la llama shell.js tras confirmar el servidor):
+// marca el device, tiñe el modelo, recompone el cartel y repinta el
+// panel — SIN reconstruir la escena.
+export function updateContainment(hostname, contained) {
+  const floor = floors.find(f => f.devices.some(d => d.name === hostname));
+  if (!floor) return;
+  const dev = floor.devices.find(d => d.name === hostname);
+  dev.contained = !!contained;
+  const ref = deviceGroups[hostname];
+  if (ref && ref.tint) {
+    for (const m of ref.tint) m.color.set(contained ? ISOLATED : floor.color);
+  }
+  rebuildCallout(floor);
+  renderPanel();
 }
 
 // Rótulos solo desde la fachada frontal. Banda ESTRECHA (.47–.54 de
