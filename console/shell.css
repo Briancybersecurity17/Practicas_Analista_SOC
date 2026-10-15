@@ -61,7 +61,8 @@
   /* Las transiciones del camino también: la barra de avance que se desliza y
      el paso que se desplaza al pasar el mouse son movimiento igual. Nada se
      pierde sin ellas — el estado final es el mismo. */
-  .tr-bar-fill, .tr-item, .tr-trig, .tr-block { transition: none !important; }
+  .tr-bar-mini-fill, .tr-item, .tr-trig, .tr-block { transition: none !important; }
+  .menu-scene img, .menu-scene-scan { animation: none !important; }
 }
 
 /* ── SPLASH ──────────────────────────────────────────────────────────── */
@@ -151,7 +152,56 @@
 /* ── MENÚ ────────────────────────────────────────────────────────────── */
 
 .menu { display: grid; place-items: center; background: var(--bg, #0d1117); }
-.menu-wrap { width: min(760px, 92vw); padding: 24px; }
+.menu-wrap { position: relative; z-index: 1; width: min(760px, 92vw); padding: 24px; }
+
+/* Fondo animado: imagen con zoom/drift lento, viñeta para legibilidad del
+   texto encima, y un barrido de escaneo que atraviesa de arriba a abajo.
+   Vive detrás de .menu-wrap (z-index 0 implícito, ver arriba). */
+.menu-scene { position: absolute; inset: -2%; overflow: hidden; z-index: 0; background: var(--bg, #0d1117); }
+
+.menu-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(1.08) contrast(1.04);
+  animation: menu-scene-drift 32s ease-in-out infinite alternate;
+}
+
+/* Viñeta: oscurece bordes y pareja el contraste para que el texto del
+   menú (encima, z-index 1) siga siendo legible sobre cualquier zona
+   de la imagen. */
+.menu-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 8, 22, .55), rgba(0, 5, 17, .72));
+  box-shadow: inset 0 0 130px 35px rgba(0, 0, 8, .5);
+}
+
+.menu-scene-scan {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: -100px;
+  height: 90px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(0, 197, 255, .055), transparent);
+  animation: menu-scene-scan 12s linear infinite;
+}
+
+@keyframes menu-scene-drift {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to   { transform: scale(1.09) translate3d(-.6%, .4%, 0); }
+}
+
+@keyframes menu-scene-scan {
+  to { top: 110%; }
+}
 
 .menu-head {
   display: flex;
@@ -242,9 +292,38 @@
 
 .sub { background: var(--bg, #0d1117); }
 .sub-wrap, .tr-wrap {
+  position: relative;
+  z-index: 1;
   width: min(1180px, 95vw);
   margin: 0 auto;
   padding: 22px 24px 40px;
+}
+
+/* Fondo de Entrenamiento: lluvia de caracteres estilo Matrix, no una
+   imagen. `.screen` es `overflow:auto` — un fondo `absolute` dentro de una
+   pantalla con scroll infla el área scrolleable con su propio alto (acá el
+   camino tiene decenas de pasos) y termina tapando contenido. `fixed` lo
+   ancla al viewport sin participar del scroll, sea cual sea el alto del
+   contenido. El canvas lo dibuja shell.js, arrancando solo mientras esta
+   pantalla está activa (ver startCodeScene/stopCodeScene). */
+.code-scene {
+  position: fixed;
+  /* Deja los 11px de la scrollbar de .screen (ver hud.css
+     ::-webkit-scrollbar) libres a la derecha: inset:0 ocupaba ese carril y
+     la tapaba con el canvas, aunque seguía funcional al click/rueda. */
+  inset: 0 11px 0 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--bg, #0d1117);
+}
+
+#code-scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .5;
 }
 
 .sub-head {
@@ -261,6 +340,34 @@
   font: 700 17px/1 var(--display, var(--sans, sans-serif));
   letter-spacing: .06em;
   text-transform: uppercase;
+}
+
+/* Banner del encabezado en Entrenamiento. En el resto de las pantallas
+   .sub-head es fondo liso y basta un borde inferior, pero acá DETRÁS corre la
+   lluvia Matrix animada: el título transparente queda ilegible encima del
+   movimiento. Este banner respalda toda la barra —título, progreso y acciones
+   que también flotaban sobre la lluvia— con panel casi opaco, para que corte
+   con el fondo y devuelva la legibilidad. El chaflán es el mismo del resto de
+   los paneles, así la barra se integra a la estética y no se ve pegada. */
+#screen-training .sub-head {
+  padding: 12px 16px;
+  background: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+}
+/* Filo de acento a la izquierda del título: lo que hace que la barra se lea
+   como un banner con identidad y no como un recuadro genérico. */
+#screen-training .sub-head h2 { position: relative; padding-left: 13px; }
+#screen-training .sub-head h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 15px;
+  background: var(--accent, #4da3ff);
 }
 
 /* ── OPCIONES ────────────────────────────────────────────────────────── */
@@ -420,11 +527,32 @@
   border-radius: var(--r, 4px);
   clip-path: var(--chamfer-sm, none);
 }
+/* El encabezado del bloque es un <button>: es lo que lo vuelve acordeón. Se
+   resetea su estilo nativo (fondo, borde, fuente) para que se lea igual que
+   antes, pero siendo clicable y navegable por teclado. Ocupa todo el ancho
+   para que el área de clic sea el header entero, no solo el título. */
 .tr-block-h {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 3px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  /* El tema HUD pone clip-path a todo <button> (hud.css), y como la "B" del id
+     pega al borde izquierdo del header, ese chaflán se come la esquina de la
+     letra. El chaflán ya lo pone el bloque padre .tr-block: acá se anula. */
+  clip-path: none;
+}
+.tr-block-h:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 2px;
+  border-radius: var(--r, 4px);
 }
 .tr-block-k {
   font: 700 13px/1 var(--display, var(--mono, monospace));
@@ -436,13 +564,44 @@
   letter-spacing: .03em;
   color: var(--fg, #d6dde6);
 }
+/* Mini-barra de avance en el header. Con los bloques colapsados es la única
+   señal de cuánto falta de cada tramo, así que tiene que verse sin abrir. */
+.tr-bar-mini {
+  flex: 1 1 auto;
+  height: 3px;
+  min-width: 30px;
+  margin-left: 4px;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line-soft, #1d242e);
+  overflow: hidden;
+}
+.tr-bar-mini-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent, #4da3ff);
+  transition: width .3s ease;
+}
+.tr-block[data-complete] .tr-bar-mini-fill { background: var(--ok, #3fb950); }
 .tr-block-n {
-  margin-left: auto;
   font: 500 10px/1 var(--mono, monospace);
   color: var(--fg-faint, #5d6876);
   white-space: nowrap;
 }
 .tr-block[data-complete] .tr-block-n { color: var(--ok, #3fb950); }
+
+/* Chevron de acordeón: gira al abrir. Se dibuja con bordes (un triángulo) en
+   vez de un glifo para que escale nítido y herede el color sin depender de la
+   fuente. */
+.tr-block-chev {
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid var(--fg-faint, #5d6876);
+  transition: transform .15s ease;
+}
+.tr-block[data-open] .tr-block-chev { transform: rotate(90deg); }
 
 /* La pregunta que responde el bloque. Es lo que lo vuelve un tramo del
    camino y no una carpeta de ejercicios. */
@@ -475,21 +634,8 @@
 .tr-block[data-pending] .tr-block-t { color: var(--fg-faint, #5d6876); }
 .tr-block[data-pending]:hover { opacity: .85; }
 
-/* Barra de avance del bloque. Sirve para ver de un vistazo cuánto queda,
-   que es lo que convierte la lista en un camino. */
-.tr-bar {
-  height: 3px;
-  margin-bottom: 11px;
-  background: var(--bg-input, #0a0e14);
-  border: 1px solid var(--line-soft, #1d242e);
-  overflow: hidden;
-}
-.tr-bar-fill {
-  height: 100%;
-  background: var(--accent, #4da3ff);
-  transition: width .3s ease;
-}
-.tr-block[data-complete] .tr-bar-fill { background: var(--ok, #3fb950); }
+/* Barra de avance: vive en el encabezado del bloque (ver .tr-bar-mini arriba)
+   para que al colapsar siga viéndose cuánto falta de cada tramo. */
 
 .tr-items { display: grid; gap: 3px; }
 
@@ -1284,13 +1430,21 @@
   z-index: 60;
   display: grid;
   place-items: start center;
-  padding: 4vh 16px;
+  /* Sin padding vertical: el padding sobre el scroll-container bajaba el header
+     sticky a y=4vh, abriendo una franja por ENCIMA por donde el contenido se
+     colaba por encima del título al scrollear. El aire vertical vive ahora en
+     el margin del sheet — así, en reposo mantiene la separación, pero al
+     scrollear el header se pega al borde real del viewport (y=0) y tapa todo. */
+  padding: 0 16px;
   overflow-y: auto;
   background: color-mix(in srgb, var(--bg, #0d1117) 82%, #000);
 }
 
 .ref-sheet {
   width: min(880px, 100%);
+  /* El aire vertical que antes daba el padding del overlay. Como es margin del
+     sheet (contenido), no desplaza el scrollport y no empuja el header sticky. */
+  margin: 4vh 0;
   background: var(--bg-panel, #141a22);
   border: 1px solid var(--accent-dim, #2a4866);
   border-radius: var(--r, 4px);
@@ -1300,7 +1454,12 @@
 .ref-head {
   position: sticky;
   top: 0;
-  z-index: 1;
+  /* El <th> de las tablas también es sticky y trae z-index:1 (console.css /
+     hud.css). Al ir DESPUÉS en el DOM dentro de .ref-body, con el mismo
+     z-index pintaba encima de este header y el título se transparentaba
+     detrás de las filas. Un z-index mayor lo manda siempre por encima del
+     contenido. */
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 14px;

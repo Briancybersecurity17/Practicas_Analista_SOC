@@ -1514,7 +1514,8 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",
           "/shell.css": "shell.css",
-          "/console.js": "console.js", "/shell.js": "shell.js"}
+          "/console.js": "console.js", "/shell.js": "shell.js",
+          "/img/Soc_Menu.png": "img/Soc_Menu.png"}
 
 
 class Handler(BaseHTTPRequestHandler):
