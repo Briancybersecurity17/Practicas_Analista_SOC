@@ -56,6 +56,11 @@ def _as_kql(engine):
 # Orden importa para list_devices(): es el orden en que los departamentos
 # aparecen agrupados en la UI.
 DEPARTMENTS = {
+    # "REC-" primero: es el piso 0 del edificio de la consola (Recepción).
+    # Hoy ningún host del dataset lo usa; el prefijo existe para cuando los
+    # datos de escenario agreguen los 3 endpoints de recepción y la UI los
+    # agrupe arriba de todo, igual que en el modelo de 5 niveles.
+    "REC-": "Recepción",
     "WS-FIN-": "Finanzas",
     "WS-HR-": "RRHH",
     "WS-IT-": "IT",
