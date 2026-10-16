@@ -779,12 +779,12 @@ export function initBuilding(opts) {
   // la ResizeObserver de abajo lo corrige en cuanto hay tamaño real.
   const a0 = stage.clientWidth && stage.clientHeight ? stage.clientWidth / stage.clientHeight : 1;
   camera = new THREE.PerspectiveCamera(42, a0, .1, 150);
-  camera.position.set(14, 12, 19);
+  camera.position.set(12.5, 13, 16.5); // pose de vista general desde el arranque
 
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = .09;
-  controls.target.set(0, 3, 0);
+  controls.target.set(0, 5.6, 0);
   controls.maxPolarAngle = Math.PI * .49;
   controls.minDistance = 7;
   controls.maxDistance = 38;
@@ -820,6 +820,7 @@ export function initBuilding(opts) {
   console.log("3D-Saga: Edificio construido. Niños:", building.children.length);
   renderPanel();
   animate();
+  overview(); // el primer encuadre es la vista general (la pose inicial sola cortaba el techo)
 
   // Esc en fase de CAPTURA y solo con una planta abierta: corta el
   // "Esc → menú" del shell sin robarle la vista general (con la sección
