@@ -530,7 +530,7 @@ function updateCallouts(t) {
     }
     pos.needsUpdate = true;
     c.line.geometry.setDrawRange(0, Math.round(p * CALL_NPTS));
-    c.line.material.opacity = (on ? 1 : (hoverFloor ? .3 : .85)) * p;
+    c.line.material.opacity = (on ? 1 : (hoverFloor !== null ? .3 : .85)) * p;
     // el cartel brilla: halo suave con pulso lento (~2.2s)
     c.halo.material.opacity = ((on ? .30 : .15) + (on ? .06 : .08) * Math.sin(local * 2.85)) * Math.min(1, p * 2);
   });
@@ -611,7 +611,7 @@ function applyHover() {
     v.bar.material.color.set(on ? new THREE.Color(f.color).lerp(new THREE.Color(0xffffff), .45) : f.color);
     if (v.callout) {
       v.callout.scale.set(on ? 3.55 : 3.3, on ? 1.55 : 1.44, 1);
-      v.callout.material.opacity = hoverFloor ? (on ? 1 : .72) : .95;
+      v.callout.material.opacity = hoverFloor !== null ? (on ? 1 : .72) : .95;
     }
     if (v.halo) v.halo.scale.set(on ? 5.4 : 4.8, on ? 2.8 : 2.4, 1);
   });
@@ -658,11 +658,11 @@ function wireInteraction() {
     const hitC = raycaster.intersectObjects(calloutSprites, false)[0]; 
     const hit = raycaster.intersectObjects(pickables, false)[0];
     const target = hitC && (!hit || hitC.distance < hit.distance) ? hitC.object : (hit ? hit.object : null);
-    if (target) enterDept(target.userData.calloutDept || target.userData.deptId);
+    if (target) enterDept(target.userData.calloutDept ?? target.userData.deptId);
   });
   canvas.addEventListener("pointermove", e => {
     const id = pickDept(e);
-    if (id !== hoverFloor) { hoverFloor = id; canvas.style.cursor = id ? "pointer" : ""; applyHover(); }
+    if (id !== hoverFloor) { hoverFloor = id; canvas.style.cursor = id !== null ? "pointer" : ""; applyHover(); }
   });
   canvas.addEventListener("pointerleave", () => {
     if (hoverFloor !== null) { hoverFloor = null; canvas.style.cursor = ""; applyHover(); }
