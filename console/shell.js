@@ -2438,7 +2438,22 @@ function createEventTable(data, columns) {
     tr.append(firstTd);
     for (let i = 1; i < columns.length; i++) {
       const [key] = columns[i];
-      tr.append(node("td", null, row[key] || "-"));
+      const td = node("td", null,
+        key === "RemoteIP" ? (row.RemoteIP || row.RemoteUrl || "-") : (row[key] || "-"));
+      // Pivote a Threat Intel: SOLO cuando la fila trae un remoto real
+      // (mismo guard que el render viejo — test_shell.py lo congela).
+      if (key === "RemoteIP" && (row.RemoteIP || row.RemoteUrl)) {
+        td.style.maxWidth = "none";
+        td.style.overflow = "visible";
+        const btn = node("button", "small ghost ti-jump", "Buscar en Threat Intel");
+        btn.style.marginLeft = "8px";
+        btn.addEventListener("click", ev => {
+          ev.stopPropagation(); // el clic no debe abrir/cerrar el detalle
+          openTIFromNetworkRow(row.RemoteIP || row.RemoteUrl);
+        });
+        td.append(btn);
+      }
+      tr.append(td);
     }
     tbody.append(tr);
 

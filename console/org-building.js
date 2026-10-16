@@ -66,26 +66,78 @@ function lineBox(w, h, d, color, parent, x, y, z) {
 // depthTest ACTIVO: de frente (por la apertura abierta) los rótulos se
 // ven igual, pero desde atrás la pared los tapa — con el viejo
 // depthTest:false se leían los nombres a través del edificio entero.
-function makeLabel(text, colorHex) {
+//
+// Placa v2: esquinas redondeadas, gradiente vertical, barra de acento
+// del color del depto a la izquierda (mismo lenguaje que los carteles
+// de planta), texto monoespaciado en mayúsculas con bloom de color y
+// un LED de estado opcional a la derecha (color depto → rojo si aislado).
+function makeLabel(text, colorHex, { led = false, contained = false } = {}) {
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 96;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#06121de8";
-  ctx.fillRect(0, 8, 512, 80);
-  ctx.strokeStyle = colorHex;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(2, 9, 508, 78);
-  ctx.fillStyle = "#e8faff";
-  ctx.font = "bold 30px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text.slice(0, 28), 256, 49);
-  const tex = new THREE.CanvasTexture(c);
-  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true }));
+  const st = { ctx: c.getContext("2d"), tex: null, text, color: colorHex, led, contained };
+  st.tex = new THREE.CanvasTexture(c);
+  paintLabel(st); // pinta ANTES de que la textura se suba: no cuesta nada
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: st.tex, transparent: true, depthTest: true }));
   m.scale.set(2.3, .43, 1);
+  m.userData.label = st;
   labels.push(m);
   return m;
+}
+
+// Pinta (o repinta al cambiar la contención) la placa de un rótulo.
+// Mismo canvas de por vida: needsUpdate re-sube la textura al GPU sin
+// recrear el sprite — así el LED pasa a rojo en caliente.
+function paintLabel(st) {
+  const { ctx, text, color, led, contained } = st;
+  const accent = contained ? ISOLATED : color;
+  ctx.clearRect(0, 0, 512, 96);
+  const g = ctx.createLinearGradient(0, 8, 0, 88);
+  g.addColorStop(0, "rgba(13,32,49,.94)");
+  g.addColorStop(1, "rgba(5,15,25,.94)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(6, 8, 500, 80, 14);
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = accent;
+  ctx.stroke(); // el path sigue vivo: la barra se recorta a la esquina
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = accent;
+  ctx.fillRect(6, 8, 15, 80);
+  ctx.restore();
+  // Texto: mayúsculas, monoespaciado y con bloom del color del depto.
+  // La fuente se encoge hasta caber en el hueco útil (barra → LED).
+  const txt = String(text).toUpperCase().slice(0, 26);
+  const room = led ? 418 : 452;
+  let fs = 34;
+  ctx.font = `700 ${fs}px Consolas, "Courier New", monospace`;
+  while (fs > 16 && ctx.measureText(txt).width > room) {
+    fs -= 2;
+    ctx.font = `700 ${fs}px Consolas, "Courier New", monospace`;
+  }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = "#e8faff";
+  ctx.fillText(txt, led ? 244 : 263, 49);
+  ctx.shadowBlur = 0;
+  if (led) { // LED de estado: color depto operando, rojo si aislado
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(474, 48, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,.8)";
+    ctx.beginPath();
+    ctx.arc(471, 45, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (st.tex) st.tex.needsUpdate = true;
 }
 
 // Rótulo proporcional: el ancho crece con el nombre pero respeta el
@@ -180,7 +232,7 @@ function groupFloors(devices) {
 }
 
 // Estación de trabajo: monitor + teclado en escritorio.
-function createComputer(parent, name, x, z, color, maxW = 2) {
+function createComputer(parent, name, x, z, color, maxW = 2, contained = false) {
   const g = new THREE.Group();
   parent.add(g);
   mesh(new THREE.BoxGeometry(.68, .46, .09), dark.clone(), g, x, .66, z);
@@ -189,22 +241,24 @@ function createComputer(parent, name, x, z, color, maxW = 2) {
   mesh(new THREE.BoxGeometry(.07, .2, .07), edge.clone(), g, x, .39, z);
   mesh(new THREE.BoxGeometry(.38, .045, .22), dark.clone(), g, x, .29, z + .04);
   mesh(new THREE.BoxGeometry(.45, .025, .16), edge.clone(), g, x, .28, z + .18);
-  const label = makeLabel(name, color);
+  const label = makeLabel(name, color, { led: true, contained });
   label.position.set(x, .99, z);
   label.scale.set(...labelScale(name, maxW));
   g.add(label);
   g.userData.tint = [screen]; 
   g.userData.hostname = name;
+  g.userData.label = label;
   devicePickables.push(g);
   return g;
 }
 
 // Rack de servidor con 4 unidades y LED.
-function createServer(parent, name, x, z, color, maxW = 2) {
+function createServer(parent, name, x, z, color, maxW = 2, contained = false) {
   const g = new THREE.Group();
   parent.add(g);
   mesh(new THREE.BoxGeometry(.66, 1.55, .62), dark.clone(), g, x, .82, z);
-  const tint = []; // LEDs del depto → tinte de contención (el rótulo no)
+  const tint = []; // LEDs del depto → tinte de contención; el rótulo
+  // (LED de la placa) se repinta aparte vía paintLabel en updateContainment.
   for (let j = 0; j < 4; j++) {
     mesh(new THREE.BoxGeometry(.5, .27, .035), edge.clone(), g, x, .28 + j * .34, z + .33);
     const led = mat(color).clone();
@@ -212,12 +266,13 @@ function createServer(parent, name, x, z, color, maxW = 2) {
     mesh(new THREE.BoxGeometry(.05, .04, .025), led, g, x - .18, .28 + j * .34, z + .355);
     mesh(new THREE.BoxGeometry(.05, .04, .025), mat(0x8ba4b8).clone(), g, x - .08, .28 + j * .34, z + .355);
   }
-  const label = makeLabel(name, color);
+  const label = makeLabel(name, color, { led: true, contained });
   label.position.set(x, 1.22, z + .45);
   label.scale.set(...labelScale(name, maxW));
   g.add(label);
   g.userData.tint = tint;
   g.userData.hostname = name;
+  g.userData.label = label;
   devicePickables.push(g);
   return g;
 }
@@ -272,9 +327,9 @@ function roomContent(floor, group) {
     const row = Math.floor(j / cols), inRow = row === rows - 1 ? n - (rows - 1) * cols : cols,
       cx = ((j % cols) - (inRow - 1) / 2) * spacingX, rz = -1.7 + row * spacingZ;
     const g = ep.isServer
-      ? createServer(group, ep.name, cx, rz, color, maxW)
-      : createComputer(group, ep.name, cx, rz, color, maxW);
-    deviceGroups[ep.name] = { group: g, tint: g.userData.tint };
+      ? createServer(group, ep.name, cx, rz, color, maxW, ep.contained)
+      : createComputer(group, ep.name, cx, rz, color, maxW, ep.contained);
+    deviceGroups[ep.name] = { group: g, tint: g.userData.tint, label: g.userData.label };
   });
   if (extra > 0) {
     const more = makeLabel("+" + extra + " EN EL PANEL", floor.color);
@@ -415,6 +470,10 @@ export function updateContainment(hostname, contained) {
   if (ref && ref.tint) {
     for (const m of ref.tint) m.color.set(contained ? ISOLATED : floor.color);
   }
+  if (ref && ref.label) { // el LED de la placa pasa a rojo sin reconstruir
+    ref.label.userData.label.contained = !!contained;
+    paintLabel(ref.label.userData.label);
+  }
   rebuildCallout(floor);
   renderPanel();
 }
@@ -439,6 +498,10 @@ function updateLabels() {
 function cardEdgePoint(card, anchor) {
   const cN = card.position.clone().project(camera), aN = anchor.clone().project(camera);
   const su = aN.x - cN.x, sv = aN.y - cN.y;
+  // Defensa: con aspecto NaN la proyección devuelve NaN y la guarda de
+  // "chiquitos" de abajo no lo atrapa (NaN < 1e-5 es false) → s=Infinity
+  // → e=NaN. Raíz corregida al crear la cámara; esto es el seguro.
+  if (!Number.isFinite(su) || !Number.isFinite(sv)) return card.position.clone();
   if (Math.abs(su) < 1e-5 && Math.abs(sv) < 1e-5) return card.position.clone(); // ancla clavada tras el centro
   const dir = camera.getWorldDirection(new THREE.Vector3());
   const Z = new THREE.Vector3().subVectors(card.position, camera.position).dot(dir);
@@ -710,7 +773,12 @@ export function initBuilding(opts) {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x07111d, 26, 64);
 
-  camera = new THREE.PerspectiveCamera(42, stage.clientWidth / stage.clientHeight, .1, 150);
+  // Escenario posiblemente en 0×0 al construir (sección todavía oculta):
+  // 0/0 daría aspecto NaN, y cardEdgePoint lo propagaría a los 25 vértices
+  // de cada línea puntero (ver test "aspecto nunca 0/0"). Fallback a 1 —
+  // la ResizeObserver de abajo lo corrige en cuanto hay tamaño real.
+  const a0 = stage.clientWidth && stage.clientHeight ? stage.clientWidth / stage.clientHeight : 1;
+  camera = new THREE.PerspectiveCamera(42, a0, .1, 150);
   camera.position.set(14, 12, 19);
 
   controls = new OrbitControls(camera, canvas);
