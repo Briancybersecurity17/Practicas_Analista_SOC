@@ -1522,6 +1522,35 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/org-building.js": "org-building.js",
           "/vendor/three.module.js": "vendor/three.module.js",
           "/vendor/OrbitControls.js": "vendor/OrbitControls.js",
+          # Edificio Cyber Office HQ (integración 2026-10-16): GLB aprobado
+          # + manifiesto, y addons de examples/jsm espejados de three r160
+          # (mismo esquema vendor que OrbitControls — sin CDN en runtime).
+          "/vendor/building.glb": "vendor/building.glb",
+          "/vendor/building-endpoints.json": "vendor/building-endpoints.json",
+          "/vendor/addons/loaders/GLTFLoader.js":
+              "vendor/addons/loaders/GLTFLoader.js",
+          "/vendor/addons/utils/BufferGeometryUtils.js":
+              "vendor/addons/utils/BufferGeometryUtils.js",
+          "/vendor/addons/postprocessing/EffectComposer.js":
+              "vendor/addons/postprocessing/EffectComposer.js",
+          "/vendor/addons/postprocessing/RenderPass.js":
+              "vendor/addons/postprocessing/RenderPass.js",
+          "/vendor/addons/postprocessing/ShaderPass.js":
+              "vendor/addons/postprocessing/ShaderPass.js",
+          "/vendor/addons/postprocessing/MaskPass.js":
+              "vendor/addons/postprocessing/MaskPass.js",
+          "/vendor/addons/postprocessing/Pass.js":
+              "vendor/addons/postprocessing/Pass.js",
+          "/vendor/addons/postprocessing/UnrealBloomPass.js":
+              "vendor/addons/postprocessing/UnrealBloomPass.js",
+          "/vendor/addons/postprocessing/OutputPass.js":
+              "vendor/addons/postprocessing/OutputPass.js",
+          "/vendor/addons/shaders/CopyShader.js":
+              "vendor/addons/shaders/CopyShader.js",
+          "/vendor/addons/shaders/LuminosityHighPassShader.js":
+              "vendor/addons/shaders/LuminosityHighPassShader.js",
+          "/vendor/addons/shaders/OutputShader.js":
+              "vendor/addons/shaders/OutputShader.js",
           "/img/Soc_Menu.png": "img/Soc_Menu.png"}
 
 

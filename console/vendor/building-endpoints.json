@@ -1,0 +1,494 @@
+{
+  "floors": [
+    {
+      "level": 0,
+      "department": "Recepción",
+      "floorName": "RECEPCION",
+      "meshName": "FLOOR-00-RECEPCION",
+      "z": 0.59,
+      "color": "#ff9a3c"
+    },
+    {
+      "level": 1,
+      "department": "Finanzas",
+      "floorName": "FINANZAS",
+      "meshName": "FLOOR-01-FINANZAS",
+      "z": 3.84,
+      "color": "#ff7a2b"
+    },
+    {
+      "level": 2,
+      "department": "RRHH",
+      "floorName": "RRHH",
+      "meshName": "FLOOR-02-RRHH",
+      "z": 7.09,
+      "color": "#9b3dff"
+    },
+    {
+      "level": 3,
+      "department": "IT",
+      "floorName": "IT",
+      "meshName": "FLOOR-03-IT",
+      "z": 10.34,
+      "color": "#18d9ff"
+    },
+    {
+      "level": 4,
+      "department": "Servidores",
+      "floorName": "SERVIDORES",
+      "meshName": "FLOOR-04-SERVIDORES",
+      "z": 13.59,
+      "color": "#2e6bff"
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "REC-PC-01",
+      "department": "Recepción",
+      "floor": 0,
+      "floorName": "RECEPCION",
+      "type": "workstation",
+      "position": {
+        "x": -0.85,
+        "y": 1.6,
+        "z": 2.34
+      },
+      "meshName": "REC-PC-01",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "REC-PC-02",
+      "department": "Recepción",
+      "floor": 0,
+      "floorName": "RECEPCION",
+      "type": "workstation",
+      "position": {
+        "x": 0,
+        "y": 1.6,
+        "z": 2.34
+      },
+      "meshName": "REC-PC-02",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "REC-PC-03",
+      "department": "Recepción",
+      "floor": 0,
+      "floorName": "RECEPCION",
+      "type": "workstation",
+      "position": {
+        "x": 0.85,
+        "y": 1.6,
+        "z": 2.34
+      },
+      "meshName": "REC-PC-03",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-01",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": -5.7,
+        "y": -2.7,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-01",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-02",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": -2.0,
+        "y": -2.7,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-02",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-03",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": 1.7,
+        "y": -2.7,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-03",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-04",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": 5.2,
+        "y": -2.7,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-04",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-05",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": -5.7,
+        "y": -0.1,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-05",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-06",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": -2.0,
+        "y": -0.1,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-06",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-07",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": 1.7,
+        "y": -0.1,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-07",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-08",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": 5.2,
+        "y": -0.1,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-08",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-09",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": -4.0,
+        "y": 2.4,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-09",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-10",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": 0,
+        "y": 2.4,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-10",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-11",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": 4.0,
+        "y": 2.4,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-11",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-12",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": -4.0,
+        "y": 4.0,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-12",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-13",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": 0,
+        "y": 4.0,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-13",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "FIN-PC-14",
+      "department": "Finanzas",
+      "floor": 1,
+      "floorName": "FINANZAS",
+      "type": "workstation",
+      "position": {
+        "x": 4.0,
+        "y": 4.0,
+        "z": 5.08
+      },
+      "meshName": "FIN-PC-14",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "RRHH-PC-01",
+      "department": "RRHH",
+      "floor": 2,
+      "floorName": "RRHH",
+      "type": "workstation",
+      "position": {
+        "x": -4.5,
+        "y": -2.0,
+        "z": 8.33
+      },
+      "meshName": "RRHH-PC-01",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "RRHH-PC-02",
+      "department": "RRHH",
+      "floor": 2,
+      "floorName": "RRHH",
+      "type": "workstation",
+      "position": {
+        "x": -1.5,
+        "y": -2.0,
+        "z": 8.33
+      },
+      "meshName": "RRHH-PC-02",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "RRHH-PC-03",
+      "department": "RRHH",
+      "floor": 2,
+      "floorName": "RRHH",
+      "type": "workstation",
+      "position": {
+        "x": 1.5,
+        "y": -2.0,
+        "z": 8.33
+      },
+      "meshName": "RRHH-PC-03",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "RRHH-PC-04",
+      "department": "RRHH",
+      "floor": 2,
+      "floorName": "RRHH",
+      "type": "workstation",
+      "position": {
+        "x": 4.5,
+        "y": -2.0,
+        "z": 8.33
+      },
+      "meshName": "RRHH-PC-04",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "RRHH-PC-05",
+      "department": "RRHH",
+      "floor": 2,
+      "floorName": "RRHH",
+      "type": "workstation",
+      "position": {
+        "x": -4.5,
+        "y": 1.0,
+        "z": 8.33
+      },
+      "meshName": "RRHH-PC-05",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "RRHH-PC-06",
+      "department": "RRHH",
+      "floor": 2,
+      "floorName": "RRHH",
+      "type": "workstation",
+      "position": {
+        "x": -1.5,
+        "y": 1.0,
+        "z": 8.33
+      },
+      "meshName": "RRHH-PC-06",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "RRHH-PC-07",
+      "department": "RRHH",
+      "floor": 2,
+      "floorName": "RRHH",
+      "type": "workstation",
+      "position": {
+        "x": 1.5,
+        "y": 1.0,
+        "z": 8.33
+      },
+      "meshName": "RRHH-PC-07",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "RRHH-PC-08",
+      "department": "RRHH",
+      "floor": 2,
+      "floorName": "RRHH",
+      "type": "workstation",
+      "position": {
+        "x": 4.5,
+        "y": 1.0,
+        "z": 8.33
+      },
+      "meshName": "RRHH-PC-08",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "IT-PC-01",
+      "department": "IT",
+      "floor": 3,
+      "floorName": "IT",
+      "type": "workstation",
+      "position": {
+        "x": -3.6,
+        "y": -1.8,
+        "z": 11.58
+      },
+      "meshName": "IT-PC-01",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "IT-PC-02",
+      "department": "IT",
+      "floor": 3,
+      "floorName": "IT",
+      "type": "workstation",
+      "position": {
+        "x": 0.0,
+        "y": -1.8,
+        "z": 11.58
+      },
+      "meshName": "IT-PC-02",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "IT-PC-03",
+      "department": "IT",
+      "floor": 3,
+      "floorName": "IT",
+      "type": "workstation",
+      "position": {
+        "x": 3.6,
+        "y": -1.8,
+        "z": 11.58
+      },
+      "meshName": "IT-PC-03",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "IT-PC-04",
+      "department": "IT",
+      "floor": 3,
+      "floorName": "IT",
+      "type": "workstation",
+      "position": {
+        "x": -1.8,
+        "y": 2.0,
+        "z": 11.58
+      },
+      "meshName": "IT-PC-04",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "SRV-01",
+      "department": "Servidores",
+      "floor": 4,
+      "floorName": "SERVIDORES",
+      "type": "server",
+      "position": {
+        "x": -4.4,
+        "y": -1.98,
+        "z": 14.6
+      },
+      "meshName": "SRV-01",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "SRV-02",
+      "department": "Servidores",
+      "floor": 4,
+      "floorName": "SERVIDORES",
+      "type": "server",
+      "position": {
+        "x": 0,
+        "y": -1.98,
+        "z": 14.6
+      },
+      "meshName": "SRV-02",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "SRV-03",
+      "department": "Servidores",
+      "floor": 4,
+      "floorName": "SERVIDORES",
+      "type": "server",
+      "position": {
+        "x": 4.4,
+        "y": -1.98,
+        "z": 14.6
+      },
+      "meshName": "SRV-03",
+      "defaultStatus": "unknown"
+    }
+  ]
+}
