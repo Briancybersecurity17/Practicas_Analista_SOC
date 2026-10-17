@@ -146,12 +146,21 @@ function paintLabel(st) {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.clearRect(0, 0, 512, 96);
   const g = ctx.createLinearGradient(0, 8, 0, 88);
-  g.addColorStop(0, "rgba(13,32,49,.94)");
-  g.addColorStop(1, "rgba(5,15,25,.94)");
+  g.addColorStop(0, "rgba(13,32,49,.97)");
+  g.addColorStop(1, "rgba(5,15,25,.97)");
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.roundRect(6, 8, 500, 80, 14);
   ctx.fill();
+  // Contorno oscuro exterior: el bloom de un monitor brillante detrás
+  // lavaba la silueta de la placa y "la cortaba" — con el rim la barra
+  // se lee completa sobre cualquier fondo.
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(2,8,14,.55)";
+  ctx.shadowColor = "rgba(0,0,0,.6)";
+  ctx.shadowBlur = 6;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
   ctx.lineWidth = 3;
   ctx.strokeStyle = accent;
   ctx.stroke(); // el path sigue vivo: la barra se recorta a la esquina
@@ -266,7 +275,7 @@ function makeGlow(colorHex) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 64);
   return new THREE.Sprite(new THREE.SpriteMaterial({
-    map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false,
+    map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, depthTest: false,
     blending: THREE.AdditiveBlending }));
 }
 
@@ -496,12 +505,13 @@ async function build() {
     floors.forEach((floor) => bindFloorDevices(floor, slotMeshes));
 
     // glowMats (respiración): materiales emisivos de neones de losa
-    // (FLOOR-0X-*) y barras de racks (SRV-*); la intensidad base se
-    // guarda en userData.gi0 una sola vez (dedup por material).
+    // (FLOOR-0X-*), luces de techo (CEILING-LIGHT-*) y barras de racks
+    // (SRV-*); la intensidad base se guarda en userData.gi0 una sola vez
+    // (dedup por material). Sin CEILING-LIGHT las 20 luces quedaban muertas.
     model.traverse((o) => {
       if (!o.isMesh) return;
       const n = o.name || "";
-      if (!/^FLOOR-0\d/.test(n) && !n.startsWith("SRV-")) return;
+      if (!/^FLOOR-0\d|^CEILING-LIGHT/.test(n) && !n.startsWith("SRV-")) return;
       for (const m of mats(o)) {
         if (!m.emissive || m.emissive.r + m.emissive.g + m.emissive.b <= 0) continue;
         if (m.userData.gi0 === undefined) {
@@ -585,9 +595,11 @@ function buildCallouts() {
     // se recoloca cada frame justo sobre el BORDE del cartel — ver updateCallouts
     const pts = [];
     for (let k = 0; k < CALL_NPTS; k++) pts.push(a.clone().lerp(b, k / (CALL_NPTS - 1)));
+    // depthTest false: con depth true el vidrio/losa picaba la línea
+    // píxel a píxel y salía punteada ("cortada") — HUD como las placas.
     const line = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: f.color, transparent: true, opacity: 0 }));
+      new THREE.LineBasicMaterial({ color: f.color, transparent: true, opacity: 0, depthTest: false }));
     line.geometry.setDrawRange(0, 0);
     line.renderOrder = 40;
     calloutGroup.add(line);
