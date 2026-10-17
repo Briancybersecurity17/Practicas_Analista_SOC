@@ -13,6 +13,10 @@
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 import { GLTFLoader } from "./vendor/addons/loaders/GLTFLoader.js";
+import { EffectComposer } from "./vendor/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "./vendor/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "./vendor/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "./vendor/addons/postprocessing/OutputPass.js";
 import buildingManifest from "./vendor/building-endpoints.json" with { type: "json" };
 
 // ── Constantes congeladas ───────────────────────────────────────────
@@ -47,6 +51,8 @@ let stage = null;
 let panel = null;
 let onDeviceOpen = null;
 let renderer = null, scene = null, camera = null, controls = null;
+let composer = null;
+let sizedW = -1, sizedH = -1; // dirty-check de syncSize (renderer/composer)
 let canvas = null;
 let building = null;
 let floors = [];
@@ -56,6 +62,7 @@ const deviceGroups = {};  // hostname → {meshes, tint, label, contained}
 const labels = [];        // rótulos interiores (fade de fachada)
 const pickables = [];     // hitboxes + losas (clic para entrar a planta)
 const devicePickables = []; // meshes de slots con hostname (clic = ficha)
+const glowMats = [];        // neones de losa y barras de racks (respiración)
 let selected = null;      // floor.id en vista interior | null
 let lastHovered = null;      // hostname resaltado en el frame anterior
 const calloutGroup = new THREE.Group(); // carteles HUD por planta (ocultos en interior)
@@ -445,6 +452,22 @@ async function build() {
       else o.traverse((c) => { if (c.isMesh) slotMeshes.get(id).add(c); });
     });
     floors.forEach((floor) => bindFloorDevices(floor, slotMeshes));
+
+    // glowMats (respiración): materiales emisivos de neones de losa
+    // (FLOOR-0X-*) y barras de racks (SRV-*); la intensidad base se
+    // guarda en userData.gi0 una sola vez (dedup por material).
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      const n = o.name || "";
+      if (!/^FLOOR-0\d/.test(n) && !n.startsWith("SRV-")) return;
+      for (const m of mats(o)) {
+        if (!m.emissive || m.emissive.r + m.emissive.g + m.emissive.b <= 0) continue;
+        if (m.userData.gi0 === undefined) {
+          m.userData.gi0 = m.emissiveIntensity;
+          glowMats.push(m);
+        }
+      }
+    });
   }
 
   buildCallouts(); // carteles laterales con línea puntero + LED
@@ -572,6 +595,14 @@ function updateLabels() {
   labels.forEach(l => { l.material.opacity = f; l.visible = f > .02; });
 }
 
+// Respiración de neones de losa y barras de racks: ±18% sobre la
+// intensidad base del material (userData.gi0) a ω 2.85 — congelado del
+// visor aprobado. Solo corre con stage con tamaño (animate la llama
+// después del gate); sin GLB la lista está vacía y no hace nada.
+function updateGlow(t) {
+  for (const m of glowMats) m.emissiveIntensity = m.userData.gi0 * (0.82 + 0.18 * Math.sin(t * 2.85));
+}
+
 // Borde del cartel en dirección a la torre. El cartel es un sprite que
 // SIEMPRE mira a la cámara, así que el borde se resuelve EN PANTALLA:
 // dirección NDC centro→ancla, caminado hasta el rectángulo del cartel
@@ -636,13 +667,30 @@ function setHoverGlow(hostname, on) {
   }
 }
 
+// Aplica el tamaño del stage a renderer/composer/cámara una sola vez por
+// cambio (dirty-check). El RO de abajo lo dispara al redimensionar y
+// animate() también lo llama, porque el composer nace en 0×0 (initBuilding
+// corre con la sección oculta: go() awaits openOrg antes de desocultar) y
+// el RO entrega recién al final del frame — sin este guard, GL tira
+// "Framebuffer incomplete: zero size" en los primeros frames renderizados.
+function syncSize(w, h) {
+  if (w === sizedW && h === sizedH) return;
+  sizedW = w; sizedH = h;
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const w = stage.clientWidth, h = stage.clientHeight;
   if (!w || !h) return;
+  syncSize(w, h);
   controls.update();
   updateCallouts((performance.now() - calloutAnimStart) / 1000);
   updateLabels();
+  updateGlow((performance.now() - calloutAnimStart) / 1000);
 
   raycaster.setFromCamera(pointer, camera);
   const hit = raycaster.intersectObjects(devicePickables, true)[0];
@@ -654,7 +702,7 @@ function animate() {
     while (g && !g.userData.hostname) g = g.parent;
     if (g) { lastHovered = g.userData.hostname; setHoverGlow(lastHovered, true); }
   }
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 // Cámara animada (650ms, ease-out cúbico) entre poses congeladas.
@@ -893,6 +941,15 @@ export function initBuilding(opts) {
   fill.position.set(-7, 7, 4);
   scene.add(fill);
 
+  // Cadena de bloom (params del visor aprobado): RenderPass →
+  // UnrealBloomPass → OutputPass. renderer.outputColorSpace sigue en
+  // SRGB; OutputPass aplica tonemap/color-space al final de la cadena.
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(
+    new THREE.Vector2(stage.clientWidth, stage.clientHeight), .6, .45, .85));
+  composer.addPass(new OutputPass());
+
   building = new THREE.Group();
   scene.add(building);
   scene.add(calloutGroup); // carteles HUD (ocultos al entrar a una planta)
@@ -902,9 +959,7 @@ export function initBuilding(opts) {
   new ResizeObserver(() => {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    syncSize(w, h);
   }).observe(stage);
 
   wireInteraction();
