@@ -88,13 +88,17 @@ const mat = (color, roughness = .45, metalness = .3, transparent = false, opacit
 // un LED de estado opcional a la derecha (color depto → rojo si aislado).
 function makeLabel(text, colorHex, { led = false, contained = false } = {}) {
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 96;
+  c.width = 1024; // 2× del math de 512: el texto se veía borroso a la
+  c.height = 192; // distancia de vista general (pintado con setTransform)
   const st = { ctx: c.getContext("2d"), tex: null, text, color: colorHex, led, contained };
   st.tex = new THREE.CanvasTexture(c);
   paintLabel(st); // pinta ANTES de que la textura se suba: no cuesta nada
-  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: st.tex, transparent: true, depthTest: true }));
+  // HUD: sin depthTest la torre no tapa la placa (el usuario la veía
+  // aparecer/desaparecer al orbitar) y renderOrder fijo evita el
+  // z-fight con las demás piezas del HUD.
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: st.tex, transparent: true, depthTest: false }));
   m.scale.set(2.3, .43, 1);
+  m.renderOrder = 20;
   m.userData.label = st;
   labels.push(m);
   return m;
@@ -106,6 +110,9 @@ function makeLabel(text, colorHex, { led = false, contained = false } = {}) {
 function paintLabel(st) {
   const { ctx, text, color, led, contained } = st;
   const accent = contained ? ISOLATED : color;
+  // Lienzo 2×: toda la matemática de abajo (512×96) queda intacta y el
+  // clearRect en espacio transformado limpia el 1024×192 completo.
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.clearRect(0, 0, 512, 96);
   const g = ctx.createLinearGradient(0, 8, 0, 88);
   g.addColorStop(0, "rgba(13,32,49,.94)");
@@ -126,7 +133,7 @@ function paintLabel(st) {
   // La fuente se encoge hasta caber en el hueco útil (barra → LED).
   const txt = String(text).toUpperCase().slice(0, 26);
   const room = led ? 418 : 452;
-  let fs = 34;
+  let fs = 40; // sube de 34: con el lienzo 2× el texto queda nítido y más grande
   ctx.font = `700 ${fs}px Consolas, "Courier New", monospace`;
   while (fs > 16 && ctx.measureText(txt).width > room) {
     fs -= 2;
@@ -168,8 +175,11 @@ function labelScale(name, maxW) {
 // torre vieja (medido antes del swap: NDC .151 → 4.6 mundo a la
 // distancia nueva); halo en la misma razón 1.45/1.67 del original.
 function makeCallout(name, sub, colorHex, redText = "") {
-  const c = document.createElement("canvas"); c.width = 512; c.height = 224;
+  // Lienzo 2× (1024×448) con la matemática de 512 intacta vía setTransform:
+  // mismas fuentes, doble de nitidez — el tamaño en pantalla no cambia.
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 448;
   const ctx = c.getContext("2d");
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = "rgba(7,21,33,0.92)";
   ctx.beginPath();
   ctx.roundRect(6, 6, 500, 212, 16);
@@ -510,7 +520,7 @@ function buildCallouts() {
     const b = new THREE.Vector3(side*13.4, y + 3.0, 5.0);  // centro del cartel flotante
     const sprite = makeCallout(f.name, calloutSub(f), f.color, calloutRed(f));
     sprite.position.copy(b);
-    sprite.renderOrder = 2;
+    sprite.renderOrder = 30; // HUD: por encima de las placas (20), bajo halo/línea (40)
     sprite.userData.calloutDept = f.id;
     calloutGroup.add(sprite);
     calloutSprites.push(sprite);
@@ -520,7 +530,7 @@ function buildCallouts() {
     halo.position.copy(b);
     halo.scale.set(6.7,3.3,1);
     halo.material.opacity = .14;
-    halo.renderOrder = 1;
+    halo.renderOrder = 40;
     calloutGroup.add(halo);
     // línea de CALL_NPTS puntos (A→centro como base); el vértice final
     // se recoloca cada frame justo sobre el BORDE del cartel — ver updateCallouts
@@ -530,6 +540,7 @@ function buildCallouts() {
       new THREE.BufferGeometry().setFromPoints(pts),
       new THREE.LineBasicMaterial({ color: f.color, transparent: true, opacity: 0 }));
     line.geometry.setDrawRange(0, 0);
+    line.renderOrder = 40;
     calloutGroup.add(line);
     callouts.push({ line, halo, sprite, a });
     if (deptVisuals[f.id]) {
@@ -548,7 +559,7 @@ function rebuildCallout(floor) {
   const old = ref.callout;
   const sprite = makeCallout(floor.name, calloutSub(floor), floor.color, calloutRed(floor));
   sprite.position.copy(old.position);
-  sprite.renderOrder = 2;
+  sprite.renderOrder = 30; // igual que en buildCallouts
   sprite.userData.calloutDept = floor.id;
   const si = calloutSprites.indexOf(old);
   if (si >= 0) calloutSprites[si] = sprite;
@@ -586,14 +597,10 @@ export function updateContainment(hostname, contained) {
   renderPanel();
 }
 
-// Rótulos solo desde la fachada frontal. Banda ESTRECHA (.47–.54 de
-// frente): al 100% o fuera — con la banda ancha anterior quedaban a
-// media opacidad y se leían como cajas fantasma vacías en el muro.
-function updateLabels() {
-  const v = camera.position.clone().normalize(); // el edificio vive en el origen
-  const f = Math.min(1, Math.max(0, (v.z - .47) / .07));
-  labels.forEach(l => { l.material.opacity = f; l.visible = f > .02; });
-}
+// Los rótulos de endpoints son HUD puro desde el cambio de contrato
+// (2026-10-17, "los nombres deben verse SIEMPRE"): antes updateLabels()
+// los limitaba a la banda frontal de la cámara (v.z .47–.54) y al orbitar
+// desaparecían. El sprite nace visible y así se queda en todo ángulo.
 
 // Respiración de neones de losa y barras de racks: ±18% sobre la
 // intensidad base del material (userData.gi0) a ω 2.85 — congelado del
@@ -689,7 +696,6 @@ function animate() {
   syncSize(w, h);
   controls.update();
   updateCallouts((performance.now() - calloutAnimStart) / 1000);
-  updateLabels();
   updateGlow((performance.now() - calloutAnimStart) / 1000);
 
   raycaster.setFromCamera(pointer, camera);
