@@ -1,17 +1,46 @@
 // org-building.js — torre 3D de la sección "Organización → Endpoint Security".
 // Puerto de `edificio3d-backend/public/index.html` (spec aprobada:
 // docs/superpowers/specs/2026-10-15-edificio-3d-organizacion-design.md).
+// Integración 2026-10-16 (plan 2026-10-16-cyber-office-3d-consola): la torre
+// procedural fue reemplazada por el GLB aprobado "Cyber Office HQ v5" —
+// 5 niveles, cutaway cyberpunk, paleta por nivel — conservando TODO el
+// contrato de interacción: panel lateral, callouts con línea puntero + LED,
+// rótulos con LED de contención, hover, zomeo por planta, containment en
+// vivo, Esc, clic ≠ arrastre.
 // Módulo ESM de estado compartido (singleton por página): SOLO LECTURA —
 // no tiene red ni operaciones de escritura; los datos entran por `devices`
 // y la apertura de la ficha sale por `onDeviceOpen`.
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
+import { GLTFLoader } from "./vendor/addons/loaders/GLTFLoader.js";
+import buildingManifest from "./vendor/building-endpoints.json" with { type: "json" };
 
-// ── Constantes congeladas (spec §2) ─────────────────────────────────
-const FLOOR_H = 3.4;   // separación entre plantas de la torre
-const DESK_CAP = 24;   // equipos en escritorios; el resto vive en el panel
-const PALETTE = ["#33d8ff", "#9d8cff", "#5cf0ad", "#ffb45b", "#ff6b8b", "#7dd3fc"];
+// ── Constantes congeladas ───────────────────────────────────────────
+// Los pisos ya no se apilan con FLOOR_H: son los 5 niveles del GLB, en el
+// orden del modelo — Recepción (planta 0) primero. El manifiesto (módulo
+// JSON, fuente única junto al .glb) trae los slots reales de cada nivel.
+const FLOOR_NAMES = ["Recepción","Finanzas","RRHH","IT","Servidores"];
+const SLOT_PREFIX = {
+  "Recepción": "REC-PC-",
+  "Finanzas": "FIN-PC-",
+  "RRHH": "RRHH-PC-",
+  "IT": "IT-PC-",
+  "Servidores": "SRV-",
+};
+// Paleta por nivel del modelo aprobado (armoniza callouts y placas con el
+// edificio; la paleta vieja de 6 tonos era de la torre procedural).
+const FLOOR_PALETTE = ["#ff9a3c","#ff7a2b","#9b3dff","#18d9ff","#2e6bff"];
+const DESK_CAP = 24;   // chip "+N EN EL PANEL": tope de listado en la ficha
 const ISOLATED = "#d6333f"; // rojo de contención (fallback de --crit, spec §6)
+const MODEL_URL = "./vendor/building.glb";
+const HOVER_E = new THREE.Color(0x333333); // tinte de hover (como la torre)
+const CONTAINED_E = new THREE.Color(ISOLATED);
+// Y de losa de referencia (Z0 .5 + losa .18 → .68; entre pisos 3.25): solo
+// fallback para plantas sin losa medida; la altura real sale del Box3.
+const SLAB_FALLBACK = (i) => i * 3.25 + .68;
+
+const SLOT_IDS = buildingManifest.endpoints.map((e) => e.id);
+const ENDPOINTS = new Map(buildingManifest.endpoints.map((e) => [e.id, e]));
 
 // ── Estado del módulo (singleton) ───────────────────────────────────
 let stage = null;
@@ -21,14 +50,14 @@ let renderer = null, scene = null, camera = null, controls = null;
 let canvas = null;
 let building = null;
 let floors = [];
-const floorGroups = {};   // floor.id → THREE.Group (entrada por planta)
-const deptVisuals = {};   // floor.id → {edges, bar} (hover de planta)
-const deviceGroups = {};  // hostname → {group} (tinte de contención)
+const floorGroups = {};   // floor.id → THREE.Group (Y = cima de la losa)
+const deptVisuals = {};   // floor.id → {callout, line, halo} (hover)
+const deviceGroups = {};  // hostname → {meshes, tint, label, contained}
 const labels = [];        // rótulos interiores (fade de fachada)
-const pickables = [];     // hitboxes de planta (clic para entrar)
-const devicePickables = []; // equipos individuales (clic para abrir ficha)
+const pickables = [];     // hitboxes + losas (clic para entrar a planta)
+const devicePickables = []; // meshes de slots con hostname (clic = ficha)
 let selected = null;      // floor.id en vista interior | null
-let lastHovered = null;      // equipo resaltado en el frame anterior
+let lastHovered = null;      // hostname resaltado en el frame anterior
 const calloutGroup = new THREE.Group(); // carteles HUD por planta (ocultos en interior)
 const callouts = [];                    // {line, halo, sprite, a} por planta
 const calloutSprites = [];              // sprites del raycast de clic
@@ -38,30 +67,9 @@ const CALL_NPTS = 25;                   // puntos del puntero cartel↔ancla
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
-// ── Helpers de material/geometría (verbatim del prototipo) ─────────
+// ── Helpers de material ─────────────────────────────────────────────
 const mat = (color, roughness = .45, metalness = .3, transparent = false, opacity = 1) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness, transparent, opacity });
-const dark = mat(0x0a1724, .35, .55), edge = mat(0x23536b, .3, .65), floorMat = mat(0x10283a, .65, .2);
-
-function mesh(geo, material, parent, x, y, z) {
-  const m = new THREE.Mesh(geo, material);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
-
-// Solo las ARISTAS de color por sala: el relleno translúcido viejo,
-// al apilar plantas en la torre, se leía como un gran plano diagonal.
-function lineBox(w, h, d, color, parent, x, y, z) {
-  const e = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)),
-    new THREE.LineBasicMaterial({ color, transparent: true, opacity: .95 }));
-  e.position.set(x, y, z);
-  parent.add(e);
-  return e;
-}
 
 // depthTest ACTIVO: de frente (por la apertura abierta) los rótulos se
 // ven igual, pero desde atrás la pared los tapa — con el viejo
@@ -149,6 +157,9 @@ function labelScale(name, maxW) {
 
 // Cartel flotante de planta: nombre + contador + estado, borde y
 // franja lateral del color del depto — se lee desde fuera sin zoom.
+// Escala 4.6×2.0: la que iguala EN PANTALLA el tamaño del cartel de la
+// torre vieja (medido antes del swap: NDC .151 → 4.6 mundo a la
+// distancia nueva); halo en la misma razón 1.45/1.67 del original.
 function makeCallout(name, sub, colorHex, redText = "") {
   const c = document.createElement("canvas"); c.width = 512; c.height = 224;
   const ctx = c.getContext("2d");
@@ -192,7 +203,7 @@ function makeCallout(name, sub, colorHex, redText = "") {
   }
   const tex = new THREE.CanvasTexture(c);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  s.scale.set(3.3,1.44,1);
+  s.scale.set(4.6,2,1);
   return s;
 }
 
@@ -211,70 +222,119 @@ function makeGlow(colorHex) {
     blending: THREE.AdditiveBlending }));
 }
 
-// ── Pisos = departamentos (1ª aparición, como la lista vieja) ───────
+// ── Pisos = los 5 niveles del edificio (+ extras "Otros" al final) ──
 function groupFloors(devices) {
-  const map = new Map();
+  const byDept = new Map(FLOOR_NAMES.map((n) => [n, []]));
   for (const d of devices) {
-    if (!map.has(d.department)) map.set(d.department, []);
-    map.get(d.department).push({
+    if (!byDept.has(d.department)) byDept.set(d.department, []);
+    byDept.get(d.department).push({
       name: d.hostname,
       contained: !!d.contained,
       isServer: d.hostname.toUpperCase().startsWith("SRV-"),
     });
   }
-  return [...map].map(([name, list], i) => ({
+  return [...byDept].map(([name, list], i) => ({
     id: i,
     name,
-    color: PALETTE[i % PALETTE.length],
+    color: FLOOR_PALETTE[i % FLOOR_PALETTE.length],
     devices: list,
     isServer: list.length > 0 && list.every((x) => x.isServer),
   }));
 }
 
-// Estación de trabajo: monitor + teclado en escritorio.
-function createComputer(parent, name, x, z, color, maxW = 2, contained = false) {
-  const g = new THREE.Group();
-  parent.add(g);
-  mesh(new THREE.BoxGeometry(.68, .46, .09), dark.clone(), g, x, .66, z);
-  const screen = mat(color, .22, .3).clone(); // material ÚNICO por equipo
-  mesh(new THREE.BoxGeometry(.6, .37, .025), screen, g, x, .67, z + .052);
-  mesh(new THREE.BoxGeometry(.07, .2, .07), edge.clone(), g, x, .39, z);
-  mesh(new THREE.BoxGeometry(.38, .045, .22), dark.clone(), g, x, .29, z + .04);
-  mesh(new THREE.BoxGeometry(.45, .025, .16), edge.clone(), g, x, .28, z + .18);
-  const label = makeLabel(name, color, { led: true, contained });
-  label.position.set(x, .99, z);
-  label.scale.set(...labelScale(name, maxW));
-  g.add(label);
-  g.userData.tint = [screen]; 
-  g.userData.hostname = name;
-  g.userData.label = label;
-  devicePickables.push(g);
-  return g;
+// Slots de un nivel según el manifiesto, en orden de id (FIN-PC-01…).
+function floorSlots(floorName) {
+  const prefix = SLOT_PREFIX[floorName];
+  if (!prefix) return [];
+  return SLOT_IDS
+    .filter((id) => id.startsWith(prefix))
+    .map((id) => ENDPOINTS.get(id))
+    .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// Rack de servidor con 4 unidades y LED.
-function createServer(parent, name, x, z, color, maxW = 2, contained = false) {
-  const g = new THREE.Group();
-  parent.add(g);
-  mesh(new THREE.BoxGeometry(.66, 1.55, .62), dark.clone(), g, x, .82, z);
-  const tint = []; // LEDs del depto → tinte de contención; el rótulo
-  // (LED de la placa) se repinta aparte vía paintLabel en updateContainment.
-  for (let j = 0; j < 4; j++) {
-    mesh(new THREE.BoxGeometry(.5, .27, .035), edge.clone(), g, x, .28 + j * .34, z + .33);
-    const led = mat(color).clone();
-    tint.push(led);
-    mesh(new THREE.BoxGeometry(.05, .04, .025), led, g, x - .18, .28 + j * .34, z + .355);
-    mesh(new THREE.BoxGeometry(.05, .04, .025), mat(0x8ba4b8).clone(), g, x - .08, .28 + j * .34, z + .355);
+// Ancho máximo del rótulo: la separación REAL entre slots del piso
+// (distancia 2D mínima del manifiesto) menos el colchón — la regla
+// heredada de la torre (spacing − .12), ahora medida sobre el modelo.
+function slotMaxW(floorName) {
+  const pts = floorSlots(floorName).map((e) => e.position);
+  let dmin = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      dmin = Math.min(dmin, Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y));
+    }
   }
-  const label = makeLabel(name, color, { led: true, contained });
-  label.position.set(x, 1.22, z + .45);
-  label.scale.set(...labelScale(name, maxW));
-  g.add(label);
-  g.userData.tint = tint;
-  g.userData.hostname = name;
-  g.userData.label = label;
-  devicePickables.push(g);
-  return g;
+  return Math.max(.7, dmin - .12);
+}
+
+// Mesh del GLB que pertenece a un slot: su nombre es el id o el id + "-".
+const slotIdOf = (name) => {
+  for (const id of SLOT_IDS) if (name === id || name.startsWith(id + "-")) return id;
+  return null;
+};
+
+const mats = (o) => Array.isArray(o.material) ? o.material : [o.material];
+
+// ── Carga del GLB + escena ──────────────────────────────────────────
+function loadGltf(url) {
+  return new Promise((resolve, reject) => new GLTFLoader().load(url, resolve, undefined, reject));
+}
+
+// Registra un slot del manifiesto sobre sus meshes: material CLONADO
+// (cada equipo tiñe solo al suyo — nunca al vecino), colores originales
+// guardados en userData (hover y contención los restauran), hostname en
+// el mesh (la búsqueda camina padres por si el GLB lo anida en un grupo)
+// y su placa con nombre en coordenadas mundo.
+function bindSlot(slotId, dev, floor, slotMeshes, maxW) {
+  const ep = ENDPOINTS.get(slotId);
+  if (!ep) return; // id inventado por el prefijo: no existe en el modelo
+  const meshes = [...(slotMeshes.get(slotId) || [])];
+  const tint = [];
+  for (const o of meshes) {
+    o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+    for (const m of mats(o)) {
+      m.userData.c0 = m.color.clone();
+      if (m.emissive) {
+        m.userData.e0 = m.emissive.clone();
+        if (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0) tint.push(m);
+      }
+    }
+    o.userData.hostname = dev.name;
+    devicePickables.push(o);
+  }
+  if (!tint.length && meshes.length) { // slot sin glow: el tinte cae al 1er material
+    const m0 = mats(meshes[0])[0];
+    if (m0) tint.push(m0);
+  }
+  // Placa en coordenadas mundo del wrapper: glb (x,y,z) → three (−x, z, y).
+  // Offset por tipo: sobre el monitor (+.45) o sobre el rack (+1).
+  const label = makeLabel(dev.name, floor.color, { led: true, contained: dev.contained });
+  const off = dev.name.toUpperCase().startsWith("SRV-") ? 1 : .45;
+  label.position.set(-ep.position.x, ep.position.z + off, ep.position.y);
+  label.scale.set(...labelScale(dev.name, maxW));
+  building.add(label);
+  deviceGroups[dev.name] = { meshes, tint, label, contained: !!dev.contained };
+  if (dev.contained) { // llegó ya aislado: el tinte se aplica en frío
+    for (const m of tint) {
+      m.color.set(ISOLATED);
+      if (m.emissive) m.emissive.set(ISOLATED);
+    }
+  }
+}
+
+// Asigna los devices del departamento a los slots de su nivel, en orden
+// alfabético — mapeo 1:1 verificado (14/8/4/3). Más hosts que slots (no
+// ocurre hoy): los que sobran viven solo en el panel lateral.
+function bindFloorDevices(floor, slotMeshes) {
+  const prefix = SLOT_PREFIX[floor.name];
+  if (!prefix) return; // depto sin nivel en el edificio ("Otros")
+  const slots = floorSlots(floor.name);
+  if (!slots.length) return;
+  const maxW = slotMaxW(floor.name);
+  const devs = [...floor.devices].sort((a, b) => a.name.localeCompare(b.name));
+  devs.forEach((dev, i) => {
+    if (i >= slots.length) return;
+    bindSlot(prefix + String(i + 1).padStart(2, "0"), dev, floor, slotMeshes, maxW);
+  });
 }
 
 function disposeTree(obj) {
@@ -289,58 +349,9 @@ function disposeTree(obj) {
   });
 }
 
-// ── Piel de la sala ─────────────────────────────────────────────────
-function roomShell(floor, group) {
-  // Pieles de la sala: NO proyectan sombra — en torre apilada, losas y
-  // muros sombreaban los pisos de abajo con cuñas diagonales feas.
-  const slab = mesh(new THREE.BoxGeometry(7.6, .16, 5), floorMat, group, 0, .05, 0);
-  slab.castShadow = false; // la losa SÍ recibe: sombras de escritorios
-  [mesh(new THREE.BoxGeometry(7.6, 3.3, .13), dark, group, 0, 1.7, -2.5),
-   mesh(new THREE.BoxGeometry(.13, 3.3, 5), dark, group, -3.8, 1.7, 0),
-   mesh(new THREE.BoxGeometry(.13, 3.3, 5), dark, group, 3.8, 1.7, 0)]
-    .forEach(m => { m.castShadow = false; m.receiveShadow = false; }); // paredes limpias: la luz rasante proyectaba manchones de monitores y racks
-  const bar = mesh(new THREE.BoxGeometry(7.6, .12, .13), mat(floor.color), group, 0, 3.35, 2.5);
-  bar.castShadow = false;
-  const edges = lineBox(7.6, 3.3, 5, floor.color, group, 0, 1.7, 0);
-  // Sin rótulo de departamento dentro: los carteles HUD (callouts) ya
-  // rotulan cada planta — los rótulos viejos solo añadían chip fantasma.
-  const hit = mesh(new THREE.BoxGeometry(7.6, 3.8, 5), mat(floor.color, .5, 0, true, .015), group, 0, 1.75, 0);
-  hit.material.side = THREE.DoubleSide;
-  hit.castShadow = false;
-  hit.receiveShadow = false;
-  hit.userData.deptId = floor.id;
-  pickables.push(hit);
-  return { edges, bar }; // refs para el resaltado de hover
-}
-
-// Piso legible pase lo que pase: se renderizan hasta DESK_CAP equipos
-// repartidos por toda la sala; el resto se anuncia con un cartel
-// "+N EN EL PANEL" y la lista completa vive en el panel lateral.
-function roomContent(floor, group) {
-  const list = floor.devices;
-  const shown = list.slice(0, DESK_CAP), extra = list.length - shown.length, n = shown.length;
-  const cols = Math.min(6, Math.max(2, Math.ceil(Math.sqrt(n * 1.5)))), rows = Math.max(1, Math.ceil(n / cols));
-  const spacingX = Math.min(1.95, 5.9 / Math.max(cols, 1)), spacingZ = Math.min(1.6, 3.4 / Math.max(rows, 1));
-  const maxW = Math.max(.8, spacingX - .12); // el rótulo nunca puede pisar al vecino
-  const color = new THREE.Color(floor.color).getHex();
-  shown.forEach((ep, j) => {
-    const row = Math.floor(j / cols), inRow = row === rows - 1 ? n - (rows - 1) * cols : cols,
-      cx = ((j % cols) - (inRow - 1) / 2) * spacingX, rz = -1.7 + row * spacingZ;
-    const g = ep.isServer
-      ? createServer(group, ep.name, cx, rz, color, maxW, ep.contained)
-      : createComputer(group, ep.name, cx, rz, color, maxW, ep.contained);
-    deviceGroups[ep.name] = { group: g, tint: g.userData.tint, label: g.userData.label };
-  });
-  if (extra > 0) {
-    const more = makeLabel("+" + extra + " EN EL PANEL", floor.color);
-    more.position.set(0, .55, 1.98);
-    more.scale.set(2.4, .45, 1);
-    group.add(more);
-  }
-}
-
-// ── Torre de N plantas (layout único: 'planta' NO se portó) ─────────
-function build() {
+// Torre procedural → GLB: la escena se arma cargando el modelo y midiendo
+// sus losas; el techo lo cierra el propio edificio.
+async function build() {
   console.log("3D-Saga: Iniciando build()");
   while (building.children.length) {
     const o = building.children[0];
@@ -348,28 +359,94 @@ function build() {
     disposeTree(o);
   }
   pickables.length = 0;
+  devicePickables.length = 0;
   labels.length = 0;
   Object.keys(floorGroups).forEach(k => delete floorGroups[k]);
   Object.keys(deptVisuals).forEach(k => delete deptVisuals[k]);
   Object.keys(deviceGroups).forEach(k => delete deviceGroups[k]);
-  // La placa NO recibe sombra: las losas de piso no proyectan, la luz
-  // las atraviesa y los equipos dejaban sombras dobles saliéndose por la base.
-  const base = mesh(new THREE.BoxGeometry(18, .35, 12), mat(0x0a1b2a, .8, .3), building, 0, -.2, 0);
-  base.castShadow = false;
-  base.receiveShadow = false;
-  floors.forEach((f, i) => {
-    const group = new THREE.Group();
-    group.position.set(0, i * FLOOR_H, 0);
-    building.add(group);
-    floorGroups[f.id] = group;
-    deptVisuals[f.id] = roomShell(f, group);
-    roomContent(f, group);
+
+  // Plantas primero (siempre): con la Y de fallback el panel, los callouts
+  // y el zomeo funcionan aunque el GLB falle en cargar.
+  floors.forEach((f) => {
+    const g = new THREE.Group();
+    g.position.set(0, SLAB_FALLBACK(f.id), 0);
+    building.add(g);
+    floorGroups[f.id] = g;
   });
-  // Techo: cierra la silueta JUSTO por encima de las paredes del ático
-  // (piso del ático en (N-1)*FLOOR_H; paredes suben 3.35 → techo en +3.45).
-  const roof = mesh(new THREE.BoxGeometry(7.9, .16, 5.1), mat(0x16344a, .4, .5),
-    building, 0, (floors.length - 1) * FLOOR_H + 3.45, 0);
-  roof.castShadow = false;
+
+  let model = null;
+  try {
+    model = (await loadGltf(MODEL_URL)).scene;
+  } catch (err) {
+    console.error("3D-Saga: el GLB del edificio no cargó:", err);
+  }
+
+  // Transform glb→three (validada en los visores v4/v5): grupos anidados
+  // interior rot.x=−π/2 bajo exterior rot.y=π → (x,y,z) → (−x, z, y).
+  if (model) {
+    const giroX = new THREE.Group();
+    giroX.rotation.x = -Math.PI/2;
+    giroX.add(model);
+    const giroY = new THREE.Group();
+    giroY.rotation.y = Math.PI;
+    giroY.add(giroX);
+    building.add(giroY);
+    building.updateMatrixWorld(true);
+
+    // Hitset del GLB (patrón validado en los visores): raycast solo en
+    // las losas FLOOR-0X-* y en los meshes de slots; muros, mobiliario,
+    // vidrios y estructura devuelven raycast nulo — los clics atraviesan
+    // hasta la losa/hitbox y la oclusión por losas es natural.
+    const slabs = new Map(); // floor.id → meshes de la losa (medición)
+    model.traverse((o) => {
+      const n = o.name || "";
+      const mslab = /^FLOOR-0(\d)/.exec(n);
+      if (o.isMesh && !mslab && slotIdOf(n) === null) o.raycast = () => null;
+      if (o.isMesh && mslab) {
+        const fid = Number(mslab[1]);
+        o.userData.deptId = fid;
+        if (!slabs.has(fid)) slabs.set(fid, []);
+        slabs.get(fid).push(o);
+        pickables.push(o); // clic en la losa/tinte/neón de borde = planta
+      }
+    });
+
+    // Medición de cimas de losa (una vez, en world): la pose de zomeo y
+    // los anclajes de callout salen de acá, no de constantes.
+    slabs.forEach((list, fid) => {
+      const bb = new THREE.Box3();
+      for (const s of list) bb.expandByObject(s);
+      if (!bb.isEmpty() && floorGroups[fid]) floorGroups[fid].position.y = bb.max.y;
+    });
+
+    // Hitbox de volumen por planta (la sala vieja tenía la suya): el
+    // clic en el interior vacío también selecciona el piso.
+    floors.forEach((floor) => {
+      if (!slabs.has(floor.id)) return; // sin losa no hay volumen (deptos extra)
+      const y = floorGroups[floor.id].position.y;
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(16, 3.25, 11),
+        mat(floor.color, .5, 0, true, .015));
+      hit.position.set(0, y + 1.625, 0);
+      hit.material.side = THREE.DoubleSide;
+      hit.castShadow = false;
+      hit.receiveShadow = false;
+      hit.userData.deptId = floor.id;
+      building.add(hit);
+      pickables.push(hit);
+    });
+
+    // Índice slot→meshes del modelo y binding devices↔slots.
+    const slotMeshes = new Map(SLOT_IDS.map((id) => [id, new Set()]));
+    model.traverse((o) => {
+      if (!o.name) return;
+      const id = slotIdOf(o.name);
+      if (!id) return;
+      if (o.isMesh) slotMeshes.get(id).add(o);
+      else o.traverse((c) => { if (c.isMesh) slotMeshes.get(id).add(c); });
+    });
+    floors.forEach((floor) => bindFloorDevices(floor, slotMeshes));
+  }
+
   buildCallouts(); // carteles laterales con línea puntero + LED
 }
 
@@ -403,9 +480,11 @@ function buildCallouts() {
   clearCallouts();
   floors.forEach((f, i) => {
     const side = i % 2 === 0 ? 1 : -1; // pares a la derecha, impares a la izquierda
-    const y = i * FLOOR_H;
-    const a = new THREE.Vector3(side*3.86, y + 2.3, 2.5); // enganche en la piel del edificio
-    const b = new THREE.Vector3(side*7.9, y + 3.1, 2.5);  // centro del cartel flotante
+    const y = floorGroups[f.id] ? floorGroups[f.id].position.y : SLAB_FALLBACK(i);
+    // Anclas sobre la fachada del GLB: la losa llega a x=±8 y el neón
+    // lateral pega en 8.06; el cartel flota a ±13.4, limpio de la azotea.
+    const a = new THREE.Vector3(side*8.06, y + 2.2, 5.45); // enganche en la piel del edificio
+    const b = new THREE.Vector3(side*13.4, y + 3.0, 5.0);  // centro del cartel flotante
     const sprite = makeCallout(f.name, calloutSub(f), f.color, calloutRed(f));
     sprite.position.copy(b);
     sprite.renderOrder = 2;
@@ -416,7 +495,7 @@ function buildCallouts() {
     // punto LED suelto en la esquina se veía desprolijo, fuera.
     const halo = makeGlow(f.color);
     halo.position.copy(b);
-    halo.scale.set(4.8,2.4,1);
+    halo.scale.set(6.7,3.3,1);
     halo.material.opacity = .14;
     halo.renderOrder = 1;
     calloutGroup.add(halo);
@@ -467,8 +546,14 @@ export function updateContainment(hostname, contained) {
   const dev = floor.devices.find(d => d.name === hostname);
   dev.contained = !!contained;
   const ref = deviceGroups[hostname];
+  if (ref) ref.contained = !!contained;
   if (ref && ref.tint) {
-    for (const m of ref.tint) m.color.set(contained ? ISOLATED : floor.color);
+    // Los colores originales viven en userData (c0/e0): el tinte de
+    // contención es reversible sin conocer el material del modelo.
+    for (const m of ref.tint) {
+      m.color.set(contained ? ISOLATED : m.userData.c0);
+      if (m.emissive) m.emissive.set(contained ? CONTAINED_E : m.userData.e0);
+    }
   }
   if (ref && ref.label) { // el LED de la placa pasa a rojo sin reconstruir
     ref.label.userData.label.contained = !!contained;
@@ -496,7 +581,7 @@ function updateLabels() {
 // contra el plano del cartel no sirve: el rayo se sale del plano ya de
 // entrada y el punto resultante caía dentro/fuera del cartel a la deriva.)
 function cardEdgePoint(card, anchor) {
-  const cN = card.position.clone().project(camera), aN = anchor.clone().project(camera);
+  const cN = card.position.clone().project(camera), aN = anchor.position ? anchor.clone().project(camera) : card.position.clone().project(camera);
   const su = aN.x - cN.x, sv = aN.y - cN.y;
   // Defensa: con aspecto NaN la proyección devuelve NaN y la guarda de
   // "chiquitos" de abajo no lo atrapa (NaN < 1e-5 es false) → s=Infinity
@@ -536,33 +621,38 @@ function updateCallouts(t) {
   });
 }
 
+// Hover de equipo: el glow original de cada material vive en userData.e0
+// (los materiales del GLB brillan: apagarlos a 0x000000 los dejaba
+// muertos tras pasar el puntero). El tinte de contención manda.
+function setHoverGlow(hostname, on) {
+  const ref = deviceGroups[hostname];
+  if (!ref) return;
+  for (const o of ref.meshes) {
+    for (const m of mats(o)) {
+      if (!m.emissive) continue;
+      if (on) m.emissive.copy(HOVER_E);
+      else m.emissive.copy(ref.contained ? CONTAINED_E : m.userData.e0);
+    }
+  }
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const w = stage.clientWidth, h = stage.clientHeight;
-  if (!w || !h) return; 
+  if (!w || !h) return;
   controls.update();
   updateCallouts((performance.now() - calloutAnimStart) / 1000);
   updateLabels();
-  
+
   raycaster.setFromCamera(pointer, camera);
   const hit = raycaster.intersectObjects(devicePickables, true)[0];
-  
-  if (lastHovered) {
-    lastHovered.traverse(o => { 
-      if(o.material && o.material.emissive) o.material.emissive.set(0x000000); 
-    });
-    lastHovered = null;
-  }
-  
+
+  if (lastHovered) { setHoverGlow(lastHovered, false); lastHovered = null; }
+
   if (hit) {
     let g = hit.object;
-    while(g && !g.userData.hostname) g = g.parent;
-    if (g) {
-      g.traverse(o => { 
-        if(o.material && o.material.emissive) o.material.emissive.set(0x333333); 
-      });
-      lastHovered = g;
-    }
+    while (g && !g.userData.hostname) g = g.parent;
+    if (g) { lastHovered = g.userData.hostname; setHoverGlow(lastHovered, true); }
   }
   renderer.render(scene, camera);
 }
@@ -588,7 +678,7 @@ function enterDept(id) {
   if (g) {
     const p = new THREE.Vector3();
     g.getWorldPosition(p);
-    animateCamera([0,p.y+4.6,9.6],[0,p.y+1.1,0]); // frente al piso, encuadre completo
+    animateCamera([0,p.y+4.4,13.5],[0,p.y+1.5,0]); // frente al piso, encuadre completo
   }
   renderPanel();
 }
@@ -597,23 +687,22 @@ function overview() {
   selected = null;
   calloutGroup.visible = true;
   calloutAnimStart = performance.now(); // (re)traza las líneas
-  animateCamera([12.5,13,16.5],[0,5.6,0]);
+  animateCamera([17,16,26],[0,8.4,1.5]);
   renderPanel();
 }
 
-// Hover: ilumina la planta al pasar sobre su callout (y viceversa).
+// Hover: ilumina el cartel de la planta al pasar sobre él (la sala ya no
+// tiene aristas propias que recolar — el modelo lleva su paleta).
 function applyHover() {
   floors.forEach((f) => {
     const v = deptVisuals[f.id];
     if (!v) return;
     const on = hoverFloor === f.id;
-    v.edges.material.color.set(on ? 0xffffff : f.color);
-    v.bar.material.color.set(on ? new THREE.Color(f.color).lerp(new THREE.Color(0xffffff), .45) : f.color);
     if (v.callout) {
-      v.callout.scale.set(on ? 3.55 : 3.3, on ? 1.55 : 1.44, 1);
+      v.callout.scale.set(on ? 4.9 : 4.6, on ? 2.14 : 2, 1);
       v.callout.material.opacity = hoverFloor !== null ? (on ? 1 : .72) : .95;
     }
-    if (v.halo) v.halo.scale.set(on ? 5.4 : 4.8, on ? 2.8 : 2.4, 1);
+    if (v.halo) v.halo.scale.set(on ? 7.3 : 6.7, on ? 3.7 : 3.3, 1);
   });
 }
 
@@ -641,21 +730,20 @@ function wireInteraction() {
     pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
     pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    
-    // 1. Prioridad: Equipos individuales (abren la ficha)
+
+    // 1. Prioridad: slots con hostname (abren la ficha del device)
     const hitDev = raycaster.intersectObjects(devicePickables, true)[0];
     if (hitDev) {
-      const g = hitDev.object.traverse(o => {}); // buscar el Group padre con hostname
       let targetG = hitDev.object;
-      while(targetG && !targetG.userData.hostname) targetG = targetG.parent;
+      while (targetG && !targetG.userData.hostname) targetG = targetG.parent;
       if (targetG && targetG.userData.hostname) {
         onDeviceOpen(targetG.userData.hostname);
         return;
       }
     }
-    
-    // 2. Carteles HUD o Hitboxes de planta (zoom al depto)
-    const hitC = raycaster.intersectObjects(calloutSprites, false)[0]; 
+
+    // 2. Carteles HUD o Hitboxes/losas de planta (zoom al depto)
+    const hitC = raycaster.intersectObjects(calloutSprites, false)[0];
     const hit = raycaster.intersectObjects(pickables, false)[0];
     const target = hitC && (!hit || hitC.distance < hit.distance) ? hitC.object : (hit ? hit.object : null);
     if (target) enterDept(target.userData.calloutDept ?? target.userData.deptId);
@@ -694,6 +782,11 @@ function renderPanel() {
       if (aislados > 0) {
         state.textContent = `${aislados} AISLADO`; // rojo vía CSS (.org-3d-state-crit)
         state.className = "org-3d-state-crit";
+      } else if (dept.devices.length === 0) {
+        // Recepción es planta 0 del edificio sin devices en el escenario
+        // ("integrar ahora, datos después"): no mandar "OPERATIVO" con 0.
+        state.textContent = "SIN EQUIPO";
+        state.className = "org-3d-state";
       } else {
         state.textContent = "OPERATIVO";
         state.className = "org-3d-state";
@@ -766,12 +859,12 @@ export function initBuilding(opts) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(stage.clientWidth, stage.clientHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x07111d, 26, 64);
+  // Niebla recalibrada al AABB del edificio nuevo (18 de ancho, 17.8 de
+  // alto, fondo a z=−7): la vieja (26, 64) lavaba la vista general.
+  scene.fog = new THREE.Fog(0x07111d, 42, 95);
 
   // Escenario posiblemente en 0×0 al construir (sección todavía oculta):
   // 0/0 daría aspecto NaN, y cardEdgePoint lo propagaría a los 25 vértices
@@ -779,21 +872,22 @@ export function initBuilding(opts) {
   // la ResizeObserver de abajo lo corrige en cuanto hay tamaño real.
   const a0 = stage.clientWidth && stage.clientHeight ? stage.clientWidth / stage.clientHeight : 1;
   camera = new THREE.PerspectiveCamera(42, a0, .1, 150);
-  camera.position.set(12.5, 13, 16.5); // pose de vista general desde el arranque
+  camera.position.set(17, 16, 26); // pose de vista general del edificio nuevo
 
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = .09;
-  controls.target.set(0, 5.6, 0);
+  controls.target.set(0, 8.4, 1.5);
   controls.maxPolarAngle = Math.PI * .49;
   controls.minDistance = 7;
   controls.maxDistance = 38;
   controls.zoomSpeed = .5; // rueda suave: sin esto, dos tics ya atravesaban la pared
 
-  scene.add(new THREE.HemisphereLight(0x9cecff, 0x102032, 2));
-  const key = new THREE.DirectionalLight(0xffffff, 2.3);
-  key.position.set(8, 18, 10);
-  key.castShadow = true;
+  // Luces del visor aprobado (v5): hemisférica fría + clave blanca; la
+  // fill cian de la torre se queda como relleno del corte.
+  scene.add(new THREE.HemisphereLight(0x9bdcff, 0x101827, 1.6));
+  const key = new THREE.DirectionalLight(0xffffff, 1.8);
+  key.position.set(12, 18, 12);
   scene.add(key);
   const fill = new THREE.PointLight(0x18bfff, 35, 30);
   fill.position.set(-7, 7, 4);
@@ -816,11 +910,13 @@ export function initBuilding(opts) {
   wireInteraction();
   wirePanel();
 
-  build();
-  console.log("3D-Saga: Edificio construido. Niños:", building.children.length);
-  renderPanel();
+  renderPanel(); // el panel no espera al GLB: los floors ya existen
   animate();
-  overview(); // el primer encuadre es la vista general (la pose inicial sola cortaba el techo)
+  build().then(() => {
+    console.log("3D-Saga: Edificio cargado. Niños:", building.children.length);
+    renderPanel();
+    overview();
+  });
 
   // Esc en fase de CAPTURA y solo con una planta abierta: corta el
   // "Esc → menú" del shell sin robarle la vista general (con la sección
