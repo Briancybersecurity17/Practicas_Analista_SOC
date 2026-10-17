@@ -71,6 +71,7 @@ const calloutSprites = [];              // sprites del raycast de clic
 let calloutAnimStart = -99;             // reloj del trazo (re)al volver al overview
 let hoverFloor = null;                  // floor.id bajo el puntero | null
 const CALL_NPTS = 25;                   // puntos del puntero cartel↔ancla
+const LINE_HW = .085;                   // medio-ancho de la cinta puntero (~3px)
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const envelopeBoxes = [];  // cajas world de muros/azotea (oclusión de placas)
@@ -568,6 +569,30 @@ function calloutRed(floor) {
   return x > 0 ? `${x} AISLADO` : "";
 }
 
+// Cinta del puntero (2026-10-17, "okey dale"): THREE.Line de 1px se
+// veía punteada a distancia (aliasing — linewidth es ignorado por
+// Three). Malla de 2 vértices por punto (izq/der del eje) cuya
+// perpendicular en pantalla se recoloca cada frame: ~3px estables,
+// billboard sobre su eje, HUD puro (depthTest false, renderOrder 40).
+const _ribDir = new THREE.Vector3(), _ribPerp = new THREE.Vector3(),
+  _ribP = new THREE.Vector3(), _ribCam = new THREE.Vector3(),
+  _ribUp = new THREE.Vector3(0, 1, 0), _ribAlt = new THREE.Vector3(1, 0, 0);
+function makePointerLine(color) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(CALL_NPTS * 6), 3));
+  const idx = [];
+  for (let k = 0; k < CALL_NPTS - 1; k++) {
+    const o = k * 2;
+    idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+  }
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity: 0, depthTest: false, side: THREE.DoubleSide }));
+  m.renderOrder = 40;
+  m.frustumCulled = false; // la geometría se muta por frame: sin culling
+  return m;
+}
+
 function buildCallouts() {
   clearCallouts();
   floors.forEach((f, i) => {
@@ -591,17 +616,10 @@ function buildCallouts() {
     halo.material.opacity = .14;
     halo.renderOrder = 40;
     calloutGroup.add(halo);
-    // línea de CALL_NPTS puntos (A→centro como base); el vértice final
-    // se recoloca cada frame justo sobre el BORDE del cartel — ver updateCallouts
-    const pts = [];
-    for (let k = 0; k < CALL_NPTS; k++) pts.push(a.clone().lerp(b, k / (CALL_NPTS - 1)));
-    // depthTest false: con depth true el vidrio/losa picaba la línea
-    // píxel a píxel y salía punteada ("cortada") — HUD como las placas.
-    const line = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: f.color, transparent: true, opacity: 0, depthTest: false }));
+    // cinta puntero A→borde del cartel (la perpendicular en pantalla se
+    // recoloca cada frame — ver updateCallouts)
+    const line = makePointerLine(f.color);
     line.geometry.setDrawRange(0, 0);
-    line.renderOrder = 40;
     calloutGroup.add(line);
     callouts.push({ line, halo, sprite, a });
     if (deptVisuals[f.id]) {
@@ -705,15 +723,24 @@ function updateCallouts(t) {
   callouts.forEach((c, i) => {
     const local = t - i * .14, p = Math.min(1, Math.max(0, local / .7));
     const on = hoverFloor === c.sprite.userData.calloutDept;
-    // trazo ancla→borde: todos los vértices se reposicionan por frame
+    // trazo ancla→borde: la cinta se rellena por frame (2 vértices por
+    // punto, perpendicular en pantalla — ~3px en cualquier zoom)
     const e = cardEdgePoint(c.sprite, c.a);
-    const pos = c.line.geometry.attributes.position, n = pos.count;
-    for (let k = 0; k < n; k++) {
-      const f = k / (n - 1);
-      pos.setXYZ(k, c.a.x + (e.x - c.a.x) * f, c.a.y + (e.y - c.a.y) * f, c.a.z + (e.z - c.a.z) * f);
+    _ribDir.subVectors(e, c.a);
+    _ribDir.divideScalar(_ribDir.length() || 1);
+    _ribPerp.crossVectors(_ribDir, _ribCam.subVectors(camera.position, c.a));
+    if (_ribPerp.lengthSq() < 1e-10) _ribPerp.crossVectors(_ribDir, _ribUp); // eje a cámara
+    if (_ribPerp.lengthSq() < 1e-10) _ribPerp.copy(_ribAlt);                 // degenerado
+    _ribPerp.normalize().multiplyScalar(LINE_HW);
+    const pos = c.line.geometry.attributes.position;
+    for (let k = 0; k < CALL_NPTS; k++) {
+      const f = k / (CALL_NPTS - 1);
+      _ribP.set(c.a.x + (e.x - c.a.x) * f, c.a.y + (e.y - c.a.y) * f, c.a.z + (e.z - c.a.z) * f);
+      pos.setXYZ(k * 2, _ribP.x - _ribPerp.x, _ribP.y - _ribPerp.y, _ribP.z - _ribPerp.z);
+      pos.setXYZ(k * 2 + 1, _ribP.x + _ribPerp.x, _ribP.y + _ribPerp.y, _ribP.z + _ribPerp.z);
     }
     pos.needsUpdate = true;
-    c.line.geometry.setDrawRange(0, Math.round(p * CALL_NPTS));
+    c.line.geometry.setDrawRange(0, Math.round(p * (CALL_NPTS - 1)) * 6);
     c.line.material.opacity = (on ? 1 : (hoverFloor !== null ? .3 : .85)) * p;
     // el cartel brilla: halo suave con pulso lento (~2.2s)
     c.halo.material.opacity = ((on ? .30 : .15) + (on ? .06 : .08) * Math.sin(local * 2.85)) * Math.min(1, p * 2);
