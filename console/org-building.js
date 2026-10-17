@@ -494,6 +494,24 @@ async function build() {
       pickables.push(hit);
     });
 
+    // Muebles de recepción contra el muro trasero (feedback 2026-10-17:
+    // "¿corremos esos muebles un poco más contra la pared?"): el GLB los
+    // hornea a ~6.7 del BACK-PANEL. El conjunto mostrador+neón+zócalo+
+    // PCs+sillas — y el lounge mesa+sofás del frente — se mueve como
+    // bloque, sin colisiones internas (verificado por bbox), y en
+    // coordenadas de MUNDO (parent.worldToLocal): los ejes del GLB están
+    // rotados (giroX/giroY: world_z = modelo_y) y o.position.z directo
+    // los subiría en vertical. Antes del binding: hitboxes en su sitio.
+    const REC_SHIFT = -1.6;
+    model.updateMatrixWorld(true);
+    const recDelta = new THREE.Vector3(0, 0, REC_SHIFT);
+    model.traverse((o) => {
+      if (!o.isMesh
+        || !/^(RECEPTION-COUNTER|REC-PC-|RECEPTION-CHAIR-|LOUNGE-)/.test(o.name || "")) return;
+      const world = o.getWorldPosition(new THREE.Vector3()).add(recDelta);
+      o.position.copy(o.parent.worldToLocal(world));
+    });
+
     // Índice slot→meshes del modelo y binding devices↔slots.
     const slotMeshes = new Map(SLOT_IDS.map((id) => [id, new Set()]));
     model.traverse((o) => {
