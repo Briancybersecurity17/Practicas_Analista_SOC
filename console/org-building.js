@@ -513,10 +513,21 @@ async function build() {
       if (!o.isMesh) return;
       const n = o.name || "";
       if (!/^FLOOR-0\d|^CEILING-LIGHT/.test(n) && !n.startsWith("SRV-")) return;
+      // Material PROPIO por malla glow (2026-10-17): la respiración
+      // nunca debe tocar a un vecino que comparta material —
+      // WALL-SCREEN-Lx comparte con las luces de techo e
+      // IT-NETWORK-LED con las barras SRV (las pantallas se veían
+      // parpadear con la emissive ajena). Los equipos (SRV-*) ya clonó
+      // bindSlot y su color lo pinta la contención: en ellos respira
+      // solo la intensidad.
+      const device = !!o.userData.hostname;
+      if (!device) o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
       for (const m of mats(o)) {
         if (!m.emissive || m.emissive.r + m.emissive.g + m.emissive.b <= 0) continue;
         if (m.userData.gi0 === undefined) {
           m.userData.gi0 = m.emissiveIntensity;
+          m.userData.gcol = !device;      // el color del equipo es del tinte
+          if (!device) m.userData.gc0 = m.color.clone();
           glowMats.push(m);
         }
       }
@@ -686,7 +697,14 @@ export function updateContainment(hostname, contained) {
 // visor aprobado. Solo corre con stage con tamaño (animate la llama
 // después del gate); sin GLB la lista está vacía y no hace nada.
 function updateGlow(t) {
-  for (const m of glowMats) m.emissiveIntensity = m.userData.gi0 * (0.82 + 0.18 * Math.sin(t * 2.85));
+  const f = 0.82 + 0.18 * Math.sin(t * 2.85);
+  for (const m of glowMats) {
+    m.emissiveIntensity = m.userData.gi0 * f;
+    if (m.userData.gcol) { // el color base respira también: la
+      const c = m.userData.gc0; // emissive es ~solo la mitad del brillo
+      m.color.setRGB(c.r * f, c.g * f, c.b * f); // de la banda (albedo iluminado)
+    }
+  }
 }
 
 // Borde del cartel en dirección a la torre. El cartel es un sprite que
@@ -698,7 +716,10 @@ function updateGlow(t) {
 // contra el plano del cartel no sirve: el rayo se sale del plano ya de
 // entrada y el punto resultante caía dentro/fuera del cartel a la deriva.)
 function cardEdgePoint(card, anchor) {
-  const cN = card.position.clone().project(camera), aN = anchor.position ? anchor.clone().project(camera) : card.position.clone().project(camera);
+  // El ancla es un THREE.Vector3 (c.a): se proyecta DIRECTO. La vieja
+  // rama `anchor.position ? ...` era código muerto (Vector3 no tiene
+  // .position) y devolvía siempre el centro del cartel.
+  const cN = card.position.clone().project(camera), aN = anchor.clone().project(camera);
   const su = aN.x - cN.x, sv = aN.y - cN.y;
   // Defensa: con aspecto NaN la proyección devuelve NaN y la guarda de
   // "chiquitos" de abajo no lo atrapa (NaN < 1e-5 es false) → s=Infinity
@@ -709,11 +730,14 @@ function cardEdgePoint(card, anchor) {
   const Z = new THREE.Vector3().subVectors(card.position, camera.position).dot(dir);
   if (!(Z > .1)) return card.position.clone(); // cartel a la espalda de la cámara
   const T = Math.tan(camera.fov * Math.PI / 360), A = camera.aspect || 1;
-  const hwN = (card.scale.x / 2) / (T * A * Z), hhN = (card.scale.y / 2) / (T * Z); // semiejes del cartel en NDC
+  // Borde PINTADO del recuadro: roundRect(6,6,500,212) sobre 512×224 →
+  // el centro del trazo de 5px queda a .9766/.9464 de los semiejes del
+  // lienzo. Sin solape hacia adentro: la cinta es HUD y se dibuja por
+  // ENCIMA del cartel — cualquier mordida se vería.
+  const hwN = (card.scale.x / 2) * .9766 / (T * A * Z), hhN = (card.scale.y / 2) * .9464 / (T * Z); // semiejes del recuadro en NDC
   const s = Math.min(Math.abs(su) > 1e-5 ? hwN / Math.abs(su) : Infinity,
     Math.abs(sv) > 1e-5 ? hhN / Math.abs(sv) : Infinity);
-  const e = new THREE.Vector3(cN.x + su * s, cN.y + sv * s, cN.z).unproject(camera);
-  return e.lerp(card.position,.03); // 3% de solape escondido bajo el cartel
+  return new THREE.Vector3(cN.x + su * s, cN.y + sv * s, cN.z).unproject(camera);
 }
 
 // Motor de la animación b+a: trazo escalonado de abajo hacia arriba
@@ -784,7 +808,9 @@ function animate() {
   syncSize(w, h);
   controls.update();
   updateCallouts((performance.now() - calloutAnimStart) / 1000);
-  updateGlow((performance.now() - calloutAnimStart) / 1000);
+  // reloj PROPIO: el retrazo del Esc no debe reiniciar la fase de la
+  // respiración (saltaba el brillo de todos los neones al volver)
+  updateGlow(performance.now() / 1000);
   updateLabelOcclusion();
 
   raycaster.setFromCamera(pointer, camera);
