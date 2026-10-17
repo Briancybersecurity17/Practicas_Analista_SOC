@@ -73,6 +73,30 @@ let hoverFloor = null;                  // floor.id bajo el puntero | null
 const CALL_NPTS = 25;                   // puntos del puntero cartel↔ancla
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
+const envelopeBoxes = [];  // cajas world de muros/azotea (oclusión de placas)
+const _ocRay = new THREE.Ray();
+const _ocV = new THREE.Vector3();
+const _ocHit = new THREE.Vector3();
+
+// Visibilidad de placas por envoltura: una placa se oculta solo si un
+// muro o la azotea quedan entre la cámara y ella; el interior (losas,
+// columnas, mobiliario) jamás — el depth-test del GPU no distingue eso
+// y era el origen del "aparecen/desaparecen". Tres rayos-caja por placa
+// por frame: negligible.
+function updateLabelOcclusion() {
+  const cam = camera.position;
+  for (const l of labels) {
+    const dist = l.getWorldPosition(_ocV).sub(cam).length();
+    if (dist < .01) continue;
+    _ocRay.set(cam, _ocV.divideScalar(dist));
+    let oculta = false;
+    for (const b of envelopeBoxes) {
+      const p = _ocRay.intersectBox(b, _ocHit);
+      if (p && cam.distanceTo(_ocHit) < dist - .3) { oculta = true; break; }
+    }
+    l.visible = !oculta;
+  }
+}
 
 // ── Helpers de material ─────────────────────────────────────────────
 const mat = (color, roughness = .45, metalness = .3, transparent = false, opacity = 1) =>
@@ -93,9 +117,12 @@ function makeLabel(text, colorHex, { led = false, contained = false } = {}) {
   const st = { ctx: c.getContext("2d"), tex: null, text, color: colorHex, led, contained };
   st.tex = new THREE.CanvasTexture(c);
   paintLabel(st); // pinta ANTES de que la textura se suba: no cuesta nada
-  // HUD: sin depthTest la torre no tapa la placa (el usuario la veía
-  // aparecer/desaparecer al orbitar) y renderOrder fijo evita el
-  // z-fight con las demás piezas del HUD.
+  // HUD puro: la placa ignora el depth del GPU (con depthTest activo
+  // las columnas del frente y las losas superiores comían sus píxeles
+  // en la vista frontal — el "aparecen/desaparecen" original del
+  // usuario). La única oclusión la decide updateLabelOcclusion() contra
+  // las cajas de la envoltura (muros y azotea). renderOrder fijo:
+  // capa estable bajo los carteles (30) y el halo/línea (40).
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: st.tex, transparent: true, depthTest: false }));
   m.scale.set(2.3, .43, 1);
   m.renderOrder = 20;
@@ -478,6 +505,23 @@ async function build() {
         }
       }
     });
+
+    // Envoltura opaca del edificio — los ÚNICOS cuerpos que pueden
+    // ocultar una placa (las evalúa updateLabelOcclusion por rayo):
+    // muro trasero (BACK-PANEL y su cara interior), lateral izquierdo
+    // (LEFT-PANEL) y azotea (ROOF-*). El lado derecho es vidrio — se
+    // ve a través, honesto — y la fachada frontal está abierta. Cajas
+    // unión por cara en coordenadas mundo (matrices ya actualizadas).
+    envelopeBoxes.length = 0;
+    const caraBack = new THREE.Box3(), caraLeft = new THREE.Box3(), caraRoof = new THREE.Box3();
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      const n = o.name || "";
+      if (/^BACK-(INNER-)?PANEL/.test(n)) caraBack.expandByObject(o);
+      else if (/^LEFT-PANEL/.test(n)) caraLeft.expandByObject(o);
+      else if (/^ROOF-/.test(n)) caraRoof.expandByObject(o);
+    });
+    envelopeBoxes.push(caraBack, caraLeft, caraRoof);
   }
 
   buildCallouts(); // carteles laterales con línea puntero + LED
@@ -697,6 +741,7 @@ function animate() {
   controls.update();
   updateCallouts((performance.now() - calloutAnimStart) / 1000);
   updateGlow((performance.now() - calloutAnimStart) / 1000);
+  updateLabelOcclusion();
 
   raycaster.setFromCamera(pointer, camera);
   const hit = raycaster.intersectObjects(devicePickables, true)[0];
