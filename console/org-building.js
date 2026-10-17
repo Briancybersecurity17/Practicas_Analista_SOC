@@ -86,6 +86,10 @@ const _ocHit = new THREE.Vector3();
 function updateLabelOcclusion() {
   const cam = camera.position;
   for (const l of labels) {
+    // Vista de planta: solo las placas del piso elegido; el resto se
+    // oculta aunque la geometría lo permita (pedido del usuario: al
+    // entrar a un piso se veían mezcladas las de todos los pisos).
+    if (selected !== null && l.userData.floorId !== selected) { l.visible = false; continue; }
     const dist = l.getWorldPosition(_ocV).sub(cam).length();
     if (dist < .01) continue;
     _ocRay.set(cam, _ocV.divideScalar(dist));
@@ -354,6 +358,7 @@ function bindSlot(slotId, dev, floor, slotMeshes, maxW) {
   const label = makeLabel(dev.name, floor.color, { led: true, contained: dev.contained });
   const off = dev.name.toUpperCase().startsWith("SRV-") ? 1 : .45;
   label.position.set(-ep.position.x, ep.position.z + off, ep.position.y);
+  label.userData.floorId = floor.id; // vista de planta: placa solo de su piso
   label.scale.set(...labelScale(dev.name, maxW));
   building.add(label);
   deviceGroups[dev.name] = { meshes, tint, label, contained: !!dev.contained };
