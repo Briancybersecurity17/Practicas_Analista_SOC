@@ -1569,7 +1569,14 @@ class Handler(BaseHTTPRequestHandler):
         # Sin caché: la consola refleja el estado de la sesión en disco.
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.wfile.write(data)
+        except ConnectionError:
+            # El browser abortó la descarga a mitad (Ctrl+F5, cambio de
+            # pantalla): WinError 10053/10054. socketserver lo traga por
+            # request igual y sigue sirviendo, pero imprime un traceback
+            # que parece fatal en la terminal del usuario.
+            return
 
     def _json(self, code, obj):
         self._send(code, dumps(obj), "application/json; charset=utf-8")
