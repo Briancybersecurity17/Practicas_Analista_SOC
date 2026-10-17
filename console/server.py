@@ -1640,6 +1640,13 @@ def main():
     print("    solo recibe las filas de las queries que escribís.\n")
     print("    Ctrl+C para cortar.\n")
 
+    # El primer load de la consola dispara un burst de ~15 estáticos
+    # (three + addons + GLB) contra este HTTPServer single-thread: con el
+    # backlog default de socketserver (5) el browser recibe ERR_CONNECTION_
+    # REFUSED en los que no entran, el import dinámico de org-building.js
+    # revienta y la pantalla de Organización no abre. Cola 128: se
+    # serializan (más lento) pero no se rechazan.
+    HTTPServer.request_queue_size = 128
     server = HTTPServer((HOST, PORT), Handler)
     try:
         server.serve_forever()
