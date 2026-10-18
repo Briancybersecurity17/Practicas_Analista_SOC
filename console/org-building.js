@@ -247,7 +247,17 @@ function makeCallout(name, sub, colorHex, redText = "") {
   ctx.font = "700 54px Arial";
   ctx.fillText(name.toUpperCase(), 268, 86);
   ctx.fillStyle = colorHex;
-  ctx.font = "600 28px Consolas,monospace";
+  // Sub-linea mas legible (2026-10-18: "la cantidad de endpoint se vea
+  // mas legible... apenas se nota"): base 28 → 36, con ajuste por
+  // MEDIDA contra SUB_MAX_W — la linea larga de contencion (39 chars)
+  // encoge sola hasta caber en la caja (a 28 fija se salía del borde).
+  let sfs = 36;
+  const SUB_MAX_W = 460; // caja pintada 6..506 centrada en 268: holgura
+  ctx.font = `600 ${sfs}px Consolas,monospace`;
+  while (sfs > 14 && ctx.measureText(sub).width > SUB_MAX_W) {
+    sfs -= 1;
+    ctx.font = `600 ${sfs}px Consolas,monospace`;
+  }
   // Sub a dos tonos: el fragmento redText ("X AISLADO") en rojo; sin
   // fragmento, la línea centrada de siempre (idéntico al prototipo).
   if (redText && sub.includes(redText)) {
