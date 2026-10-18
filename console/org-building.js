@@ -47,6 +47,11 @@ const SCREEN_OFF = new THREE.Color(0x000000);
 // pantalla" (e0 > 0) descansa APAGADO; el resto, con su color original.
 const eOff = (m) => (m.userData.e0.r + m.userData.e0.g + m.userData.e0.b > 0)
   ? SCREEN_OFF : m.userData.e0;
+// Hover: intensidad al encender la pantalla — ×2.2 cruza el umbral de
+// bloom (.85) con margen en TODOS los deptos (luminancias: cian IT .81,
+// naranja FIN .57, rosa RRHH .44, azul SRV .66). Sin esto solo el cian
+// de IT formaba halo y los demás quedaban "planos" (feedback).
+const HOVER_EI = 2.2;
 // Y de losa de referencia (Z0 .5 + losa .18 → .68; entre pisos 3.25): solo
 // fallback para plantas sin losa medida; la altura real sale del Box3.
 const SLAB_FALLBACK = (i) => i * 3.25 + .68;
@@ -374,6 +379,7 @@ function bindSlot(slotId, dev, floor, slotMeshes, maxW) {
       m.userData.c0 = m.color.clone();
       if (m.emissive) {
         m.userData.e0 = m.emissive.clone();
+        m.userData.ei0 = m.emissiveIntensity;
         if (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0) {
           tint.push(m);
           m.emissive.copy(SCREEN_OFF); // nace APAGADA: el hover la enciende
@@ -845,9 +851,11 @@ function setHoverGlow(hostname, on) {
     for (const m of mats(o)) {
       if (!m.emissive) continue;
       const e0 = m.userData.e0;
+      const scr = e0.r + e0.g + e0.b > 0; // material con glow "de pantalla"
       m.emissive.copy(on
-        ? (e0.r + e0.g + e0.b > 0 ? e0 : HOVER_E)
+        ? (scr ? e0 : HOVER_E)
         : (ref.contained ? CONTAINED_E : eOff(m)));
+      if (scr) m.emissiveIntensity = on ? m.userData.ei0 * HOVER_EI : m.userData.ei0;
     }
   }
 }
@@ -966,13 +974,21 @@ function wireInteraction() {
     pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
-    // 1. Prioridad: slots con hostname (abren la ficha del device)
+    // 1. Prioridad: slots con hostname (zoom a SU piso + ficha)
     const hitDev = raycaster.intersectObjects(devicePickables, true)[0];
     if (hitDev) {
       let targetG = hitDev.object;
       while (targetG && !targetG.userData.hostname) targetG = targetG.parent;
       if (targetG && targetG.userData.hostname) {
-        onDeviceOpen(targetG.userData.hostname);
+        const host = targetG.userData.hostname;
+        // Click directo en endpoint = zomeo a SU piso (2026-10-18: "si
+        // hago click en un endpoint de rrhh, zoom al piso donde esta") —
+        // antes solo abría la ficha y la camara no se movia. La ficha
+        // sigue abriendose: renderDeviceDetail es async y pinta encima
+        // del panel del depto que deja enterDept.
+        const floor = floors.find((f) => f.devices.some((d) => d.name === host));
+        if (floor) enterDept(floor.id);
+        onDeviceOpen(host);
         return;
       }
     }
