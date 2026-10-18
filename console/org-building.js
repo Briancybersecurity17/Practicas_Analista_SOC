@@ -39,6 +39,14 @@ const ISOLATED = "#d6333f"; // rojo de contención (fallback de --crit, spec §6
 const MODEL_URL = "./vendor/building.glb";
 const HOVER_E = new THREE.Color(0x333333); // tinte de hover (como la torre)
 const CONTAINED_E = new THREE.Color(ISOLATED);
+// Pantalla de endpoint APAGADA por defecto (2026-10-18, pedido del
+// usuario: "que todos los endpoints por defecto tengan la pantalla sin
+// brillo y al hover que brille") — antes el hover las apagaba.
+const SCREEN_OFF = new THREE.Color(0x000000);
+// Emisivo en reposo de un material de equipo: si tiene glow "de
+// pantalla" (e0 > 0) descansa APAGADO; el resto, con su color original.
+const eOff = (m) => (m.userData.e0.r + m.userData.e0.g + m.userData.e0.b > 0)
+  ? SCREEN_OFF : m.userData.e0;
 // Y de losa de referencia (Z0 .5 + losa .18 → .68; entre pisos 3.25): solo
 // fallback para plantas sin losa medida; la altura real sale del Box3.
 const SLAB_FALLBACK = (i) => i * 3.25 + .68;
@@ -356,7 +364,10 @@ function bindSlot(slotId, dev, floor, slotMeshes, maxW) {
       m.userData.c0 = m.color.clone();
       if (m.emissive) {
         m.userData.e0 = m.emissive.clone();
-        if (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0) tint.push(m);
+        if (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0) {
+          tint.push(m);
+          m.emissive.copy(SCREEN_OFF); // nace APAGADA: el hover la enciende
+        }
       }
     }
     o.userData.hostname = dev.name;
@@ -717,7 +728,7 @@ export function updateContainment(hostname, contained) {
     // contención es reversible sin conocer el material del modelo.
     for (const m of ref.tint) {
       m.color.set(contained ? ISOLATED : m.userData.c0);
-      if (m.emissive) m.emissive.set(contained ? CONTAINED_E : m.userData.e0);
+      if (m.emissive) m.emissive.set(contained ? CONTAINED_E : eOff(m));
     }
   }
   if (ref && ref.label) { // el LED de la placa pasa a rojo sin reconstruir
@@ -812,17 +823,21 @@ function updateCallouts(t) {
   });
 }
 
-// Hover de equipo: el glow original de cada material vive en userData.e0
-// (los materiales del GLB brillan: apagarlos a 0x000000 los dejaba
-// muertos tras pasar el puntero). El tinte de contención manda.
+// Hover de equipo (inversión pedida 2026-10-18): ENCENDER = devolver
+// e0 (el color natural de la pantalla — antes el tinte gris HOVER_E se
+// leía como apagarla); REPOSO = apagada (eOff). Los materiales sin
+// glow propio siguen con HOVER_E como feedback, y el tinte de
+// contención manda al salir.
 function setHoverGlow(hostname, on) {
   const ref = deviceGroups[hostname];
   if (!ref) return;
   for (const o of ref.meshes) {
     for (const m of mats(o)) {
       if (!m.emissive) continue;
-      if (on) m.emissive.copy(HOVER_E);
-      else m.emissive.copy(ref.contained ? CONTAINED_E : m.userData.e0);
+      const e0 = m.userData.e0;
+      m.emissive.copy(on
+        ? (e0.r + e0.g + e0.b > 0 ? e0 : HOVER_E)
+        : (ref.contained ? CONTAINED_E : eOff(m)));
     }
   }
 }
