@@ -502,13 +502,21 @@ async function build() {
     // coordenadas de MUNDO (parent.worldToLocal): los ejes del GLB están
     // rotados (giroX/giroY: world_z = modelo_y) y o.position.z directo
     // los subiría en vertical. Antes del binding: hitboxes en su sitio.
-    const REC_SHIFT = -1.6;
+    // 2ª vuelta (2026-10-18, "un poco más hacia el muro... quedaría
+    // sillon - mesa - sillon"): REC_SHIFT pasa a -2.6 y SOFA-0 (el del
+    // extremo +x) cruza LOUNGE_SOFA_DX al lado -x, quedando espejo de
+    // SOFA-1 respecto al centro de la mesa (x 0): gaps de 0.87 a cada
+    // lado. Traslado puro — sin rotar: ambos sofás siguen mirando al
+    // mostrador (-z), como en la fila original.
+    const REC_SHIFT = -2.6;
+    const LOUNGE_SOFA_DX = -5; // SOFA-0: de x 2.62..3.58 a x -2.38..-1.42
     model.updateMatrixWorld(true);
     const recDelta = new THREE.Vector3(0, 0, REC_SHIFT);
     model.traverse((o) => {
       if (!o.isMesh
         || !/^(RECEPTION-COUNTER|REC-PC-|RECEPTION-CHAIR-|LOUNGE-)/.test(o.name || "")) return;
       const world = o.getWorldPosition(new THREE.Vector3()).add(recDelta);
+      if (/^LOUNGE-SOFA-0/.test(o.name)) world.x += LOUNGE_SOFA_DX;
       o.position.copy(o.parent.worldToLocal(world));
     });
 
