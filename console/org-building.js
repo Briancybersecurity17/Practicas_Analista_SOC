@@ -1142,13 +1142,16 @@ export function initBuilding(opts) {
   controls.zoomSpeed = .5; // rueda suave: sin esto, dos tics ya atravesaban la pared
 
   // Luces del visor aprobado (v5): hemisférica fría + clave blanca; la
-  // fill cian de la torre se queda como relleno del corte.
+  // fill cian de la torre se queda como relleno del corte — corregida
+  // el 2026-10-18 ("suavizalo"): z 4→3 e i 35→22, porque a z=4/i=35
+  // quemaba las columnas del esquina oeste y dejaba un cuadradito
+  // blanquecino (la tira pasó de lum 141 a ~100; interior intacto).
   scene.add(new THREE.HemisphereLight(0x9bdcff, 0x101827, 1.6));
   const key = new THREE.DirectionalLight(0xffffff, 1.8);
   key.position.set(12, 18, 12);
   scene.add(key);
-  const fill = new THREE.PointLight(0x18bfff, 35, 30);
-  fill.position.set(-7, 7, 4);
+  const fill = new THREE.PointLight(0x18bfff, 22, 30);
+  fill.position.set(-7, 7, 3);
   scene.add(fill);
 
   // Cadena de bloom (params del visor aprobado): RenderPass →
