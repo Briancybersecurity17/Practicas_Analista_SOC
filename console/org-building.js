@@ -91,9 +91,6 @@ function updateLabelOcclusion() {
     // Vista de planta: solo las placas del piso elegido; el resto se
     // oculta aunque la geometría lo permita (pedido del usuario: al
     // entrar a un piso se veían mezcladas las de todos los pisos).
-    // Vista de planta: solo las placas del piso elegido; el resto se
-    // oculta aunque la geometría lo permita (pedido del usuario: al
-    // entrar a un piso se veían mezcladas las de todos los pisos).
     if (selected !== null && l.userData.floorId !== selected) { l.visible = false; continue; }
     const dist = l.getWorldPosition(_ocV).sub(cam).length();
     if (dist < .01) continue;
@@ -178,7 +175,9 @@ function paintLabel(st) {
   // La fuente se encoge hasta caber en el hueco útil (barra → LED).
   const txt = String(text).toUpperCase().slice(0, 26);
   const room = led ? 418 : 452;
-  let fs = 40; // sube de 34: con el lienzo 2× el texto queda nítido y más grande
+  let fs = 72; // sube de 40 (2026-10-18: "los nombres se ven muy chiquitos a
+  // vista humana"): el texto llena la placa y el while de abajo sigue
+  // garantizando el ajuste a room (barra → LED) con piso en fs 16.
   ctx.font = `700 ${fs}px Consolas, "Courier New", monospace`;
   while (fs > 16 && ctx.measureText(txt).width > room) {
     fs -= 2;
