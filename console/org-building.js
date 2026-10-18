@@ -74,19 +74,23 @@ const CALL_NPTS = 25;                   // puntos del puntero cartel↔ancla
 const LINE_HW = .085;                   // medio-ancho de la cinta puntero (~3px)
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-const envelopeBoxes = [];  // cajas world de muros/azotea (oclusión de placas)
+const envelopeBoxes = [];  // cajas world de muros/azotea/losas (oclusión de placas)
 const _ocRay = new THREE.Ray();
 const _ocV = new THREE.Vector3();
 const _ocHit = new THREE.Vector3();
 
 // Visibilidad de placas por envoltura: una placa se oculta solo si un
-// muro o la azotea quedan entre la cámara y ella; el interior (losas,
-// columnas, mobiliario) jamás — el depth-test del GPU no distingue eso
-// y era el origen del "aparecen/desaparecen". Tres rayos-caja por placa
-// por frame: negligible.
+// muro, la azotea o la LOSA del piso de arriba quedan entre la cámara
+// y ella; el resto del interior (columnas, mobiliario) jamás — contra
+// eso la raycaja CPU es estable, mientras que el depth-test del GPU no
+// distingue eso y era el origen del "aparecen/desaparecen". Ocho
+// rayos-caja por placa por frame: negligible.
 function updateLabelOcclusion() {
   const cam = camera.position;
   for (const l of labels) {
+    // Vista de planta: solo las placas del piso elegido; el resto se
+    // oculta aunque la geometría lo permita (pedido del usuario: al
+    // entrar a un piso se veían mezcladas las de todos los pisos).
     // Vista de planta: solo las placas del piso elegido; el resto se
     // oculta aunque la geometría lo permita (pedido del usuario: al
     // entrar a un piso se veían mezcladas las de todos los pisos).
@@ -565,6 +569,13 @@ async function build() {
     // (LEFT-PANEL) y azotea (ROOF-*). El lado derecho es vidrio — se
     // ve a través, honesto — y la fachada frontal está abierta. Cajas
     // unión por cara en coordenadas mundo (matrices ya actualizadas).
+    // 2026-10-18: a esa envoltura se suman las LOSAS de cada piso
+    // (feedback: "los nombres se ven incluso cuando el piso superior
+    // los tapa, menos el techo"). Unión por piso con las mismas
+    // matrices world que la medición de cimas — mismo build. El rayo
+    // por la fachada abierta a la altura de la placa no cruza ninguna
+    // caja (losas horizontales, placas sobre la suya), así que la
+    // legibilidad frontal previa queda intacta.
     envelopeBoxes.length = 0;
     const caraBack = new THREE.Box3(), caraLeft = new THREE.Box3(), caraRoof = new THREE.Box3();
     model.traverse((o) => {
@@ -575,6 +586,11 @@ async function build() {
       else if (/^ROOF-/.test(n)) caraRoof.expandByObject(o);
     });
     envelopeBoxes.push(caraBack, caraLeft, caraRoof);
+    for (const list of slabs.values()) {
+      const losa = new THREE.Box3();
+      for (const s of list) losa.expandByObject(s);
+      if (!losa.isEmpty()) envelopeBoxes.push(losa);
+    }
   }
 
   buildCallouts(); // carteles laterales con línea puntero + LED
