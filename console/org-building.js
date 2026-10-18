@@ -84,7 +84,7 @@ const calloutSprites = [];              // sprites del raycast de clic
 let calloutAnimStart = -99;             // reloj del trazo (re)al volver al overview
 let hoverFloor = null;                  // floor.id bajo el puntero | null
 const CALL_NPTS = 25;                   // puntos del puntero cartel↔ancla
-const LINE_HW = .085;                   // medio-ancho de la cinta puntero (~3px)
+const LINE_HW = .057;                   // medio-ancho de la cinta puntero (~2px; 2026-10-18 un px más fina)
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const envelopeBoxes = [];  // cajas world de muros/azotea/losas (oclusión de placas)
@@ -658,7 +658,7 @@ function calloutRed(floor) {
 // Cinta del puntero (2026-10-17, "okey dale"): THREE.Line de 1px se
 // veía punteada a distancia (aliasing — linewidth es ignorado por
 // Three). Malla de 2 vértices por punto (izq/der del eje) cuya
-// perpendicular en pantalla se recoloca cada frame: ~3px estables,
+// perpendicular en pantalla se recoloca cada frame: ~2px estables,
 // billboard sobre su eje, HUD puro (depthTest false, renderOrder 40).
 const _ribDir = new THREE.Vector3(), _ribPerp = new THREE.Vector3(),
   _ribP = new THREE.Vector3(), _ribCam = new THREE.Vector3(),
