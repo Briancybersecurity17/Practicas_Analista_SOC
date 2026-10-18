@@ -561,10 +561,11 @@ async function build() {
     });
     floors.forEach((floor) => bindFloorDevices(floor, slotMeshes));
 
-    // glowMats (respiración): materiales emisivos de neones de losa
-    // (FLOOR-0X-*), luces de techo (CEILING-LIGHT-*) y barras de racks
-    // (SRV-*); la intensidad base se guarda en userData.gi0 una sola vez
-    // (dedup por material). Sin CEILING-LIGHT las 20 luces quedaban muertas.
+    // glowMats (respiración): luces de techo (CEILING-LIGHT-*) y barras
+    // de racks (SRV-*); la intensidad base se guarda en userData.gi0
+    // una sola vez (dedup por material). Sin CEILING-LIGHT las 20 luces
+    // quedaban muertas. Las bandas de losa (FLOOR-0X-*) ya NO respiran
+    // (2026-10-18): se les cae el push más abajo y quedan fijas.
     model.traverse((o) => {
       if (!o.isMesh) return;
       const n = o.name || "";
@@ -580,6 +581,12 @@ async function build() {
       if (!device) o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
       for (const m of mats(o)) {
         if (!m.emissive || m.emissive.r + m.emissive.g + m.emissive.b <= 0) continue;
+        // Las bandas de losa (FLOOR-0X-*-NEON, "las lineas" de colores)
+        // ya NO respiran (2026-10: "estas lineas ya no tengan esa
+        // animacion de luces"): quedan fijas a su intensidad y color
+        // base — el clone de arriba se mantiene por si comparten
+        // material. La respiración queda en CEILING-LIGHT y SRV.
+        if (/^FLOOR-0\d/.test(n)) continue;
         if (m.userData.gi0 === undefined) {
           m.userData.gi0 = m.emissiveIntensity;
           m.userData.gcol = !device;      // el color del equipo es del tinte
