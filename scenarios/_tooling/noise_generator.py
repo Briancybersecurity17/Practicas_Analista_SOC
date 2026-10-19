@@ -12,6 +12,7 @@ puras, sin dependencia del dataset. spec: docs/superpowers/specs/
 """
 from pathlib import Path
 from collections import defaultdict
+import hashlib
 import yaml
 
 ROOT = Path(__file__).resolve().parent
@@ -33,6 +34,21 @@ SERVICE_ACCOUNTS_EXEMPT_FROM_AFFINITY = {"svc_backup", "svc_inventory", "t.admin
 
 def _load_templates():
     return yaml.safe_load(TEMPLATES_PATH.read_text(encoding="utf-8"))
+
+
+def _stable_hash_pool():
+    """2 hashes por aplicación, deterministas por nombre — nunca
+    compartidos entre basenames (R10)."""
+    pool = {}
+    for app in PRODUCTIVITY_APPS:
+        pool[app] = [
+            hashlib.sha256(f"{app}-v1".encode()).hexdigest(),
+            hashlib.sha256(f"{app}-v2".encode()).hexdigest(),
+        ]
+    return pool
+
+
+_HASH_POOL = _stable_hash_pool()
 
 
 def _is_service_account(user):
@@ -145,6 +161,8 @@ def gen_process_noise(rng, hosts, users, day):
                     },
                     "integrity": "Medium",
                 }
+                if rng.random() < 0.97:  # >=90% de completitud (R9) con margen para pools chicos
+                    event["hashes"] = {"sha256": rng.choice(_HASH_POOL[app])}
                 events.append(event)
                 evt_counter += 1
 
