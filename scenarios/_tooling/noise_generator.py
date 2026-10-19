@@ -41,9 +41,10 @@ def _is_service_account(user):
 
 
 def _assign_affinity(rng, hosts, users):
-    """Cada persona (no exenta) recibe 1-2 hosts fijos; el resto de los
-    hosts se reparte entre las personas igual, para no dejar hosts
-    huérfanos (ver Review Focus #4)."""
+    """Cada persona (no exenta) recibe como máximo 2 hosts fijos (R7:
+    afinidad >=90% en <=2 hosts). Con más workstations que personas,
+    los hosts sobrantes no reciben ruido de productividad ese día —
+    preferible a diluir la afinidad por persona (Review Focus #4)."""
     servers = [h for h in hosts if h.startswith("SRV-")]
     workstations = [h for h in hosts if h not in servers]
     people = [u for u in users if not _is_service_account(u)]
@@ -52,12 +53,9 @@ def _assign_affinity(rng, hosts, users):
     pool = list(workstations)
     rng.shuffle(pool)
     i = 0
-    while pool:
+    while pool and any(len(affinity[p]) < 2 for p in people):
         person = people[i % len(people)]
-        n = 1 if len(affinity[person]) == 0 else min(len(pool), rng.choice([1, 1, 2]))
-        for _ in range(n):
-            if not pool:
-                break
+        if len(affinity[person]) < 2:
             affinity[person].append(pool.pop())
         i += 1
     return affinity, servers
@@ -97,11 +95,16 @@ def gen_process_noise(rng, hosts, users, day):
                 session_pid_by_host_user[key] = _gen_session_pid(rng, used_pids)
             explorer_pid = session_pid_by_host_user[key]
 
-            n_events = rng.randint(3, 8)
+            n_events = rng.randint(8, 18)
             for _ in range(n_events):
                 app = rng.choice(list(PRODUCTIVITY_APPS.keys()))
                 basename, fullpath = PRODUCTIVITY_APPS[app]
-                tpl = rng.choice(templates["templates"][app])
+                app_templates = templates["templates"][app]
+                tpl = rng.choices(
+                    [t["cmdline"] for t in app_templates],
+                    weights=[t["weight"] for t in app_templates],
+                    k=1,
+                )[0]
                 cmdline = tpl.format(
                     user=person.split("\\")[-1],
                     cache="".join(rng.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", k=8)),
