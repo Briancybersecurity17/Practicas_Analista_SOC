@@ -1,0 +1,148 @@
+"""
+Generador de ruido con paridad de fidelidad para escenarios.
+
+Produce eventos process_creation neutrales (schema/event-types.yaml)
+con la misma calidad de campo que una cadena de ataque curada a mano:
+cmdlines reales, PID de sesión estable, afinidad usuario->host,
+procesos de productividad ausentes de servidores.
+
+No lee scenarios/*/events.yaml ni noise.yaml ni generate.py — funciones
+puras, sin dependencia del dataset. spec: docs/superpowers/specs/
+2026-10-19-realismo-datos-threat-hunting-design.md §4.
+"""
+from pathlib import Path
+from collections import defaultdict
+import yaml
+
+ROOT = Path(__file__).resolve().parent
+TEMPLATES_PATH = ROOT / "cmdline_templates.yaml"
+
+# Nunca debe aparecer como clave en un evento generado (SPEC §4.2.3)
+ANSWER_KEY_FIELDS = {"attck", "noise", "chain_step"}
+
+PRODUCTIVITY_APPS = {
+    "outlook": ("OUTLOOK.EXE", r"C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE"),
+    "winword": ("WINWORD.EXE", r"C:\Program Files\Microsoft Office\Root\Office16\WINWORD.EXE"),
+    "excel": ("EXCEL.EXE", r"C:\Program Files\Microsoft Office\Root\Office16\EXCEL.EXE"),
+    "chrome": ("chrome.exe", r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+}
+
+EXPLORER_IMAGE = r"C:\Windows\explorer.exe"
+SERVICE_ACCOUNTS_EXEMPT_FROM_AFFINITY = {"svc_backup", "svc_inventory", "t.admin"}
+
+
+def _load_templates():
+    return yaml.safe_load(TEMPLATES_PATH.read_text(encoding="utf-8"))
+
+
+def _is_service_account(user):
+    name = user.split("\\")[-1]
+    return name in SERVICE_ACCOUNTS_EXEMPT_FROM_AFFINITY
+
+
+def _assign_affinity(rng, hosts, users):
+    """Cada persona (no exenta) recibe 1-2 hosts fijos; el resto de los
+    hosts se reparte entre las personas igual, para no dejar hosts
+    huérfanos (ver Review Focus #4)."""
+    servers = [h for h in hosts if h.startswith("SRV-")]
+    workstations = [h for h in hosts if h not in servers]
+    people = [u for u in users if not _is_service_account(u)]
+
+    affinity = defaultdict(list)
+    pool = list(workstations)
+    rng.shuffle(pool)
+    i = 0
+    while pool:
+        person = people[i % len(people)]
+        n = 1 if len(affinity[person]) == 0 else min(len(pool), rng.choice([1, 1, 2]))
+        for _ in range(n):
+            if not pool:
+                break
+            affinity[person].append(pool.pop())
+        i += 1
+    return affinity, servers
+
+
+def _gen_session_pid(rng, used_pids):
+    while True:
+        pid = rng.randrange(1000, 50000, 4)
+        if pid not in used_pids:
+            used_pids.add(pid)
+            return pid
+
+
+def gen_process_noise(rng, hosts, users, day):
+    """Genera eventos process_creation de ruido para un día.
+
+    rng: random.Random (determinista en tests).
+    hosts: lista de hostnames.
+    users: lista de cuentas DOMINIO\\usuario.
+    day: fecha ISO "YYYY-MM-DD".
+
+    Devuelve list[dict], cada dict un evento neutral sin 'noise' (el
+    llamador lo agrega, ver generate.py).
+    """
+    templates = _load_templates()
+    affinity, servers = _assign_affinity(rng, hosts, users)
+
+    used_pids = set()
+    session_pid_by_host_user = {}
+    events = []
+    evt_counter = 1
+
+    for person, their_hosts in affinity.items():
+        for host in their_hosts:
+            key = (host, person)
+            if key not in session_pid_by_host_user:
+                session_pid_by_host_user[key] = _gen_session_pid(rng, used_pids)
+            explorer_pid = session_pid_by_host_user[key]
+
+            n_events = rng.randint(3, 8)
+            for _ in range(n_events):
+                app = rng.choice(list(PRODUCTIVITY_APPS.keys()))
+                basename, fullpath = PRODUCTIVITY_APPS[app]
+                tpl = rng.choice(templates["templates"][app])
+                cmdline = tpl.format(
+                    user=person.split("\\")[-1],
+                    cache="".join(rng.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", k=8)),
+                    doc=rng.choice(["Reporte", "Minuta", "Plan", "Presupuesto", "Notas"]),
+                    libro=rng.choice(["Presupuesto_2026", "Cierre_Marzo", "Inventario"]),
+                    depto=rng.choice(["Finanzas", "RRHH", "IT"]),
+                    mes=rng.choice(["Enero", "Febrero", "Marzo"]),
+                    dominio_benigno="intranet.acme.local",
+                    ruta="portal",
+                    n=rng.randint(1, 999),
+                    h=f"{rng.randrange(16**8):08x},{rng.randrange(16**8):08x}",
+                    b64="".join(rng.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", k=16)),
+                )
+                parent_choices = templates["parent_affinity"][app]
+                parent_name = rng.choice(parent_choices)
+                if parent_name == "explorer.exe":
+                    parent_image, parent_pid = EXPLORER_IMAGE, explorer_pid
+                else:
+                    parent_image = PRODUCTIVITY_APPS.get(
+                        parent_name.lower().replace(".exe", ""), (None, fullpath)
+                    )[1] if parent_name.upper() != "SVCHOST.EXE" else r"C:\Windows\System32\svchost.exe"
+                    parent_pid = _gen_session_pid(rng, used_pids)
+
+                hour = rng.randint(7, 19)
+                minute = rng.randint(0, 59)
+                second = rng.randint(0, 59)
+                event = {
+                    "id": f"evt-noise-{evt_counter:04d}",
+                    "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
+                    "type": "process_creation",
+                    "host": host,
+                    "user": person,
+                    "parent": {"image": parent_image, "pid": parent_pid},
+                    "process": {
+                        "image": fullpath,
+                        "pid": _gen_session_pid(rng, used_pids),
+                        "cmdline": cmdline,
+                    },
+                    "integrity": "Medium",
+                }
+                events.append(event)
+                evt_counter += 1
+
+    return events
