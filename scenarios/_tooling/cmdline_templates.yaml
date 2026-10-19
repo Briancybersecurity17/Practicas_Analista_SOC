@@ -1,0 +1,50 @@
+# Pool de cmdlines reales por aplicación, para poblar el ruido de
+# escenarios (scenarios/_tooling/noise_generator.py).
+#
+# Genérico: patrones reales de Windows/Office/Chrome, sin relación con
+# ningún escenario específico. Seguro de versionar y leer.
+#
+# Placeholders: {user} cuenta sin dominio, {cache} dir de 8 chars
+# [A-Z0-9], {doc}/{libro} nombre de archivo sin extensión, {depto}
+# nombre de carpeta compartida, {mes} nombre de mes, {dominio_benigno}
+# dominio de referencia benigno, {ruta} path relativo, {n}/{h}/{b64}
+# valores numéricos/hex/base64 variables de flags de Chrome.
+
+version: 1
+
+templates:
+  outlook:
+    - '"C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE"'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE" /restore'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE" /recycle'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE" /f "C:\Users\{user}\Downloads\{doc}.msg"'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE" /embedding'
+
+  winword:
+    - '"C:\Program Files\Microsoft Office\Root\Office16\WINWORD.EXE" /n "C:\Users\{user}\Documents\{doc}.docx" /o ""'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\WINWORD.EXE" /n "C:\Users\{user}\AppData\Local\Microsoft\Windows\INetCache\Content.Outlook\{cache}\{doc}.docx" /o ""'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\WINWORD.EXE" /n "\\SRV-FILE-01\{depto}\{doc}.docx" /o ""'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\WINWORD.EXE"'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\WINWORD.EXE" /Automation -Embedding'
+
+  excel:
+    - '"C:\Program Files\Microsoft Office\Root\Office16\EXCEL.EXE" "C:\Users\{user}\Documents\{libro}.xlsx"'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\EXCEL.EXE" "C:\Users\{user}\AppData\Local\Microsoft\Windows\INetCache\Content.Outlook\{cache}\{libro}.xlsx"'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\EXCEL.EXE" "\\SRV-FILE-01\Finanzas\Cierres\{mes}\{libro}.xlsm"'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\EXCEL.EXE"'
+    - '"C:\Program Files\Microsoft Office\Root\Office16\EXCEL.EXE" /automation -Embedding'
+
+  chrome:
+    - '"C:\Program Files\Google\Chrome\Application\chrome.exe"'
+    - '"C:\Program Files\Google\Chrome\Application\chrome.exe" --single-argument https://{dominio_benigno}/{ruta}'
+    - '"C:\Program Files\Google\Chrome\Application\chrome.exe" --type=renderer --lang=es-419 --renderer-client-id={n} --field-trial-handle={h} /prefetch:1'
+    - '"C:\Program Files\Google\Chrome\Application\chrome.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=es-419 --service-sandbox-type=none --field-trial-handle={h} /prefetch:8'
+    - '"C:\Program Files\Google\Chrome\Application\chrome.exe" --type=gpu-process --gpu-preferences={b64} --field-trial-handle={h} /prefetch:2'
+
+# Padre esperado por aplicación (para gen_process_noise, Tarea 2) —
+# no es exhaustivo, es la distribución dominante.
+parent_affinity:
+  outlook: [explorer.exe, svchost.exe]
+  winword: [explorer.exe, OUTLOOK.EXE]
+  excel: [explorer.exe, OUTLOOK.EXE]
+  chrome: [explorer.exe, OUTLOOK.EXE, chrome.exe]
