@@ -9,13 +9,18 @@ jitter y el ruido de fondo necesitan timings consistentes y reproducibles
 """
 
 import random
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "scenarios" / "_tooling"))
+from noise_generator import gen_process_noise  # noqa: E402
+
 random.seed(1041)  # reproducible
+noise_rng = random.Random(1041)  # generador de ruido de productividad (determinista)
 
 DAY = datetime(2026, 3, 14, tzinfo=timezone.utc)
 
@@ -129,13 +134,13 @@ for i in range(34):
 # Paso 8 — reconocimiento del dominio
 ev(id="evt-0710", ts=ts(9, 41, 12), type="process_creation", host=VICTIM, user=USER,
    parent={"image": RUNDLL, "pid": 7332},
-   process={"image": CMD, "pid": 7801, "cmdline": "cmd.exe /c net group \"Domain Admins\" /domain"},
+   process={"image": CMD, "pid": 7800, "cmdline": "cmd.exe /c net group \"Domain Admins\" /domain"},
    integrity="Medium",
    attck=["T1069.002"], chain_step=8)
 
 ev(id="evt-0711", ts=ts(9, 41, 13), type="process_creation", host=VICTIM, user=USER,
-   parent={"image": CMD, "pid": 7801},
-   process={"image": NET, "pid": 7805, "cmdline": "net.exe group \"Domain Admins\" /domain"},
+   parent={"image": CMD, "pid": 7800},
+   process={"image": NET, "pid": 7804, "cmdline": "net.exe group \"Domain Admins\" /domain"},
    integrity="Medium",
    attck=["T1069.002"], chain_step=8)
 
@@ -144,14 +149,14 @@ ev(id="evt-0711", ts=ts(9, 41, 13), type="process_creation", host=VICTIM, user=U
 # Quien contiene solo WS-FIN-07 y no mira esto, deja el incidente vivo.
 ev(id="evt-0720", ts=ts(9, 47, 30), type="process_creation", host=VICTIM, user=SVC_USER,
    parent={"image": RUNDLL, "pid": 7332},
-   process={"image": POWERSHELL, "pid": 8010,
+   process={"image": POWERSHELL, "pid": 8012,
             "cmdline": "powershell.exe -nop -w hidden -enc SQBuAHYAbwBrAGUALQBDAG0A"},
    integrity="High",
    attck=["T1059.001", "T1134.001"], chain_step=9)
 
 # Paso 10 — movimiento lateral a un segundo host con esa cuenta
 ev(id="evt-0730", ts=ts(9, 48, 15), type="network_connection", host=VICTIM, user=SVC_USER,
-   process={"image": POWERSHELL, "pid": 8010},
+   process={"image": POWERSHELL, "pid": 8012},
    dst={"ip": "10.20.3.112", "port": 445, "hostname": VICTIM2},
    protocol="tcp", direction="outbound", bytes_sent=98304,
    attck=["T1021.002"], chain_step=10)
@@ -164,7 +169,7 @@ ev(id="evt-0735", ts=ts(9, 48, 52), type="file_create", host=VICTIM2, user=SVC_U
 
 ev(id="evt-0740", ts=ts(9, 49, 20), type="process_creation", host=VICTIM2, user=SVC_USER,
    parent={"image": SVCHOST, "pid": 920},
-   process={"image": RUNDLL, "pid": 4455,
+   process={"image": RUNDLL, "pid": 4456,
             "cmdline": r"rundll32.exe C:\Windows\Temp\wsupdate.dll,StartW"},
    integrity="High",
    attck=["T1218.011"], chain_step=10)
@@ -174,7 +179,7 @@ second_beacon = DAY + timedelta(hours=9, minutes=50, seconds=10)
 for i in range(12):
     ev(id=f"evt-08{i:02d}", ts=at(second_beacon), type="network_connection",
        host=VICTIM2, user=SVC_USER,
-       process={"image": RUNDLL, "pid": 4455},
+       process={"image": RUNDLL, "pid": 4456},
        dst={"ip": C2_IP, "port": 443, "hostname": C2_DOMAIN},
        protocol="tcp", direction="outbound",
        bytes_sent=random.randint(840, 1680),
@@ -205,16 +210,16 @@ for i in range(18):
     host = random.choice(HOSTS[:14])
     nz(id=f"nz-01{i:02d}", ts=ts(7, random.randint(0, 59), random.randint(0, 59)),
        type="process_creation", host=host, user="ACME\\svc_inventory",
-       parent={"image": EXCEL, "pid": random.randint(2000, 6000)},
-       process={"image": POWERSHELL, "pid": random.randint(2000, 9000),
+       parent={"image": EXCEL, "pid": random.randrange(2000, 6000, 4)},
+       process={"image": POWERSHELL, "pid": random.randrange(2000, 9000, 4),
                 "cmdline": r"powershell.exe -NoProfile -File \\fs01\scripts\Get-InventoryReport.ps1"},
        integrity="Medium")
 
 for i in range(9):
     nz(id=f"nz-02{i:02d}", ts=ts(8, random.randint(0, 59), random.randint(0, 59)),
        type="process_creation", host=random.choice(HOSTS[14:22]), user=random.choice(USERS),
-       parent={"image": WINWORD, "pid": random.randint(2000, 6000)},
-       process={"image": POWERSHELL, "pid": random.randint(2000, 9000),
+       parent={"image": WINWORD, "pid": random.randrange(2000, 6000, 4)},
+       process={"image": POWERSHELL, "pid": random.randrange(2000, 9000, 4),
                 "cmdline": r"powershell.exe -File C:\Templates\MailMergeHelper.ps1"},
        integrity="Medium")
 
@@ -222,8 +227,8 @@ for i in range(9):
 for i in range(60):
     nz(id=f"nz-03{i:02d}", ts=ts(random.randint(7, 17), random.randint(0, 59)),
        type="process_creation", host=random.choice(HOSTS), user=random.choice(USERS),
-       parent={"image": EXPLORER, "pid": random.randint(1000, 2000)},
-       process={"image": RUNDLL, "pid": random.randint(2000, 9000),
+       parent={"image": EXPLORER, "pid": random.randrange(1000, 2000, 4)},
+       process={"image": RUNDLL, "pid": random.randrange(2000, 9000, 4),
                 "cmdline": "rundll32.exe shell32.dll,Control_RunDLL desk.cpl"},
        integrity="Medium")
 
@@ -232,7 +237,7 @@ for i in range(11):
     nz(id=f"nz-04{i:02d}", ts=ts(random.randint(8, 16), random.randint(0, 59)),
        type="process_creation", host=random.choice(HOSTS), user="ACME\\t.admin",
        parent={"image": SVCHOST, "pid": 920},
-       process={"image": POWERSHELL, "pid": random.randint(2000, 9000),
+       process={"image": POWERSHELL, "pid": random.randrange(2000, 9000, 4),
                 "cmdline": "powershell.exe -Command Get-WmiObject Win32_Product"},
        integrity="High")
 
@@ -266,7 +271,7 @@ for i in range(420):
     t = ts(random.randint(8, 17), random.randint(0, 59), random.randint(0, 59))
     nz(id=f"nz-07{i:02d}", ts=t, type="network_connection", host=host,
        user=random.choice(USERS),
-       process={"image": CHROME, "pid": random.randint(2000, 9000)},
+       process={"image": CHROME, "pid": random.randrange(2000, 9000, 4)},
        dst={"ip": ip, "port": 443, "hostname": site},
        protocol="tcp", direction="outbound", bytes_sent=random.randint(1024, 40960))
     nz(id=f"nz-08{i:02d}", ts=t, type="dns_query", host=host,
@@ -278,7 +283,7 @@ for i in range(70):
     nz(id=f"nz-09{i:02d}", ts=ts(random.randint(8, 17), random.randint(0, 59)),
        type="network_connection", host=random.choice(HOSTS),
        user=random.choice(USERS),
-       process={"image": CHROME, "pid": random.randint(2000, 9000)},
+       process={"image": CHROME, "pid": random.randrange(2000, 9000, 4)},
        dst={"ip": "185.199.108.153", "port": 443, "hostname": "static.cdn-prov.io"},
        protocol="tcp", direction="outbound", bytes_sent=random.randint(2048, 8192))
 
@@ -299,15 +304,18 @@ for i in range(95):
        file={"path": f"C:\\Users\\user\\AppData\\Local\\Temp\\~WRD{i:04d}.tmp",
              "name": f"~WRD{i:04d}.tmp"})
 
-# 10. Procesos de oficina normales
-for i in range(380):
-    nz(id=f"nz-12{i:02d}", ts=ts(random.randint(7, 18), random.randint(0, 59)),
-       type="process_creation", host=random.choice(HOSTS), user=random.choice(USERS),
-       parent={"image": EXPLORER, "pid": random.randint(1000, 2000)},
-       process={"image": random.choice([WINWORD, EXCEL, OUTLOOK, CHROME]),
-                "pid": random.randint(2000, 9000),
-                "cmdline": '"programa.exe"'},
-       integrity="Medium")
+# 10. Procesos de oficina normales — generador con paridad de fidelidad
+#     (cmdlines reales, PID de sesión estable, afinidad usuario-host;
+#     ver scenarios/_tooling/noise_generator.py). Reemplaza el bloque
+#     anterior que usaba el placeholder "programa.exe" en los 380
+#     eventos de WINWORD/EXCEL/OUTLOOK/chrome. Una sola llamada: el
+#     generador ya asigna afinidad y PIDs de sesión internamente —
+#     llamarlo varias veces reinicia esa asignación y puede reintroducir
+#     colisiones de (host, pid) o de PIDs de sesión entre pasadas (R3/R5).
+day_label = DAY.strftime("%Y-%m-%d")
+for g in gen_process_noise(noise_rng, HOSTS, USERS, day=day_label):
+    g["id"] = f"nz-12-{g['id']}"
+    nz(**g)
 
 
 # ── Escritura ─────────────────────────────────────────────────────────

@@ -717,7 +717,7 @@
     pid: 7332
   process:
     image: C:\Windows\System32\cmd.exe
-    pid: 7801
+    pid: 7800
     cmdline: cmd.exe /c net group "Domain Admins" /domain
   integrity: Medium
   attck:
@@ -730,10 +730,10 @@
   user: ACME\j.morales
   parent:
     image: C:\Windows\System32\cmd.exe
-    pid: 7801
+    pid: 7800
   process:
     image: C:\Windows\System32\net.exe
-    pid: 7805
+    pid: 7804
     cmdline: net.exe group "Domain Admins" /domain
   integrity: Medium
   attck:
@@ -749,7 +749,7 @@
     pid: 7332
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
-    pid: 8010
+    pid: 8012
     cmdline: powershell.exe -nop -w hidden -enc SQBuAHYAbwBrAGUALQBDAG0A
   integrity: High
   attck:
@@ -763,7 +763,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
-    pid: 8010
+    pid: 8012
   dst:
     ip: 10.20.3.112
     port: 445
@@ -799,7 +799,7 @@
     pid: 920
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
     cmdline: rundll32.exe C:\Windows\Temp\wsupdate.dll,StartW
   integrity: High
   attck:
@@ -812,7 +812,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -830,7 +830,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -848,7 +848,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -866,7 +866,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -884,7 +884,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -902,7 +902,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -920,7 +920,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -938,7 +938,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -956,7 +956,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -974,7 +974,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -992,7 +992,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
@@ -1010,7 +1010,7 @@
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
-    pid: 4455
+    pid: 4456
   dst:
     ip: 185.220.101.44
     port: 443
