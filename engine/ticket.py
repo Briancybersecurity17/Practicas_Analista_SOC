@@ -178,6 +178,38 @@ def reopen(session):
     return {"ok": True, "ticket": t}
 
 
+def playbook_completed_before_investigating(session):
+    """
+    ¿Terminó el triage del playbook antes de empezar a investigar en la
+    consola? Dimensión 8 de la rúbrica L2 (fidelidad de proceso) — mide
+    ORDEN, no contenido: `playbook-generic.yaml` no corrige ninguna
+    respuesta (ver su propio docstring), así que esto nunca juzga qué
+    eligió el analista en el árbol, solo cuándo.
+
+    True si:
+    - nunca investigó (sin queries) pero sí abrió el playbook — está en
+      curso, no es una falla.
+    - el último paso registrado del playbook ocurrió antes (o al mismo
+      tiempo) que la primera query.
+
+    False si nunca abrió el playbook, o si la primera query es anterior
+    al último paso del playbook.
+    """
+    t = ensure_ticket(session)
+    progress = t["playbook_progress"]
+    queries = session.get("queries", [])
+
+    if not progress:
+        return False  # nunca abrió el playbook
+
+    terminal_ts = progress[-1]["ts"]
+    if not queries:
+        return True  # completó (hasta ahora) el playbook, no investigó aún
+
+    first_query_ts = queries[0]["ts"]
+    return terminal_ts <= first_query_ts
+
+
 def report_unlocked(session):
     """
     ¿Se puede acceder al informe L2 completo?
