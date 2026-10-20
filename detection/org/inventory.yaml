@@ -1,0 +1,73 @@
+# Inventario único de ACME (spec docs/superpowers/specs/
+# 2026-10-14-catalogo-30-alertas-design.md §3). Fuente de verdad de qué
+# existe en la organización — cualquier alerta nueva en
+# training/monitoring-alerts.yaml debe referenciar algo de acá, nunca
+# inventar un nombre suelto (regla permanente, spec §3.3).
+#
+# NO migra engine/edr.py ni engine/email_security.py — ambos siguen
+# derivando sus propios datos como hoy (spec §3.2). Este archivo es
+# solo la referencia que usa el catálogo de alertas.
+
+hosts:
+  # Ya existe hoy en engine/edr.py (vía SC-001 y el EDR) — se lista acá
+  # para que quede en el mismo lugar que los nuevos, sin migrar de
+  # dónde vive hoy.
+  - id: "WS-FIN-07"
+    department: "Finanzas"
+    primary_user: "j.morales"
+    os: windows
+
+  # Nuevos — workstations para alertas EDR/Phishing que necesiten un
+  # equipo de usuario fuera de Finanzas.
+  - id: "WS-RRHH-04"
+    department: "RRHH"
+    os: windows
+  - id: "WS-IT-03"
+    department: "IT"
+    os: windows
+
+  # Nuevos — servidores, para que exista un destino válido de ataques
+  # web/red. Campo `os`: SRV-WEB-02 es Linux (preparación para el futuro
+  # candidato de web shell, spec §4.2) — el resto, Windows.
+  - id: "SRV-WEB-01"
+    department: "Servidores"
+    role: "Servidor web público — portal de clientes"
+    os: windows
+  - id: "SRV-WEB-02"
+    department: "Servidores"
+    role: "Servidor web interno — intranet RRHH"
+    os: linux
+  - id: "SRV-DC-01"
+    department: "Servidores"
+    role: "Controlador de dominio"
+    os: windows
+  - id: "SRV-FILE-01"
+    department: "Servidores"
+    role: "File server"
+    os: windows
+
+users:
+  # Ya existen en detection/email-security/inbox.yaml — listados acá
+  # para que el inventario sea la referencia única, sin pisar ese
+  # archivo (sigue siendo la fuente de los correos en sí).
+  - id: "j.morales"
+    email: "j.morales@acme.local"
+    department: "Finanzas"
+  - id: "it-notificaciones"
+    email: "it-notificaciones@acme.local"
+    department: "IT"
+  - id: "rrhh"
+    email: "rrhh@acme.local"
+    department: "RRHH"
+
+service_accounts:
+  - id: "svc_backup"
+    purpose: "Backups automatizados nocturnos"
+  - id: "svc_sql"
+    purpose: "Conexión de aplicaciones al motor de base de datos"
+
+network:
+  internal_ranges: ["10.10.0.0/16", "172.16.0.0/16"]
+  # Cualquier IP fuera de estos rangos, en una alerta nueva, es
+  # "internet" — esto es lo que el playbook pregunta como "dirección
+  # del tráfico" (traffic_direction en playbook-generic.yaml).
