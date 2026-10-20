@@ -582,10 +582,10 @@ T2:
           DeviceProcessEvents
           | where FileName =~ "powershell.exe"
           | where ProcessCommandLine ______ "-Command"
-          | project Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine
+          | project Timestamp, DeviceName, AccountName, ProcessId, ______
         spl: |
           index=endpoint sourcetype="Sysmon:ProcessCreate" Image="*powershell.exe" CommandLine="______-Command______"
-          | table _time, host, User, ProcessId, CommandLine
+          | table _time, host, User, ProcessId, ______
       S1: |
         Partí de la consulta del paso 1 y agregá un filtro: que la línea de
         comandos contenga `-Command`.
@@ -639,10 +639,10 @@ T2:
         kql: |
           DeviceProcessEvents
           | where DeviceName == "PC-IT-03" and ______ == 8100
-          | project Timestamp, InitiatingProcessFileName, FileName, ProcessId, ProcessCommandLine
+          | project Timestamp, InitiatingProcessFileName, FileName, ProcessId, ______
         spl: |
           index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ______=8100
-          | table _time, ParentImage, Image, ProcessId, CommandLine
+          | table _time, ParentImage, Image, ProcessId, ______
       S1: |
         Los hijos de un proceso son las filas cuyo PID padre es el PID del
         candidato. Filtrá también por host.
@@ -703,11 +703,11 @@ T2:
           DeviceProcessEvents
           | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
           | ______ (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on ______
-          | project Timestamp, FileName, ProcessCommandLine, Timestamp1, InitiatingProcessFileName1, InitiatingProcessId1, RemoteUrl
+          | project Timestamp, FileName, ProcessCommandLine, Timestamp1, InitiatingProcessFileName1, InitiatingProcessId1, ______
         spl: |
           index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
           | ______ host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="______" latest="2026-03-10T23:59:59"]
-          | table _time, Image, CommandLine, _time1, Image1, ProcessId1, DestinationHostname
+          | table _time, Image, CommandLine, _time1, Image1, ProcessId1, ______
       S1: |
         Partí de la consulta del paso 3 y unila con la tabla de red por host,
         limitando la red a desde las 09:22:30 en adelante.
