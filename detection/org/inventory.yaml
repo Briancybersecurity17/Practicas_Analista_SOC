@@ -7,41 +7,80 @@
 # NO migra engine/edr.py ni engine/email_security.py — ambos siguen
 # derivando sus propios datos como hoy (spec §3.2). Este archivo es
 # solo la referencia que usa el catálogo de alertas.
+#
+# ACTUALIZADO 2026-10-20: los 32 hosts (hosts reales, sin WS-FIN-07)
+# salen de console/vendor/building-endpoints.json — el edificio 3D de
+# la Organización ACME, fuente de verdad visual que Brian construyó
+# con OpenCode (2026-10-15/16). Antes de este cambio, el inventario
+# tenía 7 hosts inventados con naming de SC-001 (WS-FIN-07 estilo) que
+# NO coincidían con lo que Brian ve jugando en el edificio 3D.
+#
+# Los 3 servidores del edificio (SRV-01/02/03) no tienen rol asignado
+# en building-endpoints.json — decisión de contenido (no del edificio)
+# asignarles web público/DC/file server para sostener la variedad
+# narrativa de las alertas Web Attack/Cloud-Identidad.
 
 hosts:
-  # Ya existe hoy en engine/edr.py (vía SC-001 y el EDR) — se lista acá
-  # para que quede en el mismo lugar que los nuevos, sin migrar de
-  # dónde vive hoy.
+  # SC-001, el único caso investigable real: vive en
+  # scenarios/SC-001-macro-to-c2 y sus hosts SÍ tienen eventos
+  # investigables (vía el motor). No es un endpoint del edificio 3D —
+  # es una excepción documentada, no se migra a FIN-PC-xx porque eso
+  # rompería la conexión con el dataset real del caso.
   - id: "WS-FIN-07"
     department: "Finanzas"
     primary_user: "j.morales"
     os: windows
+    note: "Host de SC-001 (caso investigable real) — no es un endpoint del edificio 3D"
 
-  # Nuevos — workstations para alertas EDR/Phishing que necesiten un
-  # equipo de usuario fuera de Finanzas.
-  - id: "WS-RRHH-04"
-    department: "RRHH"
-    os: windows
-  - id: "WS-IT-03"
-    department: "IT"
-    os: windows
+  # Recepción (piso 0) — 3 endpoints
+  - { id: "REC-PC-01", department: "Recepción", os: windows }
+  - { id: "REC-PC-02", department: "Recepción", os: windows }
+  - { id: "REC-PC-03", department: "Recepción", os: windows }
 
-  # Nuevos — servidores, para que exista un destino válido de ataques
-  # web/red. Campo `os`: SRV-WEB-02 es Linux (preparación para el futuro
-  # candidato de web shell, spec §4.2) — el resto, Windows.
-  - id: "SRV-WEB-01"
+  # Finanzas (piso 1) — 14 endpoints
+  - { id: "FIN-PC-01", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-02", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-03", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-04", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-05", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-06", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-07", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-08", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-09", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-10", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-11", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-12", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-13", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-14", department: "Finanzas", os: windows }
+
+  # RRHH (piso 2) — 8 endpoints
+  - { id: "RRHH-PC-01", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-02", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-03", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-04", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-05", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-06", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-07", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-08", department: "RRHH", os: windows }
+
+  # IT (piso 3) — 4 endpoints
+  - { id: "IT-PC-01", department: "IT", os: windows }
+  - { id: "IT-PC-02", department: "IT", os: windows }
+  - { id: "IT-PC-03", department: "IT", os: windows }
+  - { id: "IT-PC-04", department: "IT", os: windows }
+
+  # Servidores (piso 4) — 3 endpoints. Rol asignado por decisión de
+  # contenido (building-endpoints.json no trae rol), para sostener la
+  # variedad narrativa de Web Attack/Cloud-Identidad.
+  - id: "SRV-01"
     department: "Servidores"
-    role: "Servidor web público — portal de clientes"
-    os: windows
-  - id: "SRV-WEB-02"
-    department: "Servidores"
-    role: "Servidor web interno — intranet RRHH"
+    role: "Servidor web — portal público de clientes + intranet RRHH"
     os: linux
-  - id: "SRV-DC-01"
+  - id: "SRV-02"
     department: "Servidores"
     role: "Controlador de dominio"
     os: windows
-  - id: "SRV-FILE-01"
+  - id: "SRV-03"
     department: "Servidores"
     role: "File server"
     os: windows

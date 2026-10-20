@@ -36,10 +36,10 @@ alerts:
     alert_type: "Web Attack"
     mitre: [T1190]
     summary: "Posible LFI: 'passwd' detectado en URL solicitada"
-    hostname: "SRV-WEB-02"
+    hostname: "SRV-01"
     source_ip: "106.55.45.162"
     destination_ip: "172.16.17.13"
-    requested_url: "https://srv-web-02.acme.local/?file=../../../../etc/passwd"
+    requested_url: "https://intranet.acme.local/?file=../../../../etc/passwd"
     is_case: false
 
   - id: ALERT-03
@@ -48,7 +48,7 @@ alerts:
     alert_type: Phishing
     mitre: [T1566.002]
     summary: "Correo con link sospechoso enviado desde cuenta interna comprometida"
-    hostname: "WS-RRHH-04"
+    hostname: "RRHH-PC-04"
     source_ip: "10.10.4.12"
     destination_ip: "10.10.2.8"
     is_case: false
@@ -59,10 +59,10 @@ alerts:
     alert_type: "Web Attack"
     mitre: [T1190]
     summary: "Patrón de SQL Injection detectado en parámetro de formulario web"
-    hostname: "SRV-WEB-01"
+    hostname: "SRV-01"
     source_ip: "198.51.100.23"
     destination_ip: "172.16.17.10"
-    requested_url: "https://srv-web-01.acme.local/login?user=admin' OR '1'='1"
+    requested_url: "https://portal.acme.local/login?user=admin' OR '1'='1"
     is_case: false
 
   - id: ALERT-08
@@ -70,8 +70,8 @@ alerts:
     severity: Crítica
     alert_type: "Web Attack"
     mitre: [T1505.003]
-    summary: "Proceso bash hijo de nginx en SRV-WEB-02 con conexión saliente inusual"
-    hostname: "SRV-WEB-02"
+    summary: "Proceso bash hijo de nginx en SRV-01 con conexión saliente inusual"
+    hostname: "SRV-01"
     is_case: false
     case_candidate: true
 
@@ -82,7 +82,7 @@ alerts:
     mitre: [T1558.003]
     summary: "svc_sql solicitó TGS para múltiples SPN distintos en menos de 2 segundos, cifrado RC4"
     service_account: "svc_sql"
-    hostname: "SRV-DC-01"
+    hostname: "SRV-02"
     is_case: false
     case_candidate: true
 
@@ -101,8 +101,8 @@ alerts:
     severity: Alta
     alert_type: EDR
     mitre: [T1059.001]
-    summary: "powershell.exe con -EncodedCommand ejecutado desde cmd.exe en WS-IT-03"
-    hostname: "WS-IT-03"
+    summary: "powershell.exe con -EncodedCommand ejecutado desde cmd.exe en IT-PC-03"
+    hostname: "IT-PC-03"
     is_case: false
 
   - id: ALERT-12
@@ -120,7 +120,7 @@ alerts:
     alert_type: EDR
     mitre: [T1003.001]
     summary: "rundll32.exe invocó comsvcs.dll con MiniDump sobre el PID de lsass.exe"
-    hostname: "SRV-FILE-01"
+    hostname: "SRV-03"
     is_case: false
 
   - id: ALERT-14
@@ -129,7 +129,7 @@ alerts:
     alert_type: EDR
     mitre: [T1562.001]
     summary: "Set-MpPreference -DisableRealtimeMonitoring ejecutado vía PowerShell"
-    hostname: "WS-RRHH-04"
+    hostname: "RRHH-PC-04"
     is_case: false
 
   - id: ALERT-15
@@ -138,7 +138,7 @@ alerts:
     alert_type: EDR
     mitre: [T1218.011]
     summary: "rundll32.exe cargó una DLL sin firma desde una carpeta temporal"
-    hostname: "WS-IT-03"
+    hostname: "IT-PC-03"
     is_case: false
 
   - id: ALERT-16
@@ -147,7 +147,7 @@ alerts:
     alert_type: EDR
     mitre: [T1070.001]
     summary: "wevtutil cl Security ejecutado por una cuenta sin privilegios de administrador esperados"
-    hostname: "SRV-DC-01"
+    hostname: "SRV-02"
     is_case: false
 
   - id: ALERT-17
@@ -156,7 +156,7 @@ alerts:
     alert_type: EDR
     mitre: [T1546.003]
     summary: "Creación de __EventFilter y __EventConsumer fuera de una ventana de mantenimiento conocida"
-    hostname: "SRV-FILE-01"
+    hostname: "SRV-03"
     is_case: false
 
   - id: ALERT-18
@@ -174,7 +174,7 @@ alerts:
     alert_type: "Web Attack"
     mitre: [T1595.003]
     summary: "Más de 200 solicitudes a rutas /admin/* inexistentes desde la misma IP en 5 minutos"
-    hostname: "SRV-WEB-01"
+    hostname: "SRV-01"
     source_ip: "198.51.100.88"
     is_case: false
 
@@ -183,8 +183,8 @@ alerts:
     severity: Alta
     alert_type: "Web Attack"
     mitre: [T1190]
-    summary: "Formulario de carga de archivos de SRV-WEB-02 recibió un .php con contenido binario"
-    hostname: "SRV-WEB-02"
+    summary: "Formulario de carga de archivos de SRV-01 recibió un .php con contenido binario"
+    hostname: "SRV-01"
     source_ip: "203.0.113.201"
     is_case: false
 
@@ -193,8 +193,8 @@ alerts:
     severity: Baja
     alert_type: "Web Attack"
     mitre: [T1595.002]
-    summary: "User-Agent 'sqlmap/1.7' detectado en solicitudes a SRV-WEB-01"
-    hostname: "SRV-WEB-01"
+    summary: "User-Agent 'sqlmap/1.7' detectado en solicitudes a SRV-01"
+    hostname: "SRV-01"
     source_ip: "185.220.101.12"
     is_case: false
 
@@ -239,8 +239,8 @@ alerts:
     severity: Alta
     alert_type: "Red/Network"
     mitre: [T1071.004]
-    summary: "Más de 500 consultas DNS TXT a subdominios de longitud inusual desde WS-IT-03 en una hora"
-    hostname: "WS-IT-03"
+    summary: "Más de 500 consultas DNS TXT a subdominios de longitud inusual desde IT-PC-03 en una hora"
+    hostname: "IT-PC-03"
     destination_ip: "198.51.100.44"
     is_case: false
 
@@ -249,8 +249,8 @@ alerts:
     severity: Alta
     alert_type: "Red/Network"
     mitre: [T1071.001]
-    summary: "SRV-FILE-01 conecta a la misma IP externa cada 60 segundos exactos, sin variación"
-    hostname: "SRV-FILE-01"
+    summary: "SRV-03 conecta a la misma IP externa cada 60 segundos exactos, sin variación"
+    hostname: "SRV-03"
     destination_ip: "203.0.113.99"
     is_case: false
 
@@ -259,8 +259,8 @@ alerts:
     severity: Media
     alert_type: "Red/Network"
     mitre: [T1110.001]
-    summary: "Más de 100 intentos fallidos de login SSH contra SRV-WEB-02 desde una única IP en 10 minutos"
-    hostname: "SRV-WEB-02"
+    summary: "Más de 100 intentos fallidos de login SSH contra SRV-01 desde una única IP en 10 minutos"
+    hostname: "SRV-01"
     source_ip: "185.220.101.45"
     is_case: false
 
@@ -269,8 +269,8 @@ alerts:
     severity: Alta
     alert_type: "Red/Network"
     mitre: [T1048.003]
-    summary: "SRV-FILE-01 transfirió 2.3 GB hacia una IP fuera de los rangos internos de ACME en 15 minutos"
-    hostname: "SRV-FILE-01"
+    summary: "SRV-03 transfirió 2.3 GB hacia una IP fuera de los rangos internos de ACME en 15 minutos"
+    hostname: "SRV-03"
     destination_ip: "198.51.100.212"
     is_case: false
 
