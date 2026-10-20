@@ -95,3 +95,219 @@ alerts:
     user: "j.morales"
     is_case: false
     case_candidate: true
+
+  - id: ALERT-11
+    rule: "SOC-201 — Proceso de PowerShell con flags de ofuscación"
+    severity: Alta
+    alert_type: EDR
+    mitre: [T1059.001]
+    summary: "powershell.exe con -EncodedCommand ejecutado desde cmd.exe en WS-IT-03"
+    hostname: "WS-IT-03"
+    is_case: false
+
+  - id: ALERT-12
+    rule: "SOC-202 — Creación de tarea programada con nombre sospechoso"
+    severity: Media
+    alert_type: EDR
+    mitre: [T1053.005]
+    summary: "schtasks /create con nombre genérico de sistema (\"WindowsUpdateCheck\") apuntando a un binario en AppData"
+    hostname: "WS-FIN-07"
+    is_case: false
+
+  - id: ALERT-13
+    rule: "SOC-203 — Volcado de proceso LSASS"
+    severity: Crítica
+    alert_type: EDR
+    mitre: [T1003.001]
+    summary: "rundll32.exe invocó comsvcs.dll con MiniDump sobre el PID de lsass.exe"
+    hostname: "SRV-FILE-01"
+    is_case: false
+
+  - id: ALERT-14
+    rule: "SOC-204 — Deshabilitación de Windows Defender"
+    severity: Alta
+    alert_type: EDR
+    mitre: [T1562.001]
+    summary: "Set-MpPreference -DisableRealtimeMonitoring ejecutado vía PowerShell"
+    hostname: "WS-RRHH-04"
+    is_case: false
+
+  - id: ALERT-15
+    rule: "SOC-205 — Binario firmado ejecutando código no firmado (LOLBin)"
+    severity: Media
+    alert_type: EDR
+    mitre: [T1218.011]
+    summary: "rundll32.exe cargó una DLL sin firma desde una carpeta temporal"
+    hostname: "WS-IT-03"
+    is_case: false
+
+  - id: ALERT-16
+    rule: "SOC-206 — Borrado de logs de eventos de Windows"
+    severity: Crítica
+    alert_type: EDR
+    mitre: [T1070.001]
+    summary: "wevtutil cl Security ejecutado por una cuenta sin privilegios de administrador esperados"
+    hostname: "SRV-DC-01"
+    is_case: false
+
+  - id: ALERT-17
+    rule: "SOC-207 — Persistencia vía suscripción WMI"
+    severity: Alta
+    alert_type: EDR
+    mitre: [T1546.003]
+    summary: "Creación de __EventFilter y __EventConsumer fuera de una ventana de mantenimiento conocida"
+    hostname: "SRV-FILE-01"
+    is_case: false
+
+  - id: ALERT-18
+    rule: "SOC-208 — Enumeración de cuentas de dominio"
+    severity: Media
+    alert_type: EDR
+    mitre: [T1087.002]
+    summary: "net user /domain ejecutado en una workstation fuera del equipo de IT"
+    hostname: "WS-FIN-07"
+    is_case: false
+
+  - id: ALERT-19
+    rule: "SOC-181 — Múltiples códigos 404 en ruta de administración"
+    severity: Baja
+    alert_type: "Web Attack"
+    mitre: [T1595.003]
+    summary: "Más de 200 solicitudes a rutas /admin/* inexistentes desde la misma IP en 5 minutos"
+    hostname: "SRV-WEB-01"
+    source_ip: "198.51.100.88"
+    is_case: false
+
+  - id: ALERT-20
+    rule: "SOC-182 — Subida de archivo con extensión ejecutable"
+    severity: Alta
+    alert_type: "Web Attack"
+    mitre: [T1190]
+    summary: "Formulario de carga de archivos de SRV-WEB-02 recibió un .php con contenido binario"
+    hostname: "SRV-WEB-02"
+    source_ip: "203.0.113.201"
+    is_case: false
+
+  - id: ALERT-21
+    rule: "SOC-183 — User-Agent de herramienta de escaneo automatizado"
+    severity: Baja
+    alert_type: "Web Attack"
+    mitre: [T1595.002]
+    summary: "User-Agent 'sqlmap/1.7' detectado en solicitudes a SRV-WEB-01"
+    hostname: "SRV-WEB-01"
+    source_ip: "185.220.101.12"
+    is_case: false
+
+  - id: ALERT-22
+    rule: "SOC-121 — Adjunto con macro detectado"
+    severity: Media
+    alert_type: Phishing
+    mitre: [T1566.001]
+    summary: "Correo con adjunto .docm recibido por j.morales, remitente externo no conocido"
+    user: "j.morales"
+    is_case: false
+
+  - id: ALERT-23
+    rule: "SOC-122 — Dominio de phishing con typosquatting"
+    severity: Media
+    alert_type: Phishing
+    mitre: [T1566.002]
+    summary: "Correo con link a 'acme-portal-login.com' (dominio no perteneciente a ACME) recibido por rrhh@acme.local"
+    user: "rrhh"
+    is_case: false
+
+  - id: ALERT-24
+    rule: "SOC-123 — Regla de reenvío automático sospechosa"
+    severity: Alta
+    alert_type: "Phishing / Email"
+    mitre: [T1114.003]
+    summary: "Nueva regla de reenvío automático a una dirección externa creada en el buzón de it-notificaciones"
+    user: "it-notificaciones"
+    is_case: false
+
+  - id: ALERT-25
+    rule: "SOC-124 — Campaña de phishing masivo detectada"
+    severity: Media
+    alert_type: Phishing
+    mitre: [T1566.002]
+    summary: "El mismo asunto de correo llegó a 40+ destinatarios en 10 minutos, con un link acortado idéntico"
+    user: "j.morales"
+    is_case: false
+
+  - id: ALERT-26
+    rule: "SOC-301 — Tráfico DNS con patrón de tunneling"
+    severity: Alta
+    alert_type: "Red/Network"
+    mitre: [T1071.004]
+    summary: "Más de 500 consultas DNS TXT a subdominios de longitud inusual desde WS-IT-03 en una hora"
+    hostname: "WS-IT-03"
+    destination_ip: "198.51.100.44"
+    is_case: false
+
+  - id: ALERT-27
+    rule: "SOC-302 — Conexión periódica con intervalo exacto (posible beaconing)"
+    severity: Alta
+    alert_type: "Red/Network"
+    mitre: [T1071.001]
+    summary: "SRV-FILE-01 conecta a la misma IP externa cada 60 segundos exactos, sin variación"
+    hostname: "SRV-FILE-01"
+    destination_ip: "203.0.113.99"
+    is_case: false
+
+  - id: ALERT-28
+    rule: "SOC-303 — Fuerza bruta SSH contra bastión"
+    severity: Media
+    alert_type: "Red/Network"
+    mitre: [T1110.001]
+    summary: "Más de 100 intentos fallidos de login SSH contra SRV-WEB-02 desde una única IP en 10 minutos"
+    hostname: "SRV-WEB-02"
+    source_ip: "185.220.101.45"
+    is_case: false
+
+  - id: ALERT-29
+    rule: "SOC-304 — Transferencia de datos de gran volumen hacia IP externa"
+    severity: Alta
+    alert_type: "Red/Network"
+    mitre: [T1048.003]
+    summary: "SRV-FILE-01 transfirió 2.3 GB hacia una IP fuera de los rangos internos de ACME en 15 minutos"
+    hostname: "SRV-FILE-01"
+    destination_ip: "198.51.100.212"
+    is_case: false
+
+  - id: ALERT-30
+    rule: "SOC-305 — Conexión a dominio recién registrado"
+    severity: Media
+    alert_type: "Red/Network"
+    mitre: [T1071.001]
+    summary: "WS-FIN-07 resolvió y conectó a un dominio registrado hace menos de 48 horas"
+    hostname: "WS-FIN-07"
+    destination_ip: "203.0.113.150"
+    is_case: false
+
+  - id: ALERT-31
+    rule: "SOC-210 — Login de cuenta de servicio fuera de horario"
+    severity: Alta
+    alert_type: "Cloud/Identidad"
+    mitre: [T1078.002]
+    summary: "svc_backup autenticó desde IP externa (fuera de los rangos internos de ACME) a las 02:47, fuera de la ventana de backup programada"
+    service_account: "svc_backup"
+    source_ip: "185.220.101.45"
+    is_case: false
+
+  - id: ALERT-32
+    rule: "SOC-211 — Múltiples fallos de MFA seguidos de éxito"
+    severity: Alta
+    alert_type: "Cloud/Identidad"
+    mitre: [T1621]
+    summary: "j.morales recibió 8 solicitudes de MFA rechazadas y una aprobada en 3 minutos (posible MFA fatigue)"
+    user: "j.morales"
+    is_case: false
+
+  - id: ALERT-33
+    rule: "SOC-212 — Cambio de permisos de cuenta fuera de proceso de cambio"
+    severity: Media
+    alert_type: "Cloud/Identidad"
+    mitre: [T1098]
+    summary: "La cuenta it-notificaciones fue agregada a un grupo con privilegios elevados, sin ticket de cambio asociado"
+    user: "it-notificaciones"
+    is_case: false
