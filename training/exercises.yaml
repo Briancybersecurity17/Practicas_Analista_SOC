@@ -471,3 +471,243 @@ T2:
         spl: |
           index=endpoint sourcetype="______"
       S1: En KQL hay que excluir las filas de DNS; en SPL ya están separadas.
+
+  # ── T2-5a..d — Pivoteo guiado: una caza completa en 4 consultas ──────
+  # Hipótesis: "alguien está usando PowerShell para reconocer el dominio".
+  # Fuentes de la hipótesis: MITRE ATT&CK T1059.001 (PowerShell) y
+  # T1087.002 (Domain Account Discovery, `net user /domain`).
+  # https://attack.mitre.org/techniques/T1059/001/
+  # https://attack.mitre.org/techniques/T1087/002/
+  - id: T2-5a
+    task: |
+      Arrancás una caza con una hipótesis: "alguien está usando PowerShell
+      para reconocer el dominio". Todavía no buscás al culpable — buscás
+      candidatos.
+
+      Primera consulta: listá todas las ejecuciones de powershell.exe, con
+      cuándo, en qué host, qué cuenta, su PID y la línea de comandos.
+    teaches: pivoteo guiado — 1/4, buscar candidatos
+    expect: { rows: 3, columns: 5 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where FileName =~ "powershell.exe"
+          | project Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" Image="*powershell.exe"
+          | table _time, host, User, ProcessId, CommandLine
+        explain: |
+          **La primera consulta de una caza es amplia a propósito.** No
+          filtrás por "lo malicioso" porque todavía no sabés cómo se ve lo
+          malicioso en esta red: primero mirás cómo se ve lo normal.
+
+          Tres filas. Leelas antes de seguir: un servicio de backup en un
+          servidor, un admin en su PC, una usuaria de ventas. Eso es tu
+          **línea base** — qué uso de PowerShell existe en esta
+          organización. Si saltaras directo a un filtro fino, nunca
+          sabrías qué descartaste.
+
+          Dos detalles de sintaxis que importan:
+
+            · `=~` es igualdad **sin distinguir mayúsculas**. Windows no
+              distingue `PowerShell.exe` de `POWERSHELL.EXE`; tu filtro
+              tampoco debería. Con `==` te perdés las variantes.
+            · Filtrás por el **binario** (`FileName`/`Image`), no por la
+              línea de comandos. Si buscaras "powershell" en el
+              `cmdline`, también traerías procesos que solo lo mencionan.
+
+          El `project` no es estético: elegís las columnas que vas a
+          necesitar en el paso siguiente. El PID (`ProcessId`) parece no
+          servir para nada ahora — es la llave del paso 3.
+
+          Fuente de la hipótesis: MITRE ATT&CK T1059.001 — PowerShell.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where FileName ______ "powershell.exe"
+          | ______ Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" Image="______powershell.exe"
+          | ______ _time, host, User, ProcessId, CommandLine
+      S1: |
+        Filtrá por el binario de PowerShell (sin distinguir mayúsculas) y
+        quedate con cinco columnas: tiempo, host, cuenta, PID y línea de comandos.
+
+  - id: T2-5b
+    task: |
+      Segunda consulta. De los 3 candidatos del paso anterior, ¿cuál ejecuta
+      código escrito directamente en la línea de comandos (`-Command`) en vez
+      de correr un script guardado en disco (`-File`)?
+
+      Mostrá las mismas cinco columnas del paso 1.
+    teaches: pivoteo guiado — 2/4, refinar por argumentos sospechosos
+    expect: { rows: 1, columns: 5 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where FileName =~ "powershell.exe"
+          | where ProcessCommandLine contains "-Command"
+          | project Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" Image="*powershell.exe" CommandLine="*-Command*"
+          | table _time, host, User, ProcessId, CommandLine
+        explain: |
+          **Refinar es leer los argumentos, no el nombre del proceso.**
+          PowerShell lo usan admins, backups y atacantes: el binario no
+          distingue a nadie. Lo que distingue es *qué le pidieron hacer*.
+
+          Por qué `-Command` y no `-File`: con `-File` el código vive en
+          un archivo que podés recolectar y leer. Con `-Command` (o su
+          versión ofuscada, `-EncodedCommand`) el código existe solo en la
+          línea de comandos y en memoria. MITRE T1059.001 documenta ese
+          uso: descargar y ejecutar "sin tocar disco".
+
+          **Señal fuerte vs. señal débil — esto es lo que más importa:**
+
+            · Fuertes: `-EncodedCommand`/`-enc`, `IEX`, `DownloadString`,
+              `-WindowStyle Hidden`. Probalas acá: dan **0 filas**. Eso no
+              es un error de query — es un hallazgo negativo, y va al
+              informe ("se buscaron X, Y, Z: sin resultados").
+            · Débiles: `-Command` solo. Lo usa cualquier admin.
+            · Trampa: `-NoProfile` figura en muchas listas de "flags
+              sospechosos". Acá matchea el backup nocturno. Una regla con
+              ese flag solo es una fábrica de falsos positivos.
+
+          Te quedó 1 candidato con una señal débil. Eso no es un veredicto:
+          es por dónde seguir mirando.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where FileName =~ "powershell.exe"
+          | where ProcessCommandLine ______ "-Command"
+          | project Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" Image="*powershell.exe" CommandLine="______-Command______"
+          | table _time, host, User, ProcessId, CommandLine
+      S1: |
+        Partí de la consulta del paso 1 y agregá un filtro: que la línea de
+        comandos contenga `-Command`.
+
+  - id: T2-5c
+    task: |
+      Tercera consulta. Ya tenés un candidato: un PowerShell en PC-IT-03 con
+      PID 8100. ¿Qué procesos lanzó?
+
+      Buscá los procesos cuyo padre es ese PID, en ese host. Mostrá cuándo,
+      el nombre del padre, el del hijo, el PID del hijo y su línea de
+      comandos.
+    teaches: pivoteo guiado — 3/4, relaciones entre procesos
+    expect: { rows: 1, columns: 5 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
+          | project Timestamp, InitiatingProcessFileName, FileName, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
+          | table _time, ParentImage, Image, ProcessId, CommandLine
+        explain: |
+          **Un proceso aislado casi nunca dice nada. El árbol sí.**
+          `powershell -Command Get-Service` es inofensivo; lo que importa
+          es qué vino después de él.
+
+          Cómo se lee el árbol:
+
+            · **Hacia arriba** (quién lo lanzó) ya viene en la misma fila:
+              `InitiatingProcessFileName` / `ParentImage`. En el paso 2
+              podías verlo: explorer.exe — lo abrió una persona desde el
+              escritorio, no un servicio ni un documento de Office.
+            · **Hacia abajo** (qué lanzó) hay que buscarlo: los hijos son
+              las filas cuyo PID *padre* es el PID de tu candidato. Por eso
+              guardaste el `ProcessId` en el paso 1.
+
+          **Por qué el host va en el filtro, aunque acá dé lo mismo:** un
+          PID no identifica un proceso, identifica un proceso *en un host,
+          en un momento*. Windows recicla los PIDs; el 8100 de PC-IT-03 y
+          un 8100 de otro equipo no tienen nada que ver. Un filtro solo por
+          PID en una red de 2.000 equipos mezcla árboles ajenos — y reportás
+          una relación que nunca existió.
+
+          El hijo es `net.exe user a.lopez /domain`: consulta de una cuenta
+          en el dominio. Es exactamente lo que nombra MITRE T1087.002
+          (Domain Account Discovery). La hipótesis acaba de ganar peso.
+          Todavía no es un veredicto.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where DeviceName == "PC-IT-03" and ______ == 8100
+          | project Timestamp, InitiatingProcessFileName, FileName, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ______=8100
+          | table _time, ParentImage, Image, ProcessId, CommandLine
+      S1: |
+        Los hijos de un proceso son las filas cuyo PID padre es el PID del
+        candidato. Filtrá también por host.
+
+  - id: T2-5d
+    task: |
+      Cuarta consulta: ¿qué pasó después? Si `net.exe` fuera reconocimiento
+      de un atacante, lo esperable es que algo de ese árbol salga a la red.
+
+      Unificá el hijo que encontraste en el paso 3 con las conexiones de red
+      de ese mismo host desde ese momento (2026-03-10 09:22:30) hasta el fin
+      del día. Solo conexiones reales, no consultas DNS.
+    teaches: pivoteo guiado — 4/4, qué ocurrió después
+    expect: { rows: 1, columns: 7 }
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
+          | join (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on DeviceName
+          | project Timestamp, FileName, ProcessCommandLine, Timestamp1, InitiatingProcessFileName1, InitiatingProcessId1, RemoteUrl
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
+          | join host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="2026-03-10T09:22:30" latest="2026-03-10T23:59:59"]
+          | table _time, Image, CommandLine, _time1, Image1, ProcessId1, DestinationHostname
+        explain: |
+          **El paso que separa a un L2: cruzar de fuente.** Hasta acá
+          trabajaste en una sola tabla. La pregunta "¿esto tuvo
+          consecuencias?" vive en otra.
+
+          Hay 1 fila. Y la tentación es leerla como "net.exe salió a
+          github.com". **No es lo que dice.** Mirá las columnas con sufijo
+          `1` — son las del lado derecho del join:
+
+            · el proceso que se conectó es chrome.exe, con otro PID
+            · la conexión es casi dos horas después
+
+          El join empareja por **host**, no por causa. Te dice "estas dos
+          cosas pasaron en el mismo equipo", nunca "una provocó la otra".
+          Confundirlo es la forma más común de inflar un informe con una
+          cadena de ataque que no existió.
+
+          En KQL tuviste que excluir `DnsQueryResponse` (T2-4: Defender mete
+          el DNS en la tabla de red); en SPL el sourcetype ya lo separa.
+
+          **El cierre de la caza, que es criterio y no sintaxis:** PowerShell
+          interactivo desde explorer.exe, en un equipo de IT, por una cuenta
+          de admin, una sola consulta de *una* cuenta puntual (no un
+          barrido de todas), y nada del árbol salió a la red. MITRE T1087.002
+          pone la sospecha en esta misma consulta hecha "desde equipos que
+          no son de administración" — y este sí lo es. Conclusión
+          sostenible: *actividad administrativa probable, confianza media;
+          confirmar con el ticket de mesa de ayuda.* **No se escala.**
+          Una caza que termina en "no es nada, y puedo demostrarlo" también
+          es una caza bien hecha.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
+          | ______ (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on ______
+          | project Timestamp, FileName, ProcessCommandLine, Timestamp1, InitiatingProcessFileName1, InitiatingProcessId1, RemoteUrl
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
+          | ______ host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="______" latest="2026-03-10T23:59:59"]
+          | table _time, Image, CommandLine, _time1, Image1, ProcessId1, DestinationHostname
+      S1: |
+        Partí de la consulta del paso 3 y unila con la tabla de red por host,
+        limitando la red a desde las 09:22:30 en adelante.

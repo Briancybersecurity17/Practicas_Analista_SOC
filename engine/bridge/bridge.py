@@ -126,7 +126,14 @@ def build_index(data=None):
                     "primary": True,
                 })
 
-            for op in exercise_operators(ex):
+            # Solo el operador PRINCIPAL (el más específico que matchea,
+            # exercise_operators ya los devuelve en ese orden) — no todos los
+            # que aparecen de paso en la query. Un ejercicio de `join` casi
+            # siempre usa `where` también; indexarlo también ahí diluía el
+            # bucket de `where` por debajo de lo útil para elegir uno puntual.
+            ops = exercise_operators(ex)
+            if ops:
+                op = ops[0]
                 # `teaches` en exercises.yaml es una etiqueta corta
                 # ("join", "bin / timechart"); la explicación pedagógica
                 # vive en scaffold.S3.explain. El puente necesita la
@@ -139,7 +146,7 @@ def build_index(data=None):
                     "teaches": ex.get("scaffold", {})
                                  .get("S3", {})
                                  .get("explain", "").strip(),
-                    "primary": op == exercise_operators(ex)[0],
+                    "primary": True,
                 })
     # T1 primero, y dentro de cada track el que enseña ese operador como
     # tema principal antes que el que solo lo usa de paso.
