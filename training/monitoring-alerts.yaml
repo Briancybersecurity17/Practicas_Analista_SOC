@@ -64,3 +64,34 @@ alerts:
     destination_ip: "172.16.17.10"
     requested_url: "https://srv-web-01.acme.local/login?user=admin' OR '1'='1"
     is_case: false
+
+  - id: ALERT-08
+    rule: "SOC-220 — Posible web shell en servidor Linux"
+    severity: Crítica
+    alert_type: "Web Attack"
+    mitre: [T1505.003]
+    summary: "Proceso bash hijo de nginx en SRV-WEB-02 con conexión saliente inusual"
+    hostname: "SRV-WEB-02"
+    is_case: false
+    case_candidate: true
+
+  - id: ALERT-09
+    rule: "SOC-230 — Ráfaga de solicitudes de tickets de servicio (Kerberos)"
+    severity: Alta
+    alert_type: "Cloud/Identidad"
+    mitre: [T1558.003]
+    summary: "svc_sql solicitó TGS para múltiples SPN distintos en menos de 2 segundos, cifrado RC4"
+    service_account: "svc_sql"
+    hostname: "SRV-DC-01"
+    is_case: false
+    case_candidate: true
+
+  - id: ALERT-10
+    rule: "SOC-240 — Acceso anómalo a buzón vía proxy de autenticación"
+    severity: Alta
+    alert_type: "Phishing / Email"
+    mitre: [T1557, T1564.008]
+    summary: "Login a buzón de correo desde IP/user-agent inusual, segundos después de la autenticación original — patrón consistente con AiTM"
+    user: "j.morales"
+    is_case: false
+    case_candidate: true
