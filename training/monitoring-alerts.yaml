@@ -36,10 +36,10 @@ alerts:
     alert_type: "Web Attack"
     mitre: [T1190]
     summary: "Posible LFI: 'passwd' detectado en URL solicitada"
-    hostname: "WebServer1006"
+    hostname: "SRV-WEB-02"
     source_ip: "106.55.45.162"
     destination_ip: "172.16.17.13"
-    requested_url: "https://172.16.17.13/?file=../../../../etc/passwd"
+    requested_url: "https://srv-web-02.acme.local/?file=../../../../etc/passwd"
     is_case: false
 
   - id: ALERT-03
@@ -59,8 +59,8 @@ alerts:
     alert_type: "Web Attack"
     mitre: [T1190]
     summary: "Patrón de SQL Injection detectado en parámetro de formulario web"
-    hostname: "WebServer1002"
+    hostname: "SRV-WEB-01"
     source_ip: "198.51.100.23"
     destination_ip: "172.16.17.10"
-    requested_url: "https://172.16.17.10/login?user=admin' OR '1'='1"
+    requested_url: "https://srv-web-01.acme.local/login?user=admin' OR '1'='1"
     is_case: false
