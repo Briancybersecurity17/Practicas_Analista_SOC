@@ -86,10 +86,19 @@ dimensions:
   - n: 6
     id: documentation
     name: Documentación
-    weight: 5
+    weight: 3
     asks: >
       ¿Tu informe le sirve al turno siguiente? ¿Se defiende ante un auditor?
       ¿Documentaste pivots y timestamps?
+    example: >
+      Mensaje débil: "Encontré algo raro en PowerShell. Parece malo."
+      Mensaje útil: "Durante la investigación de los últimos 7 días
+      identificamos una ejecución de PowerShell con argumentos
+      codificados, proceso padre adicional que requiere validación."
+      La diferencia no es la extensión — es que el segundo nombra la
+      ventana temporal, la técnica (argumentos codificados), el hallazgo
+      secundario (proceso padre) y dice qué falta validar. Eso es lo que
+      hace que otro analista pueda seguir desde ahí sin preguntarte nada.
     scoring:
       excellent: Reproducible — otro analista rehace la investigación con esto
       poor: Imposible de seguir sin preguntarte
@@ -97,24 +106,54 @@ dimensions:
   - n: 7
     id: epistemic_rigor
     name: Rigor epistémico
-    weight: 10
-    source: Checklist profesional de SOC N2, ítems 3 y 5
+    weight: 8
+    source: >
+      Checklist profesional de SOC N2, ítems 3 y 5. Ampliado 2026-10-20
+      con 2 criterios de la clase de threat hunting de Devel Group (cap28,
+      "errores comunes de un hunter junior").
     asks: >
-      ¿Separaste evidencia de inferencia? ¿Mapeaste MITRE solo donde hay un
-      evento que lo sostenga?
+      ¿Separaste evidencia de inferencia? ¿Mapeaste MITRE solo donde hay
+      un evento que lo sostenga? ¿Una consulta sin resultados te llevó a
+      declarar "no hay amenaza", o reconociste que puede ser un hueco de
+      telemetría? ¿El informe dice explícitamente qué NO investigaste o
+      no pudiste confirmar?
     why_it_matters: >
       Afirmar una inferencia como evidencia hace que IR arranque con un
       modelo mental falso, y eso cuesta más que no haber reportado nada.
+      Una consulta sin resultados prueba que esa fuente no tiene esa
+      evidencia — no prueba que el evento no ocurrió (puede faltar
+      telemetría, puede estar en otra tabla, puede haber pasado fuera
+      de la ventana consultada). Confundir "no lo encontré" con "no pasó"
+      es el mismo error con otro nombre que declarar un falso negativo.
     how_to_check: >
       Toda afirmación factual necesita cita de evento. Sin `evt-id`, es
-      inferencia por definición. Y toda técnica MITRE declarada se verifica
-      contra `attck_coverage` de la clave: las que estén en
+      inferencia por definición. Y toda técnica MITRE declarada se
+      verifica contra `attck_coverage` de la clave: las que estén en
       `attck_not_evidenced` y se declaren como hecho RESTAN puntos.
+      Además: si el informe tuvo una consulta con 0 resultados en un
+      punto relevante de la investigación, ¿la trató como "descartado"
+      sin matizarlo, o la nombró como límite de la búsqueda?
     scoring:
-      excellent: Evidencia, inferencia y suposición claramente distinguidas
+      excellent: Evidencia, inferencia y suposición claramente distinguidas; límites de la investigación explícitos (qué no se confirmó y por qué)
       good: Mayormente riguroso, alguna afirmación sin citar
-      fair: Mezcla evidencia e inferencia sin marcarlo
-      poor: Declara como hecho cosas que no observó; MITRE sin respaldo
+      fair: Mezcla evidencia e inferencia sin marcarlo, o trata "sin resultados" como "descartado" sin matizarlo
+      poor: Declara como hecho cosas que no observó; MITRE sin respaldo; no menciona ninguna limitación de la investigación
+
+  - n: 8
+    id: process_fidelity
+    name: Fidelidad de proceso
+    weight: 4
+    asks: >
+      ¿Completaste el triage del playbook antes de empezar a investigar
+      en la consola?
+    why_it_matters: >
+      Un SOC real no corre en paralelo el triage inicial y la
+      investigación profunda — el triage decide si investigar siquiera
+      hace falta. Saltarlo es un hábito que cuesta tiempo real cuando el
+      volumen de alertas es alto.
+    scoring:
+      excellent: Completó el playbook antes de la primera query
+      poor: Empezó a investigar sin completar el playbook, o nunca lo abrió
 
 # ── Cómo se califica ──────────────────────────────────────────────────
 scoring_bands:
