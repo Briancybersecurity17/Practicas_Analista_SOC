@@ -474,6 +474,10 @@ def api_monitoring_create_ticket(payload):
                 "error": f"Ya tenés '{active}' activa (in_progress). "
                          f"Cerrala antes de tomar '{alert_id}'."}
 
+    alert = alerts[alert_id]
+    if alert.get("is_case") and alert.get("scenario"):
+        current_scenario.write(PROGRESS, alert["scenario"])
+
     t["alert_id"] = alert_id
     result = ticket.take(session)
     if result["ok"]:
