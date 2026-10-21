@@ -194,6 +194,16 @@ class Lab:
         p.write_text(json.dumps(session, indent=2, ensure_ascii=False,
                                 default=jsonable), encoding="utf-8")
 
+    # ── Informe y ejercicio de detección: mismo patrón que session_path ──
+
+    def report_path(self):
+        sid = self.current_scenario_id()
+        return PROGRESS / f"informe-{sid}.md"
+
+    def exercise_path(self):
+        sid = self.current_scenario_id()
+        return ROOT / "detection" / "exercises" / f"{sid}.yaml"
+
 
 LAB = Lab()
 
@@ -507,7 +517,7 @@ def api_report_save(payload):
                 "la justificación del veredicto ya es el cierre del caso."}
 
     text = payload.get("text") or ""
-    out = PROGRESS / "informe-SC-001.md"
+    out = LAB.report_path()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     return {"ok": True, "path": rel(out), "chars": len(text)}
@@ -521,7 +531,7 @@ def api_report_load(_payload):
                 "ticket como Verdadero Positivo.",
                 "locked": True}
 
-    out = PROGRESS / "informe-SC-001.md"
+    out = LAB.report_path()
     template = ROOT / "templates" / "soc-report.md"
     if out.exists():
         return {"ok": True, "text": out.read_text(encoding="utf-8"),
@@ -546,7 +556,7 @@ def api_report_publish(_payload):
                 "ticket como Verdadero Positivo."}
 
     sc = LAB.scenario
-    report = PROGRESS / "informe-SC-001.md"
+    report = LAB.report_path()
     if not report.exists():
         return {"ok": False, "error": "Guardá el informe antes de publicar."}
 
@@ -717,7 +727,7 @@ def api_rule_reference(_payload):
     del ejercicio de detección (§10.4). Saber cómo se ve una regla endurecida
     no resuelve el incidente.
     """
-    path = ROOT / "detection" / "exercises" / "SC-001.yaml"
+    path = LAB.exercise_path()
     if not path.exists():
         return {"ok": False, "error": "Falta el ejercicio de detección."}
     ex = yaml.safe_load(path.read_text(encoding="utf-8"))
