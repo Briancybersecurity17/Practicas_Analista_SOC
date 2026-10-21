@@ -46,6 +46,7 @@ sys.path.insert(0, str(ROOT / "training"))
 
 import yaml  # noqa: E402
 
+import current_scenario  # noqa: E402
 import blocks as pathway  # noqa: E402
 import edr  # noqa: E402
 import logmgmt  # noqa: E402
@@ -70,7 +71,7 @@ from measure import measure as measure_rule  # noqa: E402
 from progress_track import Progress as TrainingProgress  # noqa: E402
 from publish import publish_case  # noqa: E402
 
-SCENARIO_DIR = ROOT / "scenarios" / "SC-001-macro-to-c2"
+SCENARIOS_DIR = ROOT / "scenarios"
 PROGRESS = ROOT / "progress" / "brian"
 # `None` = el default de publish_case (portfolio/<perfil>/). El test lo
 # redirige a un sandbox para no escribir en el portfolio real del analista.
@@ -120,38 +121,68 @@ class Lab:
     """
     Los eventos viven acá, no en el navegador.
 
-    Se cachea un motor por stack: construirlo renderiza 1821 eventos y no
-    tiene sentido repetirlo en cada query.
+    Se cachea un motor por (escenario, stack): construirlo renderiza
+    ~1800 eventos y no tiene sentido repetirlo en cada query, ni al
+    volver a investigar un escenario ya visitado antes.
     """
 
     def __init__(self):
         self.config = yaml.safe_load(
             (ROOT / "lab.config.yaml").read_text(encoding="utf-8"))
-        self.scenario = yaml.safe_load(
-            (SCENARIO_DIR / "scenario.yaml").read_text(encoding="utf-8"))
-        self._engines = {}
+        self._engines = {}       # (scenario_id, stack) -> QueryEngine
+        self._scenarios = {}     # scenario_id -> dict (scenario.yaml)
+
+    def current_scenario_id(self):
+        sid = current_scenario.read(PROGRESS)
+        if sid is None:
+            current_scenario.write(PROGRESS, "SC-001")
+            return "SC-001"
+        return sid
+
+    def scenario_dir(self):
+        sid = self.current_scenario_id()
+        matches = list(SCENARIOS_DIR.glob(f"{sid}-*"))
+        if not matches:
+            raise FileNotFoundError(
+                f"No existe ningún directorio scenarios/{sid}-* para el "
+                f"escenario activo '{sid}'.")
+        return matches[0]
+
+    @property
+    def scenario(self):
+        sid = self.current_scenario_id()
+        if sid not in self._scenarios:
+            self._scenarios[sid] = yaml.safe_load(
+                (self.scenario_dir() / "scenario.yaml").read_text(
+                    encoding="utf-8"))
+        return self._scenarios[sid]
 
     def engine(self, stack):
-        if stack not in self._engines:
+        sid = self.current_scenario_id()
+        key = (sid, stack)
+        if key not in self._engines:
             events = []
             for name in ("events.yaml", "noise.yaml"):
                 events.extend(yaml.safe_load(
-                    (SCENARIO_DIR / name).read_text(encoding="utf-8")) or [])
-            self._engines[stack] = QueryEngine(events, stack=stack)
-        return self._engines[stack]
+                    (self.scenario_dir() / name).read_text(
+                        encoding="utf-8")) or [])
+            self._engines[key] = QueryEngine(events, stack=stack)
+        return self._engines[key]
 
     # ── Sesión: se comparte con play.py, es el mismo archivo ──────────
 
     def session_path(self):
-        return PROGRESS / "session-SC-001.json"
+        sid = current_scenario.read(PROGRESS)
+        name = f"session-{sid}.json" if sid else "session-_sin_caso.json"
+        return PROGRESS / name
 
     def load_session(self):
         p = self.session_path()
         if p.exists():
             s = json.loads(p.read_text(encoding="utf-8"))
         else:
-            s = {"scenario": "SC-001", "started": None,
-                 "queries": [], "hints_used": 0}
+            s = {"scenario": current_scenario.read(PROGRESS),
+                 "started": None, "queries": [], "hints_used": 0}
         s.setdefault("timeline", [])
         s.setdefault("pinned", [])
         s.setdefault("email_deleted", [])
@@ -654,7 +685,7 @@ def api_rule_measure(payload):
         return {"ok": False, "error": f"Stack inválido: {stack}"}
 
     try:
-        m = measure_rule(text, stack, SCENARIO_DIR,
+        m = measure_rule(text, stack, LAB.scenario_dir(),
                          ROOT / "benign-corpus" / "acme-7d")
     except SigmaError as e:
         return {"ok": False, "error": str(e), "kind": "sigma"}
