@@ -172,7 +172,7 @@ class Lab:
     # ── Sesión: se comparte con play.py, es el mismo archivo ──────────
 
     def session_path(self):
-        sid = current_scenario.read(PROGRESS)
+        sid = self.current_scenario_id()
         name = f"session-{sid}.json" if sid else "session-_sin_caso.json"
         return PROGRESS / name
 
@@ -181,7 +181,7 @@ class Lab:
         if p.exists():
             s = json.loads(p.read_text(encoding="utf-8"))
         else:
-            s = {"scenario": current_scenario.read(PROGRESS),
+            s = {"scenario": self.current_scenario_id(),
                  "started": None, "queries": [], "hints_used": 0}
         s.setdefault("timeline", [])
         s.setdefault("pinned", [])
