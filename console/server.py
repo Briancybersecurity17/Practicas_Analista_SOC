@@ -453,14 +453,25 @@ def api_monitoring_create_ticket(payload):
     Toma una alerta del catálogo como ticket. Mismo patrón que
     api_alert_take, pero fijando además de qué alerta se trata.
 
-    HALLAZGO DE LA REVISIÓN FINAL: hoy hay un solo archivo de sesión
-    (`session-SC-001.json`, ver `Lab.session_path`), así que hay un solo
-    ticket para las 4 alertas del catálogo. Sin este chequeo, tomar una
-    alerta B mientras A está `in_progress` pisaba silenciosamente
-    `alert_id`/`taken_at` de A — A volvía a aparecer en Main como si
-    nunca se hubiera tomado, perdiendo su progreso. Hasta que el ticket
-    sea por alerta (fuera de esta etapa), la regla es: una sola alerta
-    activa a la vez, y pedir otra se rechaza nombrando cuál está activa.
+    El guardrail de abajo ("una alerta activa a la vez") sigue siendo
+    necesario aunque ya exista un archivo de sesión por escenario
+    (`session-<SC>.json`, ver `Lab.session_path`): el ticket activo vive
+    en la sesión del escenario ACTUAL, y tomar una alerta B mientras A
+    está `in_progress` pisaría silenciosamente `alert_id`/`taken_at` de A
+    dentro de esa misma sesión — A volvería a aparecer en Main como si
+    nunca se hubiera tomado, perdiendo su progreso. La regla es: una sola
+    alerta activa a la vez, y pedir otra se rechaza nombrando cuál está
+    activa.
+
+    HALLAZGO DE LA REVISIÓN FINAL (2026-10-20, antes de mergear este
+    branch): tomar una alerta `is_case` de un escenario DISTINTO del
+    activo movía el puntero (`current_scenario.write`) pero seguía
+    operando sobre el objeto `session` ya cargado del escenario VIEJO —
+    `LAB.save_session(session)` resuelve el archivo por el puntero, que
+    ya era el nuevo, así que el contenido completo de la sesión vieja
+    quedaba grabado bajo el archivo del escenario nuevo. Por eso acá se
+    recarga `session` DESPUÉS de mover el puntero, y se restaura el
+    puntero anterior si `ticket.take()` falla para el escenario nuevo.
     """
     alert_id = (payload.get("alert_id") or "").strip()
     alerts = {a["id"]: a for a in _monitoring_alerts()}
@@ -477,13 +488,21 @@ def api_monitoring_create_ticket(payload):
                          f"Cerrala antes de tomar '{alert_id}'."}
 
     alert = alerts[alert_id]
-    if alert.get("is_case") and alert.get("scenario"):
+    changes_scenario = (alert.get("is_case") and alert.get("scenario")
+                         and alert["scenario"] != LAB.current_scenario_id())
+    if changes_scenario:
+        previous_scenario = LAB.current_scenario_id()
         current_scenario.write(PROGRESS, alert["scenario"])
+        session = LAB.load_session()
+        session["scenario"] = alert["scenario"]
+        t = ticket.ensure_ticket(session)
 
     t["alert_id"] = alert_id
     result = ticket.take(session)
     if result["ok"]:
         LAB.save_session(session)
+    elif changes_scenario:
+        current_scenario.write(PROGRESS, previous_scenario)
     return result
 
 
