@@ -430,8 +430,10 @@ def _monitoring_alerts():
 
 def api_monitoring_alerts(_payload):
     """El catálogo completo, con el status derivado del ticket de cada
-    alerta (si lo tiene). Una sola sesión por scenario hoy (SC-001), así
-    que el ticket que importa es siempre el de la sesión activa."""
+    alerta (si lo tiene). Un solo ticket activo a la vez (guardrail de
+    api_monitoring_create_ticket) garantiza que LAB.load_session() lee
+    siempre la única sesión que puede tener ese ticket — las demás
+    session-<SC>.json en disco, de casos ya cerrados, no se leen acá."""
     session = LAB.load_session()
     t = ticket.ensure_ticket(session)
     out = []
