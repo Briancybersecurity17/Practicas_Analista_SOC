@@ -56,6 +56,10 @@ class KQLParser:
 
     def parse(self):
         table = self.ts.expect("IDENT", what="un nombre de tabla").value
+        if self.ts.accept("LPAREN"):
+            # Sintaxis de función ASIM real: _Im_WebSession(). No soportamos
+            # parámetros — cualquier cosa antes del ')' es un error normal.
+            self.ts.expect("RPAREN", what="')' (no se soportan parámetros)")
         stages = []
         while self.ts.accept("PIPE"):
             stages.append(self.parse_stage())

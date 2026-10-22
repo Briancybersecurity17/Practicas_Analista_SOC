@@ -78,6 +78,16 @@ tables:
       registry.value: RegistryValueName
       registry.data:  RegistryValueData
 
+  web_request:
+    table: _Im_WebSession
+    fields:
+      method:      HttpRequestMethod
+      url:         Url
+      status_code: HttpStatusCode
+      user_agent:  HttpUserAgent
+      src.ip:      SrcIpAddr
+      bytes:       HttpContentSize
+
 # ──────────────────────────────────────────────────────────────────────
 # Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)
 # ──────────────────────────────────────────────────────────────────────
