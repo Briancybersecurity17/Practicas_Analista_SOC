@@ -80,6 +80,17 @@ tables:
       registry.value: Details
       registry.data:  Details
 
+  web_request:
+    index: web
+    sourcetype: access_combined
+    fields:
+      method:      method
+      url:         uri
+      status_code: status
+      user_agent:  useragent
+      src.ip:      clientip
+      bytes:       bytes
+
 # ──────────────────────────────────────────────────────────────────────
 # Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)
 # ──────────────────────────────────────────────────────────────────────
