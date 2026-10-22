@@ -17,6 +17,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent
 TEMPLATES_PATH = ROOT / "cmdline_templates.yaml"
+LINUX_TEMPLATES_PATH = ROOT / "linux_cmdline_templates.yaml"
 
 # Nunca debe aparecer como clave en un evento generado (SPEC §4.2.3)
 ANSWER_KEY_FIELDS = {"attck", "noise", "chain_step"}
@@ -34,6 +35,20 @@ SERVICE_ACCOUNTS_EXEMPT_FROM_AFFINITY = {"svc_backup", "svc_inventory", "t.admin
 
 def _load_templates():
     return yaml.safe_load(TEMPLATES_PATH.read_text(encoding="utf-8"))
+
+
+def _load_linux_templates():
+    return yaml.safe_load(LINUX_TEMPLATES_PATH.read_text(encoding="utf-8"))
+
+
+def _gen_linux_pid(rng, used_pids):
+    """PIDs sin paso de 4 — ese patrón es un rasgo de Windows (R-04),
+    no de Linux."""
+    while True:
+        pid = rng.randrange(1000, 50000)
+        if pid not in used_pids:
+            used_pids.add(pid)
+            return pid
 
 
 def _stable_hash_pool():
@@ -165,5 +180,67 @@ def gen_process_noise(rng, hosts, users, day):
                     event["hashes"] = {"sha256": rng.choice(_HASH_POOL[app])}
                 events.append(event)
                 evt_counter += 1
+
+    return events
+
+
+def gen_linux_server_noise(rng, hosts, day):
+    """Genera eventos process_creation de ruido para servidores Linux
+    (nginx+php-fpm) en un día.
+
+    rng: random.Random (determinista en tests).
+    hosts: lista de hostnames (servidores Linux, ej. ["SRV-01"]).
+    day: fecha ISO "YYYY-MM-DD".
+
+    A diferencia de gen_process_noise: sin afinidad usuario↔host (un
+    servidor no tiene "dueño"), sin PID múltiplo de 4 (rasgo Windows,
+    R-04), y 24/7 en vez de 07-19 (un servidor público no cierra de
+    noche, y cron corre fuera de horario laboral — R-04/R-15).
+    Devuelve list[dict], cada dict un evento neutral sin 'noise' (el
+    llamador lo agrega, igual que gen_process_noise).
+    """
+    if not hosts:
+        return []
+
+    templates = _load_linux_templates()
+    apps = list(templates["templates"].keys())
+
+    used_pids = set()
+    events = []
+    evt_counter = 1
+
+    for host in hosts:
+        n_events = rng.randint(15, 30)
+        for _ in range(n_events):
+            app = rng.choice(apps)
+            app_templates = templates["templates"][app]
+            cmdline = rng.choices(
+                [t["cmdline"] for t in app_templates],
+                weights=[t["weight"] for t in app_templates],
+                k=1,
+            )[0]
+            parent_image = templates["parent_images"][app]
+            process_image = templates["process_images"][app]
+
+            hour = rng.randint(0, 23)   # 24/7, no 07-19 (R-04/R-15)
+            minute = rng.randint(0, 59)
+            second = rng.randint(0, 59)
+            events.append({
+                "id": f"evt-noise-linux-{evt_counter:04d}",
+                "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
+                "type": "process_creation",
+                "host": host,
+                "user": "www-data" if app != "sshd_bash" else "deploy",
+                "parent": {"image": parent_image, "pid": _gen_linux_pid(rng, used_pids)},
+                "process": {
+                    "image": process_image,
+                    "pid": _gen_linux_pid(rng, used_pids),
+                    "cmdline": cmdline,
+                },
+                # Sysmon for Linux no reporta integrity ni hash (R-06,
+                # verificado contra Splunk Research) — se omiten, no se
+                # inventan.
+            })
+            evt_counter += 1
 
     return events
