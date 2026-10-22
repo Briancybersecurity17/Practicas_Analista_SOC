@@ -45,8 +45,7 @@ tables:
       dst.port:      RemotePort
       dst.hostname:  RemoteUrl
       protocol:      Protocol
-      direction:     ActionType
-      bytes_sent:    SentBytes
+      direction:     ActionType   # valor real derivado en el renderizador, no 1:1 (R-09)
 
   dns_query:
     table: DeviceNetworkEvents          # Defender no tiene tabla DNS dedicada

@@ -90,13 +90,14 @@ class QueryEngine:
 
     MAX_ROWS = 1000
 
-    def __init__(self, events, stack="kql", mapping_override=None):
+    def __init__(self, events, stack="kql", mapping_override=None, host_os=None):
         if stack not in ("kql", "spl"):
             raise ValueError(f"Stack no soportado: {stack!r}. Usá 'kql' o 'spl'.")
         self.stack = stack
         self.events = events
         self.schema = load_schema()
         self.mapping = mapping_override if mapping_override is not None else load_mapping(stack)
+        self.host_os = host_os
         self._cache = {}
         self._source_index = self._build_source_index()
 
@@ -147,6 +148,16 @@ class QueryEngine:
             if event.get("type") not in types:
                 continue
             spec = self.mapping["tables"][event["type"]]
+            # host_os (opcional): en SPL, un sourcetype que no declara una
+            # variante Linux para este tipo es Windows-only por convención
+            # real (Sysmon:* no existe para Linux) — un host Linux no
+            # debe aparecer ahí. KQL no se filtra: MDE unifica tablas por
+            # OS (R-13). Sin host_os, nada cambia (trampa #16: el campo
+            # nuevo es opt-in, no se infiere del evento).
+            if (self.host_os is not None and self.stack == "spl"
+                    and self.host_os.get(event.get("host")) == "linux"
+                    and spec.get("os_sourcetypes", {}).get("linux", "").lower() != key):
+                continue
             _, rendered = render_event(event, self.stack, self.schema, self.mapping)
             # Tipos que comparten tabla y se distinguen por un filtro fijo
             # (ej. dns_query vive en DeviceNetworkEvents con ActionType)

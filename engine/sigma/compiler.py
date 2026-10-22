@@ -96,9 +96,28 @@ def split_field(key):
     return field, modifiers
 
 
+def _translate_initiated_value(column, value):
+    """
+    'Initiated' en Sigma es booleano (¿este host inició la conexión?),
+    pero ninguno de los dos stacks lo representa como True/False real
+    (R-30, mismo origen que R-09/R-11 del renderizador): ActionType usa
+    un valor de evento, Initiated usa el string "true"/"false". Acepta
+    YAML bool o string, sin distinguir mayúsculas.
+    """
+    outbound = str(value).strip().lower() in ("true", "1", "yes")
+    if column == "ActionType":
+        return "ConnectionSuccess" if outbound else "InboundConnectionAccepted"
+    if column == "Initiated":
+        return "true" if outbound else "false"
+    return value
+
+
 def build_comparison(field, modifiers, value, column_for):
     """Un par campo/valor de Sigma → una condición del AST."""
     column = column_for(field)
+
+    if field.lower() == "initiated":
+        value = _translate_initiated_value(column, value)
 
     if "re" in modifiers:
         return Comparison(column, "re", value)

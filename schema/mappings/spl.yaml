@@ -51,8 +51,7 @@ tables:
       dst.port:      DestinationPort
       dst.hostname:  DestinationHostname
       protocol:      Protocol
-      direction:     Initiated
-      bytes_sent:    bytes_out
+      direction:     Initiated   # valor real derivado en el renderizador, no 1:1 (R-11)
 
   dns_query:
     index: endpoint

@@ -77,12 +77,12 @@ types:
     fields:
       process.image: { type: string, required: true }
       process.pid:   { type: int,    required: false }
-      dst.ip:        { type: string, required: true }
+      dst.ip:        { type: string, required: true,  description: "El otro extremo cuando direction=outbound; este host cuando direction=inbound" }
       dst.port:      { type: int,    required: true }
       dst.hostname:  { type: string, required: false }
+      src.ip:        { type: string, required: false, description: "El otro extremo cuando direction=inbound (quién se conectó); no se usa en outbound salvo que se conozca la IP propia" }
       protocol:      { type: enum,   required: false, values: [tcp, udp] }
       direction:     { type: enum,   required: false, values: [outbound, inbound] }
-      bytes_sent:    { type: int,    required: false }
 
   dns_query:
     status: implemented

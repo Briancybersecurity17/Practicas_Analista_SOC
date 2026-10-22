@@ -109,6 +109,33 @@ def render_event(event, stack, schema=None, mapping=None):
             if source in flat:
                 rendered.setdefault(column, basename(flat[source]))
 
+    # network_connection: el mapeo genérico de arriba ya puso el literal
+    # "outbound"/"inbound" en ActionType/Initiated (necesario para que
+    # Sigma siga resolviendo el NOMBRE de esa columna vía
+    # SIGMA_FIELD_TO_NEUTRAL — no se toca esa tabla). Lo que está mal es
+    # el VALOR: ni "outbound" es un ActionType real de Defender, ni
+    # Initiated es "true"/"false" en Sysmon. Se pisa acá con el valor
+    # real de cada stack (R-09, R-11). LocalIP/RemoteIP también dependen
+    # de quién inició la conexión, no solo de dst.ip (R-12): si no hay
+    # con qué derivar un lado, se omite en vez de inventarlo.
+    if etype == "network_connection" and "direction" in flat:
+        direction = flat["direction"]
+        if stack == "kql":
+            rendered["ActionType"] = (
+                "InboundConnectionAccepted" if direction == "inbound"
+                else "ConnectionSuccess"
+            )
+            if direction == "inbound":
+                if flat.get("dst.ip") is not None:
+                    rendered["LocalIP"] = flat["dst.ip"]
+                if flat.get("src.ip") is not None:
+                    rendered["RemoteIP"] = flat["src.ip"]
+            elif flat.get("src.ip") is not None:
+                rendered["LocalIP"] = flat["src.ip"]
+                # RemoteIP ya quedó bien seteado por el mapeo genérico (dst.ip)
+        else:
+            rendered["Initiated"] = "false" if direction == "inbound" else "true"
+
     if stack == "kql":
         source = table_spec["table"]
     else:
