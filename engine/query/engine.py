@@ -90,13 +90,13 @@ class QueryEngine:
 
     MAX_ROWS = 1000
 
-    def __init__(self, events, stack="kql"):
+    def __init__(self, events, stack="kql", mapping_override=None):
         if stack not in ("kql", "spl"):
             raise ValueError(f"Stack no soportado: {stack!r}. Usá 'kql' o 'spl'.")
         self.stack = stack
         self.events = events
         self.schema = load_schema()
-        self.mapping = load_mapping(stack)
+        self.mapping = mapping_override if mapping_override is not None else load_mapping(stack)
         self._cache = {}
         self._source_index = self._build_source_index()
 
@@ -152,6 +152,10 @@ class QueryEngine:
             # (ej. dns_query vive en DeviceNetworkEvents con ActionType)
             if "filter" in spec and self.stack == "kql" and len(types) > 1:
                 rendered.setdefault("ActionType", spec["filter"].split('"')[1])
+            # Mismo mecanismo, lado SPL: varios tipos comparten un
+            # sourcetype (ej. sysmon:linux) y se distinguen por EventID.
+            if "event_id" in spec and self.stack == "spl" and len(types) > 1:
+                rendered.setdefault("EventID", spec["event_id"])
             rows.append(rendered)
 
         self._cache[key] = rows

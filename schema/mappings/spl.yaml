@@ -25,6 +25,9 @@ tables:
   process_creation:
     index: endpoint
     sourcetype: "Sysmon:ProcessCreate"
+    event_id: 1   # EventID real de Sysmon ProcessCreate — soporte para
+                  # cuando otro sourcetype (ej. sysmon:linux) comparta
+                  # esta tabla con otros tipos; no afecta a SC-001
     fields:
       parent.image:    ParentImage
       parent.name:     ParentImage          # SPL no separa basename; se filtra con wildcard
@@ -39,6 +42,7 @@ tables:
   network_connection:
     index: endpoint
     sourcetype: "Sysmon:NetworkConnect"
+    event_id: 3   # EventID real de Sysmon NetworkConnect — ver nota en process_creation
     fields:
       process.image: Image
       process.name:  Image
@@ -63,6 +67,7 @@ tables:
   file_create:
     index: endpoint
     sourcetype: "Sysmon:FileCreate"
+    event_id: 11   # EventID real de Sysmon FileCreate — ver nota en process_creation
     fields:
       process.image: Image
       process.name:  Image
