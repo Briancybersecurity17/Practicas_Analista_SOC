@@ -111,6 +111,17 @@ types:
       registry.value:  { type: string, required: false }
       registry.data:   { type: string, required: false }
 
+  web_request:
+    status: implemented
+    description: Petición HTTP a un servidor web propio (access log).
+    fields:
+      method:       { type: enum,   required: true,  values: [GET, POST, PUT, DELETE, HEAD] }
+      url:           { type: string, required: true,  description: "Path + query string" }
+      status_code:   { type: int,    required: true }
+      user_agent:    { type: string, required: false }
+      src.ip:        { type: string, required: true,  description: "IP del cliente HTTP" }
+      bytes:         { type: int,    required: false }
+
   # ────────────────────────────────────────────────────────────────────
   # Tipos planificados — NO implementados en Fase 0
   # Cada uno entra con el escenario que lo necesita (SPEC §7.1 roadmap)
@@ -128,4 +139,3 @@ types:
   cloud_signin:          { status: planned, needed_by: SC-008 }
   oauth_grant:           { status: planned, needed_by: SC-008 }
   mailbox_rule:          { status: planned, needed_by: SC-008 }
-  web_request:           { status: planned, needed_by: SC-010 }
