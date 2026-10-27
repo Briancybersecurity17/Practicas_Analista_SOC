@@ -2536,7 +2536,7 @@ function renderDeviceDetail() {
   const panels = node("div", "org-dev-panels");
   const CATS = [
     ["processes", "Procesos", [["Timestamp", "Event Time"], ["ProcessId", "Process ID"], ["FileName", "Process Name"], ["InitiatingProcessFileName", "Parent Process"], ["ProcessCommandLine", "Command Line"]]],
-    ["network", "Red", [["Timestamp", "Event Time"], ["LocalIP", "Local IP"], ["RemoteIP", "Remote IP/URL"], ["RemotePort", "Port"], ["Protocol", "Protocol"]]],
+    ["network", "Red", [["Timestamp", "Event Time"], ["LocalIP", "Local IP"], ["LocalPort", "Local Port"], ["RemoteIP", "Remote IP/URL"], ["RemotePort", "Remote Port"], ["Protocol", "Protocol"]]],
     ["terminal", "Terminal", [["Timestamp", "Event Time"], ["AccountName", "User"], ["ProcessCommandLine", "Command Line"]]],
     ["browser", "Navegador", [["Timestamp", "Event Time"], ["AccountName", "User"], ["Url", "URL"], ["Title", "Page Title"]]],
   ];

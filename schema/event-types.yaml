@@ -81,6 +81,7 @@ types:
       dst.port:      { type: int,    required: true }
       dst.hostname:  { type: string, required: false }
       src.ip:        { type: string, required: false, description: "El otro extremo cuando direction=inbound (quién se conectó); no se usa en outbound salvo que se conozca la IP propia" }
+      src.port:      { type: int,    required: false, description: "Puerto del otro extremo cuando direction=inbound" }
       protocol:      { type: enum,   required: false, values: [tcp, udp] }
       direction:     { type: enum,   required: false, values: [outbound, inbound] }
 

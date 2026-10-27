@@ -49,11 +49,24 @@ def lint_noise(events, host_os=None):
     # Un cron legítimo (ej. worker de cola) repite su cmdline cada
     # minuto de forma realista — esa repetición ES el señuelo, no un
     # defecto de ruido (spec SC-002 §3.5 D2). Se excluye del cálculo.
+    # Dos exenciones más (hallado en el review final):
+    #   - sendmail: PHP mail() siempre invoca -t -i salvo sendmail_path
+    #     custom (verificado contra la doc de PHP) — la uniformidad es
+    #     el dato real, no falta de variedad del generador.
+    #   - php (fuera de los eventos de cron, es decir composer): un
+    #     deploy real es "los martes" (spec SC-002 §3.1), 1-2 veces por
+    #     día — con tan pocas muestras, el umbral de 50% de R2 no mide
+    #     nada significativo aunque el generador SÍ tenga variedad de
+    #     cmdlines (es un problema de tamaño de muestra, no de
+    #     degeneración del generador, que es lo que R2 busca detectar).
+    FIXED_INVOCATION_BASENAMES = {"sendmail", "php"}
     by_app = defaultdict(list)
     for e in events:
         if _app_basename(e.get("parent", {}).get("image", "")) == "cron":
             continue
         app = _app_basename(e.get("process", {}).get("image", ""))
+        if app in FIXED_INVOCATION_BASENAMES:
+            continue
         cmdline = e.get("process", {}).get("cmdline", "")
         if app:
             by_app[app].append(cmdline)

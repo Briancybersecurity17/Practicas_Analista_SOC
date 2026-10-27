@@ -204,15 +204,25 @@ def gen_linux_server_noise(rng, hosts, day):
 
     templates = _load_linux_templates()
     apps = list(templates["templates"].keys())
+    app_weights = [templates["app_weights"][a] for a in apps]
 
     used_pids = set()
     events = []
     evt_counter = 1
 
     for host in hosts:
-        n_events = rng.randint(15, 30)
+        # PID estable por proceso padre de sesión larga (cron, sshd) —
+        # mismo principio que session_pid_by_host_user en
+        # gen_process_noise: un demonio no cambia de PID entre eventos
+        # del mismo día (hallado en el review final).
+        daemon_pid = {
+            "/usr/sbin/cron": _gen_linux_pid(rng, used_pids),
+            "/usr/sbin/sshd": _gen_linux_pid(rng, used_pids),
+        }
+
+        n_events = rng.randint(40, 70)  # suficiente volumen para que R2 no dispare por azar con pocas muestras
         for _ in range(n_events):
-            app = rng.choice(apps)
+            app = rng.choices(apps, weights=app_weights, k=1)[0]
             app_templates = templates["templates"][app]
             cmdline = rng.choices(
                 [t["cmdline"] for t in app_templates],
@@ -221,6 +231,7 @@ def gen_linux_server_noise(rng, hosts, day):
             )[0]
             parent_image = templates["parent_images"][app]
             process_image = templates["process_images"][app]
+            parent_pid = daemon_pid.get(parent_image, _gen_linux_pid(rng, used_pids))
 
             hour = rng.randint(0, 23)   # 24/7, no 07-19 (R-04/R-15)
             minute = rng.randint(0, 59)
@@ -230,8 +241,8 @@ def gen_linux_server_noise(rng, hosts, day):
                 "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
                 "type": "process_creation",
                 "host": host,
-                "user": "www-data" if app != "sshd_bash" else "deploy",
-                "parent": {"image": parent_image, "pid": _gen_linux_pid(rng, used_pids)},
+                "user": templates["users"][app],
+                "parent": {"image": parent_image, "pid": parent_pid},
                 "process": {
                     "image": process_image,
                     "pid": _gen_linux_pid(rng, used_pids),

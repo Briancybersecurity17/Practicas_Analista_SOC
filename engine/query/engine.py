@@ -122,6 +122,9 @@ class QueryEngine:
                 names = [spec["table"]]
             else:
                 names = [spec["sourcetype"], spec["index"], spec["sourcetype"].lower()]
+                # Variantes por OS (ej. sysmon:linux) también tienen que
+                # poder consultarse por su propio nombre.
+                names += list(spec.get("os_sourcetypes", {}).values())
             for name in names:
                 index.setdefault(name.lower(), set()).add(etype)
         return index
@@ -148,14 +151,19 @@ class QueryEngine:
             if event.get("type") not in types:
                 continue
             spec = self.mapping["tables"][event["type"]]
-            # host_os (opcional): en SPL, un sourcetype que no declara una
-            # variante Linux para este tipo es Windows-only por convención
-            # real (Sysmon:* no existe para Linux) — un host Linux no
-            # debe aparecer ahí. KQL no se filtra: MDE unifica tablas por
-            # OS (R-13). Sin host_os, nada cambia (trampa #16: el campo
-            # nuevo es opt-in, no se infiere del evento).
+            # host_os (opcional): en SPL, un sourcetype Sysmon (tiene
+            # event_id) que no declara una variante Linux para este tipo
+            # es Windows-only por convención real (Sysmon:* no existe
+            # para Linux) — un host Linux no debe aparecer ahí. Un
+            # sourcetype que NO es Sysmon (ej. access_combined, un log
+            # de aplicación sin distinción de OS) nunca se filtra —
+            # corregido tras el review final: filtraba access_combined
+            # igual que un sourcetype Windows-only, sin serlo. KQL no se
+            # filtra: MDE unifica tablas por OS (R-13). Sin host_os, nada
+            # cambia (trampa #16: el campo nuevo es opt-in).
             if (self.host_os is not None and self.stack == "spl"
                     and self.host_os.get(event.get("host")) == "linux"
+                    and "event_id" in spec
                     and spec.get("os_sourcetypes", {}).get("linux", "").lower() != key):
                 continue
             _, rendered = render_event(event, self.stack, self.schema, self.mapping)

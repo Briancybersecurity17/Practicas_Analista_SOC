@@ -120,21 +120,42 @@ def render_event(event, stack, schema=None, mapping=None):
     # con qué derivar un lado, se omite en vez de inventarlo.
     if etype == "network_connection" and "direction" in flat:
         direction = flat["direction"]
+        dst_ip, dst_port = flat.get("dst.ip"), flat.get("dst.port")
+        src_ip, src_port = flat.get("src.ip"), flat.get("src.port")
+        # "Local"/"Remote" (KQL) y "Source"/"Destination" (SPL, hallado
+        # en el review final: faltaba el lado SPL) significan lo mismo
+        # en Sysmon/MDE real — el lado local/propio y el otro extremo,
+        # SIEMPRE, sin importar quién inició la conexión. Por eso en
+        # 'inbound' dst.* (el destino del paquete, este host) pasa a
+        # Local/Source, y src.* (el origen, el atacante) pasa a
+        # Remote/Destination — exactamente al revés que en 'outbound'.
+        if direction == "inbound":
+            local_ip, local_port, remote_ip, remote_port = dst_ip, dst_port, src_ip, src_port
+        else:
+            local_ip, local_port, remote_ip, remote_port = src_ip, src_port, dst_ip, dst_port
         if stack == "kql":
             rendered["ActionType"] = (
                 "InboundConnectionAccepted" if direction == "inbound"
                 else "ConnectionSuccess"
             )
-            if direction == "inbound":
-                if flat.get("dst.ip") is not None:
-                    rendered["LocalIP"] = flat["dst.ip"]
-                if flat.get("src.ip") is not None:
-                    rendered["RemoteIP"] = flat["src.ip"]
-            elif flat.get("src.ip") is not None:
-                rendered["LocalIP"] = flat["src.ip"]
-                # RemoteIP ya quedó bien seteado por el mapeo genérico (dst.ip)
+            if local_ip is not None:
+                rendered["LocalIP"] = local_ip
+            if local_port is not None:
+                rendered["LocalPort"] = local_port
+            if remote_ip is not None:
+                rendered["RemoteIP"] = remote_ip
+            if remote_port is not None:
+                rendered["RemotePort"] = remote_port
         else:
             rendered["Initiated"] = "false" if direction == "inbound" else "true"
+            if local_ip is not None:
+                rendered["SourceIp"] = local_ip
+            if local_port is not None:
+                rendered["SourcePort"] = local_port
+            if remote_ip is not None:
+                rendered["DestinationIp"] = remote_ip
+            if remote_port is not None:
+                rendered["DestinationPort"] = remote_port
 
     if stack == "kql":
         source = table_spec["table"]

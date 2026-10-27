@@ -49,6 +49,8 @@ tables:
       process.pid:   ProcessId
       dst.ip:        DestinationIp
       dst.port:      DestinationPort
+      src.ip:        SourceIp    # valor real derivado en el renderizador (R-12)
+      src.port:      SourcePort
       dst.hostname:  DestinationHostname
       protocol:      Protocol
       direction:     Initiated   # valor real derivado en el renderizador, no 1:1 (R-11)
