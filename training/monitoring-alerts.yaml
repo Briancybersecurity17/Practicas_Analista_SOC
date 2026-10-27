@@ -38,7 +38,7 @@ alerts:
     summary: "Posible LFI: 'passwd' detectado en URL solicitada"
     hostname: "SRV-01"
     source_ip: "106.55.45.162"
-    destination_ip: "172.16.17.13"
+    destination_ip: "172.16.17.10"  # unificada con ALERT-04 (R-26) — un solo host, una sola IP
     requested_url: "https://intranet.acme.local/?file=../../../../etc/passwd"
     is_case: false
 
@@ -69,8 +69,7 @@ alerts:
     rule: "SOC-220 — Posible web shell en servidor Linux"
     severity: Crítica
     alert_type: "Web Attack"
-    mitre: [T1505.003]
-    summary: "Proceso bash hijo de nginx en SRV-01 con conexión saliente inusual"
+    summary: "Proceso de shell lanzado por el proceso PHP del servidor web"
     hostname: "SRV-01"
     is_case: false
     case_candidate: true

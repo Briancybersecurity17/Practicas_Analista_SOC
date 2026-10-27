@@ -76,6 +76,9 @@ hosts:
     department: "Servidores"
     role: "Servidor web — portal público de clientes + intranet RRHH"
     os: linux
+    ip: "172.16.17.10"  # unificada con ALERT-02/04 (R-26)
+    os_version: "Debian 12"
+    local_accounts: [www-data, deploy, root]
   - id: "SRV-02"
     department: "Servidores"
     role: "Controlador de dominio"
