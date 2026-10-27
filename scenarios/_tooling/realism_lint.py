@@ -26,10 +26,17 @@ def _is_bare_placeholder(cmdline):
 
 
 def _app_basename(image):
-    return image.rsplit("\\", 1)[-1].lower() if image else ""
+    # Mismo criterio que engine/renderer/render.basename(), duplicado a
+    # propósito: una línea no amerita acoplar scenarios/_tooling a
+    # engine/renderer (R-05 — rutas Linux con '/' agrupaban mal).
+    return image.replace("/", "\\").rsplit("\\", 1)[-1].lower() if image else ""
 
 
-def lint_noise(events):
+def _is_linux_host(host, host_os):
+    return bool(host_os) and host_os.get(host) == "linux"
+
+
+def lint_noise(events, host_os=None):
     violations = []
 
     # R1: ningún cmdline sin ruta/placeholder
@@ -38,9 +45,14 @@ def lint_noise(events):
         if _is_bare_placeholder(cmdline):
             violations.append(f"R1: {e.get('id', '?')} tiene cmdline placeholder")
 
-    # R2: valor dominante por aplicación no debe superar el umbral
+    # R2: valor dominante por aplicación no debe superar el umbral.
+    # Un cron legítimo (ej. worker de cola) repite su cmdline cada
+    # minuto de forma realista — esa repetición ES el señuelo, no un
+    # defecto de ruido (spec SC-002 §3.5 D2). Se excluye del cálculo.
     by_app = defaultdict(list)
     for e in events:
+        if _app_basename(e.get("parent", {}).get("image", "")) == "cron":
+            continue
         app = _app_basename(e.get("process", {}).get("image", ""))
         cmdline = e.get("process", {}).get("cmdline", "")
         if app:
@@ -80,8 +92,11 @@ def lint_noise(events):
         if len(images) > 1:
             violations.append(f"R5: (host,pid) {key} reutilizado por {len(images)} imágenes distintas")
 
-    # R6: todo PID es múltiplo de 4
+    # R6: todo PID es múltiplo de 4 — rasgo de Windows (R-04), no aplica
+    # a un host Linux cuando se declara host_os.
     for e in events:
+        if _is_linux_host(e.get("host"), host_os):
+            continue
         for role in ("parent", "process"):
             pid = e.get(role, {}).get("pid")
             if pid is not None and pid % 4 != 0:
@@ -110,10 +125,13 @@ def lint_noise(events):
         if host.startswith("SRV-") and app in PRODUCTIVITY_BASENAMES:
             violations.append(f"R8: {app} presente en servidor {host}")
 
-    # R9: completitud de SHA256 >=90% en eventos con hash esperable (process_creation)
-    with_hash = sum(1 for e in events if e.get("hashes", {}).get("sha256"))
-    if events and with_hash / len(events) < 0.9:
-        violations.append(f"R9: completitud de SHA256 {with_hash}/{len(events)} por debajo de 90%")
+    # R9: completitud de SHA256 >=90% en eventos con hash esperable
+    # (process_creation). Sysmon for Linux emite "-" (verificado contra
+    # Splunk Research, R-06) — un host Linux no entra al denominador.
+    r9_events = [e for e in events if not _is_linux_host(e.get("host"), host_os)]
+    with_hash = sum(1 for e in r9_events if e.get("hashes", {}).get("sha256"))
+    if r9_events and with_hash / len(r9_events) < 0.9:
+        violations.append(f"R9: completitud de SHA256 {with_hash}/{len(r9_events)} por debajo de 90%")
 
     # R10: un hash no debería compartirse entre basenames distintos
     hash_to_apps = defaultdict(set)
@@ -128,7 +146,7 @@ def lint_noise(events):
     return violations
 
 
-def lint_events(noise_events, chain_events):
+def lint_events(noise_events, chain_events, host_os=None):
     """R1, R6, R11 — corren sobre AMBOS (noise y events), mensajes sin
     conteos absolutos de events.yaml (trampa #16/#17)."""
     violations = []
@@ -137,6 +155,8 @@ def lint_events(noise_events, chain_events):
         cmdline = e.get("process", {}).get("cmdline", "")
         if _is_bare_placeholder(cmdline):
             violations.append("R1(events): hay un cmdline placeholder en la cadena real")
+        if _is_linux_host(e.get("host"), host_os):
+            continue  # R6: PID%4 es rasgo de Windows, no aplica a Linux
         for role in ("parent", "process"):
             pid = e.get(role, {}).get("pid")
             if pid is not None and pid % 4 != 0:
@@ -154,9 +174,18 @@ def lint_events(noise_events, chain_events):
                 count += 1
         return count / len(events)
 
+    # hashes.sha256 e integrity no existen en Sysmon for Linux (R-06) —
+    # un host Linux entraría siempre en 0, inflando la diferencia sin
+    # que sea un defecto real de paridad.
+    os_sensitive_fields = {"hashes.sha256", "integrity"}
     for field in ("hashes.sha256", "process.pid", "parent.pid", "integrity"):
-        noise_c = _completeness(noise_events, field)
-        chain_c = _completeness(chain_events, field)
+        if field in os_sensitive_fields:
+            noise_for_field = [e for e in noise_events if not _is_linux_host(e.get("host"), host_os)]
+            chain_for_field = [e for e in chain_events if not _is_linux_host(e.get("host"), host_os)]
+        else:
+            noise_for_field, chain_for_field = noise_events, chain_events
+        noise_c = _completeness(noise_for_field, field)
+        chain_c = _completeness(chain_for_field, field)
         if abs(noise_c - chain_c) > 0.15:
             violations.append(
                 f"R11: paridad de completitud de {field} entre ruido y cadena difiere "
