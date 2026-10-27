@@ -131,6 +131,21 @@ class Lab:
             (ROOT / "lab.config.yaml").read_text(encoding="utf-8"))
         self._engines = {}       # (scenario_id, stack) -> QueryEngine
         self._scenarios = {}     # scenario_id -> dict (scenario.yaml)
+        self._host_os = None     # host -> "windows"|"linux" (inventario ACME)
+
+    def host_os(self):
+        """
+        SO por host, del inventario único de ACME. El motor lo necesita
+        para no mostrar un host Linux bajo un sourcetype Sysmon de Windows
+        en SPL; sin él (None) el motor no filtra nada.
+        """
+        if self._host_os is None:
+            inv = yaml.safe_load(
+                (ROOT / "detection" / "org" / "inventory.yaml").read_text(
+                    encoding="utf-8"))
+            self._host_os = {h["id"]: h["os"]
+                             for h in inv.get("hosts", []) if h.get("os")}
+        return self._host_os
 
     def current_scenario_id(self):
         sid = current_scenario.read(PROGRESS)
@@ -166,7 +181,8 @@ class Lab:
                 events.extend(yaml.safe_load(
                     (self.scenario_dir() / name).read_text(
                         encoding="utf-8")) or [])
-            self._engines[key] = QueryEngine(events, stack=stack)
+            self._engines[key] = QueryEngine(events, stack=stack,
+                                             host_os=self.host_os())
         return self._engines[key]
 
     # ── Sesión: se comparte con play.py, es el mismo archivo ──────────

@@ -71,7 +71,8 @@ alerts:
     alert_type: "Web Attack"
     summary: "Proceso de shell lanzado por el proceso PHP del servidor web"
     hostname: "SRV-01"
-    is_case: false
+    is_case: true
+    scenario: SC-002
     case_candidate: true
 
   - id: ALERT-09
