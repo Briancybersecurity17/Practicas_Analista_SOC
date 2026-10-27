@@ -1,0 +1,104 @@
+# SC-002 — Shell lanzado por el proceso del servidor web
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+#
+# A diferencia de SC-001, las fuentes van SIN `takeaways` (R-02): acá
+# revelarían justo lo que el caso espera que el alumno encuentre. Se
+# muestran al cerrar el caso (viven en la clave, `debrief_takeaways`).
+
+id: SC-002
+title: Shell lanzado por el proceso del servidor web
+family: web_intrusion
+level: L2
+estimated_minutes: 60
+
+# ── Fuentes reales verificadas ────────────────────────────────────────
+# Nombres de empresa, host y cuentas son ficticios.
+sources:
+  - title: Investigating an in-the-wild campaign using RCE in CraftCMS
+    publisher: SensePost / Orange Cyberdefense
+    url: https://sensepost.com/blog/2025/investigating-an-in-the-wild-campaign-using-rce-in-craftcms/
+    published: 2025-04
+  - title: "Cookie-controlled PHP webshells: A stealthy tradecraft in Linux hosting environments"
+    publisher: Microsoft Defender Security Research
+    url: https://www.microsoft.com/en-us/security/blog/2026/04/02/cookie-controlled-php-webshells-tradecraft-linux-hosting-environments/
+    published: 2026-04-02
+  - title: "Threat Brief: CVE-2025-31324 (SAP NetWeaver)"
+    publisher: Unit 42
+    url: https://unit42.paloaltonetworks.com/threat-brief-sap-netweaver-cve-2025-31324/
+    published: 2025-05-23
+
+# ── El entorno ────────────────────────────────────────────────────────
+environment:
+  org: ACME S.A.
+  sector: Servicios financieros
+  endpoints: 2400
+  host: SRV-01
+  description: |
+    SRV-01 es un servidor Debian 12 con nginx + php-fpm 8.2. Aloja el
+    portal público de clientes y la intranet de RRHH (Craft CMS). IT
+    entra por SSH y despliega con composer los martes. La intranet manda
+    notificaciones por correo. Hay tareas programadas de mantenimiento de
+    la aplicación y de renovación de certificados. El portal está expuesto
+    a internet y recibe el ruido de escaneo habitual.
+
+# ── La alerta que te llega ────────────────────────────────────────────
+alert:
+  id: ALERT-08
+  ts: 2026-10-21T13:52:19Z
+  severity: Crítica
+  source: EDR
+  title: Proceso de shell lanzado por el proceso PHP del servidor web
+  description: |
+    El EDR marcó que php-fpm8.2 lanzó /bin/sh en SRV-01.
+    Usuario: www-data.
+
+    Esta es la única información que tenés. Todo lo demás hay que
+    investigarlo.
+  initial_indicators:
+    host: SRV-01
+    user: www-data
+    process: sh
+
+# ── Qué se te pide ────────────────────────────────────────────────────
+objectives:
+  - Determinar si la alerta es un verdadero positivo
+  - Reconstruir la cadena (¿cómo entró, qué ejecutó, cómo se queda?)
+  - Establecer el alcance real (archivos, IPs, mecanismos, desde cuándo)
+  - Decidir contención y si corresponde escalar a IR
+  - Documentar en el informe
+
+# ── Datos disponibles ─────────────────────────────────────────────────
+# KQL: MDE for Linux (DeviceProcessEvents/NetworkEvents/FileEvents) +
+# access log de nginx normalizado con el parser ASIM _Im_WebSession.
+# SPL: Sysmon for Linux (un solo sourcetype, separado por EventID:
+# 1 proceso, 3 red, 11 archivo) + access log de nginx (formato combined).
+available_data:
+  kql: [DeviceProcessEvents, DeviceNetworkEvents, DeviceFileEvents, _Im_WebSession]
+  spl:
+    - 'index=endpoint sourcetype="sysmon:linux"'
+    - "index=web sourcetype=access_combined"
+  time_range:
+    start: 2026-10-19T00:00:00Z
+    end: 2026-10-21T23:59:59Z
+
+# Corpus benigno contra el que se miden los FP de una regla de este caso
+# (R-29): servidor Linux con el mismo stack, 7 días.
+benign_corpus: acme-linux-7d
+
+# ── Pistas bajo demanda (progresivas, no dan la respuesta) ────────────
+hints:
+  - level: 1
+    text: |
+      ¿Qué ejecutó ese shell, con qué línea de comandos? ¿Es el único
+      hijo de php-fpm8.2?
+  - level: 2
+    text: |
+      Todo archivo en el servidor web tiene una historia: quién lo
+      escribió, cuándo, y si su contenido aparece con otro nombre.
+  - level: 3
+    text: |
+      Borrar un archivo no es contenerlo. ¿Corre algo en el servidor sin
+      que nadie haga una petición web? ¿Desde cuándo está el atacante?

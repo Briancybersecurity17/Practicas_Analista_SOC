@@ -102,6 +102,12 @@ def render_event(event, stack, schema=None, mapping=None):
     # Campos propios del tipo
     for neutral, column in table_spec["fields"].items():
         if neutral in flat:
+            # file.path y file.name comparten columna en SPL
+            # (TargetFilename). En Sysmon real TargetFilename es la RUTA
+            # completa: el basename no puede pisarla (sin esto, en SPL se
+            # perdía el directorio — docroot vs vendor/ indistinguibles).
+            if neutral == "file.name" and column in rendered:
+                continue
             rendered[column] = flat[neutral]
         elif neutral.endswith(".name"):
             # .name es derivado: basename de la ruta correspondiente

@@ -25,6 +25,7 @@ tables:
   process_creation:
     index: endpoint
     sourcetype: "Sysmon:ProcessCreate"
+    os_sourcetypes: {linux: "sysmon:linux"}   # Sysmon for Linux: un solo sourcetype, separado por EventID (SC-002)
     event_id: 1   # EventID real de Sysmon ProcessCreate — soporte para
                   # cuando otro sourcetype (ej. sysmon:linux) comparta
                   # esta tabla con otros tipos; no afecta a SC-001
@@ -42,6 +43,7 @@ tables:
   network_connection:
     index: endpoint
     sourcetype: "Sysmon:NetworkConnect"
+    os_sourcetypes: {linux: "sysmon:linux"}   # Sysmon for Linux: un solo sourcetype, separado por EventID (SC-002)
     event_id: 3   # EventID real de Sysmon NetworkConnect — ver nota en process_creation
     fields:
       process.image: Image
@@ -68,6 +70,7 @@ tables:
   file_create:
     index: endpoint
     sourcetype: "Sysmon:FileCreate"
+    os_sourcetypes: {linux: "sysmon:linux"}   # Sysmon for Linux: un solo sourcetype, separado por EventID (SC-002)
     event_id: 11   # EventID real de Sysmon FileCreate — ver nota en process_creation
     fields:
       process.image: Image
