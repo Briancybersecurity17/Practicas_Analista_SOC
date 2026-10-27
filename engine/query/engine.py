@@ -185,7 +185,17 @@ class QueryEngine:
             # sourcetype (ej. sysmon:linux) y se distinguen por EventID.
             if "event_id" in spec and self.stack == "spl" and len(types) > 1:
                 rendered.setdefault("EventID", spec["event_id"])
-            rows.append(rendered)
+            rows.append((event.get("ts") or "", rendered))
+
+        # Orden cronológico, nunca el de carga (trampa #17 de CLAUDE.md):
+        # Lab.engine() concatena events.yaml (la cadena) antes de
+        # noise.yaml, así que sin esto una query sin `sort`/`order by`
+        # mostraría la cadena entera primero — la POSICIÓN delataría el
+        # ataque, sin que ningún campo lo nombre. También importa para
+        # MAX_ROWS: lo que sobrevive a un recorte tiene que ser lo más
+        # antiguo, no "lo que se cargó primero".
+        rows.sort(key=lambda pair: pair[0])
+        rows = [rendered for _, rendered in rows]
 
         self._cache[key] = rows
         return rows
