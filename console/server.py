@@ -735,9 +735,13 @@ def api_rule_measure(payload):
     if stack not in ("kql", "spl"):
         return {"ok": False, "error": f"Stack inválido: {stack}"}
 
+    # `scenario.yaml` puede declarar su propio corpus benigno (SC-002:
+    # acme-linux-7d, un stack distinto no se mide contra ruido Windows).
+    # acme-7d es el default — el que SC-001 siempre usó.
+    benign_name = LAB.scenario.get("benign_corpus", "acme-7d")
     try:
         m = measure_rule(text, stack, LAB.scenario_dir(),
-                         ROOT / "benign-corpus" / "acme-7d")
+                         ROOT / "benign-corpus" / benign_name)
     except SigmaError as e:
         return {"ok": False, "error": str(e), "kind": "sigma"}
 

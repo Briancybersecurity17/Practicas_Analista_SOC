@@ -167,6 +167,16 @@ class QueryEngine:
                     and spec.get("os_sourcetypes", {}).get("linux", "").lower() != key):
                 continue
             _, rendered = render_event(event, self.stack, self.schema, self.mapping)
+            # SHA256 en SPL para un host Linux: Sysmon for Linux real NO
+            # reporta el hash, emite "-" (D-3, spec SC-002 §4). En KQL el
+            # mismo host SÍ trae el hash real (MDE lo reporta) — no se
+            # toca. Sin host_os, nada cambia (mismo opt-in que el filtro
+            # de arriba, trampa #16).
+            sha_column = spec["fields"].get("hashes.sha256")
+            if (self.host_os is not None and self.stack == "spl"
+                    and sha_column and sha_column in rendered
+                    and self.host_os.get(event.get("host")) == "linux"):
+                rendered[sha_column] = "-"
             # Tipos que comparten tabla y se distinguen por un filtro fijo
             # (ej. dns_query vive en DeviceNetworkEvents con ActionType)
             if "filter" in spec and self.stack == "kql" and len(types) > 1:
