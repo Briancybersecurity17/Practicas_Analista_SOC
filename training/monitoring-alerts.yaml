@@ -78,7 +78,6 @@ alerts:
     rule: "SOC-230 — Ráfaga de solicitudes de tickets de servicio (Kerberos)"
     severity: Alta
     alert_type: "Cloud/Identidad"
-    mitre: [T1558.003]
     summary: "svc_sql solicitó TGS para múltiples SPN distintos en menos de 2 segundos, cifrado RC4"
     service_account: "svc_sql"
     hostname: "SRV-02"
@@ -89,7 +88,6 @@ alerts:
     rule: "SOC-240 — Acceso anómalo a buzón vía proxy de autenticación"
     severity: Alta
     alert_type: "Phishing / Email"
-    mitre: [T1557, T1564.008]
     summary: "Login a buzón de correo desde IP/user-agent inusual, segundos después de la autenticación original — patrón consistente con AiTM"
     user: "j.morales"
     is_case: false
