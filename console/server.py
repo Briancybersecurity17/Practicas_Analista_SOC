@@ -802,22 +802,33 @@ def api_checklist(_payload):
 # El dataset de entrenamiento (`oficina-limpia.yaml`) no tiene adversario ni
 # clave: se puede cachear un motor por stack sin riesgo, igual que `Lab`.
 
-_TRAINING = {"data": None, "events": None, "engines": {}}
+_TRAINING = {"data": None, "events": {}, "engines": {}}
 
 
 def _training_data():
     if _TRAINING["data"] is None:
         _TRAINING["data"] = track.load_exercises()
-        _TRAINING["events"] = track.load_dataset(_TRAINING["data"])
     return _TRAINING["data"]
 
 
-def _training_engine(stack):
-    _training_data()
-    if stack not in _TRAINING["engines"]:
-        _TRAINING["engines"][stack] = track.make_engine(
-            _TRAINING["events"], stack)
-    return _TRAINING["engines"][stack]
+def _training_engine(stack, item=None):
+    """
+    El motor para un ejercicio, cacheado por (dataset, stack).
+
+    Un ejercicio puede declarar su propio `dataset:` (Task 4 del plan de
+    contenido sellado de SC-002 — telemetría Linux, no mezclarla con
+    oficina-limpia). Sin `item`, usa el default — mismo comportamiento
+    de siempre, para no romper ningún caller que no conozca el ejercicio.
+    """
+    data = _training_data()
+    path = track.dataset_path(data, item)
+    if path not in _TRAINING["events"]:
+        _TRAINING["events"][path] = track.load_dataset(data, item=item)
+    key = (path, stack)
+    if key not in _TRAINING["engines"]:
+        _TRAINING["engines"][key] = track.make_engine(
+            _TRAINING["events"][path], stack)
+    return _TRAINING["engines"][key]
 
 
 def _ids_by_level(data):
@@ -927,7 +938,7 @@ def api_training_check(payload):
                 "next": track.next_id(data, item["id"]),
                 "gate": prog.gate(_ids_by_level(data))}
 
-    engine = _training_engine(stack)
+    engine = _training_engine(stack, item)
     outcome = track.verify(engine, item, payload.get("query"))
     prog.record_attempt(item["id"], outcome["ok"])
 

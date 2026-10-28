@@ -1,0 +1,101 @@
+# Dataset de juguete — servidor web Linux (Task 4 del plan de contenido
+# sellado de SC-002, docs/superpowers/plans/2026-10-22-sc-002-contenido-sellado.md)
+#
+# SIN adversario real, SIN clave de corrección — igual que oficina-limpia.yaml,
+# pero en esquema Linux (process_creation con rutas tipo /usr/..., sin dominio
+# ACME\\). NO es el dataset de SC-002: es genérico, propio de este ejercicio,
+# para practicar los MISMOS operadores (where, contains, summarize, join) en
+# un host Linux con un stack web (nginx+php-fpm), que es la telemetría que
+# SC-002 usa de verdad — acá solo se practica la FORMA, no el caso.
+#
+# WEB-TOY-01 es un host inventado para este dataset. No es SRV-01 (SC-002) ni
+# ningún SRV-0x del inventario real de ACME.
+#
+# Técnicas que cubre (R-31 del spec de SC-002, genéricas — no la cadena real):
+#   - proceso padre web → shell (php-fpm lanza /bin/sh)
+#   - decodificar un comando en base64 (`base64 -d`)
+#   - persistencia por cron
+#   - pivotear por SHA256 (un archivo escrito que después se ejecuta)
+
+# ── Procesos ──────────────────────────────────────────────────────────
+- id: toylx-0001
+  ts: 2026-05-04T09:00:00Z
+  type: process_creation
+  host: WEB-TOY-01
+  user: www-data
+  parent: { image: /usr/sbin/php-fpm8.2, pid: 900 }
+  process:
+    image: /bin/sh
+    pid: 901
+    cmdline: sh -c "id"
+  hashes: { sha256: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1" }
+
+- id: toylx-0002
+  ts: 2026-05-04T09:00:03Z
+  type: process_creation
+  host: WEB-TOY-01
+  user: www-data
+  parent: { image: /usr/sbin/php-fpm8.2, pid: 900 }
+  process:
+    image: /usr/bin/php8.2
+    pid: 902
+    cmdline: php8.2 /var/www/html/healthcheck.php
+  hashes: { sha256: "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2" }
+
+- id: toylx-0003
+  ts: 2026-05-04T09:00:10Z
+  type: process_creation
+  host: WEB-TOY-01
+  user: www-data
+  parent: { image: /bin/sh, pid: 901 }
+  process:
+    image: /bin/bash
+    pid: 903
+    cmdline: bash -c "echo d2hvYW1p | base64 -d | bash"
+  hashes: { sha256: "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3" }
+
+- id: toylx-0004
+  ts: 2026-05-04T09:05:00Z
+  type: process_creation
+  host: WEB-TOY-01
+  user: www-data
+  parent: { image: /usr/sbin/cron, pid: 100 }
+  process:
+    image: /bin/bash
+    pid: 950
+    cmdline: bash -c /tmp/.sync/update.sh
+  hashes: { sha256: "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4" }
+
+- id: toylx-0005
+  ts: 2026-05-04T10:05:00Z
+  type: process_creation
+  host: WEB-TOY-01
+  user: www-data
+  parent: { image: /usr/sbin/cron, pid: 100 }
+  process:
+    image: /bin/bash
+    pid: 960
+    cmdline: bash -c /tmp/.sync/update.sh
+  hashes: { sha256: "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5" }
+
+- id: toylx-0007
+  ts: 2026-05-04T09:10:00Z
+  type: process_creation
+  host: WEB-TOY-01
+  user: www-data
+  parent: { image: /bin/sh, pid: 901 }
+  process:
+    image: /var/www/html/wp-content/uploads/cache/wp-cron-helper.php
+    pid: 970
+    cmdline: /var/www/html/wp-content/uploads/cache/wp-cron-helper.php
+  hashes: { sha256: "abababababababababababababababababababababababababababababababab" }
+
+# ── Archivos ──────────────────────────────────────────────────────────
+- id: toylx-0006
+  ts: 2026-05-04T08:58:00Z
+  type: file_create
+  host: WEB-TOY-01
+  user: www-data
+  process: { image: /bin/sh, pid: 901 }
+  file: { path: /var/www/html/wp-content/uploads/cache/wp-cron-helper.php }
+  hashes: { sha256: "abababababababababababababababababababababababababababababababab" }

@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from errors import QueryError  # noqa: E402,F401
 from track import (LEVEL_TITLES, LEVELS, QueryEngine, check_expectation,  # noqa: E402
-                   find, load_dataset, load_exercises)
+                   dataset_path, find, load_dataset, load_exercises)
 
 HERE = Path(__file__).resolve().parent
 
@@ -123,10 +123,8 @@ def main():
     stack = "spl" if args.spl else "kql"
     scaffold = next((s for s in ("s3", "s2", "s1", "s0") if getattr(args, s)), "s2")
 
-    events = load_dataset(data)
-
     if args.solve:
-        return run_all_solutions(data, events)
+        return run_all_solutions(data)
 
     if not args.exercise:
         print("\n  Ejercicios disponibles (SPEC §9.2)\n")
@@ -146,6 +144,7 @@ def main():
         print("  Corré sin argumentos para ver la lista.\n")
         return 1
 
+    events = load_dataset(data, item=item)
     engine = QueryEngine(events, stack=stack)
 
     if args.query:
@@ -158,13 +157,25 @@ def main():
     return 0
 
 
-def run_all_solutions(data, events):
+def run_all_solutions(data):
     """Verifica que cada solución S3 produzca el resultado que el ejercicio declara."""
     print("\n  Verificando las soluciones de referencia...\n")
     ok = fail = 0
 
+    # Varios ejercicios pueden declarar su propio `dataset:` (Task 4 del
+    # plan de contenido de SC-002 — telemetría Linux, dataset separado del
+    # default). Se carga una vez por ruta, no por ejercicio.
+    datasets = {}
+
+    def events_for(item):
+        path = dataset_path(data, item)
+        if path not in datasets:
+            datasets[path] = load_dataset(data, item=item)
+        return datasets[path]
+
     for level in ("T1", "T2"):
         for item in data.get(level, []):
+            events = events_for(item)
             for stack in ("kql", "spl"):
                 engine = QueryEngine(events, stack=stack)
                 query = item.get("scaffold", {}).get("S3", {}).get(stack)

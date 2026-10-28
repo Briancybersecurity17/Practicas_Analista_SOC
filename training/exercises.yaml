@@ -335,6 +335,116 @@ T1:
         Filtrá por procesos padre de Office y mostrá solo tres columnas.
         El orden de las dos etapas importa.
 
+  # ── T1-10..T1-12 — Telemetría Linux (Task 4 del plan de SC-002) ──────
+  # Mismos operadores que T1-1..T1-9, en un host Linux con stack web
+  # (nginx+php-fpm) — dataset propio, toy-datasets/oficina-linux.yaml.
+  # NO es el dataset de SC-002: practica la FORMA (rutas con "/", sin
+  # dominio ACME\\, procesos como cron/sh/bash), no un caso.
+  - id: T1-10
+    task: |
+      Un proceso del servidor web (php-fpm8.2) lanzó hijos directos.
+      Listalos: hora, PID y línea de comandos.
+    teaches: where + igualdad (Linux)
+    expect: { rows: 2, columns: 3 }
+    dataset: toy-datasets/oficina-linux.yaml
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFileName == "php-fpm8.2"
+          | project Timestamp, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*php-fpm8.2*"
+          | table _time, ProcessId, CommandLine
+        explain: |
+          Mismo `where` de T1-1, otro esquema. En Linux no hay dominio
+          (`ACME\\usuario`) ni rutas con `\` — el motor y el operador no
+          cambian, solo lo que hay adentro de las columnas.
+
+          `InitiatingProcessFileName` ya viene con el basename
+          (`php-fpm8.2`), derivado de la ruta completa
+          (`/usr/sbin/php-fpm8.2`). En SPL, `ParentImage` es la ruta
+          completa y no hay basename separado — por eso el wildcard.
+
+          Dos de los hijos de `php-fpm8.2` son normales (un chequeo de
+          salud, un shell que corre `id`). Nada en esta vista dice cuál es
+          cuál — eso es exactamente lo que enseñan T1-11/T1-12.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFileName ______ "php-fpm8.2"
+          | ______ Timestamp, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="______php-fpm8.2______"
+          | ______ _time, ProcessId, CommandLine
+      S1: Filtrá por el proceso padre (el servidor web) y mostrá tres columnas.
+
+  - id: T1-11
+    task: |
+      Encontrá el proceso cuya línea de comandos decodifica algo en
+      base64 (`base64 -d`).
+    teaches: contains / wildcards (Linux)
+    expect: { rows: 1 }
+    dataset: toy-datasets/oficina-linux.yaml
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where ProcessCommandLine contains "base64 -d"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="*base64 -d*"
+        explain: |
+          Mismo `contains`/wildcard de T1-3. `base64 -d` decodifica texto
+          codificado en base64 — una forma común de esconder un comando
+          de un filtro que busca texto en claro. Ver el patrón en la
+          línea de comandos es el primer paso; decodificarlo a mano (o
+          con `base64 -d`) es el segundo, y no lo hace esta query.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where ProcessCommandLine ______ "base64 -d"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="___base64 -d___"
+      S1: Buscá "base64 -d" en la línea de comandos.
+
+  - id: T1-12
+    task: |
+      ¿Cuántos procesos lanzó `cron` (el planificador de tareas) en este
+      dataset?
+    teaches: summarize / stats (Linux)
+    expect: { rows: 1 }
+    dataset: toy-datasets/oficina-linux.yaml
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFileName == "cron"
+          | summarize count()
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*cron*"
+          | stats count
+        explain: |
+          `cron` es el equivalente Linux de una tarea programada de
+          Windows: un mecanismo legítimo de administración que también es
+          un mecanismo de persistencia real — un atacante que logra
+          escribir una línea en un crontab sobrevive a un reinicio sin
+          tocar ningún binario.
+
+          Acá solo contás cuántas veces corrió: `summarize count()` sin
+          `by` devuelve un solo número, igual que T1-5 pero sin agrupar.
+          Saber CUÁNTAS veces (¿una vez, o cada 5 minutos desde hace una
+          semana?) es la diferencia entre una tarea de mantenimiento y
+          persistencia.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFileName == "cron"
+          | ______ count()
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*cron*"
+          | ______ count
+      S1: Filtrá por proceso padre cron y contá cuántos hay en total.
+
 # ══════════════════════════════════════════════════════════════════════
 # T2 — Pivoteo (el umbral de L2)
 # ══════════════════════════════════════════════════════════════════════
@@ -711,3 +821,46 @@ T2:
       S1: |
         Partí de la consulta del paso 3 y unila con la tabla de red por host,
         limitando la red a desde las 09:22:30 en adelante.
+
+  # ── T2-6 — Telemetría Linux: pivotear por SHA256 (Task 4, plan SC-002) ──
+  - id: T2-6
+    task: |
+      El servidor web escribió un archivo. ¿Ese mismo archivo (mismo
+      contenido, mismo SHA256) se llegó a ejecutar como proceso?
+      Unificá `file_create` con `process_creation` usando el hash como
+      clave — no el host, no el nombre.
+    teaches: join por hash (identidad de archivo, no de nombre)
+    expect: { rows: 1 }
+    dataset: toy-datasets/oficina-linux.yaml
+    scaffold:
+      S3:
+        kql: |
+          DeviceFileEvents
+          | join (DeviceProcessEvents) on SHA256
+        spl: |
+          index=endpoint sourcetype="Sysmon:FileCreate"
+          | join SHA256 [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+        explain: |
+          T2-2 ya te enseñó `join`, pero por **host** — "esto pasó en el
+          mismo equipo". Acá la clave es `SHA256`: "esto es literalmente
+          el mismo contenido", sin importar en qué ruta ni con qué nombre
+          vive.
+
+          Es la diferencia entre preguntar "¿qué procesos corrieron en
+          este servidor?" (ruido: decenas) y "¿este archivo puntual se
+          llegó a ejecutar?" (una respuesta, sí o no). Un atacante que
+          sube un archivo y lo renombra, o lo copia a otra carpeta, sigue
+          teniendo el mismo hash — el nombre y la ruta son lo más fácil de
+          cambiar, el contenido no.
+
+          1 archivo × 1 proceso con el mismo hash = 1 fila. Si el join
+          te da 0 filas, el archivo se escribió pero nunca se ejecutó
+          (todavía) — una conclusión tan válida como la otra.
+      S2:
+        kql: |
+          DeviceFileEvents
+          | ______ (DeviceProcessEvents) on ______
+        spl: |
+          index=endpoint sourcetype="Sysmon:FileCreate"
+          | ______ ______ [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+      S1: Unificá la tabla de archivos con la de procesos usando el SHA256 como clave.
