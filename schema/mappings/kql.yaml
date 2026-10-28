@@ -87,6 +87,27 @@ tables:
       src.ip:      SrcIpAddr
       bytes:       HttpContentSize
 
+  kerberos_service_ticket:
+    table: SecurityEvent
+    event_id: 4769
+    common_override: {ts: TimeGenerated, host: Computer}
+    fields:
+      requester:              TargetUserName
+      service_account:        ServiceName
+      src.ip:                 IpAddress
+      ticket_encryption_type: TicketEncryptionType_CF
+      status:                 Status
+
+  kerberos_tgt_request:
+    table: SecurityEvent
+    event_id: 4768
+    common_override: {ts: TimeGenerated, host: Computer}
+    fields:
+      requester:              TargetUserName
+      src.ip:                 IpAddress
+      ticket_encryption_type: TicketEncryptionType_CF
+      status:                 Status
+
 # ──────────────────────────────────────────────────────────────────────
 # Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)
 # ──────────────────────────────────────────────────────────────────────

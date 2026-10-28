@@ -100,6 +100,29 @@ tables:
       src.ip:      clientip
       bytes:       bytes
 
+  kerberos_service_ticket:
+    index: wineventlog
+    sourcetype: XmlWinEventLog
+    source: "XmlWinEventLog:Security"
+    event_id: 4769
+    fields:
+      requester:              TargetUserName
+      service_account:        ServiceName
+      src.ip:                 IpAddress
+      ticket_encryption_type: TicketEncryptionType
+      status:                 Status
+
+  kerberos_tgt_request:
+    index: wineventlog
+    sourcetype: XmlWinEventLog
+    source: "XmlWinEventLog:Security"
+    event_id: 4768
+    fields:
+      requester:              TargetUserName
+      src.ip:                 IpAddress
+      ticket_encryption_type: TicketEncryptionType
+      status:                 Status
+
 # ──────────────────────────────────────────────────────────────────────
 # Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)
 # ──────────────────────────────────────────────────────────────────────
