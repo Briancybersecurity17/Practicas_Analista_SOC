@@ -10,6 +10,7 @@ agregados, nunca listan contenido.
 
 spec: docs/superpowers/specs/2026-10-19-realismo-datos-threat-hunting-design.md §4.3-4.4
 """
+import re
 from collections import defaultdict, Counter
 
 PRODUCTIVITY_BASENAMES = {"winword.exe", "excel.exe", "outlook.exe", "chrome.exe", "powerpnt.exe"}
@@ -36,8 +37,33 @@ def _is_linux_host(host, host_os):
     return bool(host_os) and host_os.get(host) == "linux"
 
 
+HEX_VALUE_RE = re.compile(r"^0x[0-9a-f]+$")
+
+
 def lint_noise(events, host_os=None):
     violations = []
+
+    # SC-003: las reglas de proceso (R1-R10) asumen forma de
+    # process_creation (parent/process/cmdline/pid) — un evento Kerberos
+    # no tiene nada de eso, y sin excluirlo R1 lo marca como "cmdline
+    # placeholder" y R9 lo cuenta contra la completitud de SHA256. Se
+    # excluye por tipo, no se exige un "type" explícito (trampa de
+    # compatibilidad: fixtures viejos de este archivo no siempre lo
+    # traen, y deben seguir tratándose como proceso).
+    kerberos_events = [e for e in events if e.get("type") == "kerberos_service_ticket"]
+    events = [e for e in events if e.get("type") != "kerberos_service_ticket"]
+
+    # KRB-L1: el tipo de cifrado tiene que ser un string hex ("0x17"),
+    # nunca un int — PyYAML convierte un literal hex SIN comillas a
+    # entero al leer el YAML (ej. 0x17 -> 23), lo que rompe cualquier
+    # query que compare contra el string real.
+    for e in kerberos_events:
+        value = e.get("ticket_encryption_type")
+        if not isinstance(value, str) or not HEX_VALUE_RE.match(value):
+            violations.append(
+                f"KRB-L1: {e.get('id', '?')} ticket_encryption_type "
+                f"tiene que ser un string hex como \"0x17\", no {value!r}"
+            )
 
     # R1: ningún cmdline sin ruta/placeholder
     for e in events:
