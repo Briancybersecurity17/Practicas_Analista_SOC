@@ -49,7 +49,7 @@ alerts:
     mitre: [T1566.002]
     summary: "Correo con link sospechoso enviado desde cuenta interna comprometida"
     hostname: "RRHH-PC-04"
-    source_ip: "10.10.4.12"
+    source_ip: "10.10.3.4"
     destination_ip: "10.10.2.8"
     is_case: false
 
