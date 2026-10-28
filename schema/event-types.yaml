@@ -123,6 +123,25 @@ types:
       src.ip:        { type: string, required: true,  description: "IP del cliente HTTP" }
       bytes:         { type: int,    required: false }
 
+  kerberos_service_ticket:
+    status: implemented
+    description: Solicitud de ticket de servicio (TGS) a un Domain Controller. Event 4769.
+    fields:
+      requester:              { type: string, required: true,  description: "Cuenta que pidió el ticket (TargetUserName)" }
+      service_account:        { type: string, required: true,  description: "Cuenta de servicio dueña del SPN (ServiceName)" }
+      src.ip:                 { type: string, required: false, description: "Origen de la solicitud (IpAddress)" }
+      ticket_encryption_type: { type: string, required: true,  description: 'Tipo de cifrado en hex, ej. "0x17" (RC4), "0x12" (AES256)' }
+      status:                 { type: string, required: false, description: '"0x0" = éxito' }
+
+  kerberos_tgt_request:
+    status: implemented
+    description: Solicitud de ticket de sesión (TGT) a un Domain Controller. Event 4768. Solo ruido en SC-003, no forma parte de la cadena.
+    fields:
+      requester:              { type: string, required: true }
+      src.ip:                 { type: string, required: false }
+      ticket_encryption_type: { type: string, required: true }
+      status:                 { type: string, required: false }
+
   # ────────────────────────────────────────────────────────────────────
   # Tipos planificados — NO implementados en Fase 0
   # Cada uno entra con el escenario que lo necesita (SPEC §7.1 roadmap)
@@ -131,8 +150,8 @@ types:
   auth_success:          { status: planned, needed_by: SC-002 }
   auth_failure:          { status: planned, needed_by: SC-002 }
   email_received:        { status: planned, needed_by: SC-002 }
-  powershell_script_block: { status: planned, needed_by: SC-003 }
-  wmi_event:             { status: planned, needed_by: SC-003 }
+  powershell_script_block: { status: planned, needed_by: SC-007 }
+  wmi_event:             { status: planned, needed_by: SC-007 }
   service_install:       { status: planned, needed_by: SC-004 }
   scheduled_task:        { status: planned, needed_by: SC-004 }
   process_access:        { status: planned, needed_by: SC-005 }
