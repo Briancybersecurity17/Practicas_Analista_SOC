@@ -39,6 +39,12 @@ def _is_linux_host(host, host_os):
 
 HEX_VALUE_RE = re.compile(r"^0x[0-9a-f]+$")
 
+# Los dos tipos Kerberos de SC-003 (4769 y 4768) — ninguno tiene forma de
+# proceso. Encontrado por el reviewer final: la primera versión solo
+# excluía kerberos_service_ticket, dejando kerberos_tgt_request (4768,
+# también de esta ronda, D-T2) sujeto a las mismas reglas de proceso.
+KERBEROS_TYPES = {"kerberos_service_ticket", "kerberos_tgt_request"}
+
 
 def lint_noise(events, host_os=None):
     violations = []
@@ -50,8 +56,8 @@ def lint_noise(events, host_os=None):
     # excluye por tipo, no se exige un "type" explícito (trampa de
     # compatibilidad: fixtures viejos de este archivo no siempre lo
     # traen, y deben seguir tratándose como proceso).
-    kerberos_events = [e for e in events if e.get("type") == "kerberos_service_ticket"]
-    events = [e for e in events if e.get("type") != "kerberos_service_ticket"]
+    kerberos_events = [e for e in events if e.get("type") in KERBEROS_TYPES]
+    events = [e for e in events if e.get("type") not in KERBEROS_TYPES]
 
     # KRB-L1: el tipo de cifrado tiene que ser un string hex ("0x17"),
     # nunca un int — PyYAML convierte un literal hex SIN comillas a
