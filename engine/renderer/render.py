@@ -94,8 +94,13 @@ def render_event(event, stack, schema=None, mapping=None):
     flat = flatten(event)
     rendered = {}
 
-    # Campos comunes (ts, host, user)
+    # Campos comunes (ts, host, user). Una tabla puede declarar
+    # common_override para usar sus propios nombres de columna reales en
+    # vez de los genéricos de mapping["common"] (SC-003: SecurityEvent
+    # usa TimeGenerated/Computer, no Timestamp/DeviceName).
+    common_override = table_spec.get("common_override", {})
     for neutral, column in mapping["common"].items():
+        column = common_override.get(neutral, column)
         if neutral in flat:
             rendered[column] = flat[neutral]
 
