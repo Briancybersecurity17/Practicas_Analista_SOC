@@ -49,13 +49,22 @@ class Measurement:
         """De dónde vienen los falsos positivos — lo que guía el hardening."""
         counter = Counter()
         for row in self.fp_rows:
-            key = (
-                row.get("InitiatingProcessFileName")
-                or row.get("ParentImage", "").split("\\")[-1]
-                or "?",
-                (row.get("ProcessCommandLine") or row.get("CommandLine")
-                 or row.get("RegistryValueName") or row.get("RemoteUrl") or "")[:70],
-            )
+            # Kerberos (SC-003, K-15): sin proceso/padre, el hardening se
+            # guía por cuenta de servicio y quién pidió el ticket, no por
+            # el bucket genérico "(?, )" reservado a filas de proceso.
+            if "ServiceName" in row or "TargetUserName" in row:
+                key = (
+                    row.get("ServiceName") or row.get("TargetUserName") or "?",
+                    row.get("IpAddress", ""),
+                )
+            else:
+                key = (
+                    row.get("InitiatingProcessFileName")
+                    or row.get("ParentImage", "").split("\\")[-1]
+                    or "?",
+                    (row.get("ProcessCommandLine") or row.get("CommandLine")
+                     or row.get("RegistryValueName") or row.get("RemoteUrl") or "")[:70],
+                )
             counter[key] += 1
         return counter.most_common(limit)
 
