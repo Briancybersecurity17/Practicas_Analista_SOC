@@ -285,20 +285,33 @@ def gen_kerberos_noise(rng, hosts, users, service_accounts, day, cipher_policy=N
     cipher_policy = cipher_policy or {}
     events = []
     evt_counter = 1
+    ip_by_requester = {}
 
-    def add_event(requester, service_account, cipher):
+    def ip_for(requester):
+        # Afinidad requester -> IP (trampa #16, hallado por el reviewer
+        # final): si la cadena sellada trae src.ip y el ruido no, la
+        # sola presencia de la columna delata el ataque. Cada requester
+        # pide SIEMPRE desde la misma IP, como en un AD real.
+        if requester not in ip_by_requester:
+            ip_by_requester[requester] = f"::ffff:10.10.{rng.randint(6, 9)}.{rng.randint(2, 254)}"
+        return ip_by_requester[requester]
+
+    def add_event(requester, service_account, cipher, event_type="kerberos_service_ticket"):
         nonlocal evt_counter
         hour, minute, second = rng.randint(0, 23), rng.randint(0, 59), rng.randint(0, 59)
-        events.append({
+        event = {
             "id": f"evt-noise-krb-{evt_counter:04d}",
             "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
-            "type": "kerberos_service_ticket",
+            "type": event_type,
             "host": rng.choice(hosts),
             "requester": requester,
-            "service_account": service_account,
             "ticket_encryption_type": cipher,
             "status": "0x0",
-        })
+            "src.ip": ip_for(requester),
+        }
+        if event_type == "kerberos_service_ticket":
+            event["service_account"] = service_account
+        events.append(event)
         evt_counter += 1
 
     # Mayoría: cuentas de máquina pidiendo tickets de servicio (al DC o
@@ -324,5 +337,18 @@ def gen_kerberos_noise(rng, hosts, users, service_accounts, day, cipher_policy=N
                 service_account=f"{account}@{KERBEROS_DOMAIN}",
                 cipher=cipher_policy.get(account, "0x12"),
             )
+
+    # TGT (4768, D-T2): solo ruido, nunca parte de la cadena. Una
+    # renovación por persona es realista (logon matinal); alcanza para
+    # que el filtro por EventID no sea trivial (K-22: la presencia/
+    # ausencia del TGT del atacante es decisión del contenido sellado,
+    # no de este generador).
+    for user in users:
+        add_event(
+            requester=f"{user}@{KERBEROS_DOMAIN}",
+            service_account=None,
+            cipher="0x12",
+            event_type="kerberos_tgt_request",
+        )
 
     return events
