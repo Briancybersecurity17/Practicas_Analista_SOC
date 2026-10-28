@@ -79,7 +79,7 @@ alerts:
     rule: "SOC-230 — Ráfaga de solicitudes de tickets de servicio (Kerberos)"
     severity: Alta
     alert_type: "Cloud/Identidad"
-    summary: "svc_sql solicitó TGS para múltiples SPN distintos en menos de 2 segundos, cifrado RC4"
+    summary: "Una cuenta de dominio solicitó tickets de servicio (TGS) para varias cuentas de servicio distintas — incluida svc_sql — en menos de 2 segundos, con cifrado RC4"
     service_account: "svc_sql"
     hostname: "SRV-02"
     is_case: false
