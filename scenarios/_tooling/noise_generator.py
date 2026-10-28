@@ -322,7 +322,12 @@ def gen_kerberos_noise(rng, hosts, users, service_accounts, day, cipher_policy=N
         workstation = rng.choice(_SYNTHETIC_WORKSTATIONS)
         add_event(
             requester=f"{workstation}$@{KERBEROS_DOMAIN}",
-            service_account=rng.choice([f"{workstation}$@{KERBEROS_DOMAIN}", "krbtgt"]),
+            # ServiceName NUNCA lleva sufijo @REALM (sAMAccountName-style
+            # real: "krbtgt", "HOST$") -- con el sufijo, el filtro
+            # canónico `endswith "$"` nunca matchea, y la exclusión de
+            # cuentas de máquina queda rota en silencio (hallado por
+            # soc-mentor escribiendo el contenido sellado de SC-003).
+            service_account=rng.choice([f"{workstation}$", "krbtgt"]),
             cipher="0x12",
         )
 
@@ -334,7 +339,7 @@ def gen_kerberos_noise(rng, hosts, users, service_accounts, day, cipher_policy=N
             requester = rng.choice(users) if users else "it-admin"
             add_event(
                 requester=f"{requester}@{KERBEROS_DOMAIN}",
-                service_account=f"{account}@{KERBEROS_DOMAIN}",
+                service_account=account,  # sin sufijo @REALM, ver nota arriba
                 cipher=cipher_policy.get(account, "0x12"),
             )
 
