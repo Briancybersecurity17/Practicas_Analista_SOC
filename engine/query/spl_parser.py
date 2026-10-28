@@ -171,7 +171,8 @@ class SPLParser:
                 'Ejemplo: index=endpoint sourcetype="Sysmon:ProcessCreate"'
             )
 
-        source = source_parts.get("sourcetype") or source_parts.get("index")
+        source = (source_parts.get("sourcetype") or source_parts.get("source")
+                  or source_parts.get("index"))
         return source, filters, time_range
 
     # ── Comandos ──────────────────────────────────────────────────────

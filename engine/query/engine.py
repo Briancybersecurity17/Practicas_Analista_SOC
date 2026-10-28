@@ -126,6 +126,12 @@ class QueryEngine:
                 # Variantes por OS (ej. sysmon:linux) también tienen que
                 # poder consultarse por su propio nombre.
                 names += list(spec.get("os_sourcetypes", {}).values())
+                # Una tabla puede declarar "source" (ej. SecurityEvent:
+                # source="XmlWinEventLog:Security") para que una búsqueda
+                # que solo filtra por source=, sin sourcetype= ni index=
+                # (como la macro real de Splunk ESCU), resuelva igual.
+                if "source" in spec:
+                    names.append(spec["source"])
             for name in names:
                 index.setdefault(name.lower(), set()).add(etype)
         return index
