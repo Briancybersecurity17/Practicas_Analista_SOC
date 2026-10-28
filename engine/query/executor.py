@@ -359,6 +359,28 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
     if isinstance(stage, Join):
         return apply_join(rows, stage, dataset, renderer)
 
+    if isinstance(stage, TimeBucket):
+        # Comando SPL real `bin <campo> span=<intervalo>` (K-11, SC-003):
+        # redondea el campo de tiempo de cada fila a su intervalo, in
+        # place, para que el `stats ... by` que sigue agrupe por ese
+        # campo como uno más. Corregido tras el reviewer final: la
+        # primera versión inventaba `bin(campo, span)` como función
+        # dentro de `by`, sintaxis que SPL real no tiene.
+        out = []
+        for row in rows:
+            dt = parse_time(row.get(stage.field))
+            if dt is None:
+                bucket = None
+            else:
+                epoch = int(dt.timestamp())
+                floored = epoch - (epoch % stage.span_seconds)
+                bucket = datetime.fromtimestamp(floored, tz=timezone.utc)
+                bucket = bucket.strftime("%Y-%m-%dT%H:%M:%SZ")
+            new_row = dict(row)
+            new_row[stage.field] = bucket
+            out.append(new_row)
+        return out
+
     raise SchemaError(f"Etapa no reconocida: {type(stage).__name__}")
 
 

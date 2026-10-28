@@ -27,7 +27,7 @@ from lexer import TokenStream, tokenize
 
 SPL_OPERATORS = {
     "table", "fields", "sort", "stats", "timechart", "dedup", "head", "join",
-    "search", "where",
+    "search", "where", "bin",
 }
 
 AGG_FUNCS = {"count", "min", "max", "dc", "distinct_count", "sum", "avg", "values"}
@@ -201,6 +201,7 @@ class SPLParser:
             "join": self.parse_join,
             "search": self.parse_search_cmd,
             "where": self.parse_where_cmd,
+            "bin": self.parse_bin,
         }[name]()
 
     def parse_value(self):
@@ -282,36 +283,27 @@ class SPLParser:
         by = []
         if self.ts.at_keyword("by"):
             self.ts.next()
-            by = self.parse_by_list()
+            by = self.parse_column_list("by")
         return Summarize(aggs, by)
 
-    def parse_by_list(self):
-        """Lista de agrupación de `stats ... by` — campos sueltos y/o
-        bin(campo, span), igual que el `by` de KQL summarize (paridad
-        SC-003, K-11: sin esto no se puede expresar la ráfaga por
-        ventana de tiempo en SPL)."""
-        items = [self.parse_by_term()]
-        while self.ts.accept("COMMA"):
-            items.append(self.parse_by_term())
-        return items
-
-    def parse_by_term(self):
-        tok = self.ts.peek()
-        if tok.kind == "IDENT" and tok.value.lower() == "bin":
-            self.ts.next()
-            self.ts.expect("LPAREN", what="'(' después de bin")
-            field = self.ts.expect("IDENT", what="un campo de tiempo").value
-            self.ts.expect("COMMA", what="',' entre el campo y el intervalo")
-            span_tok = self.ts.next()
-            if span_tok.kind == "NUMBER":
-                unit = self.ts.expect("IDENT", what="una unidad de tiempo (s, m, h, d)").value
-                span_text = f"{span_tok.value}{unit}"
-            else:
-                span_text = span_tok.value
-            seconds, text = parse_span(span_text)
-            self.ts.expect("RPAREN", what="')'")
-            return TimeBucket(field, seconds, text)
-        return self.ts.expect("IDENT", what="un campo para agrupar").value
+    def parse_bin(self):
+        """`bin <campo> span=<intervalo>` — comando real de Splunk
+        (también `bucket`), no una función dentro de `by`. Redondea el
+        campo de tiempo en cada fila a su intervalo; el `stats ... by`
+        que sigue agrupa por ese campo como uno más (paridad SC-003,
+        K-11, corregido tras el reviewer final: la primera versión
+        inventaba `bin(campo, span)` dentro de `by`, sintaxis que SPL
+        real no tiene)."""
+        field = self.ts.expect("IDENT", what="un campo de tiempo (ej. _time)").value
+        if not self.ts.at_keyword("span"):
+            raise QuerySyntaxError(
+                "bin necesita 'span=', ej.: bin _time span=5m",
+                position=self.ts.peek().pos, query=self.text,
+            )
+        self.ts.next()
+        self.ts.expect("OP", "=", what="'=' después de span")
+        seconds, text = parse_span(str(self.parse_value()))
+        return TimeBucket(field, seconds, text)
 
     def parse_aggregation(self):
         tok = self.ts.expect("IDENT", what="una función de agregación")
