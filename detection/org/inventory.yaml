@@ -30,44 +30,45 @@ hosts:
     department: "Finanzas"
     primary_user: "j.morales"
     os: windows
+    ip: "10.10.0.7"
     note: "Host de SC-001 (caso investigable real) — no es un endpoint del edificio 3D"
 
   # Recepción (piso 0) — 3 endpoints
-  - { id: "REC-PC-01", department: "Recepción", os: windows }
-  - { id: "REC-PC-02", department: "Recepción", os: windows }
-  - { id: "REC-PC-03", department: "Recepción", os: windows }
+  - { id: "REC-PC-01", department: "Recepción", os: windows, ip: "10.10.1.1" }
+  - { id: "REC-PC-02", department: "Recepción", os: windows, ip: "10.10.1.2" }
+  - { id: "REC-PC-03", department: "Recepción", os: windows, ip: "10.10.1.3" }
 
   # Finanzas (piso 1) — 14 endpoints
-  - { id: "FIN-PC-01", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-02", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-03", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-04", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-05", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-06", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-07", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-08", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-09", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-10", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-11", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-12", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-13", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-14", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-01", department: "Finanzas", os: windows, ip: "10.10.2.1" }
+  - { id: "FIN-PC-02", department: "Finanzas", os: windows, ip: "10.10.2.2" }
+  - { id: "FIN-PC-03", department: "Finanzas", os: windows, ip: "10.10.2.3" }
+  - { id: "FIN-PC-04", department: "Finanzas", os: windows, ip: "10.10.2.4" }
+  - { id: "FIN-PC-05", department: "Finanzas", os: windows, ip: "10.10.2.5" }
+  - { id: "FIN-PC-06", department: "Finanzas", os: windows, ip: "10.10.2.6" }
+  - { id: "FIN-PC-07", department: "Finanzas", os: windows, ip: "10.10.2.7" }
+  - { id: "FIN-PC-08", department: "Finanzas", os: windows, ip: "10.10.2.8" }
+  - { id: "FIN-PC-09", department: "Finanzas", os: windows, ip: "10.10.2.9" }
+  - { id: "FIN-PC-10", department: "Finanzas", os: windows, ip: "10.10.2.10" }
+  - { id: "FIN-PC-11", department: "Finanzas", os: windows, ip: "10.10.2.11" }
+  - { id: "FIN-PC-12", department: "Finanzas", os: windows, ip: "10.10.2.12" }
+  - { id: "FIN-PC-13", department: "Finanzas", os: windows, ip: "10.10.2.13" }
+  - { id: "FIN-PC-14", department: "Finanzas", os: windows, ip: "10.10.2.14" }
 
   # RRHH (piso 2) — 8 endpoints
-  - { id: "RRHH-PC-01", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-02", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-03", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-04", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-05", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-06", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-07", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-08", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-01", department: "RRHH", os: windows, ip: "10.10.3.1" }
+  - { id: "RRHH-PC-02", department: "RRHH", os: windows, ip: "10.10.3.2" }
+  - { id: "RRHH-PC-03", department: "RRHH", os: windows, ip: "10.10.3.3" }
+  - { id: "RRHH-PC-04", department: "RRHH", os: windows, ip: "10.10.3.4" }
+  - { id: "RRHH-PC-05", department: "RRHH", os: windows, ip: "10.10.3.5" }
+  - { id: "RRHH-PC-06", department: "RRHH", os: windows, ip: "10.10.3.6" }
+  - { id: "RRHH-PC-07", department: "RRHH", os: windows, ip: "10.10.3.7" }
+  - { id: "RRHH-PC-08", department: "RRHH", os: windows, ip: "10.10.3.8" }
 
   # IT (piso 3) — 4 endpoints
-  - { id: "IT-PC-01", department: "IT", os: windows }
-  - { id: "IT-PC-02", department: "IT", os: windows }
-  - { id: "IT-PC-03", department: "IT", os: windows }
-  - { id: "IT-PC-04", department: "IT", os: windows }
+  - { id: "IT-PC-01", department: "IT", os: windows, ip: "10.10.4.1" }
+  - { id: "IT-PC-02", department: "IT", os: windows, ip: "10.10.4.2" }
+  - { id: "IT-PC-03", department: "IT", os: windows, ip: "10.10.4.3" }
+  - { id: "IT-PC-04", department: "IT", os: windows, ip: "10.10.4.4" }
 
   # Servidores (piso 4) — 3 endpoints. Rol asignado por decisión de
   # contenido (building-endpoints.json no trae rol), para sostener la
@@ -83,10 +84,12 @@ hosts:
     department: "Servidores"
     role: "Controlador de dominio"
     os: windows
+    ip: "10.10.5.2"
   - id: "SRV-03"
     department: "Servidores"
     role: "File server"
     os: windows
+    ip: "10.10.5.3"
 
 users:
   # Ya existen en detection/email-security/inbox.yaml — listados acá
@@ -107,6 +110,10 @@ service_accounts:
     purpose: "Backups automatizados nocturnos"
   - id: "svc_sql"
     purpose: "Conexión de aplicaciones al motor de base de datos"
+  - id: "svc_reports"
+    purpose: "Generación de reportes programados (gMSA)"
+  - id: "svc_print"
+    purpose: "Spooler de impresión compartido entre departamentos"
 
 network:
   internal_ranges: ["10.10.0.0/16", "172.16.0.0/16"]
