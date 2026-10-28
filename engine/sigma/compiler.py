@@ -277,9 +277,20 @@ def compile_rule(rule, stack, mapping):
         neutral = SIGMA_FIELD_TO_NEUTRAL.get(key)
         if neutral and neutral in spec["fields"]:
             return spec["fields"][neutral]
+        # Columnas comunes (ts/host/user) — una tabla con common_override
+        # (SC-003: SecurityEvent) usa SU columna, no la genérica del
+        # mapping (hallado por el reviewer final, ya lo marcaba el
+        # diseño: "revisar también sigma/compiler.py:280").
+        common_override = spec.get("common_override", {})
         for common_neutral, common_col in mapping["common"].items():
+            common_col = common_override.get(common_neutral, common_col)
             if common_col.lower() == key or common_neutral == key:
                 return common_col
+        # EventID/EventCode: la columna constante que distingue tipos que
+        # comparten tabla (Task 2/4) — no es un campo de `fields`, es
+        # inyectada por el motor.
+        if key in ("eventid", "eventcode") and "event_id" in spec:
+            return spec.get("event_id_column", "EventID") if stack == "spl" else "EventID"
         raise SigmaError(
             f"Campo desconocido: '{sigma_field}'\n"
             f"   Campos de esta categoría: "
