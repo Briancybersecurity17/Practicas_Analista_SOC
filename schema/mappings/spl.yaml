@@ -105,6 +105,7 @@ tables:
     sourcetype: XmlWinEventLog
     source: "XmlWinEventLog:Security"
     event_id: 4769
+    event_id_column: EventCode  # D-T5: Splunk ESCU real usa EventCode, no EventID
     fields:
       requester:              TargetUserName
       service_account:        ServiceName
@@ -117,6 +118,7 @@ tables:
     sourcetype: XmlWinEventLog
     source: "XmlWinEventLog:Security"
     event_id: 4768
+    event_id_column: EventCode
     fields:
       requester:              TargetUserName
       src.ip:                 IpAddress

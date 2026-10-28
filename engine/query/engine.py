@@ -190,8 +190,12 @@ class QueryEngine:
                 rendered.setdefault("ActionType", spec["filter"].split('"')[1])
             # Mismo mecanismo, lado SPL: varios tipos comparten un
             # sourcetype (ej. sysmon:linux) y se distinguen por EventID.
+            # event_id_column es opcional (default "EventID", el nombre
+            # real de Sysmon); XmlWinEventLog:Security usa "EventCode"
+            # (D-T5, el nombre real de Splunk ESCU) — hallado por el
+            # reviewer final.
             if "event_id" in spec and self.stack == "spl" and len(types) > 1:
-                rendered.setdefault("EventID", spec["event_id"])
+                rendered.setdefault(spec.get("event_id_column", "EventID"), spec["event_id"])
             # Mismo mecanismo, lado KQL (SC-003): varios tipos comparten
             # una tabla (ej. SecurityEvent, kerberos_service_ticket +
             # kerberos_tgt_request) y se distinguen por EventID.
