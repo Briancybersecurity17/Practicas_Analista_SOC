@@ -255,3 +255,74 @@ def gen_linux_server_noise(rng, hosts, day):
             evt_counter += 1
 
     return events
+
+
+KERBEROS_DOMAIN = "ACME.LOCAL"
+_SYNTHETIC_WORKSTATIONS = [f"WKSTN-{i:02d}" for i in range(1, 15)]
+
+
+def gen_kerberos_noise(rng, hosts, users, service_accounts, day, cipher_policy=None):
+    """Genera eventos kerberos_service_ticket (4769) de ruido para un
+    Domain Controller.
+
+    rng: random.Random (determinista en tests).
+    hosts: DC(s) donde se registra el log (ej. ["SRV-02"]).
+    users: cuentas humanas — requesters legítimos, baja tasa de tickets.
+    service_accounts: cuentas de servicio reales con SPN.
+    day: fecha ISO "YYYY-MM-DD".
+    cipher_policy: dict opcional {cuenta_de_servicio: "0x17"|"0x12"|...}
+      — política de cifrado ESTABLE por cuenta para todo el día (D-T4:
+      el downgrade se enseña por cambio de línea base, no por un campo
+      que lo declare). Las cuentas no listadas usan AES ("0x12"), el
+      default real desde el endurecimiento de RC4 (D-T1).
+
+    Devuelve list[dict], cada dict un evento neutral sin 'noise' (el
+    llamador lo agrega, igual que los demás gen_*).
+    """
+    if not hosts:
+        return []
+
+    cipher_policy = cipher_policy or {}
+    events = []
+    evt_counter = 1
+
+    def add_event(requester, service_account, cipher):
+        nonlocal evt_counter
+        hour, minute, second = rng.randint(0, 23), rng.randint(0, 59), rng.randint(0, 59)
+        events.append({
+            "id": f"evt-noise-krb-{evt_counter:04d}",
+            "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
+            "type": "kerberos_service_ticket",
+            "host": rng.choice(hosts),
+            "requester": requester,
+            "service_account": service_account,
+            "ticket_encryption_type": cipher,
+            "status": "0x0",
+        })
+        evt_counter += 1
+
+    # Mayoría: cuentas de máquina pidiendo tickets de servicio (al DC o
+    # entre sí) y renovaciones de krbtgt — el piso de tráfico "aburrido"
+    # real de cualquier DC. Siempre AES: las cuentas de máquina no
+    # tienen la excepción legacy habilitada.
+    for _ in range(rng.randint(60, 90)):
+        workstation = rng.choice(_SYNTHETIC_WORKSTATIONS)
+        add_event(
+            requester=f"{workstation}$@{KERBEROS_DOMAIN}",
+            service_account=rng.choice([f"{workstation}$@{KERBEROS_DOMAIN}", "krbtgt"]),
+            cipher="0x12",
+        )
+
+    # Minoría: cuentas de servicio reales pedidas por cuentas humanas,
+    # cada cuenta de servicio con su política de cifrado estable.
+    if service_accounts:
+        for _ in range(rng.randint(5, 10)):
+            account = rng.choice(service_accounts)
+            requester = rng.choice(users) if users else "it-admin"
+            add_event(
+                requester=f"{requester}@{KERBEROS_DOMAIN}",
+                service_account=f"{account}@{KERBEROS_DOMAIN}",
+                cipher=cipher_policy.get(account, "0x12"),
+            )
+
+    return events
