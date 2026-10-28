@@ -325,4 +325,9 @@ SIGMA_FIELD_TO_NEUTRAL = {
     "targetobject": "registry.key",
     "details": "registry.data",
     "eventtype": "registry.value",
+    # Kerberos (SC-003, K-08) — convención real de Event 4769/4768.
+    "targetusername": "requester",
+    "servicename": "service_account",
+    "ipaddress": "src.ip",
+    "ticketencryptiontype": "ticket_encryption_type",
 }
