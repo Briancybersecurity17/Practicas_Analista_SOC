@@ -2589,7 +2589,7 @@ function wireOrg() {
     }
     if (target === "logmgmt") openLogMgmt();
     if (target === "threat-intel") openThreatIntel();
-    if (target === "email-security") openEmailSecurity();
+    if (target === "comms") openComms();
   });
 
   q("#org-edr-detail").addEventListener("click", (ev) => {
@@ -3294,6 +3294,99 @@ function wireEmailSecurity() {
   });
 }
 
+/* ── Organización ACME: Comunicación Interna (sub-nav Email Security /
+ * Newsletter) ───────────────────────────────────────────────────────
+ * Contenedor con 2 sub-tabs (spec 2026-10-14-comms-newsletter-design.md).
+ * Mismo esqueleto de sub-navegación ya usado 3 veces (org/bloques/
+ * monitoring) -- ver ARCHITECTURE.md. */
+
+function openComms() {
+  const activeSub = document.querySelector(".comms-nav-item[aria-current]");
+  const target = activeSub ? activeSub.dataset.comms : "email";
+  if (target === "news") openNewsletter();
+  else openEmailSecurity();
+}
+
+function wireComms() {
+  q("#comms-nav").addEventListener("click", (ev) => {
+    const item = ev.target.closest(".comms-nav-item");
+    if (!item) return;
+    const target = item.dataset.comms;
+
+    for (const btn of document.querySelectorAll(".comms-nav-item")) {
+      btn.toggleAttribute("aria-current", btn === item);
+    }
+    for (const sec of document.querySelectorAll(".comms-section")) {
+      sec.hidden = sec.dataset.commsSection !== target;
+    }
+    if (target === "news") openNewsletter();
+    if (target === "email") openEmailSecurity();
+  });
+}
+
+/* ── Organización ACME: Newsletter (SPEC docs/superpowers/specs/
+ * 2026-10-14-comms-newsletter-design.md) ──────────────────────────────
+ * Boletín interno ambiental (eventos, mantenimientos, noticias de RRHH/
+ * industria/pentesting). No toca el dataset de ningún caso -- no hay
+ * QueryEngine, sin acción del analista sobre una noticia (solo-lectura,
+ * sin estado persistido por sesión). */
+
+const NEWS = { category: "" };
+
+async function openNewsletter() {
+  await runNewsletterFilter();
+}
+
+function renderNewsletterList(news) {
+  const list = q("#news-list");
+  list.replaceChildren();
+  if (!news.length) {
+    list.append(node("p", "news-empty", "Sin noticias que coincidan."));
+    return;
+  }
+  for (const n of news) {
+    const card = node("div", "news-card", null);
+    card.dataset.newsId = n.id;
+    const head = node("button", "news-card-head", null);
+    head.append(node("span", "news-card-cat", n.category));
+    head.append(node("span", "news-card-title", n.title));
+    head.append(node("span", "news-card-date", n.date));
+    card.append(head);
+    const body = node("div", "news-card-body", n.body);
+    body.hidden = true;
+    card.append(body);
+    list.append(card);
+  }
+}
+
+async function runNewsletterFilter() {
+  const q2 = q("#news-search").value.trim();
+  const r = await api("/api/newsletter/list", { category: NEWS.category, q: q2 });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo cargar el boletín", true);
+    return;
+  }
+  renderNewsletterList(r.news);
+}
+
+function wireNewsletter() {
+  q("#news-search").addEventListener("input", runNewsletterFilter);
+  q("#news-chips").addEventListener("click", (ev) => {
+    const chip = ev.target.closest(".news-chip");
+    if (!chip) return;
+    for (const c of document.querySelectorAll(".news-chip")) {
+      c.toggleAttribute("aria-current", c === chip);
+    }
+    NEWS.category = chip.dataset.newsCat;
+    runNewsletterFilter();
+  });
+  q("#news-list").addEventListener("click", (ev) => {
+    const head = ev.target.closest(".news-card-head");
+    if (!head) return;
+    head.nextElementSibling.hidden = !head.nextElementSibling.hidden;
+  });
+}
+
 /* ── Arranque ────────────────────────────────────────────────────────── */
 
 function bootShell() {
@@ -3320,6 +3413,8 @@ function bootShell() {
   wireLogMgmt();
   wireThreatIntel();
   wireEmailSecurity();
+  wireComms();
+  wireNewsletter();
   wireMonitoring();
   wireCaseManagement();
 

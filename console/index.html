@@ -150,7 +150,7 @@
       <button class="org-nav-item" data-org="edr" aria-current="true">Endpoint Security</button>
       <button class="org-nav-item" data-org="logmgmt">Log Management</button>
       <button class="org-nav-item" data-org="threat-intel">Threat Intel</button>
-      <button class="org-nav-item" data-org="email-security">Email Security</button>
+      <button class="org-nav-item" data-org="comms">Comunicación Interna</button>
     </nav>
 
     <div class="org-body" id="org-body">
@@ -193,26 +193,53 @@
         <div class="ti-result" id="ti-result"></div>
       </section>
 
-      <!-- Email Security: bandeja filtrable con triage simple de
-           phishing (SPEC-v2.5-EDR.md §6). Sin feed en vivo, sin
-           QueryEngine -- no toca el dataset de ningún caso. -->
-      <section class="org-section" id="org-email-security" data-org-section="email-security" hidden>
-        <div class="email-controls">
-          <label class="email-field">
-            <span>Remitente</span>
-            <input type="text" id="email-filter-sender" placeholder="ej. acme.local">
-          </label>
-          <label class="email-field">
-            <span>Destinatario</span>
-            <input type="text" id="email-filter-recipient" placeholder="ej. finanzas">
-          </label>
-          <button class="small ghost" id="email-restore" title="Deshace las eliminaciones de esta sección sin tocar el resto del caso">Restaurar bandeja</button>
-        </div>
-        <div class="email-layout">
-          <div class="email-list" id="email-list"></div>
-          <div class="email-detail" id="email-detail">
-            <p class="email-empty">Elegí un correo de la lista.</p>
-          </div>
+      <!-- Comunicación Interna: contenedor con 2 sub-tabs (spec
+           2026-10-14-comms-newsletter-design.md). Email Security
+           (bandeja filtrable con triage simple de phishing, sin cambios
+           de comportamiento) y Newsletter (boletín ambiental, nuevo).
+           Ninguna de las dos toca el dataset de ningún caso. -->
+      <section class="org-section" id="org-comms" data-org-section="comms" hidden>
+        <nav class="comms-nav" id="comms-nav">
+          <button class="comms-nav-item" data-comms="email" aria-current="true">Email Security</button>
+          <button class="comms-nav-item" data-comms="news">Newsletter</button>
+        </nav>
+
+        <div class="comms-body" id="comms-body">
+          <section class="comms-section" data-comms-section="email">
+            <div class="email-controls">
+              <label class="email-field">
+                <span>Remitente</span>
+                <input type="text" id="email-filter-sender" placeholder="ej. acme.local">
+              </label>
+              <label class="email-field">
+                <span>Destinatario</span>
+                <input type="text" id="email-filter-recipient" placeholder="ej. finanzas">
+              </label>
+              <button class="small ghost" id="email-restore" title="Deshace las eliminaciones de esta sección sin tocar el resto del caso">Restaurar bandeja</button>
+            </div>
+            <div class="email-layout">
+              <div class="email-list" id="email-list"></div>
+              <div class="email-detail" id="email-detail">
+                <p class="email-empty">Elegí un correo de la lista.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="comms-section" data-comms-section="news" hidden>
+            <div class="news-controls">
+              <div class="news-chips" id="news-chips">
+                <button class="news-chip" data-news-cat="" aria-current="true">Todas</button>
+                <button class="news-chip" data-news-cat="rrhh">RRHH</button>
+                <button class="news-chip" data-news-cat="industria">Industria</button>
+                <button class="news-chip" data-news-cat="pentesting">Pentesting</button>
+              </div>
+              <label class="news-field">
+                <span>Buscar</span>
+                <input type="text" id="news-search" placeholder="ej. phishing">
+              </label>
+            </div>
+            <div class="news-list" id="news-list"></div>
+          </section>
         </div>
       </section>
     </div>

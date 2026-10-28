@@ -52,6 +52,7 @@ import edr  # noqa: E402
 import logmgmt  # noqa: E402
 import threat_intel  # noqa: E402
 import email_security  # noqa: E402
+import newsletter  # noqa: E402
 import ticket  # noqa: E402
 import track  # noqa: E402
 import playbook  # noqa: E402
@@ -1539,6 +1540,16 @@ def api_email_restore(_payload):
     return {"ok": True, "deleted_ids": []}
 
 
+def api_newsletter_list(payload):
+    news = newsletter.load_news()
+    news = newsletter.filter_news(
+        news,
+        category=(payload.get("category") or "").strip() or None,
+        q=(payload.get("q") or "").strip() or None,
+    )
+    return {"ok": True, "news": news}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -1589,6 +1600,8 @@ ROUTES = {
     "/api/email/inbox": api_email_inbox,
     "/api/email/delete": api_email_delete,
     "/api/email/restore": api_email_restore,
+    # v2.8 — Organización ACME / Comunicación Interna / Newsletter
+    "/api/newsletter/list": api_newsletter_list,
     # Monitoring + Case Management + Playbook
     "/api/monitoring/alerts": api_monitoring_alerts,
     "/api/monitoring/create-ticket": api_monitoring_create_ticket,
@@ -1610,6 +1623,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/logmgmt/sources", "/api/logmgmt/fields",
              "/api/threat-intel/lookup",
              "/api/email/inbox",
+             "/api/newsletter/list",
              "/api/monitoring/alerts", "/api/playbook/get")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",

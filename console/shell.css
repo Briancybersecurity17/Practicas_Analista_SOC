@@ -2056,6 +2056,92 @@
 }
 .email-empty { color: var(--fg-faint, #5d6876); }
 
+/* ── Comunicación Interna: sub-nav Email Security / Newsletter (spec
+   2026-10-14-comms-newsletter-design.md) — mismo patrón visual que
+   .org-wrap/.org-nav/.org-nav-item/.org-body. */
+.comms-nav { display: flex; gap: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--line, #262e3a); margin-bottom: 12px; }
+.comms-nav-item {
+  padding: 6px 12px;
+  font: 700 11px/1.3 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  background: transparent;
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+  cursor: pointer;
+}
+/* [aria-current] por presencia, no ="true" -- toggleAttribute(name, true)
+   agrega el atributo con valor "" cuando antes no existía (spec DOM), no
+   "true" literal; calcar el selector de .org-nav-item lo habría dejado
+   sin resaltar al cambiar DE la pestaña activa POR DEFECTO a cualquier
+   otra (hallado al probar esta pieza en el navegador). */
+.comms-nav-item[aria-current] { color: var(--accent, #4da3ff); border-color: var(--accent, #4da3ff); }
+
+/* ── Newsletter (nuevo, dentro de Comunicación Interna) ─────────────── */
+.news-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 12px; }
+.news-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.news-chip {
+  padding: 5px 10px;
+  font: 700 11px/1.3 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  background: transparent;
+  border: 1px solid var(--line, #262e3a);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.news-chip[aria-current] { color: var(--accent, #4da3ff); border-color: var(--accent, #4da3ff); }
+.news-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 200px;
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+.news-field input {
+  padding: 8px 10px;
+  font: 400 13px/1.4 var(--mono, monospace);
+  background: var(--bg-input, #0a0e14);
+  color: var(--fg, #d7dde6);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.news-list { display: flex; flex-direction: column; gap: 6px; }
+.news-card {
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.news-card-head {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.news-card-cat {
+  font: 700 10px/1.3 var(--mono, monospace);
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+.news-card-title { font-weight: 600; flex: 1; }
+.news-card-date {
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-faint, #5d6876);
+}
+.news-card-body {
+  white-space: pre-wrap;
+  font: 400 13px/1.5 var(--mono, monospace);
+  padding: 0 10px 10px;
+}
+.news-empty { color: var(--fg-faint, #5d6876); }
+
 /* Edificio 3D (spec 2026-10-15): escenario + panel de inventario. */
 .org-edr-3d { display: grid; grid-template-columns: minmax(0, 770px) 300px; gap: 14px; min-height: 480px; justify-content: center; }
 .org-3d-stage { position: relative; min-height: 480px; border: 1px solid var(--line, #262e3a); border-radius: var(--r, 4px); overflow: hidden; background: var(--bg-panel, #0a121c); }
