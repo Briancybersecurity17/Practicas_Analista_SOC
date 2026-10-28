@@ -90,12 +90,13 @@ class QueryEngine:
 
     MAX_ROWS = 1000
 
-    def __init__(self, events, stack="kql", mapping_override=None, host_os=None):
+    def __init__(self, events, stack="kql", mapping_override=None, host_os=None,
+                 schema_override=None):
         if stack not in ("kql", "spl"):
             raise ValueError(f"Stack no soportado: {stack!r}. Usá 'kql' o 'spl'.")
         self.stack = stack
         self.events = events
-        self.schema = load_schema()
+        self.schema = schema_override if schema_override is not None else load_schema()
         self.mapping = mapping_override if mapping_override is not None else load_mapping(stack)
         self.host_os = host_os
         self._cache = {}
@@ -184,6 +185,11 @@ class QueryEngine:
             # Mismo mecanismo, lado SPL: varios tipos comparten un
             # sourcetype (ej. sysmon:linux) y se distinguen por EventID.
             if "event_id" in spec and self.stack == "spl" and len(types) > 1:
+                rendered.setdefault("EventID", spec["event_id"])
+            # Mismo mecanismo, lado KQL (SC-003): varios tipos comparten
+            # una tabla (ej. SecurityEvent, kerberos_service_ticket +
+            # kerberos_tgt_request) y se distinguen por EventID.
+            if "event_id" in spec and self.stack == "kql" and len(types) > 1:
                 rendered.setdefault("EventID", spec["event_id"])
             rows.append((event.get("ts") or "", rendered))
 
