@@ -46,6 +46,41 @@ HEX_VALUE_RE = re.compile(r"^0x[0-9a-f]+$")
 KERBEROS_TYPES = {"kerberos_service_ticket", "kerberos_tgt_request"}
 
 
+def _kerberos_format_violations(kerberos_events, label=None):
+    """KRB-L1 y KRB-L2. `label` reemplaza el id en el mensaje cuando el
+    evento es de la cadena (lint_events no nombra eventos de events.yaml,
+    trampa #16/#17)."""
+    violations = []
+    for e in kerberos_events:
+        who = label or e.get("id", "?")
+        # KRB-L1: el tipo de cifrado tiene que ser un string hex ("0x17"),
+        # nunca un int — PyYAML convierte un literal hex SIN comillas a
+        # entero al leer el YAML (ej. 0x17 -> 23), lo que rompe cualquier
+        # query que compare contra el string real.
+        for field in ("ticket_encryption_type", "status"):
+            value = e.get(field)
+            if field == "status" and value is None:
+                continue
+            if not isinstance(value, str) or not HEX_VALUE_RE.match(value.lower()):
+                violations.append(
+                    f"KRB-L1: {who} {field} tiene que ser un string hex "
+                    f"como \"0x17\", no {value!r}"
+                )
+        # KRB-L2: ServiceName es sAMAccountName ("svc_sql", "HOST$",
+        # "krbtgt") o, en un fallo, el SPN pedido — NUNCA "cuenta@REALM".
+        # Con el sufijo, `not(ServiceName endswith "$")` y el
+        # `ServiceName|endswith: '$'` de Sigma dejan de excluir las
+        # cuentas de máquina sin avisar (bug real, commit bc351d3).
+        if e.get("type") == "kerberos_service_ticket":
+            svc = e.get("service_account")
+            if not isinstance(svc, str) or "@" in svc:
+                violations.append(
+                    f"KRB-L2: {who} service_account no puede llevar @REALM "
+                    f"(ni faltar): {svc!r}"
+                )
+    return violations
+
+
 def lint_noise(events, host_os=None):
     violations = []
 
@@ -63,13 +98,7 @@ def lint_noise(events, host_os=None):
     # nunca un int — PyYAML convierte un literal hex SIN comillas a
     # entero al leer el YAML (ej. 0x17 -> 23), lo que rompe cualquier
     # query que compare contra el string real.
-    for e in kerberos_events:
-        value = e.get("ticket_encryption_type")
-        if not isinstance(value, str) or not HEX_VALUE_RE.match(value):
-            violations.append(
-                f"KRB-L1: {e.get('id', '?')} ticket_encryption_type "
-                f"tiene que ser un string hex como \"0x17\", no {value!r}"
-            )
+    violations.extend(_kerberos_format_violations(kerberos_events))
 
     # R1: ningún cmdline sin ruta/placeholder
     for e in events:
@@ -195,6 +224,39 @@ def lint_events(noise_events, chain_events, host_os=None):
     """R1, R6, R11 — corren sobre AMBOS (noise y events), mensajes sin
     conteos absolutos de events.yaml (trampa #16/#17)."""
     violations = []
+
+    # SC-003: los eventos Kerberos no tienen forma de proceso (mismo
+    # criterio que lint_noise). Se separan y se lintean con sus propias
+    # reglas: formato (KRB-L1/L2) en la cadena, y paridad de completitud
+    # de sus campos opcionales (KRB-R11) — la sola presencia de src.ip o
+    # status en la cadena y no en el ruido delataría el ataque (#16).
+    krb_chain = [e for e in chain_events if e.get("type") in KERBEROS_TYPES]
+    krb_noise = [e for e in noise_events if e.get("type") in KERBEROS_TYPES]
+    chain_events = [e for e in chain_events if e.get("type") not in KERBEROS_TYPES]
+    noise_events = [e for e in noise_events if e.get("type") not in KERBEROS_TYPES]
+
+    if krb_chain:
+        violations.extend(sorted(set(
+            _kerberos_format_violations(krb_chain, label="(cadena real)"))))
+        for etype in KERBEROS_TYPES:
+            c = [e for e in krb_chain if e.get("type") == etype]
+            n = [e for e in krb_noise if e.get("type") == etype]
+            if not c:
+                continue
+            if not n:
+                violations.append(
+                    f"KRB-R11: la cadena tiene {etype} pero el ruido no — "
+                    f"el tipo de evento solo ya delata el ataque")
+                continue
+            fields = set().union(*(e.keys() for e in c + n)) - {
+                "id", "attck", "noise", "chain_step"}
+            for field in sorted(fields):
+                cc = sum(1 for e in c if e.get(field) not in (None, "")) / len(c)
+                nc = sum(1 for e in n if e.get(field) not in (None, "")) / len(n)
+                if abs(cc - nc) > 0.15:
+                    violations.append(
+                        f"KRB-R11: paridad de completitud de {field} en {etype} "
+                        f"entre ruido y cadena difiere más de 15pp")
 
     for e in chain_events:
         cmdline = e.get("process", {}).get("cmdline", "")
