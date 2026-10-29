@@ -453,7 +453,7 @@ T1:
       ¿Quién pidió el ticket de servicio de `svc_toy1`, y cuándo?
       Mostrá quién pidió, no de quién es la cuenta.
     teaches: requester (TargetUserName) ≠ service_account (ServiceName)
-    expect: { rows: 4, columns: 2 }
+    expect: { rows: 7, columns: 2 }
     dataset: toy-datasets/oficina-kerberos.yaml
     scaffold:
       S3:
@@ -991,8 +991,8 @@ T2:
           index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
           | stats count by TicketEncryptionType
         explain: |
-          `svc_toy1` recibe AES casi siempre, y una vez RC4. Eso NO es lo
-          mismo que `svc_toy2` (otra cuenta del dataset), que siempre
+          `svc_toy1` recibe AES casi siempre (5 de 7) y RC4 dos veces.
+          Eso NO es lo mismo que `svc_toy2` (otra cuenta del dataset), que siempre
           recibe RC4 — para esa, RC4 es su línea base, una excepción
           legacy conocida, no una señal. Para `svc_toy1`, en cambio, el
           RC4 es un cambio respecto de su propio comportamiento: un
@@ -1015,7 +1015,7 @@ T2:
       cuántas cuentas de servicio DISTINTAS pidió cada uno en cada
       ventana.
     teaches: ráfaga por ventana de tiempo (dcount + bin) — la señal central de Kerberoasting
-    expect: { rows: 6 }
+    expect: { rows: 9 }
     dataset: toy-datasets/oficina-kerberos.yaml
     scaffold:
       S3:
