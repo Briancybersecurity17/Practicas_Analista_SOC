@@ -1,0 +1,106 @@
+# SC-003 — Ráfaga de solicitudes de tickets de servicio (Kerberos)
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+#
+# Igual que SC-002, las fuentes van SIN `takeaways` (R-02): revelarían
+# lo que el caso espera que el alumno encuentre. Se muestran al cerrar
+# el caso (viven en la clave, `debrief_takeaways`).
+
+id: SC-003
+title: Ráfaga de solicitudes de tickets de servicio (Kerberos)
+family: credential_access
+level: L2
+estimated_minutes: 45
+
+# ── Fuentes reales verificadas ────────────────────────────────────────
+# Nombres de empresa, hosts y cuentas son ficticios.
+sources:
+  - title: Kerberoasting (T1558.003)
+    publisher: MITRE ATT&CK
+    url: https://attack.mitre.org/techniques/T1558/003/
+  - title: "4769(S, F): A Kerberos service ticket was requested"
+    publisher: Microsoft
+    url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769
+  - title: Detect and remediate RC4 usage in Kerberos
+    publisher: Microsoft
+    url: https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos
+  - title: Kerberoasting Activity - Initial Query
+    publisher: SigmaHQ
+    url: https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml
+
+# ── El entorno ────────────────────────────────────────────────────────
+environment:
+  org: ACME S.A.
+  sector: Servicios financieros
+  endpoints: 2400
+  host: SRV-02 (Domain Controller, Windows Server 2022)
+  description: |
+    SRV-02 es el único controlador de dominio de ACME (ACME.LOCAL). Todas
+    las solicitudes de tickets Kerberos de la organización quedan en su
+    log de Seguridad, que es lo único de este servidor que llega al SIEM.
+    Desde el endurecimiento de RC4 de 2026 (CVE-2026-20833) el dominio
+    usa AES por defecto. IT tiene pendiente migrar el servicio de
+    impresión compartido, que es antiguo, y Finanzas reportó errores de
+    Kerberos en un cliente viejo del ERP que todavía no se corrigieron.
+    Los servicios internos (SQL del ERP, impresión, backup, deploy)
+    corren en SRV-03.
+
+# ── La alerta que te llega ────────────────────────────────────────────
+alert:
+  id: ALERT-09
+  ts: 2026-10-27T13:41:12Z
+  severity: Alta
+  source: SIEM (correlación sobre log de Seguridad del DC)
+  title: Ráfaga de solicitudes de tickets de servicio (Kerberos)
+  description: |
+    Se detectó una cuenta solicitando tickets de servicio (TGS) para
+    varias cuentas de servicio distintas en una ventana muy corta de
+    tiempo, con cifrado débil (RC4) en al menos una de ellas.
+
+    Esta es la única información que tenés.
+  initial_indicators:
+    host: SRV-02
+    event_id: 4769
+    service_account: svc_sql
+
+# ── Qué se te pide ────────────────────────────────────────────────────
+objectives:
+  - Determinar si la alerta es un verdadero positivo
+  - Reconstruir qué se pidió, desde dónde, y con qué cifrado
+  - Establecer el alcance real (qué cuentas de servicio están en riesgo)
+  - Decidir contención y si corresponde escalar
+  - Documentar en el informe, incluyendo qué queda sin confirmar
+
+# ── Datos disponibles ─────────────────────────────────────────────────
+# KQL: SecurityEvent (4768 TGT y 4769 TGS del DC). El tipo de cifrado
+# llega como TicketEncryptionType_CF (columna extraída en la ingesta).
+# SPL: el canal Security del DC, EventCode 4768/4769.
+available_data:
+  kql: [SecurityEvent]
+  spl:
+    - 'index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security"'
+  time_range:
+    start: 2026-10-27T00:00:00Z
+    end: 2026-10-27T23:59:59Z
+
+# Corpus benigno contra el que se miden los FP de una regla de este caso:
+# 7 días del log de Seguridad del DC, sin ataque.
+benign_corpus: acme-dc-7d
+
+# ── Pistas bajo demanda (progresivas, no dan la respuesta) ────────────
+hints:
+  - level: 1
+    text: |
+      ¿Cuántas cuentas de servicio distintas pidió la misma cuenta/IP, y
+      en qué ventana de tiempo?
+  - level: 2
+    text: |
+      No toda cuenta con cifrado RC4 es un ataque — algunas lo tienen
+      habilitado por una excepción legítima. ¿Esa cuenta SIEMPRE recibe
+      RC4, o es la primera vez?
+  - level: 3
+    text: |
+      El crackeo de la contraseña, si ocurrió, no deja rastro en este log.
+      Pensá qué recomendás cuando no podés confirmar el siguiente paso.

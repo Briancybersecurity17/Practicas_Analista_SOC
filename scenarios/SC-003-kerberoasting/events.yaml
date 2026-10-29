@@ -1,0 +1,51 @@
+# SC-003 — cadena real. 🔒 Lo lee el motor, no el orquestador.
+# Generado por generate.py. No editar a mano.
+
+- id: evt-0001
+  ts: '2026-10-27T13:41:07Z'
+  type: kerberos_service_ticket
+  host: SRV-02
+  requester: m.quiroga@ACME.LOCAL
+  service_account: SRV-02$
+  src.ip: ::ffff:10.10.1.2
+  ticket_encryption_type: '0x12'
+  status: '0x0'
+  attck:
+  - T1558.003
+  chain_step: 1
+- id: evt-0002
+  ts: '2026-10-27T13:41:08Z'
+  type: kerberos_service_ticket
+  host: SRV-02
+  requester: m.quiroga@ACME.LOCAL
+  service_account: svc_sql
+  src.ip: ::ffff:10.10.1.2
+  ticket_encryption_type: '0x17'
+  status: '0x0'
+  attck:
+  - T1558.003
+  chain_step: 2
+- id: evt-0003
+  ts: '2026-10-27T13:41:08Z'
+  type: kerberos_service_ticket
+  host: SRV-02
+  requester: m.quiroga@ACME.LOCAL
+  service_account: BackupSvc/srv-03.acme.local
+  src.ip: ::ffff:10.10.1.2
+  ticket_encryption_type: '0xffffffff'
+  status: '0xE'
+  attck:
+  - T1558.003
+  chain_step: 2
+- id: evt-0004
+  ts: '2026-10-27T13:41:09Z'
+  type: kerberos_service_ticket
+  host: SRV-02
+  requester: m.quiroga@ACME.LOCAL
+  service_account: DeploySvc/srv-03.acme.local
+  src.ip: ::ffff:10.10.1.2
+  ticket_encryption_type: '0xffffffff'
+  status: '0xE'
+  attck:
+  - T1558.003
+  chain_step: 2
