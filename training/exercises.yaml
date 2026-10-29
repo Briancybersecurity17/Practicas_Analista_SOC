@@ -445,6 +445,112 @@ T1:
           | ______ count
       S1: Filtrá por proceso padre cron y contá cuántos hay en total.
 
+  # ── T1-13..T1-15 — Kerberos: TGT/TGS, quién pide, exclusión de ruido ──
+  # Prácticas previas de SC-003 (§6 del diseño). Dataset propio,
+  # toy-datasets/oficina-kerberos.yaml — NO es el dataset de SC-003.
+  - id: T1-13
+    task: |
+      ¿Quién pidió el ticket de servicio de `svc_toy1`, y cuándo?
+      Mostrá quién pidió, no de quién es la cuenta.
+    teaches: requester (TargetUserName) ≠ service_account (ServiceName)
+    expect: { rows: 4, columns: 2 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where ServiceName == "svc_toy1"
+          | project TimeGenerated, TargetUserName
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+          | table _time, TargetUserName
+        explain: |
+          Este es el error exacto que tenía `ALERT-09` antes de corregirse
+          (D-B1 del diseño de SC-003): confundir quién PIDE el ticket con
+          la cuenta DUEÑA del servicio. `ServiceName` es la víctima
+          (`svc_toy1`), `TargetUserName`/`requester` es quien pidió. Si
+          invertís los campos, "quién pidió" te da siempre la misma
+          cuenta de servicio, nunca a las personas que la pidieron.
+      S2:
+        kql: |
+          SecurityEvent
+          | where ServiceName == "svc_toy1"
+          | ______ TimeGenerated, TargetUserName
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+          | ______ _time, TargetUserName
+      S1: Filtrá por la cuenta de servicio y mostrá quién pidió el ticket.
+
+  - id: T1-14
+    task: |
+      ¿Cuántos inicios de sesión (solicitud de TGT) hay en este dataset?
+    teaches: TGT (4768) vs TGS (4769) — no son lo mismo
+    expect: { rows: 1 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where EventID == 4768
+          | summarize count()
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768
+          | stats count
+        explain: |
+          El TGT (Event 4768, "te dieron la pulsera de entrada al
+          festival") es UN pedido por sesión. El TGS (Event 4769, "pediste
+          entrar a un escenario puntual") es uno por cada servicio al que
+          accedés durante esa sesión — por eso en este mismo dataset hay
+          muchos más 4769 que 4768. Filtrar por el tipo correcto (acá,
+          `EventID`/`EventCode`) es el primer paso antes de cualquier otra
+          pregunta sobre Kerberos.
+      S2:
+        kql: |
+          SecurityEvent
+          | where EventID == ______
+          | ______ count()
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=______
+          | stats ______
+      S1: Filtrá por el EventID/EventCode del TGT (4768) y contá.
+
+  - id: T1-15
+    task: |
+      Mostrá las cuentas de servicio REALES que recibieron un ticket
+      (TGS) en este dataset — sin cuentas de máquina ni `krbtgt`.
+    teaches: excluir ruido (cuentas de máquina/krbtgt, la mayoría real de un DC)
+    expect: { rows: 3 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where EventID == 4769
+          | where not(ServiceName endswith "$")
+          | where ServiceName != "krbtgt"
+          | distinct ServiceName
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+          | dedup ServiceName
+        explain: |
+          La mayoría de los 4769 de un DC real son cuentas de máquina
+          (`HOST$`) y renovaciones de `krbtgt` — ninguna de las dos es
+          roasteable (sus contraseñas son aleatorias y larguísimas). Sin
+          este filtro, cualquier conteo o agregación sobre `ServiceName`
+          queda inflado de ruido que nunca va a ser la respuesta. Es el
+          mismo filtro que usan las reglas Sigma reales de Kerberoasting.
+      S2:
+        kql: |
+          SecurityEvent
+          | where EventID == 4769
+          | where not(ServiceName ______ "$")
+          | where ServiceName != "______"
+          | ______ ServiceName
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*______" ServiceName!="______"
+          | ______ ServiceName
+      S1: Excluí ServiceName que termina en "$" y la cuenta "krbtgt".
+
 # ══════════════════════════════════════════════════════════════════════
 # T2 — Pivoteo (el umbral de L2)
 # ══════════════════════════════════════════════════════════════════════
@@ -864,3 +970,82 @@ T2:
           index=endpoint sourcetype="Sysmon:FileCreate"
           | ______ ______ [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
       S1: Unificá la tabla de archivos con la de procesos usando el SHA256 como clave.
+
+  # ── T2-7..T2-8 — Kerberos: línea base por cuenta, ráfaga por ventana ──
+  # Prácticas previas de SC-003 (§6 del diseño). Mismo dataset que
+  # T1-13..T1-15.
+  - id: T2-7
+    task: |
+      Para `svc_toy1`, contá cuántos tickets recibió con cada tipo de
+      cifrado. ¿Siempre es el mismo?
+    teaches: línea base por cuenta — downgrade vs legacy
+    expect: { rows: 2 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where ServiceName == "svc_toy1"
+          | summarize count() by TicketEncryptionType_CF
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+          | stats count by TicketEncryptionType
+        explain: |
+          `svc_toy1` recibe AES casi siempre, y una vez RC4. Eso NO es lo
+          mismo que `svc_toy2` (otra cuenta del dataset), que siempre
+          recibe RC4 — para esa, RC4 es su línea base, una excepción
+          legacy conocida, no una señal. Para `svc_toy1`, en cambio, el
+          RC4 es un cambio respecto de su propio comportamiento: un
+          downgrade. La señal nunca es "¿esta cuenta tiene RC4?" sola —
+          es "¿esta cuenta CAMBIÓ de lo que normalmente usa?".
+      S2:
+        kql: |
+          SecurityEvent
+          | where ServiceName == "svc_toy1"
+          | ______ count() ______ TicketEncryptionType_CF
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+          | ______ count ______ TicketEncryptionType
+      S1: Agrupá por tipo de cifrado y contá cuántos tickets hay de cada uno.
+
+  - id: T2-8
+    task: |
+      Agrupá las solicitudes de ticket (TGS, sin cuentas de máquina ni
+      `krbtgt`) por quién pidió y por ventanas de 5 minutos, contando
+      cuántas cuentas de servicio DISTINTAS pidió cada uno en cada
+      ventana.
+    teaches: ráfaga por ventana de tiempo (dcount + bin) — la señal central de Kerberoasting
+    expect: { rows: 6 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where EventID == 4769
+          | where not(ServiceName endswith "$")
+          | where ServiceName != "krbtgt"
+          | summarize dcount(ServiceName) by TargetUserName, bin(TimeGenerated, 5m)
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+          | bin _time span=5m
+          | stats dc(ServiceName) by TargetUserName, _time
+        explain: |
+          Cada persona de este dataset pidió una sola cuenta de servicio
+          por ventana de 5 minutos — salvo una, que pidió TRES cuentas
+          distintas en menos de un minuto. Ese es exactamente el patrón
+          que dispara `ALERT-09` en SC-003: no es que una persona haya
+          pedido un ticket (eso es normal, todos los días), es que pidió
+          MUCHOS, de cuentas DISTINTAS, en MUY poco tiempo. `dcount` +
+          `bin` es como se mide esto en una query real — nunca a ojo.
+      S2:
+        kql: |
+          SecurityEvent
+          | where EventID == 4769
+          | where not(ServiceName endswith "$")
+          | where ServiceName != "krbtgt"
+          | summarize ______(ServiceName) by TargetUserName, ______(TimeGenerated, 5m)
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+          | ______ _time span=5m
+          | stats ______(ServiceName) by TargetUserName, _time
+      S1: Contá cuentas de servicio distintas por persona, agrupando el tiempo en ventanas de 5 minutos.

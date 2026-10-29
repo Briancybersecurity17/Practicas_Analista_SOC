@@ -75,6 +75,7 @@ blocks:
       - { kind: exercise, id: T1-9 }
       - { kind: exercise, id: T1-10 }
       - { kind: exercise, id: T1-11 }
+      - { kind: exercise, id: T1-13 }
 
   # ════════════════════════════════════════════════════════════════════
   - id: B2
@@ -93,6 +94,8 @@ blocks:
       - { kind: exercise, id: T1-6 }
       - { kind: exercise, id: T1-7 }
       - { kind: exercise, id: T1-12 }
+      - { kind: exercise, id: T1-14 }
+      - { kind: exercise, id: T1-15 }
 
   # ════════════════════════════════════════════════════════════════════
   - id: B3
@@ -114,6 +117,8 @@ blocks:
       - { kind: exercise, id: T2-5c }
       - { kind: exercise, id: T2-5d }
       - { kind: exercise, id: T2-6 }
+      - { kind: exercise, id: T2-7 }
+      - { kind: exercise, id: T2-8 }
 
   # ════════════════════════════════════════════════════════════════════
   - id: B4
