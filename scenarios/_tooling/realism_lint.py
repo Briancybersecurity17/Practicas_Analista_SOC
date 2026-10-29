@@ -62,9 +62,10 @@ def _kerberos_format_violations(kerberos_events, label=None):
             if field == "status" and value is None:
                 continue
             if not isinstance(value, str) or not HEX_VALUE_RE.match(value.lower()):
+                detail = "" if label else f", no {value!r}"
                 violations.append(
                     f"KRB-L1: {who} {field} tiene que ser un string hex "
-                    f"como \"0x17\", no {value!r}"
+                    f"como \"0x17\"{detail}"
                 )
         # KRB-L2: ServiceName es sAMAccountName ("svc_sql", "HOST$",
         # "krbtgt") o, en un fallo, el SPN pedido — NUNCA "cuenta@REALM".
@@ -74,9 +75,10 @@ def _kerberos_format_violations(kerberos_events, label=None):
         if e.get("type") == "kerberos_service_ticket":
             svc = e.get("service_account")
             if not isinstance(svc, str) or "@" in svc:
+                detail = "" if label else f": {svc!r}"
                 violations.append(
                     f"KRB-L2: {who} service_account no puede llevar @REALM "
-                    f"(ni faltar): {svc!r}"
+                    f"(ni faltar){detail}"
                 )
     return violations
 
