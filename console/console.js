@@ -988,7 +988,7 @@ async function loadRuleReference() {
   const box = $("#rule-ref");
   box.textContent = "";
 
-  box.appendChild(el("div", "side-h", "Regla de referencia (1 TP / 0 FP)"));
+  box.appendChild(el("div", "side-h", "Regla de referencia (0 FP · desplegable)"));
   box.appendChild(el("pre", "compiled", r.reference_rule.trim()));
 
   const d = r.durability || {};
