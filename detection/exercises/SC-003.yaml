@@ -181,14 +181,35 @@ hardening_lesson: |
 
   El salto conceptual es dejar de describir el CIFRADO y empezar a exigir
   INTENCIÓN. RC4 solo no es anómalo; RC4 para una cuenta que normalmente
-  recibe AES sí — es un downgrade que pidió alguien. La excepción
-  documentada es la línea base escrita a mano: se excluye por nombre
-  exacto y la regla queda en 0 FP. De paso, la referencia invierte la
-  condición del cifrado: en vez de "es 0x17", "no es AES" — la
-  recomendación de Microsoft para el 4769, que también cubre DES y la
-  variante EXP de RC4 sin tener que enumerarlas.
+  recibe AES sí — es un downgrade que pidió alguien. De paso, la
+  referencia invierte la condición del cifrado: en vez de "es 0x17", "no
+  es AES" — la recomendación de Microsoft para el 4769, que también cubre
+  DES y la variante EXP de RC4 sin tener que enumerarlas.
 
-  Pero esta regla ve UN ticket. Lo que define al Kerberoasting es la
+  Ahora, seamos honestos con lo que hizo bajar los FP. Ese cambio de
+  cifrado no saca ni uno: sin el bloque `filter_optional_rc4_exception`
+  la referencia sigue en los mismos 146 FP. TODO el endurecimiento de
+  esta regla es una lista blanca: una cuenta de servicio excluida por
+  nombre exacto de ServiceName. No es un criterio estructural (algo que
+  describa la técnica); es un dato del inventario de ACME pegado en la
+  regla. "Esta cuenta SIEMPRE recibe RC4" es línea base real, pero escrita
+  a mano y congelada el día que la escribiste.
+
+  Por qué eso es frágil — tres formas concretas de que se rompa:
+    · IT migra esa cuenta a AES (o la reemplaza por una gMSA) y nadie
+      borra la excepción: queda un punto ciego sobre una cuenta que ya
+      no lo necesita, y el atacante que la roastee no alerta.
+    · Renombran la cuenta, o el servicio pasa a otra con otro nombre: la
+      igualdad exacta deja de matchear y vuelven los FP de golpe — al
+      tercer día nadie mira la alerta.
+    · Aparece otra cuenta legítima con RC4 (otro sistema viejo): la regla
+      empieza a fallar con FP nuevos hasta que alguien la agregue, y cada
+      agregado agranda el punto ciego.
+  Una excepción así se acepta solo con dueño, motivo y fecha de
+  vencimiento, y se revisa contra el atributo msDS-SupportedEncryptionTypes
+  de AD, no de memoria. Y por eso esta regla no puede ser la única capa.
+
+  Además, esta regla ve UN ticket. Lo que define al Kerberoasting es la
   ráfaga: un mismo origen pidiendo muchas cuentas de servicio distintas en
   minutos. Eso no entra en Sigma de un evento; es una correlación (Sigma
   `type: value_count` con `group-by: IpAddress` y `timespan`, que este lab

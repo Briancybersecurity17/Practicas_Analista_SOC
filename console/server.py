@@ -770,8 +770,10 @@ def api_rule_reference(_payload):
     La regla de referencia del ejercicio, y sus lecciones.
 
     Se entrega siempre: no es la clave del escenario, es material didáctico
-    del ejercicio de detección (§10.4). Saber cómo se ve una regla endurecida
-    no resuelve el incidente.
+    del ejercicio de detección (§10.4). No hay gate por ticket/informe —
+    pedirla antes de cerrar el caso puede adelantar alguna pista (la lección
+    de cada ejercicio documenta explícitamente cuándo eso pasa, p. ej. una
+    excepción por cuenta en la regla).
     """
     path = LAB.exercise_path()
     if not path.exists():
