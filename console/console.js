@@ -869,22 +869,19 @@ const RULE_TEMPLATE = `title: Mi detección
 status: experimental
 description: Qué detecta y por qué importa
 references:
-  - https://thedfirreport.com/...
+  - https://ejemplo.com/referencia
 logsource:
   category: process_creation
   product: windows
 detection:
   selection:
-    ParentImage|endswith:
-      - '\\\\WINWORD.EXE'
-      - '\\\\EXCEL.EXE'
-    Image|endswith: '\\\\rundll32.exe'
+    Image|endswith: '\\\\ejemplo.exe'
   filter_legitimo:
     ProcessCommandLine|contains: 'C:\\\\Program Files'
   condition: selection and not 1 of filter_*
 falsepositives:
-  - Complementos de Office que cargan DLLs del sistema
-level: high
+  - Describí acá qué actividad legítima podría coincidir
+level: medium
 `;
 
 async function measureRule() {
@@ -943,9 +940,13 @@ async function measureRule() {
   if (r.fp > 0) {
     body.appendChild(el("div", "side-h", "De dónde vienen los FP"));
     const wrap = el("div", "table-wrap");
+    const kerberos = r.fp_source_kind === "kerberos";
     const t = el("table");
     const th = el("tr");
-    for (const c of ["n", "proceso padre", "línea de comandos"]) {
+    const headers = kerberos
+      ? ["n", "cuenta de servicio", "IP del pedido"]
+      : ["n", "proceso padre", "línea de comandos"];
+    for (const c of headers) {
       th.appendChild(el("th", null, c));
     }
     const head = el("thead"); head.appendChild(th); t.appendChild(head);
@@ -1016,6 +1017,13 @@ async function loadRuleReference() {
       if (e.defeats) {
         const p = el("div", "bridge-teaches", "Derrota: " + e.defeats);
         card.appendChild(p);
+      }
+      if (e.survives) {
+        const p = el("div", "bridge-teaches", "Sobrevive: " + e.survives);
+        card.appendChild(p);
+      }
+      if (e.note) {
+        card.appendChild(el("div", "bridge-teaches", e.note));
       }
       box.appendChild(card);
     }

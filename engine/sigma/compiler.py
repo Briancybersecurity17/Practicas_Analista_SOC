@@ -242,12 +242,40 @@ def resolve_condition(expr, blocks):
     return result
 
 
-def compile_rule(rule, stack, mapping):
+def _spl_sourcetype(spec, category, host_os, events):
+    """
+    El sourcetype SPL real para los datos de este escenario.
+
+    `os_sourcetypes` (ej. "sysmon:linux") es la variante que usan los hosts
+    Linux — sin esto, mostrar siempre el sourcetype Windows por defecto
+    significa que pegar la query compilada en la consola real (que sí
+    filtra por host_os, a diferencia de measure()) da 0 filas para un
+    escenario íntegramente Linux como SC-002.
+    """
+    default = spec["sourcetype"]
+    overrides = spec.get("os_sourcetypes")
+    if not overrides or not host_os or not events:
+        return default
+    for event in events:
+        if event.get("type") != category:
+            continue
+        os_name = host_os.get(event.get("host"))
+        if os_name in overrides:
+            return overrides[os_name]
+    return default
+
+
+def compile_rule(rule, stack, mapping, host_os=None, events=None):
     """
     Regla Sigma → Query del motor.
 
     `mapping` es schema/mappings/{stack}.yaml: el mismo que usa el
     renderizador de escenarios. Esa es la simetría de §10.1.
+
+    `host_os`/`events` son opcionales (§10.4, texto mostrado al alumno):
+    con ellos, el sourcetype SPL resuelve a la variante real que usan los
+    datos del escenario (ver `_spl_sourcetype`). Sin ellos, el
+    comportamiento es el de siempre.
     """
     category = rule["logsource"]["category"]
     if category not in mapping["tables"]:
@@ -257,7 +285,8 @@ def compile_rule(rule, stack, mapping):
         )
 
     spec = mapping["tables"][category]
-    source = spec["table"] if stack == "kql" else spec["sourcetype"]
+    source = (spec["table"] if stack == "kql"
+              else _spl_sourcetype(spec, category, host_os, events))
 
     # Sigma usa nombres de campo de Sysmon; hay que traducirlos al stack.
     # El mapeo neutral ya tiene la correspondencia en los dos sentidos.

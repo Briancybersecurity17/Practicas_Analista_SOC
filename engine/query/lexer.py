@@ -150,6 +150,18 @@ def tokenize(text):
             tokens.append(Token("IDENT", text[start:i], start))
             continue
 
+        # Operadores KQL negados con nombre: !contains, !startswith,
+        # !endswith (sintaxis real de Kusto). != y !~ ya se resuelven en
+        # el loop de operadores simbólicos (el siguiente carácter ahí es
+        # '=' o '~', nunca una letra, así que no compiten con esta rama).
+        if ch == "!" and i + 1 < n and text[i + 1].isalpha():
+            start = i
+            i += 1
+            while i < n and (text[i].isalnum() or text[i] == "_"):
+                i += 1
+            tokens.append(Token("IDENT", text[start:i], start))
+            continue
+
         # Operadores simbólicos
         matched = False
         for op in OPERATORS:

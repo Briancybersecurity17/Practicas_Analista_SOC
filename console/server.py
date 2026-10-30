@@ -747,8 +747,10 @@ def api_rule_measure(payload):
         return {"ok": False, "error": str(e), "kind": "sigma"}
 
     try:
-        compiled = compile_rule_text(text, stack,
-                                     LAB.engine(stack).mapping)
+        active_engine = LAB.engine(stack)
+        compiled = compile_rule_text(text, stack, active_engine.mapping,
+                                     host_os=active_engine.host_os,
+                                     events=active_engine.events)
     except SigmaError:
         compiled = None
 
@@ -758,6 +760,7 @@ def api_rule_measure(payload):
         "fp": m.fp,
         "deployable": m.deployable,
         "fp_limit": DEPLOYABLE_FP_LIMIT,
+        "fp_source_kind": m.fp_source_kind,
         "fp_sources": [{"parent": s[0][0], "cmdline": s[0][1], "count": s[1]}
                        for s in m.fp_sources()[:8]],
         "compiled": compiled,

@@ -45,6 +45,18 @@ class Measurement:
     def deployable(self):
         return self.tp > 0 and self.fp <= DEPLOYABLE_FP_LIMIT
 
+    @property
+    def fp_source_kind(self):
+        """'kerberos' o 'process' — qué forman las tuplas de fp_sources()
+
+        (§10.4, lo que console.js necesita para rotular bien la tabla de
+        FP — ver fp_sources() para el mismo criterio de fila).
+        """
+        if any("ServiceName" in row or "TargetUserName" in row
+               for row in self.fp_rows):
+            return "kerberos"
+        return "process"
+
     def fp_sources(self, limit=5):
         """De dónde vienen los falsos positivos — lo que guía el hardening."""
         counter = Counter()
@@ -138,11 +150,21 @@ def measure(rule_text, stack, scenario_dir, benign_dir):
     return Measurement(rule, true_positives, false_positives, len(chain))
 
 
-def compile_to_query_text(rule_text, stack, mapping):
-    """El KQL/SPL que la regla produce — se le muestra al alumno (§10.4)."""
+def compile_to_query_text(rule_text, stack, mapping, host_os=None, events=None):
+    """
+    El KQL/SPL que la regla produce — se le muestra al alumno (§10.4).
+
+    `host_os`/`events` (opcionales): para que el SPL mostrado use el
+    sourcetype real de los datos del escenario activo (ver
+    `compile_rule`/`_spl_sourcetype` en compiler.py) — sin esto, pegar la
+    query en la consola real puede dar 0 filas para un escenario Linux.
+    """
     rule = parse_rule(rule_text)
-    query = compile_rule(rule, stack, mapping)
+    query = compile_rule(rule, stack, mapping, host_os=host_os, events=events)
     where = query.stages[0].condition
+
+    def esc(value):
+        return str(value).replace('"', '\\"')
 
     def render(cond, depth=0):
         from qast import BoolOp, Comparison, Not
@@ -153,19 +175,21 @@ def compile_to_query_text(rule_text, stack, mapping):
         if isinstance(cond, Not):
             return f"not ({render(cond.operand, depth + 1)})"
         if isinstance(cond, Comparison):
+            value = esc(cond.value)
             if stack == "kql":
                 if cond.op in ("contains", "startswith", "endswith"):
-                    return f'{cond.field} {cond.op} "{cond.value}"'
-                return f'{cond.field} == "{cond.value}"'
+                    return f'{cond.field} {cond.op} "{value}"'
+                return f'{cond.field} == "{value}"'
             if cond.op == "contains":
-                return f'{cond.field}="*{cond.value}*"'
+                return f'{cond.field}="*{value}*"'
             if cond.op == "startswith":
-                return f'{cond.field}="{cond.value}*"'
+                return f'{cond.field}="{value}*"'
             if cond.op == "endswith":
-                return f'{cond.field}="*{cond.value}"'
-            return f'{cond.field}="{cond.value}"'
+                return f'{cond.field}="*{value}"'
+            return f'{cond.field}="{value}"'
         return str(cond)
 
     if stack == "kql":
         return f"{query.source}\n| where {render(where)}"
-    return f'index=endpoint sourcetype="{query.source}"\n| search {render(where)}'
+    index = mapping["tables"][rule["logsource"]["category"]].get("index", "endpoint")
+    return f'index={index} sourcetype="{query.source}"\n| search {render(where)}'

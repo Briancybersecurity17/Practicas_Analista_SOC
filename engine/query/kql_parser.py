@@ -153,6 +153,8 @@ class KQLParser:
             op = op_tok.value.lower()
             if op in STRING_OPS:
                 self.ts.next()
+                if op.startswith("!"):
+                    return Not(Comparison(field, op[1:], self.parse_value()))
                 return Comparison(field, "contains" if op == "has" else op,
                                   self.parse_value())
             raise QuerySyntaxError(
