@@ -34,9 +34,13 @@
 # (osquery) — se cita la sintaxis real de PowerShell para la misma
 # pregunta. El mecanismo de -enc (base64 sobre UTF-16LE, no UTF-8) se
 # verificó ejecutando la codificación real, no de memoria. El ejercicio
-# usa el comando YA EXISTENTE en la cadena de SC-001 (evt-0720,
-# "powershell.exe -nop -w hidden -enc SQBuAHYAbwBrAGUALQBDAG0A"), no uno
-# inventado.
+# T0-9 usa un comando de EJEMPLO, ficticio a propósito: está en el Bloque 0,
+# que el alumno recorre antes de investigar SC-001, así que no puede citar
+# ningún evento ni línea de comandos real de ese caso (trampa #15;
+# training/test_block0_no_sc001.py lo verifica contra el motor). El base64
+# del ejemplo es UTF-16LE de "Start-BitsTransfer -Source http://...",
+# cortado a 28 caracteres: decodifica a "Start-Bits" + un carácter roto
+# (verificado ejecutando base64.b64decode(...).decode("utf-16-le")).
 
 version: 1.0
 
@@ -185,10 +189,11 @@ reference:
 exercises:
   - id: T0-9
     question: |
-      En SC-001, el evento evt-0720 (el pivote crítico del incidente) tiene
-      esta línea de comandos:
+      Estás triando una alerta en WS-LOG-04 (un equipo de Logística). El
+      evento que la disparó tiene esta línea de comandos, con mshta.exe
+      como proceso padre:
 
-          powershell.exe -nop -w hidden -enc SQBuAHYAbwBrAGUALQBDAG0A
+          powershell.exe -nop -w hidden -enc UwB0AGEAcgB0AC0AQgBpAHQAcwBU
 
       Intentás decodificar el base64 y te da un texto cortado, sin
       sentido completo. ¿Qué concluís sobre la línea de comandos en su
@@ -215,14 +220,18 @@ exercises:
       quiere ser vista ni leída.
 
       El error de decodificación en sí mismo no invalida nada: el texto
-      capturado en el dataset está deliberadamente truncado — en un
-      incidente real, un comando puede estar cortado por el límite de
-      longitud del log, o tener más capas de ofuscación detrás (otra
-      capa de base64, compresión). No decodificar limpio no es lo mismo
-      que "no hay nada que ver" — es información incompleta, y seguís
-      teniendo los metadatos de la ejecución: quién, cuándo, desde qué
-      proceso padre (RUNDLL.exe, en este caso — un LOLBin lanzando
-      PowerShell oculto es, otra vez, comportamiento antes que artefacto).
+      de este ejemplo está deliberadamente truncado (decodifica a
+      "Start-Bits" y un carácter roto) — en un incidente real, un comando
+      puede estar cortado por el límite de longitud del log, o tener más
+      capas de ofuscación detrás (otra capa de base64, compresión). No
+      decodificar limpio no es lo mismo que "no hay nada que ver" — es
+      información incompleta, y seguís teniendo los metadatos de la
+      ejecución: quién, cuándo, desde qué proceso padre (mshta.exe, en
+      este caso — un LOLBin lanzando PowerShell oculto es, otra vez,
+      comportamiento antes que artefacto). Y aun cortado, "Start-Bits"
+      ya sugiere `Start-BitsTransfer`, un cmdlet de descarga: el
+      fragmento orienta la siguiente pregunta (¿hubo conexión saliente?)
+      aunque no la responda.
 
       Las otras tres opciones comparten el mismo error: tratan la
       decodificación como condición necesaria para actuar. En un SOC
