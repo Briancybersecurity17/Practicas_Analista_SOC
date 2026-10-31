@@ -102,7 +102,7 @@ questions:
     spec_ref: "§6.1 tradecraft_level, §10.3 durabilidad"
     expected_points:
       - Binario legítimo del sistema usado para fines maliciosos (rundll32, mshta, certutil, regsvr32).
-      - Complica porque no podés bloquear el binario: lo usa Windows.
+      - "Complica porque no podés bloquear el binario: lo usa Windows."
       - La detección va a los PARÁMETROS y al contexto (quién lo lanzó, desde dónde carga).
     strong_answer: |
       Un LOLBin es un binario firmado por Microsoft que ya está en el
@@ -192,9 +192,9 @@ questions:
     spec_ref: "§7.2 señuelos, benign-corpus (agente APM con beaconing legítimo)"
     expected_points:
       - El intervalo regular es sospechoso pero NO concluyente.
-      - Hay software legítimo que hace beaconing: agentes de monitoreo, APM, telemetría.
+      - "Hay software legítimo que hace beaconing: agentes de monitoreo, APM, telemetría."
       - Lo que decide es QUÉ PROCESO lo hace y si el dominio tiene reputación/registro reciente.
-      - El jitter: el C2 moderno NO usa intervalos exactos — un intervalo perfecto puede ser *menos* sospechoso.
+      - "El jitter: el C2 moderno NO usa intervalos exactos — un intervalo perfecto puede ser *menos* sospechoso."
     strong_answer: |
       Es sospechoso, pero no alcanza. Lo primero que miro es qué proceso
       genera el tráfico: si es un agente de APM o de monitoreo firmado,
@@ -226,8 +226,8 @@ questions:
     spec_ref: "§SC-001 svc_backup, rubrics/escalation.yaml"
     expected_points:
       - Una cuenta de servicio autenticando desde una workstation es anómalo por diseño.
-      - Hipótesis principal: robo de credenciales o de token.
-      - Esto SÍ escala: una cuenta de servicio tiene alcance que una de usuario no.
+      - "Hipótesis principal: robo de credenciales o de token."
+      - "Esto SÍ escala: una cuenta de servicio tiene alcance que una de usuario no."
       - Contener el host no contiene la cuenta.
     strong_answer: |
       Una cuenta de servicio no debería autenticar desde una estación de
@@ -256,8 +256,8 @@ questions:
     time_hint: 150
     spec_ref: "§12.4, rubrics/escalation.yaml"
     expected_points:
-      - Criterio, no lista: cuando la contención excede tu autoridad, cuando hay múltiples hosts/cuentas, cuando hay credenciales comprometidas, cuando el adversario está activo.
-      - Lo que NO justifica: la severidad que puso el EDR, no conocer la familia de malware, el volumen de alertas, la propia incertidumbre.
+      - "Criterio, no lista: cuando la contención excede tu autoridad, cuando hay múltiples hosts/cuentas, cuando hay credenciales comprometidas, cuando el adversario está activo."
+      - "Lo que NO justifica: la severidad que puso el EDR, no conocer la familia de malware, el volumen de alertas, la propia incertidumbre."
       - Escalar de más quema credibilidad.
     strong_answer: |
       Mi criterio es: escalo cuando la respuesta correcta excede lo que
@@ -291,7 +291,7 @@ questions:
     expected_points:
       - Admitir que no lo usó, sin rodeos.
       - Nombrar lo que SÍ usó y lo transferible.
-      - El concepto clave: las preguntas de investigación son las mismas; cambia la sintaxis y el nombre de las tablas.
+      - "El concepto clave: las preguntas de investigación son las mismas; cambia la sintaxis y el nombre de las tablas."
     strong_answer: |
       No lo usé. Trabajé con Defender XDR y con Splunk sobre Sysmon.
 
@@ -320,7 +320,7 @@ questions:
     expected_points:
       - No ponerse a la defensiva ni echar culpas al EDR o al proceso.
       - Reconstruir qué información tenía y qué le faltó mirar.
-      - Decir qué cambiaría: en la detección, en el proceso de cierre, en su propio checklist.
+      - "Decir qué cambiaría: en la detección, en el proceso de cierre, en su propio checklist."
       - Honestidad > justificación.
     strong_answer: |
       Lo primero sería reconstruir qué vi y qué no miré. Un falso negativo
@@ -350,9 +350,9 @@ questions:
     time_hint: 120
     spec_ref: "§10.2 ejecución doble, §10.5 corpus benigno"
     expected_points:
-      - No. Una regla con 300 FP/día no se despliega: se ignora, que es peor que no tenerla.
-      - El costo real es la fatiga de alertas: entrena al turno a cerrar sin mirar.
-      - Qué hacer: endurecer con las fuentes de FP, o bajarla a hunt/monitor en vez de alerta.
+      - "No. Una regla con 300 FP/día no se despliega: se ignora, que es peor que no tenerla."
+      - "El costo real es la fatiga de alertas: entrena al turno a cerrar sin mirar."
+      - "Qué hacer: endurecer con las fuentes de FP, o bajarla a hunt/monitor en vez de alerta."
     strong_answer: |
       No. Una regla con 300 alertas por día no se despliega como alerta,
       porque a la semana el turno la va a cerrar sin leerla — y entonces

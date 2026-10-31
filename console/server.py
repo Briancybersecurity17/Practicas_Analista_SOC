@@ -53,6 +53,7 @@ import logmgmt  # noqa: E402
 import threat_intel  # noqa: E402
 import email_security  # noqa: E402
 import newsletter  # noqa: E402
+import interview  # noqa: E402  (raíz del repo: el mismo módulo que el CLI)
 import ticket  # noqa: E402
 import track  # noqa: E402
 import playbook  # noqa: E402
@@ -1555,6 +1556,156 @@ def api_newsletter_list(payload):
     return {"ok": True, "news": news}
 
 
+# ── Entrevista técnica (SPEC §14bis.3) ────────────────────────────────
+# Misma lógica que `interview.py` (raíz), importada, no reescrita. El
+# historial es `interview.json`, propio — NO la sesión del caso — y el
+# mismo archivo que usa el CLI, así que los dos comparten rondas.
+#
+# La regla del ejercicio: la respuesta modelo (`interview.REVEAL_FIELDS`)
+# sale recién en `/api/interview/answer`, después de que el alumno
+# respondió. `/next` entrega solo la pregunta.
+# `interview-bank.yaml` no es un escenario ni tiene clave del SIEM: no
+# aplica la frontera de aislamiento de SPEC §4.2.
+
+def interview_path():
+    # Se resuelve al llamar (no al importar) para que un test pueda
+    # sandboxear `PROGRESS`, igual que la sesión.
+    return PROGRESS / "interview.json"
+
+
+def _interview_question(qid):
+    bank = interview.load_bank()
+    for q in bank["questions"]:
+        if q["id"].upper() == str(qid or "").upper():
+            return bank, q
+    return bank, None
+
+
+def api_interview_next(payload):
+    mode = payload.get("mode") or "single"
+    kind = payload.get("kind") or None
+    if mode not in ("single", "full"):
+        return {"ok": False, "error": f"Modo desconocido: {mode!r} "
+                                      "(single o full)."}
+    if kind and kind not in interview.KINDS:
+        return {"ok": False, "error": f"Tipo desconocido: {kind!r} "
+                                      f"({', '.join(interview.KINDS)})."}
+    questions = interview.load_bank()["questions"]
+    picked = (interview.pick_round(questions, kind) if mode == "full"
+              else interview.pick_single(questions, kind))
+    if not picked:
+        return {"ok": False, "error": "No hay preguntas de ese tipo."}
+    # `started` identifica la ronda; no se escribe nada hasta la primera
+    # respuesta (una ronda sin respuestas no queda en el historial).
+    return {"ok": True, "mode": mode, "started": interview.now_iso(),
+            "questions": [interview.public_question(q) for q in picked]}
+
+
+def api_interview_answer(payload):
+    bank, q = _interview_question(payload.get("id"))
+    if q is None:
+        return {"ok": False, "error": f"No existe la pregunta "
+                                      f"{payload.get('id')!r}."}
+    answer = (payload.get("answer") or "").strip()
+    if not answer:
+        return {"ok": False, "error": "La respuesta está vacía."}
+    started = payload.get("started")
+    if not started:
+        return {"ok": False, "error": "Falta `started` (lo entrega "
+                                      "/api/interview/next)."}
+    try:
+        seconds = max(0, int(payload.get("seconds") or 0))
+    except (TypeError, ValueError):
+        seconds = 0
+
+    path = interview_path()
+    data = interview.load_answers(path)
+    round_entry = next((r for r in data["rounds"]
+                        if r.get("started") == started),
+                       {"started": started, "answers": []})
+    # Sin editar: si esta pregunta ya se respondió en esta ronda, la
+    # respuesta guardada no se pisa — se devuelve la modelo igual.
+    if not any(a["id"] == q["id"] for a in round_entry["answers"]):
+        round_entry["answers"].append({
+            "id": q["id"], "answer": answer, "seconds": seconds,
+            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "self_check": {}})
+        interview.save_answers(interview.upsert_round(data, round_entry),
+                               path)
+    model = {k: q[k] for k in interview.REVEAL_FIELDS}
+    return {"ok": True, "id": q["id"], "seconds": seconds,
+            "time_hint": q["time_hint"], "words": len(answer.split()),
+            "chars": len(answer), **model, "rubric": bank["rubric"]}
+
+
+def api_interview_self_check(payload):
+    bank, q = _interview_question(payload.get("id"))
+    if q is None:
+        return {"ok": False, "error": f"No existe la pregunta "
+                                      f"{payload.get('id')!r}."}
+    marks = payload.get("marks") or {}
+    valid = {r["id"] for r in bank["rubric"]}
+    if (not isinstance(marks, dict) or set(marks) - valid
+            or not all(isinstance(v, bool) for v in marks.values())):
+        return {"ok": False, "error": "`marks` tiene que ser "
+                                      "{criterio: true/false} con criterios "
+                                      f"de la rúbrica ({', '.join(sorted(valid))})."}
+    started = payload.get("started")
+    path = interview_path()
+    data = interview.load_answers(path)
+    rounds = [r for r in data["rounds"]
+              if not started or r.get("started") == started]
+    target = None
+    for r in reversed(rounds):
+        for a in reversed(r["answers"]):
+            if a["id"] == q["id"]:
+                target = a
+                break
+        if target:
+            break
+    if target is None:
+        return {"ok": False, "error": f"{q['id']} no tiene una respuesta "
+                                      "guardada en esa ronda."}
+    target["self_check"] = marks
+    interview.save_answers(data, path)
+    return {"ok": True, "id": q["id"], "self_check": marks}
+
+
+def api_interview_round_summary(payload):
+    started = payload.get("started")
+    data = interview.load_answers(interview_path())
+    round_entry = next((r for r in data["rounds"]
+                        if r.get("started") == started), None)
+    if not round_entry or not round_entry["answers"]:
+        return {"ok": False, "error": "Esa ronda no tiene respuestas "
+                                      "guardadas."}
+    summary = interview.round_tally(round_entry, interview.load_bank()["rubric"])
+    return {"ok": True, "started": started, **summary}
+
+
+def api_interview_history(payload):
+    by_id = {q["id"]: q for q in interview.load_bank()["questions"]}
+    data = interview.load_answers(interview_path())
+    rounds = []
+    for r in data["rounds"]:
+        answers = []
+        for a in r.get("answers", []):
+            q = by_id.get(a["id"])
+            if not q:
+                continue
+            answers.append({**a, "question": q["question"],
+                            "kind": q["kind"], "difficulty": q["difficulty"],
+                            "words": len(a["answer"].split())})
+        if answers:
+            rounds.append({"started": r["started"], "answers": answers})
+    return {"ok": True, "rounds": rounds,
+            "progression": interview.progression(data["rounds"])}
+
+
+def api_interview_rubric(payload):
+    return {"ok": True, "rubric": interview.load_bank()["rubric"]}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -1607,6 +1758,13 @@ ROUTES = {
     "/api/email/restore": api_email_restore,
     # v2.8 — Organización ACME / Comunicación Interna / Newsletter
     "/api/newsletter/list": api_newsletter_list,
+    # Entrevista técnica (SPEC §14bis.3, interview-bank.yaml)
+    "/api/interview/next": api_interview_next,
+    "/api/interview/answer": api_interview_answer,
+    "/api/interview/self-check": api_interview_self_check,
+    "/api/interview/round-summary": api_interview_round_summary,
+    "/api/interview/history": api_interview_history,
+    "/api/interview/rubric": api_interview_rubric,
     # Monitoring + Case Management + Playbook
     "/api/monitoring/alerts": api_monitoring_alerts,
     "/api/monitoring/create-ticket": api_monitoring_create_ticket,
@@ -1629,6 +1787,8 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/threat-intel/lookup",
              "/api/email/inbox",
              "/api/newsletter/list",
+             "/api/interview/next", "/api/interview/history",
+             "/api/interview/rubric",
              "/api/monitoring/alerts", "/api/playbook/get")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",

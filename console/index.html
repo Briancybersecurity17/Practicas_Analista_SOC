@@ -84,6 +84,17 @@
         </span>
         <span class="menu-item-go" aria-hidden="true">▸</span>
       </button>
+
+      <button class="menu-item" data-go="interview">
+        <span class="menu-item-k">05</span>
+        <span class="menu-item-body">
+          <span class="menu-item-t">Entrevista técnica</span>
+          <span class="menu-item-d">Simulacro de entrevista: una alerta en
+            pantalla, respondés sin editar, se evalúa cómo lo comunicaste.</span>
+          <span class="menu-item-meta" id="menu-interview-meta"></span>
+        </span>
+        <span class="menu-item-go" aria-hidden="true">▸</span>
+      </button>
     </nav>
 
     <p class="menu-foot">
@@ -243,6 +254,74 @@
         </div>
       </section>
     </div>
+  </div>
+</div>
+
+<!-- ══ ENTREVISTA TÉCNICA ═══════════════════════════════════════════════
+     SPEC §14bis.3, training/interview-bank.yaml. Herramienta aparte, no un
+     paso del camino de bloques: entrena comunicar bajo presión, no
+     escribir queries. Mismo flujo que `python interview.py` y mismo
+     historial (progress/<perfil>/interview.json). La respuesta modelo
+     llega del servidor recién después de enviar la propia. -->
+<div class="screen sub" id="screen-interview" hidden>
+  <div class="sub-wrap iv-wrap">
+    <header class="sub-head">
+      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <h2>Entrevista técnica</h2>
+    </header>
+
+    <nav class="iv-nav" id="iv-nav" aria-label="Modos de la entrevista">
+      <button class="iv-nav-item" data-iv="single" aria-current="true">Pregunta suelta</button>
+      <button class="iv-nav-item" data-iv="full">Ronda completa</button>
+      <button class="iv-nav-item" data-iv="review">Repasar respuestas</button>
+      <button class="iv-nav-item" data-iv="rubric">Qué se evalúa</button>
+    </nav>
+
+    <section class="iv-section" data-iv-section="single">
+      <div class="iv-start">
+        <p class="iv-lead">Una pregunta al azar. Respondé de una sola pasada:
+          al enviar, el texto se congela y recién ahí ves la respuesta modelo.</p>
+        <label class="iv-field">
+          <span>Tipo</span>
+          <select class="iv-kind">
+            <option value="">Cualquiera</option>
+            <option value="concepto">Concepto</option>
+            <option value="situacional">Situacional</option>
+            <option value="trampa">Trampa</option>
+          </select>
+        </label>
+        <button class="primary iv-begin">Nueva pregunta</button>
+      </div>
+      <div class="iv-run" hidden></div>
+    </section>
+
+    <section class="iv-section" data-iv-section="full" hidden>
+      <div class="iv-start">
+        <p class="iv-lead">Cinco preguntas mezcladas (hasta 2 por tipo), como
+          en una entrevista real. Al final, el patrón de tu auto-chequeo.</p>
+        <label class="iv-field">
+          <span>Tipo</span>
+          <select class="iv-kind">
+            <option value="">Mezclados</option>
+            <option value="concepto">Concepto</option>
+            <option value="situacional">Situacional</option>
+            <option value="trampa">Trampa</option>
+          </select>
+        </label>
+        <button class="primary iv-begin">Empezar ronda</button>
+      </div>
+      <div class="iv-run" hidden></div>
+    </section>
+
+    <section class="iv-section" data-iv-section="review" hidden>
+      <div class="iv-review" id="iv-review"></div>
+    </section>
+
+    <section class="iv-section" data-iv-section="rubric" hidden>
+      <p class="iv-lead">No es si acertaste: es cómo comunicaste. Una respuesta
+        correcta pero desordenada falla la entrevista.</p>
+      <div class="iv-rubric" id="iv-rubric"></div>
+    </section>
   </div>
 </div>
 

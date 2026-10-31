@@ -2151,3 +2151,121 @@
 .org-3d-dept { display: flex; justify-content: space-between; gap: 8px; }
 .org-3d-chip { font: 700 10px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); text-transform: uppercase; }
 .org-host-row.contained { color: var(--crit, #d6333f); border-color: var(--crit, #d6333f); }
+
+/* ── Entrevista técnica (SPEC §14bis.3) ─────────────────────────────────
+   Pantalla de lectura y escritura de prosa, no de tablas: el texto va a
+   un ancho de lectura (~80ch) y el cromo se queda en los bordes de la
+   tarjeta. Sin animación: el reloj es un texto que cambia, nada pulsa.
+   Sí/No del auto-chequeo usan --ok / --media, no el cyan de la interfaz
+   ni la paleta de severidad: no son alertas. */
+.iv-wrap { max-width: 980px; }
+.iv-nav { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 0 12px; border-bottom: 1px solid var(--line, #262e3a); margin-bottom: 16px; }
+.iv-nav-item {
+  padding: 6px 12px;
+  font: 700 11px/1.3 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  background: transparent;
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 3px);
+  cursor: pointer;
+}
+.iv-nav-item:hover { color: var(--fg, #d7dde6); border-color: var(--fg-dim, #8b97a6); }
+/* Por presencia del atributo, no ="true" (trampa #20, toggleAttribute). */
+.iv-nav-item[aria-current] { color: var(--accent, #4da3ff); border-color: var(--accent, #4da3ff); }
+.iv-nav-item:focus-visible, .iv-yn:focus-visible { outline: 2px solid var(--accent, #4da3ff); outline-offset: 2px; }
+
+.iv-lead, .iv-note, .iv-rule {
+  margin: 0 0 12px;
+  max-width: 80ch;
+  font: 400 12px/1.5 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.iv-start { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.iv-field { display: flex; align-items: center; gap: 8px; font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
+
+.iv-card {
+  padding: 14px 18px 16px;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-left: 2px solid var(--accent-dim, #2a4866);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+}
+.iv-card-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.iv-qid { font: 700 12px/1 var(--display, var(--mono, monospace)); letter-spacing: .06em; color: var(--accent, #4da3ff); }
+.iv-tag, .iv-count { font: 400 11px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); text-transform: uppercase; }
+.iv-clock { margin-left: auto; font: 400 12px/1 var(--mono, monospace); color: var(--fg-faint, #5d6876); font-variant-numeric: tabular-nums; }
+.iv-question p { margin: 0 0 8px; max-width: 80ch; font: 500 15px/1.5 var(--sans, sans-serif); color: var(--fg, #d7dde6); }
+.iv-answer {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 150px;
+  resize: vertical;
+  font: 400 13px/1.55 var(--mono, monospace);
+}
+/* Congelada: se sigue leyendo bien, pero se ve que ya no se escribe. */
+.iv-answer[readonly] { opacity: .8; border-style: dashed; cursor: default; }
+.iv-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.iv-keyhint { font: 400 11px/1 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
+
+.iv-model { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line, #262e3a); }
+.iv-h {
+  margin: 16px 0 6px;
+  font: 700 11px/1.3 var(--display, var(--mono, monospace));
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+.iv-stats { margin: 0 0 6px; font: 400 12px/1.5 var(--mono, monospace); color: var(--fg, #d7dde6); }
+.iv-warn { margin: 0 0 6px; font: 400 12px/1.5 var(--mono, monospace); color: var(--media, #d29922); }
+.iv-points { margin: 0; padding-left: 18px; max-width: 80ch; }
+.iv-points li { margin: 0 0 4px; font: 400 13px/1.5 var(--sans, sans-serif); }
+.iv-prose p { margin: 0 0 8px; max-width: 80ch; font: 400 13px/1.55 var(--sans, sans-serif); }
+.iv-strong { padding-left: 12px; border-left: 2px solid var(--line, #262e3a); }
+.iv-ref { margin: 8px 0 0; font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
+
+.iv-checks { display: flex; flex-direction: column; gap: 4px; }
+.iv-check {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 3px);
+}
+.iv-check-q { font: 400 13px/1.4 var(--sans, sans-serif); }
+.iv-yn-group { display: flex; gap: 4px; flex-shrink: 0; }
+.iv-yn { min-width: 44px; }
+/* aria-pressed se escribe con setAttribute("true"/"false"), no con
+   toggleAttribute: acá sí vale comparar por valor. */
+.iv-yn[data-v="yes"][aria-pressed="true"] { color: var(--ok, #3fb950); border-color: var(--ok, #3fb950); }
+.iv-yn[data-v="no"][aria-pressed="true"] { color: var(--media, #d29922); border-color: var(--media, #d29922); }
+
+.iv-sum-title { margin: 0 0 4px; font: 700 14px/1.3 var(--display, var(--sans, sans-serif)); letter-spacing: .05em; text-transform: uppercase; }
+.iv-tally { display: flex; flex-direction: column; gap: 2px; }
+.iv-tally-row { display: flex; gap: 12px; align-items: baseline; font: 400 12px/1.6 var(--mono, monospace); }
+.iv-tally-rate { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--ok, #3fb950); }
+.iv-tally-row[data-weak] .iv-tally-rate { color: var(--media, #d29922); }
+.iv-tally-date { color: var(--fg-faint, #5d6876); }
+.iv-weak { margin: 0 0 10px; }
+.iv-weak-q { margin: 0 0 4px; font: 600 13px/1.4 var(--sans, sans-serif); }
+
+.iv-empty { color: var(--fg-faint, #5d6876); }
+.iv-round { margin-bottom: 18px; }
+.iv-past { padding: 8px 0; border-bottom: 1px solid var(--line, #262e3a); }
+.iv-past-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.iv-past-q { flex: 1; font: 500 13px/1.4 var(--sans, sans-serif); }
+.iv-past-meta { font: 400 11px/1 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
+.iv-past-answer { margin: 6px 0; max-width: 80ch; white-space: pre-wrap; font: 400 12px/1.5 var(--mono, monospace); color: var(--fg, #d7dde6); }
+.iv-past-marks { display: flex; gap: 10px; flex-wrap: wrap; }
+.iv-mark { font: 400 11px/1.4 var(--mono, monospace); color: var(--ok, #3fb950); }
+.iv-mark[data-v="no"] { color: var(--media, #d29922); }
+
+.iv-rubric { display: flex; flex-direction: column; gap: 10px; }
+.iv-crit { padding: 10px 14px; background: var(--bg-panel, #141a22); border: 1px solid var(--line, #262e3a); border-radius: var(--r, 4px); }
+.iv-crit-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 8px; }
+.iv-crit-w { min-width: 4ch; font: 700 13px/1 var(--display, var(--mono, monospace)); color: var(--accent, #4da3ff); }
+.iv-crit-q { font: 600 13px/1.4 var(--sans, sans-serif); }
+.iv-crit-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.iv-crit-label { display: block; margin-bottom: 4px; font: 700 10px/1 var(--mono, monospace); text-transform: uppercase; color: var(--ok, #3fb950); }
+.iv-crit-col[data-v="bad"] .iv-crit-label { color: var(--media, #d29922); }
+@media (max-width: 720px) { .iv-crit-cols { grid-template-columns: 1fr; } }
