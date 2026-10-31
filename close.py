@@ -13,6 +13,7 @@ evaluador debe leer. El orquestador ve esa lista, no su contenido.
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,7 +34,22 @@ from publish import publish_case  # noqa: E402
 SCENARIO = "SC-001"
 SCENARIO_DIR = ROOT / "scenarios" / "SC-001-macro-to-c2"
 PROFILE = "brian"
-PROGRESS = ROOT / "progress" / PROFILE
+# SOC_PROGRESS_ROOT: para que un test pueda sandboxear el progreso real
+# (trampa #4) en vez de leer/escribir contra progress/<perfil> de verdad.
+# Sin la env var, el comportamiento es idéntico al de siempre.
+PROGRESS_ROOT = (Path(os.environ["SOC_PROGRESS_ROOT"])
+                 if os.environ.get("SOC_PROGRESS_ROOT") else ROOT / "progress")
+PROGRESS = PROGRESS_ROOT / PROFILE
+
+
+def _rel(path):
+    """Ruta relativa al repo para mostrar; absoluta si está fuera (sandbox
+    de SOC_PROGRESS_ROOT en un tempdir — relative_to(ROOT) levantaría
+    ValueError)."""
+    try:
+        return path.relative_to(ROOT)
+    except ValueError:
+        return path
 
 
 def load_checklist():
@@ -85,7 +101,7 @@ def run_selfcheck():
     content = report.read_text(encoding="utf-8")
     if "<!-- Borrá estas notas" in content or len(content.strip()) < 600:
         print("  ⚠ El informe parece estar sin completar.")
-        print(f"    {report.relative_to(ROOT)}\n")
+        print(f"    {_rel(report)}\n")
         print("    Completalo antes de cerrar. Se evalúa lo que escribiste.\n")
         return 1
 
@@ -131,7 +147,7 @@ def run_selfcheck():
     yes = sum(1 for v in answers.values() if v)
 
     print(f"\n  Auto-evaluación guardada: {yes}/8 ítems marcados.")
-    print(f"  {path.relative_to(ROOT)}\n")
+    print(f"  {_rel(path)}\n")
 
     # Si el informe escala, el handoff es parte del entregable (§12.4)
     if "¿Escala a IR?** Sí" in content or "¿Escala a IR?** [Sí]" in content:
@@ -141,7 +157,7 @@ def run_selfcheck():
             print("    python escalate.py --handoff\n")
             print("    IR tiene que poder arrancar sin preguntarte nada.\n")
         else:
-            print(f"  Handoff: {handoff.relative_to(ROOT)}\n")
+            print(f"  Handoff: {_rel(handoff)}\n")
 
     # Segunda salida del cierre (§14bis.1): el artefacto público sale solo,
     # sin que el analista tenga que acordarse de pedirlo.
@@ -241,7 +257,7 @@ def build_package():
     print(f"       🔒 Solo el subagente. El orquestador NO puede abrirlo.")
     print(f"    2. rubrics/L2.yaml")
     print(f"    3. rubrics/closing-checklist.yaml")
-    print(f"    4. {report.relative_to(ROOT)}")
+    print(f"    4. {_rel(report)}")
     print(f"    5. progress/{PROFILE}/session-{SCENARIO}.json")
     if selfcheck:
         print(f"    6. progress/{PROFILE}/selfcheck-{SCENARIO}.json")
