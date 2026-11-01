@@ -125,6 +125,69 @@ tables:
       ticket_encryption_type: TicketEncryptionType
       status:                 Status
 
+  # SC-004 — Microsoft Entra ID / Exchange Online, vía Splunk Add-on for
+  # Microsoft Cloud Services (event_id/event_id_column) y Splunk Add-on
+  # for Microsoft Office 365. Nombres de índice: decisión nuestra (la
+  # macro ESCU solo fija sourcetype). Sin common_override: "_time" ya es
+  # el tiempo de cualquier sourcetype en Splunk (no hay un TimeGenerated
+  # propio que pisar, al revés que en KQL); sin host (host_required:
+  # false). Campos propios raw `properties.*` (camelCase del recurso
+  # `signIn` de Graph) en vez de las columnas ya normalizadas de KQL.
+  cloud_signin:
+    index: azure
+    sourcetype: "azure:monitor:aad"
+    # cloud_signin y cloud_signin_noninteractive comparten sourcetype+index;
+    # se distinguen por "category" (valor real de Azure Monitor, no un
+    # EventID — primer uso de event_id con un string en vez de un int).
+    event_id: SignInLogs
+    event_id_column: category
+    fields: &cloud_signin_fields_spl
+      user_principal_name:        "properties.userPrincipalName"
+      ip_address:                 "properties.ipAddress"
+      user_agent:                  "properties.userAgent"
+      app_display_name:            "properties.appDisplayName"
+      result_type:                 "properties.status.errorCode"
+      result_description:          "properties.status.failureReason"
+      client_app_used:              "properties.clientAppUsed"
+      session_id:                   "properties.sessionId"
+      unique_token_identifier:      "properties.uniqueTokenIdentifier"
+      is_interactive:                "properties.isInteractive"
+      authentication_requirement:   "properties.authenticationRequirement"
+      conditional_access_status:    "properties.conditionalAccessStatus"
+      location_country:             "properties.location.countryOrRegion"
+      autonomous_system_number:     "properties.autonomousSystemNumber"
+      risk_event_types_v2:          "properties.riskEventTypes_v2"
+      risk_level_during_signin:     "properties.riskLevelDuringSignIn"
+
+  cloud_signin_noninteractive:
+    index: azure
+    sourcetype: "azure:monitor:aad"
+    event_id: NonInteractiveUserSignInLogs
+    event_id_column: category
+    # Mismos campos que cloud_signin (anchor de arriba) — ver nota en
+    # kql.yaml: is_interactive no se usa para este tipo, no hace falta
+    # repetir el bloque.
+    fields: *cloud_signin_fields_spl
+
+  mailbox_audit:
+    index: o365
+    sourcetype: "o365:management:activity"
+    fields:
+      operation:          Operation
+      user_id:             UserId
+      client_ip:           ClientIP
+      # Multivalor real de la Office 365 Management Activity API — el
+      # lexer todavía no acepta "{}" en un nombre de campo (Task 4); el
+      # mapping queda con el nombre real de todos modos.
+      parameters:          "Parameters{}.Value"
+      # La API cruda devuelve "ObjectId"; Log Analytics/Sentinel lo
+      # renombra a "OfficeObjectId" para no chocar con otras tablas —
+      # por eso difiere del nombre usado en kql.yaml (mismo campo real).
+      object_id:           ObjectId
+      client_info_string:  ClientInfoString
+      user_agent:          UserAgent
+      mailbox_owner_upn:   MailboxOwnerUPN
+
 # ──────────────────────────────────────────────────────────────────────
 # Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)
 # ──────────────────────────────────────────────────────────────────────

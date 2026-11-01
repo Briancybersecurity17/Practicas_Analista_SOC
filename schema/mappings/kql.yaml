@@ -108,6 +108,54 @@ tables:
       ticket_encryption_type: TicketEncryptionType_CF
       status:                 Status
 
+  # SC-004 — Microsoft Entra ID / Exchange Online. Sin host (cloud_signin*
+  # declara host_required: false): la identidad vive en la cuenta, no en un
+  # equipo. common_override solo pisa ts — ninguno de los tres tipos usa el
+  # campo común "user" (DOMINIO\usuario); la identidad viaja en su propio
+  # campo (user_principal_name / user_id), igual que Kerberos la lleva en
+  # requester/service_account en vez del "user" genérico.
+  cloud_signin:
+    table: SigninLogs
+    common_override: {ts: TimeGenerated}
+    fields: &cloud_signin_fields_kql
+      user_principal_name:        UserPrincipalName
+      ip_address:                 IPAddress
+      user_agent:                 UserAgent
+      app_display_name:           AppDisplayName
+      result_type:                ResultType
+      result_description:         ResultDescription
+      client_app_used:             ClientAppUsed
+      session_id:                  SessionId
+      unique_token_identifier:     UniqueTokenIdentifier
+      is_interactive:               IsInteractive
+      authentication_requirement:  AuthenticationRequirement
+      conditional_access_status:   ConditionalAccessStatus
+      location_country:            Location
+      autonomous_system_number:    AutonomousSystemNumber
+      risk_event_types_v2:         RiskEventTypes_V2
+      risk_level_during_signin:    RiskLevelDuringSignIn
+
+  cloud_signin_noninteractive:
+    table: AADNonInteractiveUserSignInLogs
+    common_override: {ts: TimeGenerated}
+    # Mismos campos que cloud_signin (anchor de arriba) — el tipo nunca
+    # declara is_interactive en el esquema neutral, así que esa entrada
+    # simplemente no se usa para este tipo; no hace falta repetirla.
+    fields: *cloud_signin_fields_kql
+
+  mailbox_audit:
+    table: OfficeActivity
+    common_override: {ts: TimeGenerated}
+    fields:
+      operation:           Operation
+      user_id:              UserId
+      client_ip:            ClientIP
+      parameters:           Parameters
+      object_id:            OfficeObjectId
+      client_info_string:   ClientInfoString
+      user_agent:            UserAgent
+      mailbox_owner_upn:    MailboxOwnerUPN
+
 # ──────────────────────────────────────────────────────────────────────
 # Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)
 # ──────────────────────────────────────────────────────────────────────
