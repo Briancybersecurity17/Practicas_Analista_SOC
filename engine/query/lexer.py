@@ -138,6 +138,18 @@ def tokenize(text):
             start = i
             while i < n and (text[i].isalnum() or text[i] in "_."):
                 i += 1
+            # Campo multivalor de Splunk (SC-004, Task 4): sufijo `{}`
+            # literal antes de un '.' o al final del identificador, p. ej.
+            # `Parameters{}.Value`. No es un uso genérico de llaves en
+            # cualquier posición — solo este sufijo puntual, y solo
+            # pegado al identificador que lo trae (nunca aislado: `{`/`}`
+            # sueltos siguen sin ser válidos en ningún otro lado, como
+            # antes de este cambio). Se repite el chequeo por si el
+            # identificador sigue con más segmentos después (`.Name`).
+            while text.startswith("{}", i):
+                i += 2
+                while i < n and (text[i].isalnum() or text[i] in "_."):
+                    i += 1
             # Operadores con guion (mv-expand, make-series). Solo se absorbe el
             # guion si va seguido de letra y venimos de un pipe: así el nombre
             # llega entero al error didáctico en vez de truncarse en 'mv'.

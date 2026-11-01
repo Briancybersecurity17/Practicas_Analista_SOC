@@ -20,14 +20,14 @@ Diferencias con KQL que el parser absorbe:
 
 from qast import (
     Aggregation, Between, BoolOp, Comparison, Distinct, Join, Not,
-    Project, Query, Sort, Summarize, TimeBucket, Top, Where,
+    Project, Query, Rename, Sort, Summarize, TimeBucket, Top, Where,
 )
 from errors import QuerySyntaxError, UnsupportedError
 from lexer import TokenStream, tokenize
 
 SPL_OPERATORS = {
     "table", "fields", "sort", "stats", "timechart", "dedup", "head", "join",
-    "search", "where", "bin",
+    "search", "where", "bin", "rename",
 }
 
 AGG_FUNCS = {"count", "min", "max", "dc", "distinct_count", "sum", "avg", "values"}
@@ -202,6 +202,7 @@ class SPLParser:
             "search": self.parse_search_cmd,
             "where": self.parse_where_cmd,
             "bin": self.parse_bin,
+            "rename": self.parse_rename,
         }[name]()
 
     def parse_value(self):
@@ -304,6 +305,28 @@ class SPLParser:
         self.ts.expect("OP", "=", what="'=' después de span")
         seconds, text = parse_span(str(self.parse_value()))
         return TimeBucket(field, seconds, text)
+
+    def parse_rename(self):
+        """`rename A AS B[, C AS D...]` — comando real de Splunk, renombra
+        columnas (Task 4, SC-004). Hace falta para poder mostrar
+        `Parameters{}.Value` (mapping SPL de `mailbox_audit`, Task 2)
+        con un nombre legible en `table`."""
+        pairs = [self.parse_rename_pair()]
+        while self.ts.accept("COMMA"):
+            pairs.append(self.parse_rename_pair())
+        return Rename(pairs)
+
+    def parse_rename_pair(self):
+        old = self.ts.expect("IDENT", what="un campo para renombrar").value
+        if not self.ts.at_keyword("as"):
+            raise QuerySyntaxError(
+                f"rename necesita 'AS' después de '{old}'. "
+                f"Ejemplo: rename {old} AS nuevo_nombre",
+                position=self.ts.peek().pos, query=self.text,
+            )
+        self.ts.next()
+        new = self.ts.expect("IDENT", what="el nombre nuevo después de 'AS'").value
+        return (old, new)
 
     def parse_aggregation(self):
         tok = self.ts.expect("IDENT", what="una función de agregación")

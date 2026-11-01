@@ -142,6 +142,17 @@ class Join:
 
 
 @dataclass
+class Rename:
+    """rename A AS B[, C AS D...] — SPL (SC-004, Task 4).
+
+    `pairs` es una lista de tuplas (nombre_viejo, nombre_nuevo), en el
+    orden en que se escribieron. El ejecutor las aplica en ese mismo
+    orden, así que `rename A AS B, B AS C` encadena como se espera.
+    """
+    pairs: list        # [(str, str), ...]
+
+
+@dataclass
 class Extend:
     """extend — agrega una columna calculada (SC-004, Task 3).
 

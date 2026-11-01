@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 from qast import (
     Aggregation, Between, BoolOp, Comparison, Distinct, Extend, Join, Not,
-    Project, Sort, Summarize, TimeBucket, Top, Where,
+    Project, Rename, Sort, Summarize, TimeBucket, Top, Where,
 )
 from errors import SchemaError
 
@@ -82,6 +82,19 @@ def evaluate_comparison(cmp, row):
     present = cmp.field in row
     actual = row.get(cmp.field)
     op = cmp.op
+
+    # Campo multivalor de Splunk (SC-004, Task 4): `Parameters{}.Value`
+    # puede llegar como una lista de valores en vez de un string plano
+    # (lo decide el renderer de Task 5, no esta función). Semántica real
+    # de Splunk: `campo{} = "valor"` matchea si CUALQUIER elemento de la
+    # lista coincide — se evalúa la MISMA comparación una vez por
+    # elemento y se combina con `any`. Un campo con valor plano (el caso
+    # común: no todo evento trae varios parámetros) no entra por acá.
+    if isinstance(actual, list):
+        return any(
+            evaluate_comparison(cmp, {**row, cmp.field: element})
+            for element in actual
+        )
 
     if op == "in":
         return any(norm(actual) == norm(v) for v in cmp.value)
@@ -334,6 +347,24 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
             raise missing_column_error(missing, rows[0].keys(), table_schema,
                                        "project")
         return [{c: r.get(c) for c in stage.columns} for r in rows]
+
+    if isinstance(stage, Rename):
+        # `rename A AS B[, C AS D...]` (SPL, Task 4). Los pares se
+        # aplican EN ORDEN sobre las filas, así que `rename A AS B,
+        # B AS C` encadena como se espera (A termina en C). La
+        # existencia de cada `old` se valida contra el estado ACTUAL,
+        # no contra las filas originales -- si no fuera así, el `old`
+        # de un par encadenado (p. ej. `tmp` en `A AS tmp, tmp AS B`)
+        # saldría como "no encontrado" aunque el par anterior ya lo creó.
+        current = [dict(r) for r in rows]
+        for old, new in stage.pairs:
+            if current and not any(old in r for r in current):
+                raise missing_column_error([old], current[0].keys(),
+                                           table_schema, "rename")
+            for row in current:
+                if old in row:
+                    row[new] = row.pop(old)
+        return current
 
     if isinstance(stage, Sort):
         return sorted(rows, key=sort_key(rows, stage.field), reverse=stage.descending)
