@@ -2181,6 +2181,8 @@
   color: var(--fg-dim, #8b97a6);
 }
 .iv-start { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+/* display:flex le gana a [hidden] (misma clase de bug que shell.css:746). */
+.iv-start[hidden] { display: none; }
 .iv-field { display: flex; align-items: center; gap: 8px; font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
 
 .iv-card {

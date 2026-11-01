@@ -1606,11 +1606,12 @@ def api_interview_answer(payload):
     if q is None:
         return {"ok": False, "error": f"No existe la pregunta "
                                       f"{payload.get('id')!r}."}
-    answer = (payload.get("answer") or "").strip()
-    if not answer:
+    answer = payload.get("answer")
+    if not isinstance(answer, str) or not answer.strip():
         return {"ok": False, "error": "La respuesta está vacía."}
+    answer = answer.strip()
     started = payload.get("started")
-    if not started:
+    if not isinstance(started, str) or not started:
         return {"ok": False, "error": "Falta `started` (lo entrega "
                                       "/api/interview/next)."}
     try:
@@ -1645,11 +1646,11 @@ def api_interview_self_check(payload):
                                       f"{payload.get('id')!r}."}
     marks = payload.get("marks") or {}
     valid = {r["id"] for r in bank["rubric"]}
-    if (not isinstance(marks, dict) or set(marks) - valid
+    if (not isinstance(marks, dict) or set(marks) != valid
             or not all(isinstance(v, bool) for v in marks.values())):
-        return {"ok": False, "error": "`marks` tiene que ser "
-                                      "{criterio: true/false} con criterios "
-                                      f"de la rúbrica ({', '.join(sorted(valid))})."}
+        return {"ok": False, "error": "`marks` tiene que marcar los "
+                                      f"{len(valid)} criterios de la rúbrica "
+                                      f"({', '.join(sorted(valid))})."}
     started = payload.get("started")
     path = interview_path()
     data = interview.load_answers(path)
@@ -1686,20 +1687,23 @@ def api_interview_round_summary(payload):
 def api_interview_history(payload):
     by_id = {q["id"]: q for q in interview.load_bank()["questions"]}
     data = interview.load_answers(interview_path())
+    # Filtra preguntas que ya no están en el banco ANTES de armar rounds y
+    # progression, para que cuenten lo mismo (si no, un punto de progresión
+    # podía aparecer sin ronda visible que lo respalde).
+    kept_rounds = [{**r, "answers": [a for a in r.get("answers", [])
+                                      if a["id"] in by_id]}
+                   for r in data["rounds"]]
+    kept_rounds = [r for r in kept_rounds if r["answers"]]
     rounds = []
-    for r in data["rounds"]:
-        answers = []
-        for a in r.get("answers", []):
-            q = by_id.get(a["id"])
-            if not q:
-                continue
-            answers.append({**a, "question": q["question"],
-                            "kind": q["kind"], "difficulty": q["difficulty"],
-                            "words": len(a["answer"].split())})
-        if answers:
-            rounds.append({"started": r["started"], "answers": answers})
+    for r in kept_rounds:
+        answers = [{**a, "question": by_id[a["id"]]["question"],
+                    "kind": by_id[a["id"]]["kind"],
+                    "difficulty": by_id[a["id"]]["difficulty"],
+                    "words": len(a["answer"].split())}
+                   for a in r["answers"]]
+        rounds.append({"started": r["started"], "answers": answers})
     return {"ok": True, "rounds": rounds,
-            "progression": interview.progression(data["rounds"])}
+            "progression": interview.progression(kept_rounds)}
 
 
 def api_interview_rubric(payload):

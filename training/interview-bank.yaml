@@ -83,10 +83,12 @@ questions:
       fácil de bloquear, pero caduca — el atacante recompila y el hash
       cambia.
 
-      Un IOA es un comportamiento: "Word lanzando rundll32 contra una DLL
-      en %TEMP%". Es más difícil de detectar sin falsos positivos, pero
-      sobrevive: para evadirlo el atacante tiene que cambiar su forma de
-      operar, no solo recompilar.
+      Un IOA es un comportamiento: "un proceso que no es del sistema abre
+      lsass.exe pidiendo permiso para leer su memoria". Es más difícil de
+      detectar sin falsos positivos, pero sobrevive: el atacante puede
+      recompilar Mimikatz mil veces y el hash cambia en cada una, pero
+      para sacar credenciales igual tiene que abrir LSASS. Para evadirlo
+      tiene que cambiar su forma de operar, no solo recompilar.
 
       En la práctica usás los dos: IOCs para bloqueo inmediato, IOAs para
       la detección que te sirve el mes que viene.
@@ -113,8 +115,10 @@ questions:
       bloquear rundll32, Windows lo necesita. Y una regla que diga
       "rundll32 ejecutándose" te da cientos de falsos positivos por día.
 
-      Lo que sí funciona es mirar el contexto: quién lo lanzó (¿Word?),
-      desde dónde carga la DLL (¿%TEMP%?), qué export invoca. La señal
+      Lo que sí funciona es mirar el contexto: qué parámetros recibe
+      (¿certutil con -urlcache bajando un archivo de internet? ¿regsvr32
+      con /i: apuntando a un .sct remoto?), quién lo lanzó (¿un proceso
+      que normalmente no lanza nada?), hacia dónde se conecta. La señal
       está en la combinación, no en el proceso.
     tell: |
       Si nombra ejemplos concretos y después habla de parámetros en vez
@@ -128,7 +132,7 @@ questions:
     spec_ref: "§11 matriz de acción, §12.4 escalado"
     expected_points:
       - Contener = detener el avance ahora (aislar host, deshabilitar cuenta).
-      - Remediar = eliminar la causa y la persistencia (borrar la Run key, rotar credenciales, parchear).
+      - Remediar = eliminar la causa y la persistencia (borrar la tarea programada, rotar credenciales, parchear).
       - Un host contenido con persistencia adentro NO está remediado.
     strong_answer: |
       Contener es parar el sangrado: aislo el host, deshabilito la cuenta,
@@ -138,11 +142,11 @@ questions:
       Remediar es eliminar la causa: borro la persistencia, roto las
       credenciales que se comprometieron, parcheo lo que se explotó.
 
-      Lo importante es que no son sustitutos. Un host aislado con una Run
-      key adentro sigue comprometido: cuando lo devolvés a la red, el
-      implante vuelve a conectarse. Y si el atacante robó una cuenta de
-      servicio, aislar el host no te sirve de nada — la cuenta funciona
-      desde cualquier parte.
+      Lo importante es que no son sustitutos. Un host aislado con una
+      tarea programada maliciosa adentro sigue comprometido: cuando lo
+      devolvés a la red, el implante vuelve a conectarse. Y si el atacante
+      robó credenciales, aislar el host no te sirve de nada — la cuenta
+      funciona desde cualquier parte.
     tell: |
       El último párrafo es lo que diferencia a alguien que lo vivió de
       alguien que leyó la definición.
@@ -153,7 +157,7 @@ questions:
     difficulty: L1
     question: |
       Te llega una alerta: PowerShell ejecutado con -EncodedCommand en
-      una estación de trabajo de Contabilidad. ¿Qué hacés?
+      una estación de trabajo de Recursos Humanos. ¿Qué hacés?
     time_hint: 150
     spec_ref: "§4-8 flujo de investigación, benign-corpus (IT usa EncodedCommand legítimo)"
     expected_points:
@@ -169,12 +173,12 @@ questions:
       En paralelo miro el proceso padre. Si lo lanzó un agente de gestión
       o una tarea programada de IT, probablemente sea legítimo —
       EncodedCommand se usa mucho para evitar problemas de escape en
-      scripts de despliegue. Si lo lanzó Outlook o Excel, es otra
-      historia.
+      scripts de despliegue. Si lo lanzó el navegador o el lector de PDF,
+      es otra historia.
 
       Y antes de escalar, chequeo si ese mismo comando aparece en otros
       hosts con el mismo patrón. Si está en 40 máquinas todos los lunes a
-      las 3am, es un script de inventario, no un ataque.
+      las 8 de la mañana, es un script de inventario, no un ataque.
 
       Lo que no haría es concluir que es malicioso solo porque está
       codificado. "Codificado" no es "ofuscado con intención".
@@ -204,8 +208,9 @@ questions:
       a infraestructura de hosting barato?
 
       Y un detalle que me parece importante: el C2 moderno suele usar
-      jitter — Cobalt Strike te deja configurar un 30 o 40% de variación
-      justamente para no verse como un reloj. Un intervalo de exactamente
+      jitter — Cobalt Strike, por ejemplo, te deja configurar un porcentaje
+      de variación aleatoria sobre el intervalo justamente para no verse
+      como un reloj. Un intervalo de exactamente
       60 segundos es más típico de software legítimo que de un implante
       bien configurado.
 
@@ -220,10 +225,11 @@ questions:
     kind: situacional
     difficulty: L2
     question: |
-      Encontrás que una cuenta de servicio autenticó desde una estación
-      de trabajo de usuario a las 3 de la mañana. ¿Qué significa?
+      Encontrás que una cuenta de servicio hizo un inicio de sesión
+      interactivo desde la estación de trabajo de un usuario, en pleno
+      horario laboral. ¿Qué significa?
     time_hint: 150
-    spec_ref: "§SC-001 svc_backup, rubrics/escalation.yaml"
+    spec_ref: "rubrics/escalation.yaml"
     expected_points:
       - Una cuenta de servicio autenticando desde una workstation es anómalo por diseño.
       - "Hipótesis principal: robo de credenciales o de token."
@@ -231,9 +237,10 @@ questions:
       - Contener el host no contiene la cuenta.
     strong_answer: |
       Una cuenta de servicio no debería autenticar desde una estación de
-      trabajo nunca: su caso de uso es servidor a servidor. Así que lo
-      trato como robo de credenciales hasta que se demuestre lo
-      contrario.
+      trabajo nunca: su caso de uso es servidor a servidor. Que sea en
+      horario laboral no lo hace más normal — lo anómalo es el origen, no
+      la hora. Así que lo trato como robo de credenciales hasta que se
+      demuestre lo contrario.
 
       Lo que me preocupa no es el host, es el alcance: si el atacante
       tiene esa cuenta, puede usarla desde cualquier parte. Aislar la
@@ -242,8 +249,8 @@ questions:
       Y esto escala a IR. No por la severidad que puso la alerta, sino
       porque una cuenta de servicio comprometida suele tener permisos
       amplios y la contención requiere coordinación con los dueños de los
-      sistemas que la usan. Si la deshabilito sin avisar, rompo backups
-      en producción.
+      sistemas que la usan. Si la deshabilito sin avisar, rompo las
+      integraciones y los jobs de producción que dependen de ella.
     tell: |
       "Contener el host no contiene la cuenta" es la frase que distingue
       a un L2. Y notar que deshabilitarla rompe producción muestra que
