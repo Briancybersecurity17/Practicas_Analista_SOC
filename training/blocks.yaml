@@ -142,14 +142,22 @@ blocks:
       - { kind: drill,      id: D-01 }
       - { kind: drill,      id: D-02 }
       - { kind: drill,      id: D-03 }
+      - { kind: drill,      id: D-04 }
       - { kind: card,       id: C-alcance }
       - { kind: drill,      id: D-05 }
+      - { kind: drill,      id: D-06 }
       - { kind: drill,      id: D-07 }
+      - { kind: drill,      id: D-08 }
       - { kind: drill,      id: D-09 }
+      - { kind: drill,      id: D-10 }
       - { kind: card,       id: C-escalar }
       - { kind: escalation, id: E-01 }
       - { kind: escalation, id: E-02 }
+      - { kind: escalation, id: E-03 }
+      - { kind: escalation, id: E-06 }
       - { kind: escalation, id: E-08 }
+      - { kind: escalation, id: E-09 }
+      - { kind: escalation, id: E-04 }
       - { kind: escalation, id: E-07 }
 
   # ════════════════════════════════════════════════════════════════════
