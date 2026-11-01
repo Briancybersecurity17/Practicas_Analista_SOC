@@ -87,11 +87,17 @@ alerts:
     case_candidate: true
 
   - id: ALERT-10
-    rule: "SOC-240 — Acceso anómalo a buzón vía proxy de autenticación"
+    # 2026-11-01 (diseño SC-004, docs/superpowers/specs/
+    # 2026-11-01-sc-004-aitm-bec-design.md R-26): antes usaba j.morales
+    # (víctima de SC-001 — un caso cerrado contaminando uno nuevo,
+    # trampa #15 al revés) y decía "segundos después", sin respaldo en
+    # las fuentes (Microsoft 2022: ~5 min; 2023: horas). La regla dice
+    # "Posible": la hipótesis la nombra la detección, la confirma el caso.
+    rule: "SOC-240 — Posible robo de sesión de Microsoft 365 (AiTM)"
     severity: Alta
     alert_type: "Phishing / Email"
-    summary: "Login a buzón de correo desde IP/user-agent inusual, segundos después de la autenticación original — patrón consistente con AiTM"
-    user: "j.morales"
+    summary: "Inicio de sesión de a.godoy (Finanzas) a Microsoft 365 con MFA satisfecho, desde una IP y un user-agent que no coinciden con su historial"
+    user: "a.godoy"
     is_case: false
     case_candidate: true
 

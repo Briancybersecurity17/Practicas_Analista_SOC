@@ -116,6 +116,13 @@ users:
   - { id: "v.acosta",   email: "v.acosta@acme.local",   department: "Finanzas",  primary_host: "FIN-PC-05" }
   - { id: "l.benitez",  email: "l.benitez@acme.local",  department: "Finanzas",  primary_host: "FIN-PC-09" }
   - { id: "e.medina",   email: "e.medina@acme.local",   department: "Finanzas",  primary_host: "FIN-PC-12" }
+  # Cuentas a pagar (2026-11-01). Alta posterior a los datasets ya
+  # generados: no figura en ellos (verificado vía motor, 0 filas). SIN
+  # primary_host a propósito: los generadores/tests de SC-003 derivan
+  # "personas con puesto" de esta lista, y sumarla rompe su clave. El
+  # puesto (FIN-PC-04) se asigna en la ronda de SC-004 que pueda tocar
+  # esos tests (spec 2026-11-01-sc-004-aitm-bec-design.md, R-40).
+  - { id: "a.godoy",    email: "a.godoy@acme.local",    department: "Finanzas" }
   - { id: "p.herrera",  email: "p.herrera@acme.local",  department: "RRHH",      primary_host: "RRHH-PC-01" }
   - { id: "j.navarro",  email: "j.navarro@acme.local",  department: "RRHH",      primary_host: "RRHH-PC-04" }
   - { id: "n.ferreyra", email: "n.ferreyra@acme.local", department: "IT",        primary_host: "IT-PC-01" }
