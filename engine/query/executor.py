@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timezone
 
 from qast import (
-    Aggregation, Between, BoolOp, Comparison, Distinct, Join, Not,
+    Aggregation, Between, BoolOp, Comparison, Distinct, Extend, Join, Not,
     Project, Sort, Summarize, TimeBucket, Top, Where,
 )
 from errors import SchemaError
@@ -381,7 +381,33 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
             out.append(new_row)
         return out
 
+    if isinstance(stage, Extend):
+        return [extend_row(row, stage) for row in rows]
+
     raise SchemaError(f"Etapa no reconocida: {type(stage).__name__}")
+
+
+def tostring_value(value):
+    """`tostring()` de KQL (SC-004, Task 3).
+
+    Hoy el renderer todavía no aplana dinámicas con nombres de ruta
+    (eso queda para Task 5) — toda ruta que `extend` resuelve ya es un
+    string plano (o None, si no existe), así que esto es, en la
+    práctica, un no-op explícito. Se castea a texto cualquier otro tipo
+    "suelto" (número, bool) como haría KQL real, aunque hoy nada en el
+    motor produce ese caso para una ruta aplanada — no se implementa
+    serialización de dict/list porque no hay forma de ejercitarla sin
+    el renderer de dinámicas de Task 5.
+    """
+    if value is None or isinstance(value, str):
+        return value
+    return str(value)
+
+
+def extend_row(row, stage):
+    new_row = dict(row)
+    new_row[stage.name] = tostring_value(row.get(stage.path))
+    return new_row
 
 
 def apply_join(left_rows, stage, dataset, renderer):
@@ -392,20 +418,47 @@ def apply_join(left_rows, stage, dataset, renderer):
     for sub in stage.subquery:
         right_rows = apply_stage(right_rows, sub, dataset, renderer)
 
+    if stage.on_left is not None:
+        # Sintaxis nueva (SC-004): `$left.CampoA == $right.CampoB` — los
+        # dos lados pueden llamarse distinto. Si el campo no existe en
+        # una fila (típicamente un nombre mal escrito), esa fila no
+        # matchea nada — a diferencia de usar norm(row.get(campo)) a
+        # secas, que normalizaría la ausencia a None y haría que TODAS
+        # las filas sin el campo matchearan entre sí (join cruzado
+        # falso, no lo que pide el test de "columna inexistente").
+        left_key, right_key = stage.on_left, stage.on_right
+        index = {}
+        for row in right_rows:
+            if right_key in row:
+                index.setdefault(norm(row.get(right_key)), []).append(row)
+        return merge_join_matches(
+            left_rows, index,
+            key_fn=lambda left: norm(left[left_key]) if left_key in left else object(),
+            kind=stage.kind,
+        )
+
+    # Sintaxis vieja (retrocompat, SC-003 ya la usa): mismo nombre de
+    # campo en ambos lados. Sin cambios de comportamiento.
     index = {}
     for row in right_rows:
         index.setdefault(norm(row.get(stage.on)), []).append(row)
+    return merge_join_matches(
+        left_rows, index, key_fn=lambda left: norm(left.get(stage.on)),
+        kind=stage.kind,
+    )
 
+
+def merge_join_matches(left_rows, index, key_fn, kind):
     out = []
     for left in left_rows:
-        matches = index.get(norm(left.get(stage.on)), [])
+        matches = index.get(key_fn(left), [])
         if matches:
             for right in matches:
                 merged = dict(left)
                 for k, v in right.items():
                     merged[k if k not in left else f"{k}1"] = v
                 out.append(merged)
-        elif stage.kind == "leftouter":
+        elif kind == "leftouter":
             out.append(dict(left))
     return out
 

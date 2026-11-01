@@ -32,6 +32,10 @@ PUNCT = {
     "]": "RBRACKET",
     ",": "COMMA",
     "*": "STAR",
+    # $left / $right de `join ... on $left.Campo == $right.Campo`
+    # (SC-004, Task 3). Antes de esto, '$' no era un carácter válido en
+    # ningún lado — agregarlo es puramente aditivo.
+    "$": "DOLLAR",
 }
 
 
