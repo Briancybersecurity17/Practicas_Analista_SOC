@@ -141,23 +141,32 @@ tables:
     # EventID — primer uso de event_id con un string en vez de un int).
     event_id: SignInLogs
     event_id_column: category
+    # Verificado contra fuente primaria (docs/superpowers/specs/
+    # 2026-11-01-sc-004-aitm-bec-design.md, "Datos de esquema
+    # verificados"): userPrincipalName, ipAddress, userAgent, sessionId,
+    # appDisplayName, status.errorCode (result_type). El resto de abajo
+    # sigue la MISMA convención camelCase del recurso `signIn` de Graph
+    # pero es extrapolación nuestra, no una cita verificada — mismo nivel
+    # de duda que los 3 campos de mailbox_audit marcados como tales más
+    # abajo. Antes de generate.py de SC-004, reverificar junto con
+    # R-08/09/10/11/38 (bloqueantes del documento de diseño).
     fields: &cloud_signin_fields_spl
       user_principal_name:        "properties.userPrincipalName"
       ip_address:                 "properties.ipAddress"
       user_agent:                  "properties.userAgent"
       app_display_name:            "properties.appDisplayName"
       result_type:                 "properties.status.errorCode"
-      result_description:          "properties.status.failureReason"
-      client_app_used:              "properties.clientAppUsed"
+      result_description:          "properties.status.failureReason"       # extrapolado
+      client_app_used:              "properties.clientAppUsed"             # extrapolado
       session_id:                   "properties.sessionId"
-      unique_token_identifier:      "properties.uniqueTokenIdentifier"
-      is_interactive:                "properties.isInteractive"
-      authentication_requirement:   "properties.authenticationRequirement"
-      conditional_access_status:    "properties.conditionalAccessStatus"
-      location_country:             "properties.location.countryOrRegion"
-      autonomous_system_number:     "properties.autonomousSystemNumber"
-      risk_event_types_v2:          "properties.riskEventTypes_v2"
-      risk_level_during_signin:     "properties.riskLevelDuringSignIn"
+      unique_token_identifier:      "properties.uniqueTokenIdentifier"     # extrapolado
+      is_interactive:                "properties.isInteractive"            # extrapolado
+      authentication_requirement:   "properties.authenticationRequirement" # extrapolado
+      conditional_access_status:    "properties.conditionalAccessStatus"   # extrapolado
+      location_country:             "properties.location.countryOrRegion" # extrapolado
+      autonomous_system_number:     "properties.autonomousSystemNumber"   # extrapolado
+      risk_event_types_v2:          "properties.riskEventTypes_v2"        # extrapolado
+      risk_level_during_signin:     "properties.riskLevelDuringSignIn"    # extrapolado
 
   cloud_signin_noninteractive:
     index: azure
