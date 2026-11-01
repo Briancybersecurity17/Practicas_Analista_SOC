@@ -142,6 +142,63 @@ types:
       ticket_encryption_type: { type: string, required: true }
       status:                 { type: string, required: false }
 
+  cloud_signin:
+    status: implemented
+    host_required: false
+    description: Inicio de sesión de un usuario en Entra ID (Azure AD), interactivo. SC-004. No tiene host de origen; la identidad es la cuenta en la nube.
+    fields:
+      user_principal_name:          { type: string, required: true,  description: "UPN de la cuenta (correo de inicio de sesión)" }
+      ip_address:                   { type: string, required: true,  description: "IP de origen del inicio de sesión" }
+      user_agent:                   { type: string, required: false }
+      app_display_name:             { type: string, required: false, description: "Aplicación a la que se inició sesión" }
+      result_type:                  { type: string, required: false, description: '"0" = éxito; otro valor = código de error de Entra' }
+      result_description:           { type: string, required: false }
+      client_app_used:              { type: string, required: false, description: "Cliente usado (navegador, IMAP, etc.)" }
+      session_id:                   { type: string, required: false }
+      unique_token_identifier:      { type: string, required: false }
+      is_interactive:               { type: string, required: false, description: "true = el usuario escribió credenciales" }
+      authentication_requirement:   { type: string, required: false }
+      conditional_access_status:    { type: string, required: false, description: "success / failure / notApplied / reportOnly" }
+      location_country:             { type: string, required: false }
+      autonomous_system_number:     { type: string, required: false }
+      risk_event_types_v2:          { type: string, required: false }
+      risk_level_during_signin:     { type: string, required: false }
+
+  cloud_signin_noninteractive:
+    status: implemented
+    host_required: false
+    description: Inicio de sesión no interactivo en Entra ID (token refresh, cliente sin usuario presente). SC-004. Mismos campos que cloud_signin, sin is_interactive.
+    fields:
+      user_principal_name:          { type: string, required: true }
+      ip_address:                   { type: string, required: true }
+      user_agent:                   { type: string, required: false }
+      app_display_name:             { type: string, required: false }
+      result_type:                  { type: string, required: false }
+      result_description:           { type: string, required: false }
+      client_app_used:              { type: string, required: false }
+      session_id:                   { type: string, required: false }
+      unique_token_identifier:      { type: string, required: false }
+      authentication_requirement:   { type: string, required: false }
+      conditional_access_status:    { type: string, required: false }
+      location_country:             { type: string, required: false }
+      autonomous_system_number:     { type: string, required: false }
+      risk_event_types_v2:          { type: string, required: false }
+      risk_level_during_signin:     { type: string, required: false }
+
+  mailbox_audit:
+    status: implemented
+    host_required: false
+    description: Operación sobre un buzón de Exchange Online (auditoría unificada). SC-004. La operación y el dueño del buzón son la clave; el campo parameters queda como texto sin parsear.
+    fields:
+      operation:           { type: string, required: true,  description: "Nombre de la operación (ej. New-InboxRule, MailItemsAccessed, Send)" }
+      user_id:             { type: string, required: true,  description: "UPN del usuario que ejecutó la operación" }
+      client_ip:           { type: string, required: false }
+      parameters:          { type: string, required: false, description: "Lista Name/Value sin parsear (JSON crudo)" }
+      object_id:           { type: string, required: false, description: "Objeto afectado (buzón, regla, mensaje)" }
+      client_info_string:  { type: string, required: false, description: "Cliente de Outlook/EWS/IMAP que hizo la operación" }
+      user_agent:          { type: string, required: false }
+      mailbox_owner_upn:   { type: string, required: false, description: "UPN del dueño del buzón (puede diferir de user_id)" }
+
   # ────────────────────────────────────────────────────────────────────
   # Tipos planificados — NO implementados en Fase 0
   # Cada uno entra con el escenario que lo necesita (SPEC §7.1 roadmap)
@@ -156,6 +213,5 @@ types:
   scheduled_task:        { status: planned, needed_by: SC-004 }
   process_access:        { status: planned, needed_by: SC-005 }
   file_delete:           { status: planned, needed_by: SC-006 }
-  cloud_signin:          { status: planned, needed_by: SC-008 }
   oauth_grant:           { status: planned, needed_by: SC-008 }
   mailbox_rule:          { status: planned, needed_by: SC-008 }
