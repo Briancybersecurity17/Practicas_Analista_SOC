@@ -47,7 +47,20 @@ def looks_like_time(value):
 
 
 def norm(value):
-    """Comparación de strings case-insensitive, como KQL == y SPL =."""
+    """Comparación de strings case-insensitive, como KQL == y SPL =.
+
+    Un campo multivalor (lista, SC-004 Task 4: `Parameters{}.Value`) no es
+    hasheable — y termina usado como clave de un set/dict en `distinct`,
+    `summarize ... by`, `dcount` y `join` (hallazgo 2, revisión final del
+    branch: `TypeError: unhashable type: 'list'` sin manejar en
+    `api_query`). Una tupla preserva la igualdad de contenido y SÍ es
+    hasheable, así que una lista se normaliza a tupla (recursivo, por si
+    hay listas anidadas) antes de usarse como clave. No implementa la
+    semántica completa de "un grupo por cada valor" de Splunk real —
+    agrupa por la lista entera, que alcanza para no explotar.
+    """
+    if isinstance(value, list):
+        return tuple(norm(v) for v in value)
     return value.lower() if isinstance(value, str) else value
 
 
