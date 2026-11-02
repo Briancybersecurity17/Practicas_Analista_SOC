@@ -45,6 +45,20 @@ HEX_VALUE_RE = re.compile(r"^0x[0-9a-f]+$")
 # también de esta ronda, D-T2) sujeto a las mismas reglas de proceso.
 KERBEROS_TYPES = {"kerberos_service_ticket", "kerberos_tgt_request"}
 
+# Los 3 tipos M365/Entra de SC-004 — tampoco tienen forma de proceso: sin
+# host, sin process/parent, sin hashes (confirmado contra render_event,
+# Task 5 de este plan: host_required: false). Mismo criterio que
+# KERBEROS_TYPES. Corrido un batch sintético de 20 cloud_signin contra
+# lint_noise tal como estaba (Task 6, Step 2 del plan) — no hipótesis:
+# R1 los marcaba como "cmdline placeholder" (sin 'process', cmdline=""
+# cuenta como placeholder) y R9 contaba su ausencia de SHA256 contra la
+# completitud. A diferencia de Kerberos, no tienen reglas de formato
+# propias acá (ninguna regla KRB-L1/L2-equivalente se pidió para esta
+# ronda) — si una ronda futura necesita paridad de completitud de sus
+# propios campos (ej. user_principal_name/ip_address), es un KRB-R11
+# nuevo, no parte de esta tarea.
+CLOUD_TYPES = {"cloud_signin", "cloud_signin_noninteractive", "mailbox_audit"}
+
 
 def _kerberos_format_violations(kerberos_events, label=None):
     """KRB-L1 y KRB-L2. `label` reemplaza el id en el mensaje cuando el
@@ -95,6 +109,12 @@ def lint_noise(events, host_os=None):
     # traen, y deben seguir tratándose como proceso).
     kerberos_events = [e for e in events if e.get("type") in KERBEROS_TYPES]
     events = [e for e in events if e.get("type") not in KERBEROS_TYPES]
+
+    # SC-004: cloud_signin/cloud_signin_noninteractive/mailbox_audit
+    # tampoco tienen forma de proceso (ver comentario de CLOUD_TYPES) —
+    # se excluyen antes de que R1/R2/R3/R4/R5/R6/R8/R9/R10 los traten
+    # como process_creation.
+    events = [e for e in events if e.get("type") not in CLOUD_TYPES]
 
     # KRB-L1: el tipo de cifrado tiene que ser un string hex ("0x17"),
     # nunca un int — PyYAML convierte un literal hex SIN comillas a
@@ -236,6 +256,16 @@ def lint_events(noise_events, chain_events, host_os=None):
     krb_noise = [e for e in noise_events if e.get("type") in KERBEROS_TYPES]
     chain_events = [e for e in chain_events if e.get("type") not in KERBEROS_TYPES]
     noise_events = [e for e in noise_events if e.get("type") not in KERBEROS_TYPES]
+
+    # SC-004: mismo criterio — cloud_signin/cloud_signin_noninteractive/
+    # mailbox_audit no tienen forma de proceso. Sin excluirlos, R1(events)
+    # marca "cmdline placeholder" en una cadena real cloud, y R11 infla la
+    # diferencia de completitud de process.pid/parent.pid/hashes.sha256
+    # cuando el ruido mezcla eventos cloud con eventos de endpoint
+    # (confirmado con un batch sintético mixto, Task 6 Step 2).
+    chain_events = [e for e in chain_events if e.get("type") not in CLOUD_TYPES]
+    noise_events = [e for e in noise_events if e.get("type") not in CLOUD_TYPES]
+
 
     if krb_chain:
         violations.extend(sorted(set(
