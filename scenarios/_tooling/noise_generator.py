@@ -357,3 +357,175 @@ def gen_kerberos_noise(rng, hosts, users, service_accounts, day, cipher_policy=N
         )
 
     return events
+
+
+M365_CLIENT_APPS = [
+    "Browser", "Mobile Apps and Desktop clients", "Exchange ActiveSync", "Other clients",
+]
+
+M365_USER_AGENTS = [
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Edg/123.0.0.0",
+]
+
+M365_APPS = [
+    "Office 365 Exchange Online", "Microsoft Teams", "SharePoint Online", "Skype for Business Online",
+]
+
+_DEFAULT_IP_POOL = [f"203.0.113.{n}" for n in range(10, 30)]
+
+
+def _build_ip_profile(rng, users, egress_ips):
+    """Afinidad usuario->IP estable por día (trampa #16, mismo principio
+    que ip_by_requester en gen_kerberos_noise): cada persona tiene una IP
+    de oficina fija y, para la mitad de las personas, una segunda IP
+    estable (remoto/celular) -- nunca N IPs al azar por evento."""
+    pool = list(egress_ips) if egress_ips else list(_DEFAULT_IP_POOL)
+    profile = {}
+    for user in users:
+        primary = rng.choice(pool)
+        secondary = None
+        if rng.random() < 0.5:
+            candidates = [ip for ip in pool if ip != primary] or [f"198.51.100.{rng.randint(2, 254)}"]
+            secondary = rng.choice(candidates) if len(candidates) > 1 or candidates[0] != primary \
+                else f"198.51.100.{rng.randint(2, 254)}"
+            if secondary == primary:
+                secondary = f"198.51.100.{rng.randint(2, 254)}"
+        profile[user] = {"primary": primary, "secondary": secondary}
+    return profile
+
+
+def gen_cloud_signin_noise(rng, users, upn_suffix, egress_ips, day):
+    """Genera eventos cloud_signin / cloud_signin_noninteractive de
+    ruido para Entra ID (Azure AD) en un día.
+
+    rng: random.Random (determinista en tests).
+    users: cuentas humanas, SIN sufijo (ej. "j.perez") -- se les agrega
+      upn_suffix para formar user_principal_name.
+    upn_suffix: dominio de UPN (ej. "acme365.onmicrosoft.com").
+    egress_ips: IPs de egreso corporativas (oficina/VPN) -- pool desde
+      el que se asigna la IP "de oficina" de cada persona.
+    day: fecha ISO "YYYY-MM-DD".
+
+    Sin host (cloud_signin no tiene host_required, SPEC schema/
+    event-types.yaml). Mayoría no interactivo (token refresh, el
+    tráfico real de un tenant M365) con una minoría interactiva (login
+    explícito). Devuelve list[dict] neutral, sin 'noise' (el llamador lo
+    agrega, igual que los demás gen_*).
+    """
+    if not users:
+        return []
+
+    profile = _build_ip_profile(rng, users, egress_ips)
+    events = []
+    evt_counter = 1
+
+    for user in users:
+        upn = f"{user}@{upn_suffix}"
+        prof = profile[user]
+        n_events = rng.randint(10, 20)
+        for _ in range(n_events):
+            use_secondary = bool(prof["secondary"]) and rng.random() < 0.25
+            ip = prof["secondary"] if use_secondary else prof["primary"]
+            # Horario laboral desde la IP de oficina; el acceso remoto
+            # (celular/VPN) no respeta ese horario (R-04/R-15, mismo
+            # principio que gen_linux_server_noise para 24/7).
+            if use_secondary:
+                hour = rng.randint(0, 23)
+            else:
+                hour = rng.randint(7, 19)
+            minute, second = rng.randint(0, 59), rng.randint(0, 59)
+
+            interactive = rng.random() < 0.3  # la mayoría del tráfico real es refresh de token
+            event_type = "cloud_signin" if interactive else "cloud_signin_noninteractive"
+
+            event = {
+                "id": f"evt-noise-cloud-{evt_counter:04d}",
+                "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
+                "type": event_type,
+                "user_principal_name": upn,
+                "ip_address": ip,
+                "user_agent": rng.choice(M365_USER_AGENTS),
+                "client_app_used": rng.choice(M365_CLIENT_APPS),
+                "app_display_name": rng.choice(M365_APPS),
+                "result_type": "0",
+                "conditional_access_status": rng.choice(["success", "notApplied"]),
+            }
+            if interactive:
+                event["is_interactive"] = "true"
+            events.append(event)
+            evt_counter += 1
+
+    return events
+
+
+MAILBOX_OPERATIONS = [
+    ("MailItemsAccessed", 50),
+    ("Send", 20),
+    ("FolderBind", 10),
+    ("SoftDelete", 8),
+    ("MoveToDeletedItems", 5),
+    ("UpdateInboxRules", 4),
+    ("New-InboxRule", 3),
+]
+
+MAILBOX_CLIENTS = [
+    "Client=OWA;Action=ViaProxy",
+    "Client=OutlookService;",
+    "Client=REST;Client=RestSystem;",
+    "Microsoft.Exchange.WebServices;Microsoft Office/16.0",
+]
+
+
+def gen_mailbox_audit_noise(rng, users, upn_suffix, day):
+    """Genera eventos mailbox_audit de ruido para Exchange Online en un
+    día.
+
+    rng: random.Random (determinista en tests).
+    users: cuentas humanas, SIN sufijo (ej. "j.perez").
+    upn_suffix: dominio de UPN (ej. "acme365.onmicrosoft.com").
+    day: fecha ISO "YYYY-MM-DD".
+
+    Mayoría MailItemsAccessed/Send (uso rutinario del buzón); minoría
+    con reglas (UpdateInboxRules/New-InboxRule) -- una persona real
+    también crea una regla de vacaciones de vez en cuando, así que la
+    sola PRESENCIA de ese tipo de operación en el ruido no delata nada
+    (mismo principio que las cuentas de servicio reales como minoría en
+    gen_kerberos_noise). Sin host (mailbox_audit no tiene host_required).
+    Devuelve list[dict] neutral, sin 'noise'.
+    """
+    if not users:
+        return []
+
+    ip_profile = _build_ip_profile(rng, users, None)
+    operations = [op for op, _ in MAILBOX_OPERATIONS]
+    weights = [w for _, w in MAILBOX_OPERATIONS]
+
+    events = []
+    evt_counter = 1
+    for user in users:
+        upn = f"{user}@{upn_suffix}"
+        prof = ip_profile[user]
+        n_events = rng.randint(15, 30)
+        for _ in range(n_events):
+            op = rng.choices(operations, weights=weights, k=1)[0]
+            use_secondary = bool(prof["secondary"]) and rng.random() < 0.25
+            ip = prof["secondary"] if use_secondary else prof["primary"]
+            hour = rng.randint(0, 23) if use_secondary else rng.randint(7, 19)
+            minute, second = rng.randint(0, 59), rng.randint(0, 59)
+
+            events.append({
+                "id": f"evt-noise-mbx-{evt_counter:04d}",
+                "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
+                "type": "mailbox_audit",
+                "operation": op,
+                "user_id": upn,
+                "mailbox_owner_upn": upn,
+                "client_ip": ip,
+                "client_info_string": rng.choice(MAILBOX_CLIENTS),
+            })
+            evt_counter += 1
+
+    return events
