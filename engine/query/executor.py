@@ -7,6 +7,7 @@ y NINGUNA fila sale con esos campos. Ver strip_answer_key() en el renderizador
 y las verificaciones de test_engine.py.
 """
 
+import json
 import re
 from datetime import datetime, timezone
 
@@ -104,7 +105,16 @@ def evaluate_comparison(cmp, row):
     # elemento y se combina con `any`. Un campo con valor plano (el caso
     # común: no todo evento trae varios parámetros) no entra por acá.
     if isinstance(actual, list):
-        return any(
+        # Una NEGACIÓN de valor (`campo{} != "x"`, deuda técnica
+        # pendiente de la revisión final de SC-004) necesita `all()`, no
+        # `any()`: "x" ausente de TODOS los elementos, no solo de uno.
+        # Con `any()`, una lista que SÍ contiene "x" igual matcheaba la
+        # negación en cuanto CUALQUIER otro elemento difería de "x" --
+        # una negación que no excluía de verdad. No toca el caso
+        # `campo{} = *` (cmp.value is None, chequeo de existencia más
+        # abajo): ahí `any()` sigue siendo la semántica correcta.
+        combine = all if (cmp.op == "!=" and cmp.value is not None) else any
+        return combine(
             evaluate_comparison(cmp, {**row, cmp.field: element})
             for element in actual
         )
@@ -426,6 +436,14 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
         return out
 
     if isinstance(stage, Extend):
+        # Mismo guard que Project/Rename (trampa #7: el error tiene que
+        # nombrar la causa, no el síntoma) -- sin esto, `extend X =
+        # tostring(Campo)` sobre un typo da X=None en silencio para
+        # todas las filas, y el alumno debuggea por qué X está vacío en
+        # vez de ver de entrada que el campo no existe.
+        if rows and not any(stage.path in r for r in rows):
+            raise missing_column_error([stage.path], rows[0].keys(),
+                                       table_schema, "extend")
         return [extend_row(row, stage) for row in rows]
 
     raise SchemaError(f"Etapa no reconocida: {type(stage).__name__}")
@@ -434,17 +452,21 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
 def tostring_value(value):
     """`tostring()` de KQL (SC-004, Task 3).
 
-    Hoy el renderer todavía no aplana dinámicas con nombres de ruta
-    (eso queda para Task 5) — toda ruta que `extend` resuelve ya es un
-    string plano (o None, si no existe), así que esto es, en la
-    práctica, un no-op explícito. Se castea a texto cualquier otro tipo
-    "suelto" (número, bool) como haría KQL real, aunque hoy nada en el
-    motor produce ese caso para una ruta aplanada — no se implementa
-    serialización de dict/list porque no hay forma de ejercitarla sin
-    el renderer de dinámicas de Task 5.
+    Toda ruta plana (string u otro escalar) es, en la práctica, un no-op
+    explícito o un cast a texto. Un campo multivalor SÍ es alcanzable
+    hoy sin pasar por el renderer de dinámicas (ej. `parameters` de
+    mailbox_audit, una lista real -- ver schema/event-types.yaml y el
+    toy dataset de SC-004): deuda técnica pendiente de la revisión final
+    de SC-004, `str(lista)` daba el repr de Python (comillas simples),
+    no la serialización dynamic→string real de Kusto (JSON, comillas
+    dobles). `json.dumps` no es idéntico al serializador real de Kusto
+    en todos los casos, pero es la aproximación correcta para listas de
+    strings -- el único caso que el motor produce hoy.
     """
     if value is None or isinstance(value, str):
         return value
+    if isinstance(value, (list, dict)):
+        return json.dumps(value)
     return str(value)
 
 
@@ -495,13 +517,24 @@ def apply_join(left_rows, stage, dataset, renderer):
         )
 
     # Sintaxis vieja (retrocompat, SC-003 ya la usa): mismo nombre de
-    # campo en ambos lados. Sin cambios de comportamiento.
+    # campo en ambos lados. Mismo bug que $left/$right (arriba): un
+    # campo ausente o None explícito no debe contar como match contra
+    # otro campo ausente/None -- sin este guard, "None == None" produce
+    # un producto cruzado falso igual que pasaba en la sintaxis nueva
+    # antes del fix de la revisión final de SC-004 (deuda técnica
+    # pendiente, afecta a SC-003).
     index = {}
     for row in right_rows:
-        index.setdefault(norm(row.get(stage.on)), []).append(row)
+        if stage.on in row and row.get(stage.on) is not None:
+            index.setdefault(norm(row.get(stage.on)), []).append(row)
+
+    def old_key_fn(left):
+        if stage.on not in left or left.get(stage.on) is None:
+            return object()
+        return norm(left[stage.on])
+
     return merge_join_matches(
-        left_rows, index, key_fn=lambda left: norm(left.get(stage.on)),
-        kind=stage.kind,
+        left_rows, index, key_fn=old_key_fn, kind=stage.kind,
     )
 
 

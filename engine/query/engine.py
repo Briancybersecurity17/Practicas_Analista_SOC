@@ -137,9 +137,32 @@ class QueryEngine:
         return index
 
     def available_sources(self):
+        """
+        Todas las fuentes del mapping GLOBAL, no solo las del dataset
+        activo (ej. SC-001 no tiene datos cloud, pero las tablas cloud
+        de SC-004 están igual en el mapping). Orden alfabético puro
+        podía mostrar primero una fuente sin ninguna fila para este
+        dataset en el dropdown de Log Management — deuda técnica
+        pendiente de la revisión final de SC-004. Las fuentes CON datos
+        van primero (alfabético dentro de cada grupo); el conjunto
+        devuelto no cambia, solo el orden.
+        """
         if self.stack == "kql":
-            return sorted({s["table"] for s in self.mapping["tables"].values()})
-        return sorted({s["sourcetype"] for s in self.mapping["tables"].values()})
+            all_sources = {s["table"] for s in self.mapping["tables"].values()}
+        else:
+            all_sources = {s["sourcetype"] for s in self.mapping["tables"].values()}
+
+        # _source_index es del MAPPING (todas las fuentes posibles,
+        # tengan o no eventos cargados) — para "tiene datos" hace falta
+        # cruzarlo contra los tipos que el dataset ACTIVO realmente trae.
+        present_types = {e.get("type") for e in self.events}
+
+        def has_data(source):
+            return bool(self._source_index.get(source.lower(), set()) & present_types)
+
+        with_data = sorted(s for s in all_sources if has_data(s))
+        without_data = sorted(s for s in all_sources if not has_data(s))
+        return with_data + without_data
 
     def rows_for_source(self, source):
         key = str(source).lower()

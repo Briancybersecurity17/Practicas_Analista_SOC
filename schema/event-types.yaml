@@ -188,12 +188,12 @@ types:
   mailbox_audit:
     status: implemented
     host_required: false
-    description: Operación sobre un buzón de Exchange Online (auditoría unificada). SC-004. La operación y el dueño del buzón son la clave; el campo parameters queda como texto sin parsear.
+    description: Operación sobre un buzón de Exchange Online (auditoría unificada). SC-004. La operación y el dueño del buzón son la clave; el campo parameters queda como lista de valores sin parsear.
     fields:
       operation:           { type: string, required: true,  description: "Nombre de la operación (ej. New-InboxRule, MailItemsAccessed, Send)" }
       user_id:             { type: string, required: true,  description: "UPN del usuario que ejecutó la operación" }
       client_ip:           { type: string, required: false }
-      parameters:          { type: string, required: false, description: "Lista Name/Value sin parsear (JSON crudo)" }
+      parameters:          { type: list, required: false, description: "Lista de valores (strings) de los parámetros de la operación, sin los nombres asociados -- ej. ['True', 'facturas-urgentes@evil-example.net']" }
       object_id:           { type: string, required: false, description: "Objeto afectado (buzón, regla, mensaje)" }
       client_info_string:  { type: string, required: false, description: "Cliente de Outlook/EWS/IMAP que hizo la operación" }
       user_agent:          { type: string, required: false }
