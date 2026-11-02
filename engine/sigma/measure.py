@@ -17,7 +17,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine" / "query"))
 
-from compiler import SigmaError, compile_rule, parse_rule  # noqa: E402
+from compiler import SigmaError, compile_rule, parse_rule, resolve_category  # noqa: E402
 from engine import QueryEngine  # noqa: E402
 from executor import execute  # noqa: E402
 
@@ -191,5 +191,10 @@ def compile_to_query_text(rule_text, stack, mapping, host_os=None, events=None):
 
     if stack == "kql":
         return f"{query.source}\n| where {render(where)}"
-    index = mapping["tables"][rule["logsource"]["category"]].get("index", "endpoint")
+    # Hallazgo 1 (revisión final del branch SC-004): indexar
+    # rule["logsource"]["category"] directo daba KeyError sin manejar
+    # para una regla product/service (sin 'category') — reusa la misma
+    # resolución que ya usa compile_rule.
+    category = resolve_category(rule)
+    index = mapping["tables"][category].get("index", "endpoint")
     return f'index={index} sourcetype="{query.source}"\n| search {render(where)}'

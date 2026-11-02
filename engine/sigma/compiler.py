@@ -269,6 +269,37 @@ def _spl_sourcetype(spec, category, host_os, events):
     return default
 
 
+def resolve_category(rule):
+    """
+    `logsource.category` si la regla lo trae, o resuelto vía
+    `PRODUCT_SERVICE_TO_NEUTRAL` para reglas de nube sin category (Entra
+    ID/M365 — R-20 del diseño de SC-004, verificado contra
+    azure_legacy_authentication_protocols.yml real de SigmaHQ:
+    logsource: {product: azure, service: signinlogs}, sin category).
+
+    Extraído de `compile_rule` (hallazgo 1, revisión final del branch
+    SC-004): `measure.compile_to_query_text` indexaba
+    `rule["logsource"]["category"]` directo, dando un KeyError sin
+    manejar para una regla product/service. Ahora los dos reusan esta
+    misma resolución.
+    """
+    category = rule["logsource"].get("category")
+    if category:
+        return category
+
+    product = (rule["logsource"].get("product") or "").lower()
+    service = (rule["logsource"].get("service") or "").lower()
+    category = PRODUCT_SERVICE_TO_NEUTRAL.get((product, service))
+    if not category:
+        raise SigmaError(
+            f"logsource product/service '{product}'/'{service}' no "
+            f"existe en este lab.\n"
+            f"   Disponibles: "
+            f"{', '.join(sorted(p + '/' + s for p, s in PRODUCT_SERVICE_TO_NEUTRAL))}"
+        )
+    return category
+
+
 def compile_rule(rule, stack, mapping, host_os=None, events=None):
     """
     Regla Sigma → Query del motor.
@@ -281,24 +312,7 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
     datos del escenario (ver `_spl_sourcetype`). Sin ellos, el
     comportamiento es el de siempre.
     """
-    category = rule["logsource"].get("category")
-    if not category:
-        # Sin 'category': reglas de nube como las de Entra ID/M365, que
-        # Sigma identifica por (product, service) en vez de category
-        # (R-20 del diseño de SC-004 — verificado contra
-        # azure_legacy_authentication_protocols.yml real de SigmaHQ:
-        # logsource: {product: azure, service: signinlogs}, sin
-        # category).
-        product = (rule["logsource"].get("product") or "").lower()
-        service = (rule["logsource"].get("service") or "").lower()
-        category = PRODUCT_SERVICE_TO_NEUTRAL.get((product, service))
-        if not category:
-            raise SigmaError(
-                f"logsource product/service '{product}'/'{service}' no "
-                f"existe en este lab.\n"
-                f"   Disponibles: "
-                f"{', '.join(sorted(p + '/' + s for p, s in PRODUCT_SERVICE_TO_NEUTRAL))}"
-            )
+    category = resolve_category(rule)
 
     if category not in mapping["tables"]:
         raise SigmaError(
