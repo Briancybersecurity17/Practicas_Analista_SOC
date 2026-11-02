@@ -470,15 +470,28 @@ def apply_join(left_rows, stage, dataset, renderer):
         # secas, que normalizaría la ausencia a None y haría que TODAS
         # las filas sin el campo matchearan entre sí (join cruzado
         # falso, no lo que pide el test de "columna inexistente").
+        #
+        # Hallazgo 3 (Review Focus del plan, revisión final del branch):
+        # un `project` ANTERIOR al join materializa la columna faltante
+        # con valor None EXPLÍCITO (la clave está presente, no ausente)
+        # — el guard de arriba (`right_key in row`) no lo detecta, así
+        # que esas filas terminaban indexadas bajo la clave `None` y se
+        # fusionaban entre sí como si `None == None` fuera un match
+        # válido (producto cruzado falso). Tratamos None como ausente,
+        # igual que un campo directamente faltante.
         left_key, right_key = stage.on_left, stage.on_right
         index = {}
         for row in right_rows:
-            if right_key in row:
+            if right_key in row and row.get(right_key) is not None:
                 index.setdefault(norm(row.get(right_key)), []).append(row)
+
+        def left_key_fn(left):
+            if left_key not in left or left.get(left_key) is None:
+                return object()
+            return norm(left[left_key])
+
         return merge_join_matches(
-            left_rows, index,
-            key_fn=lambda left: norm(left[left_key]) if left_key in left else object(),
-            kind=stage.kind,
+            left_rows, index, key_fn=left_key_fn, kind=stage.kind,
         )
 
     # Sintaxis vieja (retrocompat, SC-003 ya la usa): mismo nombre de
