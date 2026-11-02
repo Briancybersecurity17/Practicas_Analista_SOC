@@ -116,12 +116,28 @@ def _translate_initiated_value(column, value):
     return value
 
 
+def _translate_activitydetails_value(value):
+    """
+    'ActivityDetails' en reglas Sigma reales de Entra ID distingue
+    sign-in interactivo ("Sign-ins") de no interactivo ("Non-interactive
+    user sign-ins"), pero el motor representa ese mismo eje con el
+    string "true"/"false" de is_interactive (ver schema/event-types.yaml
+    y el toy dataset de SC-004) -- mismo patrón que
+    _translate_initiated_value para 'Initiated'. Deuda técnica pendiente
+    de la revisión final de SC-004: sin esto, el literal "Sign-ins"
+    nunca matcheaba el valor real ("true"), dando 0 TP siempre.
+    """
+    return "true" if str(value).strip().lower() == "sign-ins" else "false"
+
+
 def build_comparison(field, modifiers, value, column_for):
     """Un par campo/valor de Sigma → una condición del AST."""
     column = column_for(field)
 
     if field.lower() == "initiated":
         value = _translate_initiated_value(column, value)
+    elif field.lower() == "activitydetails":
+        value = _translate_activitydetails_value(value)
 
     if "re" in modifiers:
         return Comparison(column, "re", value)
@@ -391,11 +407,22 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
     # ESCU agregan `category=SignInLogs` explícito por este motivo; acá
     # se agrega automáticamente al compilar, para no depender de que cada
     # regla Sigma lo declare.
+    #
+    # Deuda técnica (pendiente de esa misma revisión): la colisión
+    # también existe entre process_creation/network_connection/
+    # file_create de SC-002 (los 3 comparten "sysmon:linux" vía
+    # os_sourcetypes), pero comparando `spec.get("sourcetype")` --
+    # siempre el default de Windows -- esas tres nunca se veían como
+    # colisión, sin importar qué host_os/events se pasaran. Comparar
+    # `source` (ya resuelto por OS más arriba) contra el resto de las
+    # tablas resueltas con el MISMO host_os/events cubre los dos casos
+    # con la misma lógica: el caso cloud (sin os_sourcetypes, `source`
+    # == default siempre) sigue comportándose exactamente igual.
     if stack == "spl":
         event_id_column = spec.get("event_id_column")
-        if event_id_column and spec.get("sourcetype") and any(
+        if event_id_column and source and any(
             other_category != category
-            and other_spec.get("sourcetype") == spec["sourcetype"]
+            and _spl_sourcetype(other_spec, other_category, host_os, events) == source
             for other_category, other_spec in mapping["tables"].items()
         ):
             condition = BoolOp("and", [

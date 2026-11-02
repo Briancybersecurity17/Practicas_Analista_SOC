@@ -29,6 +29,11 @@ tables:
     event_id: 1   # EventID real de Sysmon ProcessCreate — soporte para
                   # cuando otro sourcetype (ej. sysmon:linux) comparta
                   # esta tabla con otros tipos; no afecta a SC-001
+    event_id_column: EventID   # Sysmon (Windows y Linux) expone EventID,
+                  # no EventCode (eso es XmlWinEventLog:Security, D-T5) --
+                  # activa el filtro automático de compiler.py cuando
+                  # process_creation/network_connection/file_create
+                  # comparten "sysmon:linux" (deuda técnica)
     fields:
       parent.image:    ParentImage
       parent.name:     ParentImage          # SPL no separa basename; se filtra con wildcard
@@ -45,6 +50,7 @@ tables:
     sourcetype: "Sysmon:NetworkConnect"
     os_sourcetypes: {linux: "sysmon:linux"}   # Sysmon for Linux: un solo sourcetype, separado por EventID (SC-002)
     event_id: 3   # EventID real de Sysmon NetworkConnect — ver nota en process_creation
+    event_id_column: EventID
     fields:
       process.image: Image
       process.name:  Image
@@ -72,6 +78,7 @@ tables:
     sourcetype: "Sysmon:FileCreate"
     os_sourcetypes: {linux: "sysmon:linux"}   # Sysmon for Linux: un solo sourcetype, separado por EventID (SC-002)
     event_id: 11   # EventID real de Sysmon FileCreate — ver nota en process_creation
+    event_id_column: EventID
     fields:
       process.image: Image
       process.name:  Image
