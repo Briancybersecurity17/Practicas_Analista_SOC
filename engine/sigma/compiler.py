@@ -64,10 +64,14 @@ def parse_rule(text):
             "   Es la que combina los bloques: 'selection and not filter'"
         )
 
-    category = rule["logsource"].get("category")
-    if not category:
+    logsource = rule["logsource"]
+    category = logsource.get("category")
+    product = logsource.get("product")
+    service = logsource.get("service")
+    if not category and not (product and service):
         raise SigmaError(
-            "Falta 'category' en logsource.\n"
+            "Falta 'category' en logsource (o 'product'+'service' para "
+            "reglas de nube sin category, como las de Entra ID/M365).\n"
             "   Categorías disponibles: process_creation, network_connection,\n"
             "   dns_query, file_create, registry_set"
         )
@@ -277,7 +281,25 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
     datos del escenario (ver `_spl_sourcetype`). Sin ellos, el
     comportamiento es el de siempre.
     """
-    category = rule["logsource"]["category"]
+    category = rule["logsource"].get("category")
+    if not category:
+        # Sin 'category': reglas de nube como las de Entra ID/M365, que
+        # Sigma identifica por (product, service) en vez de category
+        # (R-20 del diseño de SC-004 — verificado contra
+        # azure_legacy_authentication_protocols.yml real de SigmaHQ:
+        # logsource: {product: azure, service: signinlogs}, sin
+        # category).
+        product = (rule["logsource"].get("product") or "").lower()
+        service = (rule["logsource"].get("service") or "").lower()
+        category = PRODUCT_SERVICE_TO_NEUTRAL.get((product, service))
+        if not category:
+            raise SigmaError(
+                f"logsource product/service '{product}'/'{service}' no "
+                f"existe en este lab.\n"
+                f"   Disponibles: "
+                f"{', '.join(sorted(p + '/' + s for p, s in PRODUCT_SERVICE_TO_NEUTRAL))}"
+            )
+
     if category not in mapping["tables"]:
         raise SigmaError(
             f"logsource.category '{category}' no existe en este lab.\n"
@@ -304,6 +326,13 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
                 return column
         # Si es un nombre de Sysmon, se traduce por el neutral equivalente
         neutral = SIGMA_FIELD_TO_NEUTRAL.get(key)
+        if neutral and neutral in spec["fields"]:
+            return spec["fields"][neutral]
+        # Vocabulario de campo propio de las reglas Sigma de Entra/M365
+        # (ActivityDetails/ClientApp/Username — no son columnas de
+        # Sentinel, Task 7). Tabla separada de SIGMA_FIELD_TO_NEUTRAL:
+        # no es convención Sysmon, es la de las reglas reales de Azure AD.
+        neutral = ENTRA_SIGMA_FIELD_TO_NEUTRAL.get(key)
         if neutral and neutral in spec["fields"]:
             return spec["fields"][neutral]
         # Columnas comunes (ts/host/user) — una tabla con common_override
@@ -370,4 +399,36 @@ SIGMA_FIELD_TO_NEUTRAL = {
     "servicename": "service_account",
     "ipaddress": "src.ip",
     "ticketencryptiontype": "ticket_encryption_type",
+}
+
+# (product, service) de logsource → tipo neutral. Camino alternativo a
+# 'category' para reglas de nube (Task 7, SC-004). "azure"/"signinlogs"
+# es el valor real verificado en una regla pública de SigmaHQ
+# (azure_legacy_authentication_protocols.yml). No hay una regla pública
+# de referencia equivalente para el sign-in NO interactivo —
+# "signinlogsnoninteractive" es convención propia de este lab (igual
+# criterio que los campos marcados "extrapolado" en
+# schema/mappings/spl.yaml: documentado, no una cita verificada).
+PRODUCT_SERVICE_TO_NEUTRAL = {
+    ("azure", "signinlogs"): "cloud_signin",
+    ("azure", "signinlogsnoninteractive"): "cloud_signin_noninteractive",
+}
+
+# Vocabulario de campo de las reglas Sigma reales de Entra ID/M365 (ej.
+# azure_legacy_authentication_protocols.yml: selection sobre
+# ActivityDetails/ClientApp/Username) → campo neutral de
+# schema/event-types.yaml (Task 1). Estos NO son columnas de Sentinel
+# (SigninLogs no tiene una columna "Username" ni "ClientApp" con ese
+# nombre exacto) ni convención Sysmon — es su propia tabla, separada de
+# SIGMA_FIELD_TO_NEUTRAL.
+ENTRA_SIGMA_FIELD_TO_NEUTRAL = {
+    "username": "user_principal_name",
+    "clientapp": "client_app_used",
+    # "ActivityDetails" distingue sign-in interactivo ("Sign-ins") de no
+    # interactivo en el esquema real de Microsoft -- el mismo eje que
+    # nuestro campo neutral booleano is_interactive. A diferencia de
+    # 'Initiated' (_translate_initiated_value), el VALOR de la
+    # comparación no se traduce acá: compila literal (ej.
+    # "IsInteractive" == "Sign-ins"), que es lo que la regla real trae.
+    "activitydetails": "is_interactive",
 }
