@@ -380,6 +380,29 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
         raise SigmaError("La regla no define ningún bloque de detección")
 
     condition = resolve_condition(str(detection["condition"]), blocks)
+
+    # Hallazgo 4 (revisión final del branch SC-004): cloud_signin y
+    # cloud_signin_noninteractive comparten sourcetype+index en SPL
+    # (azure:monitor:aad) y se distinguen solo por `event_id_column`
+    # (Task 2/4). Sin un filtro explícito, una regla sin selección propia
+    # sobre esa columna cuela el OTRO tipo que comparte sourcetype — el
+    # TP/FP medido difiere según el stack, que es justo lo que una regla
+    # de detección nunca debería hacer. Las búsquedas reales de Splunk
+    # ESCU agregan `category=SignInLogs` explícito por este motivo; acá
+    # se agrega automáticamente al compilar, para no depender de que cada
+    # regla Sigma lo declare.
+    if stack == "spl":
+        event_id_column = spec.get("event_id_column")
+        if event_id_column and spec.get("sourcetype") and any(
+            other_category != category
+            and other_spec.get("sourcetype") == spec["sourcetype"]
+            for other_category, other_spec in mapping["tables"].items()
+        ):
+            condition = BoolOp("and", [
+                condition,
+                Comparison(event_id_column, "==", spec["event_id"]),
+            ])
+
     return Query(source=source, source_display=source, stages=[Where(condition)])
 
 
