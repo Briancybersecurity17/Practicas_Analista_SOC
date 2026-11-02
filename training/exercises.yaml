@@ -1221,7 +1221,7 @@ T2:
         kql: |
           AADNonInteractiveUserSignInLogs
           | where ResultType == "0"
-          | join (OfficeActivity) on $left.UserPrincipalName == $right.UserId
+          | join kind=inner (OfficeActivity) on $left.UserPrincipalName == $right.UserId
           | where Operation == "New-InboxRule"
           | project UserPrincipalName, Operation, ClientIP
         spl: |
@@ -1240,14 +1240,23 @@ T2:
 
           El resultado da 2 filas, no 1: la cuenta comprometida tuvo 2
           inicios de sesión exitosos (uno por cada IP atacante), y los
-          dos se unen con la MISMA regla de reenvío. Un join no colapsa
-          duplicados por sí solo — si necesitás una fila por cuenta, hay
-          que pedirlo explícitamente (`distinct`/`dedup`).
+          dos se unen con la MISMA regla de reenvío. Pero en Kusto REAL
+          (Microsoft Sentinel) `join` SIN `kind` default a
+          `innerunique`: dedupea el lado IZQUIERDO por la clave de unión
+          ANTES de unir, así que esta misma query sin `kind=inner`
+          explícito daría 1 fila, no 2 — aunque haya 2 inicios de sesión
+          distintos. Por eso esta solución fija `kind=inner` a
+          propósito: es la forma de pedir "todas las combinaciones" en
+          vez de confiar en un default que ya colapsa duplicados. Es una
+          trampa real de entrevista — quien no sabe que el default de
+          `join` es `innerunique` puede jurar que una query devuelve
+          todas las filas cuando en realidad ya perdió duplicados sin
+          que nada lo avise.
       S2:
         kql: |
           AADNonInteractiveUserSignInLogs
           | where ResultType == "0"
-          | join (OfficeActivity) on $______.UserPrincipalName == $______.UserId
+          | join kind=inner (OfficeActivity) on $______.UserPrincipalName == $______.UserId
           | where Operation == "New-InboxRule"
           | ______ UserPrincipalName, Operation, ClientIP
         spl: |
