@@ -15,7 +15,7 @@ Todo lo demás lanza UnsupportedError con mensaje didáctico (SPEC §9bis.4).
 """
 
 from qast import (
-    Aggregation, Between, BoolOp, Comparison, Distinct, Join, Not,
+    Aggregation, Between, BoolOp, Comparison, Distinct, Extend, Join, Not,
     Project, Query, Sort, Summarize, TimeBucket, Top, Where,
 )
 from errors import QuerySyntaxError, UnsupportedError
@@ -23,7 +23,10 @@ from lexer import TokenStream, tokenize
 
 KQL_OPERATORS = {
     "where", "project", "order", "sort", "summarize", "distinct", "top", "join",
+    "extend",
 }
+
+EXTEND_FUNCS = {"tostring"}
 
 STRING_OPS = {
     "contains", "startswith", "endswith", "has",
@@ -56,6 +59,10 @@ class KQLParser:
 
     def parse(self):
         table = self.ts.expect("IDENT", what="un nombre de tabla").value
+        if self.ts.accept("LPAREN"):
+            # Sintaxis de función ASIM real: _Im_WebSession(). No soportamos
+            # parámetros — cualquier cosa antes del ')' es un error normal.
+            self.ts.expect("RPAREN", what="')' (no se soportan parámetros)")
         stages = []
         while self.ts.accept("PIPE"):
             stages.append(self.parse_stage())
@@ -89,6 +96,7 @@ class KQLParser:
             "distinct": self.parse_distinct,
             "top": self.parse_top,
             "join": self.parse_join,
+            "extend": self.parse_extend,
         }[name]()
 
     # ── where ─────────────────────────────────────────────────────────
@@ -149,6 +157,8 @@ class KQLParser:
             op = op_tok.value.lower()
             if op in STRING_OPS:
                 self.ts.next()
+                if op.startswith("!"):
+                    return Not(Comparison(field, op[1:], self.parse_value()))
                 return Comparison(field, "contains" if op == "has" else op,
                                   self.parse_value())
             raise QuerySyntaxError(
@@ -350,9 +360,59 @@ class KQLParser:
                 "Ejemplo: | join (DeviceLogonEvents) on DeviceName"
             )
         self.ts.next()
-        on = self.ts.expect("IDENT", what="el campo de unión").value
 
+        # Sintaxis nueva (SC-004): `$left.CampoA == $right.CampoB`, para
+        # cuando el campo de unión se llama distinto en cada tabla. Se
+        # detecta por el primer token después de 'on' siendo '$' — la
+        # sintaxis vieja (un solo IDENT) sigue intacta en el else.
+        if self.ts.at("DOLLAR"):
+            side_a, field_a = self.parse_join_key_ref()
+            self.ts.expect("OP", "==", what="'==' entre los dos campos del join")
+            side_b, field_b = self.parse_join_key_ref()
+            if side_a == side_b:
+                raise QuerySyntaxError(
+                    f"join necesita un campo de '$left' y otro de '$right', "
+                    f"no dos de '${side_a}'. Ejemplo: "
+                    f"on $left.CampoA == $right.CampoB"
+                )
+            sides = {side_a: field_a, side_b: field_b}
+            return Join(right_table, kind=kind, subquery=subquery,
+                        on_left=sides["left"], on_right=sides["right"])
+
+        on = self.ts.expect("IDENT", what="el campo de unión").value
         return Join(right_table, on, kind, subquery)
+
+    def parse_join_key_ref(self):
+        """Parsea '$left.Campo' o '$right.Campo'. Devuelve (lado, campo)."""
+        self.ts.expect("DOLLAR", what="'$left.Campo' o '$right.Campo'")
+        tok = self.ts.expect(
+            "IDENT", what="'left.Campo' o 'right.Campo' después de '$'"
+        )
+        side, dot, field_name = tok.value.partition(".")
+        side = side.lower()
+        if not dot or side not in ("left", "right"):
+            raise QuerySyntaxError(
+                f"Se esperaba '$left.Campo' o '$right.Campo', se encontró "
+                f"'${tok.value}'",
+                position=tok.pos, query=self.text,
+            )
+        return side, field_name
+
+    # ── extend ────────────────────────────────────────────────────────
+
+    def parse_extend(self):
+        name_tok = self.ts.expect("IDENT", what="el nombre de la columna nueva")
+        self.ts.expect("OP", "=", what="'=' después del nombre de columna en extend")
+        func_tok = self.ts.expect("IDENT", what="una función, ej: tostring(...)")
+        func = func_tok.value.lower()
+        if func not in EXTEND_FUNCS:
+            raise UnsupportedError(f"extend {func_tok.value}()", stack="kql")
+        self.ts.expect("LPAREN", what=f"'(' después de {func_tok.value}")
+        path_tok = self.ts.expect(
+            "IDENT", what="una ruta de campo, ej: Campo.subcampo"
+        )
+        self.ts.expect("RPAREN", what="')'")
+        return Extend(name_tok.value, func, path_tok.value)
 
 
 def parse_kql(text):

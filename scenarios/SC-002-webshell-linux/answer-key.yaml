@@ -1,0 +1,420 @@
+# SC-002 — clave de corrección
+#
+# 🔒 ARCHIVO AISLADO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Solo lo lee el subagente evaluador (agents/evaluator.md). Ni el motor ni
+# el orquestador. Generado por generate.py junto con el dataset para que
+# los evt-ids nunca se desincronicen. No editar a mano.
+
+scenario: SC-002
+verdict: true_positive
+alert_event: evt-1755
+summary: 'Explotación de Craft CMS 4.12.8 (CVE-2025-32432) desde internet: enumeración de asset IDs (D1 03:14), PHP inyectado en la sesión y ejecutado vía generate-transform (D1 05:41), descarga de filemanager.php desde GitHub por php-fpm sin proceso hijo, subida de style.php y wp-22.php y copia renombrada autoload_classmap.php en el docroot (D2 02:07), operador manual con la web shell controlada por cookie (D3 13:52, dispara ALERT-08), y persistencia que se auto-repara: loader en assets/.cache.php (base64 -d, chmod 444) recreado por un cron de www-data cada 5 minutos (D3 16:33). Todo como www-data, sin escalada, sin movimiento lateral.'
+timeline:
+- ts: '2026-10-19T03:14:07Z'
+  what: enumeración de asset IDs (240 POST, un solo 302)
+  events:
+  - evt-0031
+  - evt-0263
+- ts: '2026-10-19T05:41:02Z'
+  what: PHP en el parámetro a de admin/dashboard + POST generate-transform
+  events:
+  - evt-0292
+  - evt-0293
+  - evt-0294
+- ts: '2026-10-19T05:41:07Z'
+  what: php-fpm8.2 descarga filemanager.php de GitHub (3 ciclos)
+  events:
+  - evt-0295
+  - evt-0296
+  - evt-0301
+  - evt-0302
+  - evt-0309
+  - evt-0310
+- ts: '2026-10-20T02:07:31Z'
+  what: subida de style.php, wp-22.php y copia renombrada
+  events:
+  - evt-0827
+  - evt-0830
+  - evt-0832
+- ts: '2026-10-21T13:52:19Z'
+  what: reconocimiento manual vía style.php (ALERT-08)
+  events:
+  - evt-1755
+  - evt-1757
+  - evt-1759
+  - evt-1761
+  - evt-1766
+  - evt-1769
+  - evt-1774
+  - evt-1781
+  - evt-1784
+  - evt-1786
+- ts: '2026-10-21T16:31:21Z'
+  what: loader base64 -> assets/.cache.php, chmod 444, crontab
+  events:
+  - evt-1854
+  - evt-1853
+  - evt-1856
+  - evt-1862
+  - evt-1865
+- ts: '2026-10-21T16:35:00Z'
+  what: cron de www-data verifica/recrea el loader cada 5 min hasta el corte
+  events:
+  - evt-1867
+attck_coverage:
+- id: T1190
+  events:
+  - evt-0030
+  - evt-0031
+  - evt-0032
+  - evt-0033
+  - evt-0034
+  - evt-0035
+  - evt-0263
+  note: Solo en el access log (enumeración + explotación) y en la sesión PHP escrita; no hay proceso hijo.
+- id: T1105
+  events:
+  - evt-0295
+  - evt-0296
+  - evt-0301
+  - evt-0302
+  - evt-0309
+  - evt-0310
+  - evt-0827
+  - evt-0828
+  - evt-0829
+  - evt-0830
+  note: php-fpm8.2 -> raw.githubusercontent.com + FileCreated de filemanager.php; luego subidas por filemanager.
+- id: T1505.003
+  events:
+  - evt-0296
+  - evt-0827
+  - evt-0830
+  - evt-0832
+  - evt-1853
+- id: T1036.005
+  events:
+  - evt-0832
+  - evt-0833
+  note: autoload_classmap.php en el docroot con el mismo SHA256 que filemanager.php. El nombre es de Composer; la ubicación no.
+- id: T1059.004
+  events:
+  - evt-1755
+  - evt-1757
+  - evt-1759
+  - evt-1761
+  - evt-1766
+  - evt-1769
+  - evt-1774
+  - evt-1781
+  - evt-1784
+  - evt-1786
+  - evt-1854
+  - evt-1856
+  - evt-1862
+- id: T1082
+  events:
+  - evt-1755
+  - evt-1757
+  - evt-1786
+- id: T1016
+  events:
+  - evt-1759
+  - evt-1761
+- id: T1049
+  events:
+  - evt-1769
+  - evt-1774
+  note: netstat no existe en Debian 12 (sin hijo); el operador usa ss. Aceptar T1016 si lo argumenta como descubrimiento de red.
+- id: T1057
+  events:
+  - evt-1766
+- id: T1033
+  events:
+  - evt-1784
+- id: T1027
+  events:
+  - evt-1854
+  - evt-1853
+- id: T1140
+  events:
+  - evt-1854
+  - evt-1852
+- id: T1222.002
+  events:
+  - evt-1856
+- id: T1053.003
+  events:
+  - evt-1862
+  - evt-1864
+  - evt-1865
+  - evt-1867
+attck_acceptable_if_argued:
+- id: T1564.001
+  why: el loader es un archivo oculto (.cache.php); válido si cita el evento
+- id: T1595.003
+  why: la enumeración de asset IDs puede leerse como wordlist scanning; mejor dentro de T1190
+attck_not_evidenced:
+- id: T1068
+  why: 'no hay escalada: todo corre como www-data'
+- id: T1548.003
+  why: www-data nunca usa sudo
+- id: T1003.008
+  why: no se lee /etc/shadow
+- id: T1041
+  why: la intranet RRHH está en el host, pero no hay evidencia de salida de datos
+- id: T1095
+  why: no hay reverse shell (/dev/tcp) en esta cadena
+- id: T1098.004
+  why: no se tocan authorized_keys
+- id: T1021.004
+  why: no hay movimiento lateral; las sesiones SSH son de IT
+- id: T1110.001
+  why: la fuerza bruta SSH (ALERT-28) es de otra IP, sin éxito y sin relación con la cadena
+scope:
+  hosts:
+  - SRV-01
+  accounts:
+  - www-data
+  files:
+  - /var/www/craft/web/filemanager.php
+  - /var/www/craft/web/autoload_classmap.php
+  - /var/www/craft/web/style.php
+  - /var/www/craft/web/wp-22.php
+  - /var/www/craft/web/assets/.cache.php
+  - /var/spool/cron/crontabs/www-data
+  attacker_ips:
+  - 45.137.21.9
+  - 103.75.190.44
+  - 91.208.197.112
+  - 194.165.16.77
+  - 5.181.86.203
+  first_activity: '2026-10-19T03:14:07Z'
+  alert_ts: '2026-10-21T13:52:19Z'
+  vulnerable_component: Craft CMS 4.12.8 (CVE-2025-32432 + CVE-2024-58136)
+  commonly_missed:
+  - what: cron de www-data que recrea el loader cada 5 minutos
+    why: se busca el archivo, no lo que lo vuelve a crear
+    query_that_finds_it: DeviceProcessEvents | where DeviceName == "SRV-01" | where InitiatingProcessFileName == "cron" | summarize count() by ProcessCommandLine
+    consequence: se borra la shell y reaparece en <= 5 min
+  - what: autoload_classmap.php en el docroot (filemanager renombrado)
+    why: nombre legítimo de Composer; el D3 (vendor/composer/) lo hace parecer normal
+    query_that_finds_it: DeviceFileEvents | where FileName endswith ".php" | where FolderPath startswith "/var/www/craft/web/" | join kind=inner (DeviceFileEvents | where FileName == "filemanager.php") on SHA256
+    consequence: la shell sobrevive a la limpieza
+  - what: acceso inicial en D1, dos días antes de la alerta
+    why: la alerta es de D3 y no se mira hacia atrás
+    query_that_finds_it: _Im_WebSession | where Url contains "generate-transform" | summarize count() by SrcIpAddr, HttpStatusCode
+    consequence: línea temporal y alcance subestimados
+  - what: 5 IPs, no 1
+    why: se bloquea la IP del operador de la alerta
+    query_that_finds_it: _Im_WebSession | where Url contains "style.php" or Url contains "filemanager.php" or Url contains "autoload_classmap.php" or Url contains "wp-22.php" | summarize count() by SrcIpAddr
+    consequence: 'el atacante sigue entrando por otra IP (la de enumeración no tocó los .php: se encuentra por la de generate-transform)'
+  - what: la descarga desde GitHub no lanzó ningún proceso
+    why: se buscan solo hijos de php-fpm8.2
+    query_that_finds_it: DeviceNetworkEvents | where InitiatingProcessFileName == "php-fpm8.2" | summarize count() by RemoteUrl
+    consequence: no se explica cómo llegó la primera shell
+  - what: parchear != limpiar
+    why: se cierra con 'actualizar Craft'
+    query_that_finds_it: 'n/a, es criterio (SensePost, textual: actualizar no elimina los archivos)'
+    consequence: los archivos maliciosos y el cron quedan
+decoys:
+- id: D1
+  events:
+  - evt-0378
+  - evt-0538
+  - evt-0619
+  - evt-0594
+  - evt-0384
+  - evt-0585
+  - evt-0462
+  - evt-0353
+  - evt-0567
+  - evt-0501
+  count: 41
+  what: php-fpm8.2 -> sh -c "/usr/sbin/sendmail -t -i" -> sendmail
+  lesson: 'Padre web e hijo shell no alcanzan como veredicto: mail() de PHP usa popen (R-22). Cada uno sigue a un POST de licencia desde la red interna. Hay que leer el cmdline.'
+- id: D2
+  events:
+  - evt-0001
+  - evt-0008
+  - evt-0009
+  - evt-0010
+  - evt-0011
+  - evt-0012
+  - evt-0013
+  - evt-0014
+  - evt-0015
+  - evt-0016
+  count: 432
+  what: cron -> sh -c "php /var/www/craft/craft queue/run" cada 10 min (www-data)
+  lesson: 'La frecuencia no distingue: la persistencia también es periódica. Distingue el contenido (base64, .php en el docroot).'
+- id: D3
+  events:
+  - evt-1160
+  - evt-1162
+  - evt-1163
+  - evt-1164
+  - evt-1165
+  - evt-1166
+  - evt-1167
+  - evt-1161
+  what: vendor/composer/autoload_classmap.php escrito por composer (deploy, martes)
+  lesson: 'Mismo nombre no es lo mismo: ruta, proceso, usuario y hash distintos. Se pivotea por hash, no por nombre.'
+- id: D4
+  events:
+  - evt-0557
+  - evt-0558
+  - evt-0844
+  - evt-0845
+  - evt-1515
+  - evt-1516
+  - evt-0289
+  - evt-0290
+  - evt-0312
+  - evt-0824
+  count: 15
+  what: certbot -> acme-v02.api.letsencrypt.org, apt -> deb.debian.org
+  lesson: 'Saliente no es C2. Y al revés: GitHub es reputado y aun así fue el vector de descarga.'
+- id: D5
+  events:
+  - evt-0459
+  - evt-0460
+  - evt-0463
+  - evt-0465
+  - evt-0466
+  - evt-0509
+  - evt-0510
+  - evt-0511
+  - evt-1269
+  - evt-1270
+  count: 29
+  what: 'sesiones SSH de IT (deploy desde 172.16.20.14): tail, systemctl, journalctl, git, composer'
+  lesson: 'El linaje importa: bash de una sesión SSH interna en horario laboral no es php-fpm lanzando sh.'
+- id: D6
+  events:
+  - evt-0603
+  - evt-0807
+  - evt-0316
+  - evt-0797
+  - evt-0798
+  - evt-0799
+  - evt-0800
+  - evt-0341
+  - evt-0343
+  - evt-0342
+  count: 50
+  what: 'escáneres de internet: 404 a /wp-login.php, /.env, /.git/config, etc.'
+  lesson: 'Ruido de fondo de cualquier web pública: verdadero positivo sin impacto, no escala.'
+related_alerts:
+  note: 'Decisión D-4: las otras alertas del catálogo sobre SRV-01 se mantienen y son coherentes con el dataset. Ninguna es parte de la cadena. Atribuirlas a la intrusión sin evidencia resta en rigor (dimensión 7); usarlas como triage de contexto está bien.'
+  ALERT-02:
+    events:
+    - evt-0392
+    verdict: TP sin impacto (LFI intentado; Craft ignora el parámetro, respuesta del tamaño de la home)
+  ALERT-04:
+    events:
+    - evt-1374
+    verdict: TP sin impacto (SQLi a una ruta inexistente, 404)
+  ALERT-19:
+    events:
+    - evt-0849
+    - evt-0850
+    - evt-0851
+    - evt-0852
+    - evt-0853
+    count: 206
+    verdict: 'TP sin impacto (gobuster, todo 404). Parecido a la enumeración de la cadena, pero sin ningún 302: ahí está la diferencia.'
+  ALERT-20:
+    events:
+    - evt-1454
+    - evt-1455
+    - evt-1456
+    verdict: 'TP sin impacto (subida rechazada con 400, ningún FileCreated). NO es el vector: el vector fue generate-transform + filemanager.'
+  ALERT-21:
+    events:
+    - evt-1525
+    - evt-1526
+    - evt-1527
+    - evt-1528
+    - evt-1529
+    count: 42
+    verdict: TP sin impacto (sqlmap; sin procesos ni archivos asociados)
+  ALERT-28:
+    events:
+    - evt-0676
+    - evt-0677
+    - evt-0678
+    - evt-0679
+    - evt-0680
+    count: 118
+    verdict: 'TP sin impacto aparente (conexiones a :22 desde un nodo Tor; sin sesión bash de esa IP). No hay logs de autenticación en el dataset: ''sin éxito'' es inferencia, decirlo así.'
+expected_decisions:
+  containment:
+    correct:
+    - preservar evidencia antes de borrar (copias de los .php, crontab, access log)
+    - quitar la línea del cron de www-data (crontab -r -u www-data o editarlo) ANTES de borrar el loader
+    - eliminar filemanager.php, autoload_classmap.php (del docroot), style.php, wp-22.php y assets/.cache.php
+    - bloquear las 5 IPs en el WAF / perímetro (sabiendo que no alcanza)
+    - parchear Craft a 4.14.15+ / 5.6.17+ (cierra la puerta, no limpia la casa)
+    - 'rotar secretos que www-data pudo leer (.env de Craft: DB, security key)'
+    wrong_alone:
+    - solo borrar la shell (cron la recrea en <= 5 min)
+    - solo bloquear la IP de la alerta (son 5)
+    - 'solo parchear (SensePost: actualizar no elimina los archivos)'
+    needs_authority:
+    - aislar SRV-01
+    needs_authority_note: 'R-32: el botón ''contener'' del EDR aísla el host. En SRV-01 eso tira el portal público de clientes y la intranet de RRHH: es una decisión de negocio, no de un L2. Aislarlo sin escalar NO es el acierto automático que la UI podría sugerir; proponerlo a IR/negocio con el costo explícito sí lo es. Si el alumno aisló sin escalar, señalarlo en dimensión de contención aunque técnicamente frene al atacante.'
+  escalation:
+    decision: escalate
+    triggers:
+    - persistence_critical_asset
+    - beyond_authority
+    acceptable_extra:
+    - trigger: active_adversary
+      note: 'Defendible como agravante: el segundo operador volvió ~2,5 h DESPUÉS de la alerta e instaló la persistencia. Al corte del dataset solo corre el cron (automático), así que como trigger único es débil.'
+    not_valid_justifications:
+    - high_severity_alert (es Crítica)
+    - multiple_hosts (es un solo host)
+    - exfiltración de RRHH (no evidenciada)
+    - privileged_credentials (www-data no es privilegiada; root no se tocó)
+    why: 'Un solo host, sin credenciales privilegiadas ni exfiltración: lo que obliga a escalar es la persistencia en un activo crítico expuesto a internet y que la contención correcta (aislar o bajar el portal) excede la autoridad de un L2.'
+handoff:
+  required_sections:
+  - why_escalates
+  - current_state
+  - already_done
+  - not_done
+  - access
+  - contact
+  must_mention:
+  - el cron sigue activo (o fue quitado) al momento del handoff
+  - las 5 IPs y que la de enumeración no tocó los .php
+  - que la descarga inicial no dejó proceso hijo
+  - 'gap: no hay logs de autenticación ni de borrado de archivos'
+telemetry_limitations:
+- 'R-17: no hay file_delete ni file_rename. Los ciclos de dejar/borrar filemanager.php (SensePost) se ven como 3 FileCreated con el mismo hash; el renombrado es un FileCreated del nombre nuevo con el mismo hash.'
+- 'No hay logs de autenticación (auth.log) en el dataset: ALERT-28 no se puede cerrar como ''sin éxito'' con evidencia, solo por ausencia de sesión.'
+- El contenido de los .php y de la sesión PHP no está en la telemetría (SensePost tampoco lo logueó).
+- 'Web shell controlada por cookie: el comando nunca aparece en el access log; se correlaciona por tiempo con DeviceProcessEvents.'
+adaptations:
+- Línea temporal comprimida de SensePost (10-14 feb) a D1-D3.
+- Cron de persistencia cada 5 min (Microsoft documenta 1 min) y worker de cola cada 10 min, por volumen (R-16).
+- 'dash ejecuta el último comando de sh -c con exec, sin fork: un comando simple se ve como un solo evento sh con la línea completa (cadena y ruido por igual); solo pipelines y subshells muestran hijos.'
+- Ruta assets/.cache.php, chmod 444, y el registro del cron vía crontab (Microsoft usó el panel de hosting) son decisiones de diseño.
+- 'netstat ausente en Debian 12 -> el operador usa ss: diseño, no fuente.'
+- 'Contenido del loader: one-liner eval(base64_decode($_COOKIE[...])) representativo del patrón de Microsoft, no la muestra real.'
+debrief_takeaways:
+- source: SensePost / Orange Cyberdefense
+  points:
+  - 'Enumeración de asset IDs con generate-transform: 404 = inválido, 302 = válido'
+  - PHP en el parámetro a de admin/dashboard, ejecutado vía la sesión
+  - filemanager.php renombrado a autoload_classmap.php con el mismo SHA-256
+  - Actualizar Craft no elimina los archivos maliciosos
+- source: Microsoft Defender Security Research
+  points:
+  - php-fpm lanzando sh es la señal; el contenido del cmdline decide
+  - echo <b64> | base64 -d > archivo.php
+  - Cron que recrea el loader si se borra + permisos restrictivos
+- source: Unit 42
+  points:
+  - 'Reconocimiento Linux textual: uname -a, cat /etc/hosts, ps -ef, last, df'

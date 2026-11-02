@@ -11,8 +11,8 @@ import re
 from datetime import datetime, timezone
 
 from qast import (
-    Aggregation, Between, BoolOp, Comparison, Distinct, Join, Not,
-    Project, Sort, Summarize, TimeBucket, Top, Where,
+    Aggregation, Between, BoolOp, Comparison, Distinct, Extend, Join, Not,
+    Project, Rename, Sort, Summarize, TimeBucket, Top, Where,
 )
 from errors import SchemaError
 
@@ -47,7 +47,20 @@ def looks_like_time(value):
 
 
 def norm(value):
-    """Comparación de strings case-insensitive, como KQL == y SPL =."""
+    """Comparación de strings case-insensitive, como KQL == y SPL =.
+
+    Un campo multivalor (lista, SC-004 Task 4: `Parameters{}.Value`) no es
+    hasheable — y termina usado como clave de un set/dict en `distinct`,
+    `summarize ... by`, `dcount` y `join` (hallazgo 2, revisión final del
+    branch: `TypeError: unhashable type: 'list'` sin manejar en
+    `api_query`). Una tupla preserva la igualdad de contenido y SÍ es
+    hasheable, así que una lista se normaliza a tupla (recursivo, por si
+    hay listas anidadas) antes de usarse como clave. No implementa la
+    semántica completa de "un grupo por cada valor" de Splunk real —
+    agrupa por la lista entera, que alcanza para no explotar.
+    """
+    if isinstance(value, list):
+        return tuple(norm(v) for v in value)
     return value.lower() if isinstance(value, str) else value
 
 
@@ -82,6 +95,19 @@ def evaluate_comparison(cmp, row):
     present = cmp.field in row
     actual = row.get(cmp.field)
     op = cmp.op
+
+    # Campo multivalor de Splunk (SC-004, Task 4): `Parameters{}.Value`
+    # puede llegar como una lista de valores en vez de un string plano
+    # (lo decide el renderer de Task 5, no esta función). Semántica real
+    # de Splunk: `campo{} = "valor"` matchea si CUALQUIER elemento de la
+    # lista coincide — se evalúa la MISMA comparación una vez por
+    # elemento y se combina con `any`. Un campo con valor plano (el caso
+    # común: no todo evento trae varios parámetros) no entra por acá.
+    if isinstance(actual, list):
+        return any(
+            evaluate_comparison(cmp, {**row, cmp.field: element})
+            for element in actual
+        )
 
     if op == "in":
         return any(norm(actual) == norm(v) for v in cmp.value)
@@ -335,6 +361,24 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
                                        "project")
         return [{c: r.get(c) for c in stage.columns} for r in rows]
 
+    if isinstance(stage, Rename):
+        # `rename A AS B[, C AS D...]` (SPL, Task 4). Los pares se
+        # aplican EN ORDEN sobre las filas, así que `rename A AS B,
+        # B AS C` encadena como se espera (A termina en C). La
+        # existencia de cada `old` se valida contra el estado ACTUAL,
+        # no contra las filas originales -- si no fuera así, el `old`
+        # de un par encadenado (p. ej. `tmp` en `A AS tmp, tmp AS B`)
+        # saldría como "no encontrado" aunque el par anterior ya lo creó.
+        current = [dict(r) for r in rows]
+        for old, new in stage.pairs:
+            if current and not any(old in r for r in current):
+                raise missing_column_error([old], current[0].keys(),
+                                           table_schema, "rename")
+            for row in current:
+                if old in row:
+                    row[new] = row.pop(old)
+        return current
+
     if isinstance(stage, Sort):
         return sorted(rows, key=sort_key(rows, stage.field), reverse=stage.descending)
 
@@ -359,7 +403,55 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
     if isinstance(stage, Join):
         return apply_join(rows, stage, dataset, renderer)
 
+    if isinstance(stage, TimeBucket):
+        # Comando SPL real `bin <campo> span=<intervalo>` (K-11, SC-003):
+        # redondea el campo de tiempo de cada fila a su intervalo, in
+        # place, para que el `stats ... by` que sigue agrupe por ese
+        # campo como uno más. Corregido tras el reviewer final: la
+        # primera versión inventaba `bin(campo, span)` como función
+        # dentro de `by`, sintaxis que SPL real no tiene.
+        out = []
+        for row in rows:
+            dt = parse_time(row.get(stage.field))
+            if dt is None:
+                bucket = None
+            else:
+                epoch = int(dt.timestamp())
+                floored = epoch - (epoch % stage.span_seconds)
+                bucket = datetime.fromtimestamp(floored, tz=timezone.utc)
+                bucket = bucket.strftime("%Y-%m-%dT%H:%M:%SZ")
+            new_row = dict(row)
+            new_row[stage.field] = bucket
+            out.append(new_row)
+        return out
+
+    if isinstance(stage, Extend):
+        return [extend_row(row, stage) for row in rows]
+
     raise SchemaError(f"Etapa no reconocida: {type(stage).__name__}")
+
+
+def tostring_value(value):
+    """`tostring()` de KQL (SC-004, Task 3).
+
+    Hoy el renderer todavía no aplana dinámicas con nombres de ruta
+    (eso queda para Task 5) — toda ruta que `extend` resuelve ya es un
+    string plano (o None, si no existe), así que esto es, en la
+    práctica, un no-op explícito. Se castea a texto cualquier otro tipo
+    "suelto" (número, bool) como haría KQL real, aunque hoy nada en el
+    motor produce ese caso para una ruta aplanada — no se implementa
+    serialización de dict/list porque no hay forma de ejercitarla sin
+    el renderer de dinámicas de Task 5.
+    """
+    if value is None or isinstance(value, str):
+        return value
+    return str(value)
+
+
+def extend_row(row, stage):
+    new_row = dict(row)
+    new_row[stage.name] = tostring_value(row.get(stage.path))
+    return new_row
 
 
 def apply_join(left_rows, stage, dataset, renderer):
@@ -370,20 +462,60 @@ def apply_join(left_rows, stage, dataset, renderer):
     for sub in stage.subquery:
         right_rows = apply_stage(right_rows, sub, dataset, renderer)
 
+    if stage.on_left is not None:
+        # Sintaxis nueva (SC-004): `$left.CampoA == $right.CampoB` — los
+        # dos lados pueden llamarse distinto. Si el campo no existe en
+        # una fila (típicamente un nombre mal escrito), esa fila no
+        # matchea nada — a diferencia de usar norm(row.get(campo)) a
+        # secas, que normalizaría la ausencia a None y haría que TODAS
+        # las filas sin el campo matchearan entre sí (join cruzado
+        # falso, no lo que pide el test de "columna inexistente").
+        #
+        # Hallazgo 3 (Review Focus del plan, revisión final del branch):
+        # un `project` ANTERIOR al join materializa la columna faltante
+        # con valor None EXPLÍCITO (la clave está presente, no ausente)
+        # — el guard de arriba (`right_key in row`) no lo detecta, así
+        # que esas filas terminaban indexadas bajo la clave `None` y se
+        # fusionaban entre sí como si `None == None` fuera un match
+        # válido (producto cruzado falso). Tratamos None como ausente,
+        # igual que un campo directamente faltante.
+        left_key, right_key = stage.on_left, stage.on_right
+        index = {}
+        for row in right_rows:
+            if right_key in row and row.get(right_key) is not None:
+                index.setdefault(norm(row.get(right_key)), []).append(row)
+
+        def left_key_fn(left):
+            if left_key not in left or left.get(left_key) is None:
+                return object()
+            return norm(left[left_key])
+
+        return merge_join_matches(
+            left_rows, index, key_fn=left_key_fn, kind=stage.kind,
+        )
+
+    # Sintaxis vieja (retrocompat, SC-003 ya la usa): mismo nombre de
+    # campo en ambos lados. Sin cambios de comportamiento.
     index = {}
     for row in right_rows:
         index.setdefault(norm(row.get(stage.on)), []).append(row)
+    return merge_join_matches(
+        left_rows, index, key_fn=lambda left: norm(left.get(stage.on)),
+        kind=stage.kind,
+    )
 
+
+def merge_join_matches(left_rows, index, key_fn, kind):
     out = []
     for left in left_rows:
-        matches = index.get(norm(left.get(stage.on)), [])
+        matches = index.get(key_fn(left), [])
         if matches:
             for right in matches:
                 merged = dict(left)
                 for k, v in right.items():
                     merged[k if k not in left else f"{k}1"] = v
                 out.append(merged)
-        elif stage.kind == "leftouter":
+        elif kind == "leftouter":
             out.append(dict(left))
     return out
 

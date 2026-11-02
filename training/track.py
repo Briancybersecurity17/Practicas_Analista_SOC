@@ -109,9 +109,24 @@ def load_exercises(path=None, event_ids=True):
     return data
 
 
-def load_dataset(data, base=None):
+def dataset_path(data, item=None):
+    """
+    Qué dataset usa un ejercicio (Task 4 del plan sellado de SC-002).
+
+    `exercises.yaml` declara un `dataset:` default para todo el archivo. Un
+    ejercicio puede declarar el suyo propio (ej. telemetría Linux, para no
+    mezclar procesos Linux con el dataset Windows de oficina-limpia) — si no
+    lo declara, usa el default, igual que siempre.
+    """
+    if item and item.get("dataset"):
+        return item["dataset"]
+    return data["dataset"]
+
+
+def load_dataset(data, base=None, item=None):
     base = Path(base) if base else HERE
-    return yaml.safe_load((base / data["dataset"]).read_text(encoding="utf-8"))
+    path = dataset_path(data, item)
+    return yaml.safe_load((base / path).read_text(encoding="utf-8"))
 
 
 def find(data, exercise_id):

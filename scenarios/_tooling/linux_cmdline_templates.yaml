@@ -1,0 +1,96 @@
+# Pool de cmdlines reales para ruido de servidores Linux (nginx+php-fpm).
+# Complementa cmdline_templates.yaml (Windows/Office/Chrome) — mismo
+# propósito, misma convención de {cmdline, weight}.
+#
+# Genérico: patrones reales de administración de un servidor Debian con
+# stack web, sin relación con ningún escenario específico.
+#
+# Fuentes verificadas en docs/superpowers/specs/2026-10-21-sc-002-web-shell-design.md:
+# binario php-fpm8.2 en Debian 12, cron de cola de Craft, mail() de PHP
+# vía sendmail, certbot/apt estándar.
+#
+# NO incluye "cron" como app de ruido: el demonio (`cron -f`) corre una
+# sola vez desde el boot, no se relanza — no es ruido, es la cosa que
+# lanza el ruido (ver parent_images). Corregido en el review final.
+
+version: 1
+
+templates:
+  php_queue:
+    - {cmdline: "php /var/www/craft/craft queue/run", weight: 3}
+
+  sendmail:
+    - {cmdline: "/usr/sbin/sendmail -t -i", weight: 2}
+
+  sshd_bash:
+    # Sin "-bash" solo: 5 caracteres dispara R1 (placeholder) aunque sea
+    # un cmdline real de shell interactiva — se prefieren comandos con
+    # argumentos, igualmente realistas para una sesión de IT.
+    - {cmdline: "tail -f /var/log/nginx/access.log", weight: 1}
+    - {cmdline: "systemctl reload nginx", weight: 1}
+    - {cmdline: "systemctl status php8.2-fpm", weight: 1}
+    - {cmdline: "df -h /var/www", weight: 1}
+    - {cmdline: "journalctl -u nginx -n 50", weight: 1}
+
+  certbot:
+    - {cmdline: "/usr/bin/certbot renew --quiet", weight: 2}
+
+  apt:
+    - {cmdline: "/usr/bin/apt-get update", weight: 1}
+    - {cmdline: "/usr/bin/apt-get upgrade -y", weight: 1}
+
+  composer:
+    - {cmdline: "php /usr/local/bin/composer install --no-dev --optimize-autoloader", weight: 2}
+    - {cmdline: "php /usr/local/bin/composer dump-autoload --optimize", weight: 1}
+    - {cmdline: "php /usr/local/bin/composer validate --no-check-publish", weight: 1}
+
+# Apps cuya invocación real es casi siempre idéntica (verificado: PHP
+# mail() siempre pasa -t -i a sendmail salvo sendmail_path custom;
+# certbot renew --quiet es la invocación estándar del timer/cron de
+# certbot). R2 (dominancia de cmdline) las exime, mismo criterio que ya
+# existe para procesos lanzados por cron — la uniformidad ACÁ es el
+# dato real, no un defecto del generador.
+fixed_invocation_apps: [sendmail, certbot]
+
+# Frecuencia relativa por app para la elección del día (no el peso de
+# cmdlines dentro de una app) — un deploy o un renew no pasan tantas
+# veces por día como el worker de cola o un mail. Composer/certbot/apt
+# son de cadencia baja (composer es "los martes" en la spec de SC-002);
+# sin esto, rng.choice uniforme les daba el mismo volumen que al
+# worker de cola, y por azar (pocas muestras) terminaban "dominando"
+# su propio cmdline — hallado en el review final.
+app_weights:
+  php_queue: 6
+  sendmail: 3
+  sshd_bash: 5
+  certbot: 1
+  apt: 1
+  composer: 1
+
+# Padre esperado por aplicación — igual que parent_affinity en
+# cmdline_templates.yaml, pero procesos/rutas Linux.
+parent_images:
+  php_queue: "/usr/sbin/cron"
+  sendmail:  "/bin/sh"
+  sshd_bash: "/usr/sbin/sshd"
+  certbot:   "/usr/sbin/cron"
+  apt:       "/usr/sbin/cron"
+  composer:  "/usr/sbin/sshd"
+
+process_images:
+  php_queue: "/usr/bin/php"
+  sendmail:  "/usr/sbin/sendmail"
+  sshd_bash: "/bin/bash"
+  certbot:   "/usr/bin/certbot"
+  apt:       "/usr/bin/apt-get"
+  composer:  "/usr/bin/php"
+
+# Usuario que lanza cada proceso — ni todo es www-data (certbot/apt
+# corren como root; composer lo corre 'deploy', no el servidor web).
+users:
+  php_queue: www-data   # cron de www-data, visto en su propio crontab
+  sendmail:  www-data   # triggereado por mail() de PHP, que corre como www-data
+  sshd_bash: deploy
+  certbot:   root
+  apt:       root
+  composer:  deploy

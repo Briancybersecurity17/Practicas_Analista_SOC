@@ -52,6 +52,8 @@ import edr  # noqa: E402
 import logmgmt  # noqa: E402
 import threat_intel  # noqa: E402
 import email_security  # noqa: E402
+import newsletter  # noqa: E402
+import interview  # noqa: E402  (raíz del repo: el mismo módulo que el CLI)
 import ticket  # noqa: E402
 import track  # noqa: E402
 import playbook  # noqa: E402
@@ -131,6 +133,21 @@ class Lab:
             (ROOT / "lab.config.yaml").read_text(encoding="utf-8"))
         self._engines = {}       # (scenario_id, stack) -> QueryEngine
         self._scenarios = {}     # scenario_id -> dict (scenario.yaml)
+        self._host_os = None     # host -> "windows"|"linux" (inventario ACME)
+
+    def host_os(self):
+        """
+        SO por host, del inventario único de ACME. El motor lo necesita
+        para no mostrar un host Linux bajo un sourcetype Sysmon de Windows
+        en SPL; sin él (None) el motor no filtra nada.
+        """
+        if self._host_os is None:
+            inv = yaml.safe_load(
+                (ROOT / "detection" / "org" / "inventory.yaml").read_text(
+                    encoding="utf-8"))
+            self._host_os = {h["id"]: h["os"]
+                             for h in inv.get("hosts", []) if h.get("os")}
+        return self._host_os
 
     def current_scenario_id(self):
         sid = current_scenario.read(PROGRESS)
@@ -166,7 +183,8 @@ class Lab:
                 events.extend(yaml.safe_load(
                     (self.scenario_dir() / name).read_text(
                         encoding="utf-8")) or [])
-            self._engines[key] = QueryEngine(events, stack=stack)
+            self._engines[key] = QueryEngine(events, stack=stack,
+                                             host_os=self.host_os())
         return self._engines[key]
 
     # ── Sesión: se comparte con play.py, es el mismo archivo ──────────
@@ -719,15 +737,21 @@ def api_rule_measure(payload):
     if stack not in ("kql", "spl"):
         return {"ok": False, "error": f"Stack inválido: {stack}"}
 
+    # `scenario.yaml` puede declarar su propio corpus benigno (SC-002:
+    # acme-linux-7d, un stack distinto no se mide contra ruido Windows).
+    # acme-7d es el default — el que SC-001 siempre usó.
+    benign_name = LAB.scenario.get("benign_corpus", "acme-7d")
     try:
         m = measure_rule(text, stack, LAB.scenario_dir(),
-                         ROOT / "benign-corpus" / "acme-7d")
+                         ROOT / "benign-corpus" / benign_name)
     except SigmaError as e:
         return {"ok": False, "error": str(e), "kind": "sigma"}
 
     try:
-        compiled = compile_rule_text(text, stack,
-                                     LAB.engine(stack).mapping)
+        active_engine = LAB.engine(stack)
+        compiled = compile_rule_text(text, stack, active_engine.mapping,
+                                     host_os=active_engine.host_os,
+                                     events=active_engine.events)
     except SigmaError:
         compiled = None
 
@@ -737,6 +761,7 @@ def api_rule_measure(payload):
         "fp": m.fp,
         "deployable": m.deployable,
         "fp_limit": DEPLOYABLE_FP_LIMIT,
+        "fp_source_kind": m.fp_source_kind,
         "fp_sources": [{"parent": s[0][0], "cmdline": s[0][1], "count": s[1]}
                        for s in m.fp_sources()[:8]],
         "compiled": compiled,
@@ -749,8 +774,10 @@ def api_rule_reference(_payload):
     La regla de referencia del ejercicio, y sus lecciones.
 
     Se entrega siempre: no es la clave del escenario, es material didáctico
-    del ejercicio de detección (§10.4). Saber cómo se ve una regla endurecida
-    no resuelve el incidente.
+    del ejercicio de detección (§10.4). No hay gate por ticket/informe —
+    pedirla antes de cerrar el caso puede adelantar alguna pista (la lección
+    de cada ejercicio documenta explícitamente cuándo eso pasa, p. ej. una
+    excepción por cuenta en la regla).
     """
     path = LAB.exercise_path()
     if not path.exists():
@@ -782,22 +809,33 @@ def api_checklist(_payload):
 # El dataset de entrenamiento (`oficina-limpia.yaml`) no tiene adversario ni
 # clave: se puede cachear un motor por stack sin riesgo, igual que `Lab`.
 
-_TRAINING = {"data": None, "events": None, "engines": {}}
+_TRAINING = {"data": None, "events": {}, "engines": {}}
 
 
 def _training_data():
     if _TRAINING["data"] is None:
         _TRAINING["data"] = track.load_exercises()
-        _TRAINING["events"] = track.load_dataset(_TRAINING["data"])
     return _TRAINING["data"]
 
 
-def _training_engine(stack):
-    _training_data()
-    if stack not in _TRAINING["engines"]:
-        _TRAINING["engines"][stack] = track.make_engine(
-            _TRAINING["events"], stack)
-    return _TRAINING["engines"][stack]
+def _training_engine(stack, item=None):
+    """
+    El motor para un ejercicio, cacheado por (dataset, stack).
+
+    Un ejercicio puede declarar su propio `dataset:` (Task 4 del plan de
+    contenido sellado de SC-002 — telemetría Linux, no mezclarla con
+    oficina-limpia). Sin `item`, usa el default — mismo comportamiento
+    de siempre, para no romper ningún caller que no conozca el ejercicio.
+    """
+    data = _training_data()
+    path = track.dataset_path(data, item)
+    if path not in _TRAINING["events"]:
+        _TRAINING["events"][path] = track.load_dataset(data, item=item)
+    key = (path, stack)
+    if key not in _TRAINING["engines"]:
+        _TRAINING["engines"][key] = track.make_engine(
+            _TRAINING["events"][path], stack)
+    return _TRAINING["engines"][key]
 
 
 def _ids_by_level(data):
@@ -907,7 +945,7 @@ def api_training_check(payload):
                 "next": track.next_id(data, item["id"]),
                 "gate": prog.gate(_ids_by_level(data))}
 
-    engine = _training_engine(stack)
+    engine = _training_engine(stack, item)
     outcome = track.verify(engine, item, payload.get("query"))
     prog.record_attempt(item["id"], outcome["ok"])
 
@@ -1508,6 +1546,170 @@ def api_email_restore(_payload):
     return {"ok": True, "deleted_ids": []}
 
 
+def api_newsletter_list(payload):
+    news = newsletter.load_news()
+    news = newsletter.filter_news(
+        news,
+        category=(payload.get("category") or "").strip() or None,
+        q=(payload.get("q") or "").strip() or None,
+    )
+    return {"ok": True, "news": news}
+
+
+# ── Entrevista técnica (SPEC §14bis.3) ────────────────────────────────
+# Misma lógica que `interview.py` (raíz), importada, no reescrita. El
+# historial es `interview.json`, propio — NO la sesión del caso — y el
+# mismo archivo que usa el CLI, así que los dos comparten rondas.
+#
+# La regla del ejercicio: la respuesta modelo (`interview.REVEAL_FIELDS`)
+# sale recién en `/api/interview/answer`, después de que el alumno
+# respondió. `/next` entrega solo la pregunta.
+# `interview-bank.yaml` no es un escenario ni tiene clave del SIEM: no
+# aplica la frontera de aislamiento de SPEC §4.2.
+
+def interview_path():
+    # Se resuelve al llamar (no al importar) para que un test pueda
+    # sandboxear `PROGRESS`, igual que la sesión.
+    return PROGRESS / "interview.json"
+
+
+def _interview_question(qid):
+    bank = interview.load_bank()
+    for q in bank["questions"]:
+        if q["id"].upper() == str(qid or "").upper():
+            return bank, q
+    return bank, None
+
+
+def api_interview_next(payload):
+    mode = payload.get("mode") or "single"
+    kind = payload.get("kind") or None
+    if mode not in ("single", "full"):
+        return {"ok": False, "error": f"Modo desconocido: {mode!r} "
+                                      "(single o full)."}
+    if kind and kind not in interview.KINDS:
+        return {"ok": False, "error": f"Tipo desconocido: {kind!r} "
+                                      f"({', '.join(interview.KINDS)})."}
+    questions = interview.load_bank()["questions"]
+    picked = (interview.pick_round(questions, kind) if mode == "full"
+              else interview.pick_single(questions, kind))
+    if not picked:
+        return {"ok": False, "error": "No hay preguntas de ese tipo."}
+    # `started` identifica la ronda; no se escribe nada hasta la primera
+    # respuesta (una ronda sin respuestas no queda en el historial).
+    return {"ok": True, "mode": mode, "started": interview.now_iso(),
+            "questions": [interview.public_question(q) for q in picked]}
+
+
+def api_interview_answer(payload):
+    bank, q = _interview_question(payload.get("id"))
+    if q is None:
+        return {"ok": False, "error": f"No existe la pregunta "
+                                      f"{payload.get('id')!r}."}
+    answer = payload.get("answer")
+    if not isinstance(answer, str) or not answer.strip():
+        return {"ok": False, "error": "La respuesta está vacía."}
+    answer = answer.strip()
+    started = payload.get("started")
+    if not isinstance(started, str) or not started:
+        return {"ok": False, "error": "Falta `started` (lo entrega "
+                                      "/api/interview/next)."}
+    try:
+        seconds = max(0, int(payload.get("seconds") or 0))
+    except (TypeError, ValueError):
+        seconds = 0
+
+    path = interview_path()
+    data = interview.load_answers(path)
+    round_entry = next((r for r in data["rounds"]
+                        if r.get("started") == started),
+                       {"started": started, "answers": []})
+    # Sin editar: si esta pregunta ya se respondió en esta ronda, la
+    # respuesta guardada no se pisa — se devuelve la modelo igual.
+    if not any(a["id"] == q["id"] for a in round_entry["answers"]):
+        round_entry["answers"].append({
+            "id": q["id"], "answer": answer, "seconds": seconds,
+            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "self_check": {}})
+        interview.save_answers(interview.upsert_round(data, round_entry),
+                               path)
+    model = {k: q[k] for k in interview.REVEAL_FIELDS}
+    return {"ok": True, "id": q["id"], "seconds": seconds,
+            "time_hint": q["time_hint"], "words": len(answer.split()),
+            "chars": len(answer), **model, "rubric": bank["rubric"]}
+
+
+def api_interview_self_check(payload):
+    bank, q = _interview_question(payload.get("id"))
+    if q is None:
+        return {"ok": False, "error": f"No existe la pregunta "
+                                      f"{payload.get('id')!r}."}
+    marks = payload.get("marks") or {}
+    valid = {r["id"] for r in bank["rubric"]}
+    if (not isinstance(marks, dict) or set(marks) != valid
+            or not all(isinstance(v, bool) for v in marks.values())):
+        return {"ok": False, "error": "`marks` tiene que marcar los "
+                                      f"{len(valid)} criterios de la rúbrica "
+                                      f"({', '.join(sorted(valid))})."}
+    started = payload.get("started")
+    path = interview_path()
+    data = interview.load_answers(path)
+    rounds = [r for r in data["rounds"]
+              if not started or r.get("started") == started]
+    target = None
+    for r in reversed(rounds):
+        for a in reversed(r["answers"]):
+            if a["id"] == q["id"]:
+                target = a
+                break
+        if target:
+            break
+    if target is None:
+        return {"ok": False, "error": f"{q['id']} no tiene una respuesta "
+                                      "guardada en esa ronda."}
+    target["self_check"] = marks
+    interview.save_answers(data, path)
+    return {"ok": True, "id": q["id"], "self_check": marks}
+
+
+def api_interview_round_summary(payload):
+    started = payload.get("started")
+    data = interview.load_answers(interview_path())
+    round_entry = next((r for r in data["rounds"]
+                        if r.get("started") == started), None)
+    if not round_entry or not round_entry["answers"]:
+        return {"ok": False, "error": "Esa ronda no tiene respuestas "
+                                      "guardadas."}
+    summary = interview.round_tally(round_entry, interview.load_bank()["rubric"])
+    return {"ok": True, "started": started, **summary}
+
+
+def api_interview_history(payload):
+    by_id = {q["id"]: q for q in interview.load_bank()["questions"]}
+    data = interview.load_answers(interview_path())
+    # Filtra preguntas que ya no están en el banco ANTES de armar rounds y
+    # progression, para que cuenten lo mismo (si no, un punto de progresión
+    # podía aparecer sin ronda visible que lo respalde).
+    kept_rounds = [{**r, "answers": [a for a in r.get("answers", [])
+                                      if a["id"] in by_id]}
+                   for r in data["rounds"]]
+    kept_rounds = [r for r in kept_rounds if r["answers"]]
+    rounds = []
+    for r in kept_rounds:
+        answers = [{**a, "question": by_id[a["id"]]["question"],
+                    "kind": by_id[a["id"]]["kind"],
+                    "difficulty": by_id[a["id"]]["difficulty"],
+                    "words": len(a["answer"].split())}
+                   for a in r["answers"]]
+        rounds.append({"started": r["started"], "answers": answers})
+    return {"ok": True, "rounds": rounds,
+            "progression": interview.progression(kept_rounds)}
+
+
+def api_interview_rubric(payload):
+    return {"ok": True, "rubric": interview.load_bank()["rubric"]}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -1558,6 +1760,15 @@ ROUTES = {
     "/api/email/inbox": api_email_inbox,
     "/api/email/delete": api_email_delete,
     "/api/email/restore": api_email_restore,
+    # v2.8 — Organización ACME / Comunicación Interna / Newsletter
+    "/api/newsletter/list": api_newsletter_list,
+    # Entrevista técnica (SPEC §14bis.3, interview-bank.yaml)
+    "/api/interview/next": api_interview_next,
+    "/api/interview/answer": api_interview_answer,
+    "/api/interview/self-check": api_interview_self_check,
+    "/api/interview/round-summary": api_interview_round_summary,
+    "/api/interview/history": api_interview_history,
+    "/api/interview/rubric": api_interview_rubric,
     # Monitoring + Case Management + Playbook
     "/api/monitoring/alerts": api_monitoring_alerts,
     "/api/monitoring/create-ticket": api_monitoring_create_ticket,
@@ -1579,6 +1790,9 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/logmgmt/sources", "/api/logmgmt/fields",
              "/api/threat-intel/lookup",
              "/api/email/inbox",
+             "/api/newsletter/list",
+             "/api/interview/next", "/api/interview/history",
+             "/api/interview/rubric",
              "/api/monitoring/alerts", "/api/playbook/get")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",

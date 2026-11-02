@@ -1,0 +1,216 @@
+# Dataset de juguete — Microsoft Entra ID / Exchange Online (prácticas
+# previas sobre el motor de M365, Task 11 del plan
+# docs/superpowers/plans/2026-11-01-sc-004-motor-m365.md)
+#
+# SIN adversario real de SC-004, SIN clave de corrección — mismo espíritu
+# que oficina-linux.yaml/oficina-kerberos.yaml. NO es el dataset de
+# SC-004 (ese sigue sellado, detrás de la frontera de aislamiento): este
+# practica la FORMA (filtrar por un campo que parece número pero es
+# string, IP con puerto, campo multivalor, dcount, join por campos de
+# distinto nombre) con una cuenta, un dominio y un host propios de este
+# ejercicio.
+#
+# empresa-ejemplo.com es un dominio inventado para este dataset — no es
+# acme.com.ar (SC-004 real). Las IPs usan rangos reservados para
+# documentación (RFC 5737): 203.0.113.0/24 (TEST-NET-3) para el
+# atacante, 198.51.100.0/24 (TEST-NET-2) para tráfico legítimo.
+#
+# Eventos cloud: sin host (cloud_signin*/mailbox_audit declaran
+# host_required: false — la identidad vive en la cuenta, no en un
+# equipo).
+#
+# Escenario, calco del tema del Reto #4 de Devel Group (password
+# spraying + bypass de MFA por autenticación legada), con datos propios:
+#
+#   1. Varios intentos de inicio de sesión NO interactivo (típico de
+#      protocolos legados como SMTP autenticado — no hay UI para pedir
+#      el segundo factor) contra distintas cuentas desde la misma IP
+#      atacante. La autenticación legada no puede aplicar Conditional
+#      Access (MFA) — por eso `conditional_access_status: notApplied`.
+#      Casi todos fallan (ResultType "50126" — credenciales inválidas,
+#      código real de Entra ID). Uno pega: j.ibarra.
+#   2. La sesión de esa cuenta se reusa poco después desde una SEGUNDA
+#      IP (otra infraestructura del atacante) — una sesión detrás de un
+#      único SessionId que aparece desde más de una IP es la señal de
+#      que el token se está reutilizando, no de que la persona viajó.
+#   3. Con la cuenta comprometida, el atacante crea una regla de buzón
+#      que reenvía correo a un dominio externo, y accede a un adjunto.
+#
+# Contraste (ruido legítimo): otras 3 cuentas tienen su propio inicio de
+# sesión interactivo normal, con Conditional Access aplicado con éxito,
+# y actividad de buzón normal sin reenvío externo.
+
+# ── Password spraying por autenticación legada (SMTP autenticado) ──────
+# IP atacante 1: 203.0.113.50. Casi todos los intentos fallan; j.ibarra
+# es el que cae.
+- id: toym365-0001
+  ts: 2026-04-06T03:10:00Z
+  type: cloud_signin_noninteractive
+  user_principal_name: m.suarez@empresa-ejemplo.com
+  ip_address: "203.0.113.50"
+  client_app_used: "Authenticated SMTP"
+  conditional_access_status: notApplied
+  authentication_requirement: singleFactor
+  result_type: "50126"
+  result_description: "Error validating credentials due to invalid username or password."
+
+- id: toym365-0002
+  ts: 2026-04-06T03:10:25Z
+  type: cloud_signin_noninteractive
+  user_principal_name: l.vidal@empresa-ejemplo.com
+  ip_address: "203.0.113.50"
+  client_app_used: "Authenticated SMTP"
+  conditional_access_status: notApplied
+  authentication_requirement: singleFactor
+  result_type: "50126"
+  result_description: "Error validating credentials due to invalid username or password."
+
+- id: toym365-0003
+  ts: 2026-04-06T03:10:50Z
+  type: cloud_signin_noninteractive
+  user_principal_name: f.molina@empresa-ejemplo.com
+  ip_address: "203.0.113.50"
+  client_app_used: "Authenticated SMTP"
+  conditional_access_status: notApplied
+  authentication_requirement: singleFactor
+  result_type: "50126"
+  result_description: "Error validating credentials due to invalid username or password."
+
+- id: toym365-0004
+  ts: 2026-04-06T03:11:15Z
+  type: cloud_signin_noninteractive
+  user_principal_name: r.arce@empresa-ejemplo.com
+  ip_address: "203.0.113.50"
+  client_app_used: "Authenticated SMTP"
+  conditional_access_status: notApplied
+  authentication_requirement: singleFactor
+  result_type: "50126"
+  result_description: "Error validating credentials due to invalid username or password."
+
+- id: toym365-0005
+  ts: 2026-04-06T03:11:40Z
+  type: cloud_signin_noninteractive
+  user_principal_name: j.ibarra@empresa-ejemplo.com
+  ip_address: "203.0.113.50"
+  client_app_used: "Authenticated SMTP"
+  conditional_access_status: notApplied
+  authentication_requirement: singleFactor
+  result_type: "0"
+  session_id: sess-attacker-1
+
+# ── Reuso de la sesión comprometida desde una segunda IP atacante ──────
+- id: toym365-0009
+  ts: 2026-04-06T03:25:00Z
+  type: cloud_signin_noninteractive
+  user_principal_name: j.ibarra@empresa-ejemplo.com
+  ip_address: "203.0.113.77"
+  client_app_used: "Authenticated SMTP"
+  conditional_access_status: notApplied
+  authentication_requirement: singleFactor
+  result_type: "0"
+  session_id: sess-attacker-1
+
+# ── Abuso del buzón con la cuenta comprometida ──────────────────────────
+- id: toym365-0011
+  ts: 2026-04-06T03:35:00Z
+  type: mailbox_audit
+  operation: New-InboxRule
+  user_id: j.ibarra@empresa-ejemplo.com
+  client_ip: "203.0.113.77:51515"
+  object_id: "j.ibarra/Reglas de bandeja"
+  client_info_string: "Client=REST;Client=RestClient"
+  user_agent: BAV2ROPC
+  mailbox_owner_upn: j.ibarra@empresa-ejemplo.com
+  # Multivalor real de la Office 365 Management Activity API (Task 4):
+  # una lista de VALORES — no pares Name/Value, eso es lo que Splunk
+  # extrae en Parameters{}.Value. "evil-example.net" NO es el primer
+  # elemento: la posición no importa, cualquier elemento que matchee
+  # alcanza.
+  parameters: ["True", "facturas-urgentes@evil-example.net"]
+
+- id: toym365-0012
+  ts: 2026-04-06T03:40:00Z
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: j.ibarra@empresa-ejemplo.com
+  client_ip: "203.0.113.77:51777"
+  object_id: "j.ibarra/Bandeja de entrada/Factura Marzo.pdf"
+  client_info_string: "Client=REST"
+  user_agent: BAV2ROPC
+  mailbox_owner_upn: j.ibarra@empresa-ejemplo.com
+
+# ── Ruido: inicios de sesión interactivos legítimos (otro día) ─────────
+- id: toym365-0006
+  ts: 2026-04-05T08:05:00Z
+  type: cloud_signin
+  user_principal_name: j.ibarra@empresa-ejemplo.com
+  ip_address: "198.51.100.20"
+  client_app_used: Browser
+  conditional_access_status: success
+  authentication_requirement: multiFactor
+  is_interactive: "true"
+  location_country: AR
+  result_type: "0"
+  session_id: sess-legit-1
+
+- id: toym365-0007
+  ts: 2026-04-05T08:10:00Z
+  type: cloud_signin
+  user_principal_name: m.suarez@empresa-ejemplo.com
+  ip_address: "198.51.100.40"
+  client_app_used: Browser
+  conditional_access_status: success
+  authentication_requirement: multiFactor
+  is_interactive: "true"
+  location_country: AR
+  result_type: "0"
+  session_id: sess-legit-2
+
+- id: toym365-0008
+  ts: 2026-04-05T08:12:00Z
+  type: cloud_signin
+  user_principal_name: l.vidal@empresa-ejemplo.com
+  ip_address: "198.51.100.41"
+  client_app_used: Browser
+  conditional_access_status: success
+  authentication_requirement: multiFactor
+  is_interactive: "true"
+  location_country: AR
+  result_type: "0"
+  session_id: sess-legit-3
+
+# ── Ruido: el mismo token de m.suarez se refresca, SIEMPRE desde su
+# propia IP (contraste directo con sess-attacker-1: dcount=1, no 2) ────
+- id: toym365-0010
+  ts: 2026-04-06T03:30:00Z
+  type: cloud_signin_noninteractive
+  user_principal_name: m.suarez@empresa-ejemplo.com
+  ip_address: "198.51.100.40"
+  client_app_used: "Mobile Apps and Desktop clients"
+  conditional_access_status: success
+  authentication_requirement: multiFactor
+  result_type: "0"
+  session_id: sess-legit-2
+
+# ── Ruido: actividad de buzón normal, sin reenvío externo ──────────────
+- id: toym365-0013
+  ts: 2026-04-05T09:00:00Z
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: m.suarez@empresa-ejemplo.com
+  client_ip: "198.51.100.40:50222"
+  object_id: "m.suarez/Bandeja de entrada/Reunion.msg"
+  client_info_string: "Client=OWA;Action=ViaProxy"
+  user_agent: Mozilla/5.0
+  mailbox_owner_upn: m.suarez@empresa-ejemplo.com
+
+- id: toym365-0014
+  ts: 2026-04-05T09:05:00Z
+  type: mailbox_audit
+  operation: Send
+  user_id: l.vidal@empresa-ejemplo.com
+  client_ip: "198.51.100.41:50111"
+  object_id: "l.vidal/Elementos enviados/RE Presupuesto.msg"
+  client_info_string: "Client=OWA;Action=ViaProxy"
+  user_agent: Mozilla/5.0
+  mailbox_owner_upn: l.vidal@empresa-ejemplo.com

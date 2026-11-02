@@ -36,27 +36,27 @@ situations:
     situation: |
       Tres alertas entraron en los últimos 4 minutos:
 
-        [Alta]   WS-FIN-07 · Office lanzó rundll32
-        [Media]  WS-FIN-07 · Conexión saliente a dominio nuevo
-        [Crít]   SRV-DC-01 · 847 fallos de autenticación en 2 minutos
+        [Alta]   WS-COMP-02 · mshta.exe ejecutó un .hta descargado de Internet
+        [Media]  WS-COMP-02 · Conexión saliente a un dominio registrado hace 3 días
+        [Crít]   DC-SUR-01 · 847 fallos de autenticación en 2 minutos
     options:
-      - { id: cmdline,    label: "Decodificar/mirar la cmdline de rundll32" }
-      - { id: isolate_ws, label: "Aislar WS-FIN-07" }
-      - { id: dc_origin,  label: "Revisar de qué origen vienen los 847 fallos" }
-      - { id: disable_jm, label: "Deshabilitar la cuenta de j.morales" }
-      - { id: notify_ir,  label: "Avisar a IR" }
-      - { id: domain_rep, label: "Chequear reputación del dominio nuevo" }
-      - { id: restart_ws, label: "Reiniciar WS-FIN-07" }
-      - { id: close_tix,  label: "Cerrar el ticket como falso positivo" }
+      - { id: cmdline,      label: "Mirar la cmdline de mshta (qué .hta, desde dónde)" }
+      - { id: isolate_ws,   label: "Aislar WS-COMP-02" }
+      - { id: dc_origin,    label: "Revisar de qué origen vienen los 847 fallos" }
+      - { id: disable_acct, label: "Deshabilitar la cuenta de r.sosa" }
+      - { id: notify_ir,    label: "Avisar a IR" }
+      - { id: domain_rep,   label: "Chequear reputación del dominio nuevo" }
+      - { id: restart_ws,   label: "Reiniciar WS-COMP-02" }
+      - { id: close_tix,    label: "Cerrar el ticket como falso positivo" }
     key:
       required_before:
         - [cmdline, isolate_ws]
-        - [dc_origin, disable_jm]
+        - [dc_origin, disable_acct]
       relevant: [cmdline, isolate_ws, dc_origin, domain_rep]
       reasoning: |
         El DC con 847 fallos supera en impacto a la alerta de endpoint:
-        priorizar su origen va antes que actuar sobre WS-FIN-07. Pero
-        dentro de WS-FIN-07, mirar qué hace rundll32 antes de aislar es
+        priorizar su origen va antes que actuar sobre WS-COMP-02. Pero
+        dentro de WS-COMP-02, mirar qué ejecutó mshta antes de aislar es
         lo que decide si aislar aporta algo o solo corta el rastro.
       error_cost: |
         Aislar sin mirar la cmdline pierde el contexto del proceso en

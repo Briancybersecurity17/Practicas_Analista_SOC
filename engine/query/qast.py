@@ -123,11 +123,47 @@ class Top:
 
 @dataclass
 class Join:
-    """join con otra tabla sobre una clave."""
+    """join con otra tabla sobre una clave.
+
+    `on` es la sintaxis vieja (retrocompat, SC-003): un único nombre de
+    campo, igual en ambos lados. `on_left`/`on_right` son la sintaxis
+    nueva (SC-004, D-6): `$left.CampoA == $right.CampoB`, un camino
+    ADICIONAL para unir tablas cuyo campo de unión se llama distinto de
+    cada lado — no reemplaza la sintaxis vieja. Un Join válido tiene
+    `on` poblado XOR `on_left`/`on_right` poblados — nunca ambos, nunca
+    ninguno.
+    """
     table: str
-    on: str
+    on: Optional[str] = None
     kind: str = "inner"             # inner | leftouter
     subquery: list = field(default_factory=list)   # etapas aplicadas al lado derecho
+    on_left: Optional[str] = None
+    on_right: Optional[str] = None
+
+
+@dataclass
+class Rename:
+    """rename A AS B[, C AS D...] — SPL (SC-004, Task 4).
+
+    `pairs` es una lista de tuplas (nombre_viejo, nombre_nuevo), en el
+    orden en que se escribieron. El ejecutor las aplica en ese mismo
+    orden, así que `rename A AS B, B AS C` encadena como se espera.
+    """
+    pairs: list        # [(str, str), ...]
+
+
+@dataclass
+class Extend:
+    """extend — agrega una columna calculada (SC-004, Task 3).
+
+    Por ahora solo soporta una asignación con `tostring(ruta)` (D-6):
+    `extend Nombre = tostring(Campo.subcampo)`. `path` es la ruta tal
+    cual la escribió el usuario (con puntos incluidos) — el lexer ya
+    la trae como un solo IDENT.
+    """
+    name: str
+    func: str            # por ahora siempre "tostring"
+    path: str
 
 
 # ── La query completa ─────────────────────────────────────────────────

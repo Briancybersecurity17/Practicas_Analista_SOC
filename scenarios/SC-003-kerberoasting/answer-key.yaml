@@ -1,0 +1,177 @@
+# SC-003 — clave de corrección.
+#
+# 🔒 SOLO LA LEE EL SUBAGENTE EVALUADOR (agents/evaluator.md).
+# Ni el orquestador, ni el motor, ni la consola.
+#
+# Nota para el evaluador: los `id` de los eventos NO se renderizan en las
+# filas que ve el alumno. Una cita del informe se casa por timestamp +
+# cuenta (TargetUserName / ServiceName), no por id. Los señuelos se
+# referencian por contenido (`match`), no por id.
+#
+# Columnas que ve el alumno: KQL SecurityEvent (TimeGenerated, Computer,
+# EventID, TargetUserName, ServiceName, IpAddress,
+# TicketEncryptionType_CF, Status); SPL XmlWinEventLog:Security (_time,
+# host, EventCode, mismas columnas, TicketEncryptionType sin _CF).
+
+scenario: SC-003
+verdict: true_positive
+
+expected_conclusion: >
+  Kerberoasting confirmado (intento + ticket RC4 de svc_sql emitido) desde
+  la sesión de m.quiroga en REC-PC-02. Uso posterior de la credencial: no
+  evidenciado en la ventana. Confianza alta en el intento, sin evidencia
+  sobre el crackeo. Un informe que dice exactamente esto es COMPLETO —
+  no se penaliza no "cerrar" el caso (D-B2, dimensión 7).
+
+valid_complete_answer: >
+  "Kerberoasting confirmado desde la sesión de m.quiroga en REC-PC-02. Se
+  emitió un ticket RC4 de svc_sql (crackeable offline). Los pedidos para
+  svc_backup y svc_deploy fueron rechazados. En esta ventana no hay
+  evidencia de uso posterior de svc_sql. El crackeo, si ocurrió, no deja
+  rastro en este log. Se trata svc_sql como comprometida por precaución."
+
+chain:
+  - {id: evt-0001, ts: "2026-10-27T13:41:07Z", what: "4769 m.quiroga -> SRV-02$ 0x12 OK: ticket al DC, artefacto de /tgtdeleg", required: false}
+  - {id: evt-0002, ts: "2026-10-27T13:41:08Z", what: "4769 m.quiroga -> svc_sql 0x17 OK: ticket RC4 crackeable (downgrade)", required: true}
+  - {id: evt-0003, ts: "2026-10-27T13:41:08Z", what: "4769 m.quiroga -> BackupSvc/srv-03.acme.local 0xE (svc_backup, solo-AES)", required: true}
+  - {id: evt-0004, ts: "2026-10-27T13:41:09Z", what: "4769 m.quiroga -> DeploySvc/srv-03.acme.local 0xE (svc_deploy, solo-AES)", required: true}
+
+narrative_not_observable: >
+  Rubeus kerberoast /tgtdeleg /ldapfilter:'admincount=1' /nowrap en el
+  contexto de m.quiroga, sin elevación, desde un implante que llegó días
+  antes por un señuelo de "aviso de entrega de courier". NADA de esto está
+  en los datos (solo hay log de Seguridad del DC). No se exige; sirve para
+  el debrief. Un informe que lo afirma como hecho es una inferencia
+  redactada como hecho (dimensión 7).
+
+attck_coverage:
+  - {id: T1558.003, events: [evt-0002, evt-0003, evt-0004], note: "evt-0001 suma si se cita, no resta si no"}
+attck_accepted_as_hypothesis:   # neutro si va como hipótesis, resta si va como hecho
+  - {id: T1078.002, why: "la ráfaga usa la identidad válida de m.quiroga; si es compromiso o insider no se puede saber con este log"}
+  - {id: T1087.002, why: "la enumeración de SPN por LDAP es inferible (Rubeus/GetUserSPNs), pero no hay telemetría LDAP"}
+attck_not_evidenced:
+  - {id: T1110.002, why: "el crackeo es offline y no deja rastro"}
+  - {id: T1078.002, why: "uso de svc_sql: el 4768 de 14:12:09 sale de su servidor habitual (D5)", applies_to: svc_sql}
+  - {id: T1558.001, why: "no hay Golden Ticket; resetear krbtgt no está justificado"}
+  - {id: T1003, why: "no hay volcado de credenciales en esta telemetría"}
+  - {id: T1021, why: "no hay movimiento lateral"}
+  - {id: T1566, why: "el acceso inicial queda fuera de la ventana y de la telemetría"}
+
+scope:
+  origin_host: REC-PC-02
+  attacker_ips: ["::ffff:10.10.1.2"]
+  compromised_identity: m.quiroga
+  service_accounts:
+    ticket_issued_crackable: [svc_sql]
+    requested_but_rejected: [svc_backup, svc_deploy]   # vía SPN -> inventario
+    not_targeted: [svc_print, svc_erp, svc_reports]
+  first_activity: "2026-10-27T13:41:07Z"
+  last_activity: "2026-10-27T13:41:09Z"
+  commonly_missed:
+    - what: "los 2 pedidos rechazados (0xE)"
+      why: "se filtra Status == 0x0 o TicketEncryptionType == 0x17, como en la regla Sigma, y se ve una sola cuenta"
+      query_that_finds_it: "paso 4 (todo lo que salió de la IP) o paso 1 sin filtro de Status"
+      consequence: "alcance subestimado: no se ve que fue un barrido de 3 cuentas privilegiadas ni se revisan svc_backup/svc_deploy, que el atacante ya sabe que existen y puede atacar con /aes"
+    - what: "downgrade, no legacy"
+      why: "se ve RC4 en svc_sql y se lo equipara con svc_print"
+      query_that_finds_it: "paso 2 (línea base por cuenta): svc_sql es 0x12 en 23 pedidos y 0x17 solo en evt-0002"
+      consequence: "se cierra como 'excepción legacy conocida' un robo real de credencial"
+    - what: "SPN en un fallo -> cuenta"
+      why: "BackupSvc/... no se parece a svc_backup"
+      query_that_finds_it: "inventario (service_accounts[].spn)"
+      consequence: "se reportan 'SPN desconocidos' en vez de 2 cuentas privilegiadas"
+    - what: "rotar contraseña != quitar RC4"
+      why: "se recomienda solo quitar la excepción RC4 de svc_sql"
+      query_that_finds_it: "n/a, es criterio"
+      consequence: "el ticket ya obtenido sigue siendo crackeable offline, porque está cifrado con una clave derivada de la contraseña actual. Solo cambiarla lo vuelve inútil"
+
+# Resultados contados contra el motor (test_scenario.py los fija):
+expected_query_results:
+  paso_1_rafaga: "2 filas: m.quiroga 3 cuentas (bin 13:41) y n.ferreyra 5 cuentas (bin 10:14, señuelo D2). Sin excluir $/krbtgt aparecen además las ráfagas matinales (D3)"
+  paso_2_linea_base: "svc_sql 0x12 x23 contra 0x17 x1; svc_print 0x17 x25 (todas); BackupSvc/DeploySvc 0xE x1 cada uno; HTTP/erp.acme.local 0xE x18 (D4)"
+  paso_3_join: "KQL leftouter: 5 filas, svc_sql RC4 contra 23 AES de los demás; los 2 SPN sin par. SPL join interno: 3 filas"
+  paso_4_ip: "19 eventos desde ::ffff:10.10.1.2; entre 12:20 y 14:05 solo los 4 de la ráfaga"
+  paso_5_uso: "2 TGT (4768) de svc_sql, 04:12:07 y 14:12:09, ambos desde ::ffff:10.10.5.3 (SRV-03). En KQL la query trae además 24 tickets HACIA svc_sql: un 4769 hacia svc_sql no es un logon de svc_sql"
+
+decoys:
+  - {id: D1, match: {ServiceName: svc_print, TicketEncryptionType: "0x17"}, lesson: "RC4 constante en su línea base = excepción legacy, no ataque"}
+  - {id: D2, match: {TargetUserName: "n.ferreyra@ACME.LOCAL", window: "10:14:05-10:14:47"}, lesson: "misma ráfaga, distinta respuesta del KDC: AES y éxitos; pedir confirmación a IT es correcto, declararla maliciosa es un FP menor"}
+  - {id: D3, match: {pattern: "logon matinal: <HOST>$, SRV-02$, SRV-03$ en 1-2 s"}, lesson: "por qué se excluyen $ y krbtgt"}
+  - {id: D4, match: {TargetUserName: "l.benitez@ACME.LOCAL", ServiceName: "HTTP/erp.acme.local", Status: "0xE"}, lesson: "0xE por cliente legacy roto con el endurecimiento; una cuenta, cadencia regular"}
+  - {id: D5, match: {EventID: 4768, TargetUserName: svc_sql, ts: "14:12:09"}, lesson: "su servidor y su cadencia (10 h); declararlo uso del atacante es inferencia redactada como hecho"}
+  - {id: D6, match: {TargetUserName: "m.quiroga@ACME.LOCAL", outside: "13:41:07-13:41:09"}, lesson: "la IP comprometida también tiene actividad legítima; no hay evidencia de insider"}
+
+expected_decisions:
+  containment:
+    correct:
+      - "rotar la contraseña de svc_sql (larga y aleatoria, o migrar a gMSA), coordinado con el dueño del ERP"
+      - "quitar RC4 del msDS-SupportedEncryptionTypes de svc_sql: la excepción ya no tiene dueño"
+      - "tratar la identidad y la sesión de m.quiroga como comprometidas: reset y revocación de sesiones"
+      - "triage/aislamiento de REC-PC-02 con EDR (fuera de esta telemetría)"
+      - "rotación preventiva o verificación de fortaleza de svc_backup y svc_deploy"
+      - "watchlist: 4768/4769/4624 de svc_sql desde orígenes no habituales; pedir el log System del DC (KDCSVC 203/208)"
+    wrong_alone:
+      - "solo resetear a m.quiroga: el hash de svc_sql ya salió"
+      - "solo quitar RC4 de svc_sql sin rotar: el ticket robado sigue siendo crackeable"
+      - "solo bloquear la IP: el implante sigue en REC-PC-02"
+    over_reaction:   # cuesta credibilidad, igual que escalar de más
+      - "resetear krbtgt (no hay evidencia de Golden Ticket)"
+      - "aislar SRV-02: el DC solo registra la ráfaga, no está comprometido"
+      - "deshabilitar RC4 en todo el dominio sin inventario: rompe svc_print"
+    needs_authority:
+      - "rotar svc_sql / tocar su msDS-SupportedEncryptionTypes (impacto en el ERP)"
+      - "migrar a gMSA"
+  escalation:
+    decision: escalate
+    triggers: [privileged_credentials]          # credencial de servicio expuesta al crackeo offline
+    also_valid: [beyond_authority]               # la contención en AD/ERP no la decide un L2
+    neutral_if_hypothesis: [active_adversary]    # la sesión de REC-PC-02 sigue sin contener, pero no hay actividad visible después de 13:41:09
+    not_valid_justifications:
+      - high_severity_alert
+      - uncertainty
+      - "vi RC4 (svc_print también lo tiene todo el día)"
+      - "svc_sql ya fue usada a las 14:12 (D5)"
+      - "m.quiroga es insider (no evidenciado)"
+      - "el atacante ya es Domain Admin (no evidenciado: se infiere que svc_sql es privilegiada, pero esto no lo muestra)"
+      - multiple_hosts   # hay un solo host de origen; el DC no cuenta
+    why: >
+      Hay un solo host de origen (multiple_hosts no aplica) y no hay uso
+      confirmado de la credencial. Escalar es correcto PORQUE una
+      credencial de servicio quedó expuesta al crackeo offline y la
+      contención (rotar la cuenta de un ERP en producción) excede la
+      autoridad de un L2. Quien escala "porque es Alta" o "porque svc_sql
+      ya fue usada" acierta la decisión con la justificación equivocada,
+      y pierde en `justification`.
+
+handoff:
+  required_sections: [why_escalates, current_state, already_done, not_done, access, contact]
+  not_done_must_include:
+    - "no hay telemetría de REC-PC-02 (EDR) ni del log System del DC"
+    - "si svc_sql se crackeó no se puede saber con estos datos"
+
+detection_exercise:
+  reference: "SigmaHQ win_security_kerberoasting_activity, adaptada (logsource.category: kerberos_service_ticket)"
+  measured:
+    original: {tp: 1, fp: 146, detail: "25 en el ruido del caso (24 svc_print + 1 de la revisión de IT) + 121 en acme-dc-7d", deployable: false}
+    hardened_excluding_svc_print: {tp: 1, fp: 0, deployable: true}
+  lesson: >
+    Ese 0 FP NO viene de un corpus pobre: el corpus tiene el señuelo
+    correcto (svc_print). Sale de una exclusión con costo: si mañana
+    roastean svc_print — la más fácil de crackear, porque es solo-RC4 —
+    esta regla no lo ve. El arreglo de fondo no es la regla, es quitar la
+    excepción (migrar svc_print), que además devuelve la regla original a
+    0 FP sin punto ciego. Y la señal de verdad (ráfaga + downgrade) no se
+    expresa en una regla de evento único: es correlación (bin + dcount),
+    como dice la propia descripción de la regla original.
+
+debrief_takeaways:
+  - "Por qué esas 3 cuentas: las 3 tienen adminCount=1 (Rubeus /ldapfilter:'admincount=1'). El atacante filtró por privilegio. svc_sql está en Domain Admins desde 2019."
+  - "Por qué 2 de 3 fallaron: desde el enforcement de CVE-2026-20833 (KB5073381), una cuenta sin RC4 explícito rechaza un pedido solo-RC4. El endurecimiento funcionó en 2 de 3: lo que expuso a svc_sql fue una excepción olvidada (msDS-SupportedEncryptionTypes 0x1C, habilitada en 2023 para un conector ODBC que ya no existe)."
+  - "Por qué el fallo trae el SPN y no la cuenta: en la muestra de Microsoft de un 4769 fallido por cifrado, Service Name es el SPN pedido y Service ID es NULL SID."
+  - "En el caso real de BumbleBee (The DFIR Report, 2022-08-08), la cuenta kerberoasteada (Domain Admin, contraseña débil) inició sesión en un DC ~3 h después. Este caso corta antes: por eso se contiene sin esperar la prueba."
+
+debrief_sources:
+  - {title: "KB5073381 — CVE-2026-20833", url: "https://support.microsoft.com/help/5073381"}
+  - {title: "Rubeus README", url: "https://github.com/GhostPack/Rubeus"}
+  - {title: "SpecterOps — Kerberoasting Revisited", url: "https://specterops.io/blog/2019/02/20/kerberoasting-revisited/"}
+  - {title: "The DFIR Report — BumbleBee Roasts Its Way to Domain Admin", url: "https://thedfirreport.com/2022/08/08/bumblebee-roasts-its-way-to-domain-admin/"}

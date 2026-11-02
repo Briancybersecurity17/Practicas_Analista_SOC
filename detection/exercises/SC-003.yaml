@@ -1,0 +1,225 @@
+# Ejercicio de detección para SC-003 (SPEC §10)
+#
+# 🔒 Contiene la regla de referencia. Lo lee el evaluador, no el orquestador.
+#
+# Lo que la consola expone tal cual (api_rule_reference): `reference_rule`,
+# `evaluation.durability`, `evaluation.evasion` y `hardening_lesson`. Esas
+# cuatro claves son material didáctico público: no nombran la cuenta que
+# pidió los tickets, su IP ni las cuentas de servicio de la ráfaga (salvo
+# lo que ya trae la alerta). `target` y `evaluation.must_detect` no se
+# exponen.
+#
+# El ciclo: escribir → probar (ejecución doble) → endurecer → re-medir.
+
+scenario: SC-003
+title: Detectar el downgrade a RC4 sin ahogarse en las excepciones
+
+briefing: |
+  Ya investigaste SC-003. Ahora escribí una regla Sigma sobre el 4769 que
+  habría marcado el pedido sospechoso sin depender de la correlación que
+  disparó la alerta.
+
+  Tu regla se mide dos veces:
+    · contra el dataset del escenario                 → true positives
+    · contra 7 días del log de Seguridad del DC sano  → falsos positivos
+
+  Este motor mide reglas de un solo evento: no puede contar "cuántos
+  servicios distintos en 10 minutos". Eso es otra capa (ver la lección al
+  final). Acá la pregunta es: ¿qué tiene de anómalo UN ticket, mirado solo?
+
+target:
+  chain_event: evt-0002
+  describe: >
+    El ticket de servicio emitido con RC4 para una cuenta de servicio que
+    normalmente recibe AES (downgrade dentro de la ráfaga)
+  attck: [T1558.003]
+
+# Pistas progresivas — no dan la regla
+hints:
+  - level: 1
+    text: |
+      ¿Qué valor de TicketEncryptionType es RC4? ¿Y qué Status tiene un
+      ticket que el DC efectivamente emitió?
+  - level: 2
+    text: |
+      Medí "todo 4769 con RC4" y mirá de dónde vienen los FP. ¿Es una cuenta
+      que recibe RC4 SIEMPRE, todos los días, desde muchos usuarios?
+  - level: 3
+    text: |
+      Una excepción documentada es línea base escrita a mano. Excluila por
+      nombre exacto — y después pensá qué le pasa a tu regla si el atacante
+      elige justo esa cuenta.
+
+# ── Regla de referencia ───────────────────────────────────────────────
+reference_rule: |
+  title: Kerberos Service Ticket Without AES Outside Documented Exceptions
+  id: 7b2d41e9-c6f8-4a35-9d07-e1a5f3c86b20
+  status: experimental
+  description: >
+    Ticket de servicio Kerberos (4769) emitido con un cifrado que no es AES
+    (RC4, DES) para una cuenta de servicio de usuario que NO figura en la
+    lista de excepciones documentadas por IT. En un dominio que usa AES por
+    defecto, un ticket no-AES fuera de la excepción es un downgrade: lo
+    pidió alguien que quiere un hash más barato de crackear
+    (Kerberoasting, T1558.003). Es la capa por-evento; la ráfaga se
+    detecta con una correlación aparte.
+  references:
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769
+    - https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos
+    - https://attack.mitre.org/techniques/T1558/003/
+  logsource:
+    category: kerberos_service_ticket
+    product: windows
+    service: security
+  detection:
+    selection:
+      EventID: 4769
+      Status: '0x0'
+    filter_main_aes:
+      TicketEncryptionType:
+        - '0x11'
+        - '0x12'
+    filter_main_krbtgt:
+      ServiceName|endswith:
+        - 'krbtgt'
+        - '$'
+    filter_main_machine_accounts:
+      TargetUserName|contains: '$@'
+    filter_optional_rc4_exception:
+      ServiceName: 'svc_print'
+    condition: selection and not 1 of filter_*
+  falsepositives:
+    - Una cuenta de servicio con RC4 que IT habilitó sin documentar la excepción
+  level: high
+  tags:
+    - attack.credential-access
+    - attack.t1558.003
+
+# ── Lo que se evalúa ──────────────────────────────────────────────────
+evaluation:
+  must_detect:
+    - evt-0002
+  must_not_flag:
+    describe: >
+      Los señuelos del corpus benigno que una regla mal hecha arrastra.
+    examples:
+      - El servicio de impresión antiguo, que recibe RC4 todos los días desde muchos usuarios (excepción documentada)
+      - 4769 fallidos con Status 0xE (KDC_ERR_ETYPE_NOTSUPP) del cliente viejo del ERP — el DC no emitió ticket
+      - Tickets AES (0x12) para servicios de máquina (SRV-03$) en cada logon
+      - Picos matinales de 3+ servicios distintos por estación al iniciar sesión
+
+  durability:
+    fragile_patterns:
+      - pattern: "TicketEncryptionType: '0x17' como única condición"
+        why: >
+          Es la regla "Initial Query" de SigmaHQ tal cual: su propia
+          descripción dice que junta datos para investigar, no que alerta.
+          En ACME arrastra cada ticket de la excepción RC4 legítima.
+      - pattern: TargetUserName o IpAddress de quien pidió los tickets
+        why: >
+          Es la cuenta/estación comprometida de ESTE incidente. La próxima
+          vez es otra: describe a la víctima, no la técnica.
+      - pattern: "ServiceName: 'svc_sql' (la cuenta de la alerta)"
+        why: >
+          El atacante roastea lo que encuentre con SPN. Una regla por cuenta
+          cubre una cuenta.
+    durable_patterns:
+      - pattern: "Status '0x0' + TicketEncryptionType distinto de AES (0x11/0x12)"
+        why: >
+          Exige un ticket efectivamente EMITIDO con cifrado débil — lo que el
+          atacante necesita para crackear offline. Un 0xE es un intento
+          fallido, sin hash que llevarse. Y "todo lo que no sea AES" cubre
+          RC4 (0x17, 0x18) y DES (0x1, 0x3) sin enumerarlos: es la
+          recomendación literal de Microsoft para el 4769 desde Server 2008.
+      - pattern: Excluir cuentas de máquina (ServiceName que termina en $) y krbtgt
+        why: >
+          Sus contraseñas son aleatorias de 120 caracteres y rotan solas:
+          roastearlas no rinde. Sacarlas baja ruido sin perder el TTP.
+      - pattern: Excepción RC4 por igualdad exacta de ServiceName, documentada
+        why: >
+          Es la línea base ("esta cuenta SIEMPRE recibe RC4") escrita en la
+          regla. Por igualdad, no contains: un svc_print_old nuevo no hereda
+          la excepción.
+
+  evasion:
+    - technique: Pedir los tickets en AES (Rubeus kerberoast /aes)
+      defeats: Esta regla y cualquier regla basada en RC4
+      survives: La correlación de ráfaga (servicios distintos por origen en una ventana corta), que no mira el cifrado
+      note: >
+        AES se crackea más lento, pero una contraseña débil cae igual. Con
+        el endurecimiento de RC4 de 2026 esta variante va a ser la normal.
+    - technique: Roastear solo las cuentas que no soportan AES (Rubeus kerberoast /rc4opsec)
+      defeats: Reglas con excepción RC4 — justo la cuenta excluida queda ciega
+      survives: La correlación de ráfaga, y la remediación de fondo (migrar esa cuenta a AES o a gMSA)
+      note: >
+        Una excepción en una regla es un punto ciego que el atacante puede
+        enumerar (msDS-SupportedEncryptionTypes es legible por cualquier
+        usuario del dominio). Documentala y ponele fecha de vencimiento.
+    - technique: Pedir desde una cuenta de máquina comprometida (SYSTEM en un host → HOST$)
+      defeats: El filtro TargetUserName|contains '$@'
+      survives: Una variante que filtra solo ServiceName (el destino), no quién pide
+    - technique: Espaciar los pedidos (uno cada pocas horas, low and slow)
+      defeats: La correlación de ráfaga con ventana corta
+      survives: Esta regla por-evento — si alguno sale en RC4
+      note: >
+        Por eso van las dos capas juntas: cada una cubre la evasión de la
+        otra.
+
+# ── El ciclo de hardening ─────────────────────────────────────────────
+hardening_lesson: |
+  El primer intento típico es la regla pública de SigmaHQ "Kerberoasting
+  Activity - Initial Query":
+
+      selection: EventID 4769, Status '0x0', TicketEncryptionType '0x17'
+      filter:    ServiceName termina en krbtgt o $; TargetUserName contiene $@
+      condition: selection and not 1 of filter_*
+
+  Detecta, pero da 146 FP: todos son el servicio de impresión antiguo, que
+  recibe RC4 cada vez que alguien imprime. La propia regla de SigmaHQ lo
+  avisa: es para juntar datos, la detección requiere análisis adicional.
+
+  El salto conceptual es dejar de describir el CIFRADO y empezar a exigir
+  INTENCIÓN. RC4 solo no es anómalo; RC4 para una cuenta que normalmente
+  recibe AES sí — es un downgrade que pidió alguien. De paso, la
+  referencia invierte la condición del cifrado: en vez de "es 0x17", "no
+  es AES" — la recomendación de Microsoft para el 4769, que también cubre
+  DES y la variante EXP de RC4 sin tener que enumerarlas.
+
+  Ahora, seamos honestos con lo que hizo bajar los FP. Ese cambio de
+  cifrado no saca ni uno: sin el bloque `filter_optional_rc4_exception`
+  la referencia sigue en los mismos 146 FP. TODO el endurecimiento de
+  esta regla es una lista blanca: una cuenta de servicio excluida por
+  nombre exacto de ServiceName. No es un criterio estructural (algo que
+  describa la técnica); es un dato del inventario de ACME pegado en la
+  regla. "Esta cuenta SIEMPRE recibe RC4" es línea base real, pero escrita
+  a mano y congelada el día que la escribiste.
+
+  Por qué eso es frágil — tres formas concretas de que se rompa:
+    · IT migra esa cuenta a AES (o la reemplaza por una gMSA) y nadie
+      borra la excepción: queda un punto ciego sobre una cuenta que ya
+      no lo necesita, y el atacante que la roastee no alerta.
+    · Renombran la cuenta, o el servicio pasa a otra con otro nombre: la
+      igualdad exacta deja de matchear y vuelven los FP de golpe — al
+      tercer día nadie mira la alerta.
+    · Aparece otra cuenta legítima con RC4 (otro sistema viejo): la regla
+      empieza a fallar con FP nuevos hasta que alguien la agregue, y cada
+      agregado agranda el punto ciego.
+  Una excepción así se acepta solo con dueño, motivo y fecha de
+  vencimiento, y se revisa contra el atributo msDS-SupportedEncryptionTypes
+  de AD, no de memoria. Y por eso esta regla no puede ser la única capa.
+
+  Además, esta regla ve UN ticket. Lo que define al Kerberoasting es la
+  ráfaga: un mismo origen pidiendo muchas cuentas de servicio distintas en
+  minutos. Eso no entra en Sigma de un evento; es una correlación (Sigma
+  `type: value_count` con `group-by: IpAddress` y `timespan`, que este lab
+  no compila). En la consola es un pivoteo:
+
+      SecurityEvent
+      | where EventID == 4769 and Status == "0x0"
+      | summarize Servicios = dcount(ServiceName) by IpAddress, bin(TimeGenerated, 10m)
+
+  Antes de fijar un umbral, contrastalo con la línea base: en ACME una
+  estación normal ya pide 3 servicios distintos en 10 minutos cada mañana
+  al iniciar sesión, y hay picos legítimos de hasta 6. Un umbral sin
+  calibrar es la regla de 146 FP otra vez, con otro disfraz.

@@ -64,6 +64,12 @@ DEPARTMENTS = {
     "WS-FIN-": "Finanzas",
     "WS-HR-": "RRHH",
     "WS-IT-": "IT",
+    # Prefijos reales del inventario (detection/org/inventory.yaml,
+    # edificio 3D) — no reemplazan a los de arriba, WS-FIN-07 de SC-001
+    # los sigue necesitando (R-20).
+    "FIN-PC-": "Finanzas",
+    "RRHH-PC-": "RRHH",
+    "IT-PC-": "IT",
     "SRV-": "Servidores",
 }
 
@@ -109,7 +115,7 @@ def list_devices(engine):
     return devices
 
 
-SHELL_IMAGES = ("cmd.exe", "powershell.exe")
+SHELL_IMAGES = ("cmd.exe", "powershell.exe", "sh", "bash", "dash", "jailshell")
 
 
 def _host_exists(engine, hostname):

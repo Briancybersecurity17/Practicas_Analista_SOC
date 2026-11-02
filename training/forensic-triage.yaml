@@ -175,22 +175,24 @@ reference:
 exercises:
   - id: T0-8
     question: |
-      Investigás SC-001. Según el timeline, rundll32.exe escribió una Run
-      key llamada "Update" en el registro (evt-0048) — pero en este
-      entorno, Sysmon recién se desplegó DESPUÉS de ese momento, así que no
-      hay ningún Event ID 13 que lo haya capturado. Necesitás confirmar si
-      la persistencia sigue activa en la máquina ahora. ¿Qué pedís?
+      Investigás una alerta en WS-LOG-04 (un equipo de Logística). El
+      usuario abrió un .hta hace dos días, y el análisis de ese archivo
+      dice que, al ejecutarse con mshta.exe, escribe una Run key llamada
+      "OneDriveUpdater" en el registro del usuario — pero en este entorno,
+      Sysmon recién se desplegó DESPUÉS de ese momento, así que no hay
+      ningún Event ID 13 que lo haya capturado. Necesitás confirmar si la
+      persistencia sigue activa en la máquina ahora. ¿Qué pedís?
     options:
       kql:
         - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
         - Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe
         - Esperar a que Sysmon genere el evento retroactivamente
-        - Pedir el 4688 del proceso rundll32.exe, que sí captura la escritura en el registro
+        - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
       spl:
         - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
         - Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe
         - Esperar a que Sysmon genere el evento retroactivamente
-        - Pedir el 4688 del proceso rundll32.exe, que sí captura la escritura en el registro
+        - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
     answer: 0
     teaches: |
       La falta de un log no es un callejón sin salida — es la señal de que
@@ -215,6 +217,6 @@ exercises:
       Fuera de este ejercicio: lo importante no es memorizar
       `Windows.Registry.RunKeys` como nombre de artifact — es internalizar
       la pregunta *"¿esto es algo que pasó (necesito un log) o algo que
-      existe ahora (puedo ir a mirarlo)?"*. La Run key de ACME-INTRUDER-01
-      es estado persistente: sigue ahí hasta que alguien la borre. Eso la
+      existe ahora (puedo ir a mirarlo)?"*. La Run key de WS-LOG-04 es
+      estado persistente: sigue ahí hasta que alguien la borre. Eso la
       vuelve consultable en vivo, a diferencia de un beacon que ya pasó.

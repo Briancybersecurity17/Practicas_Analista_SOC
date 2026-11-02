@@ -84,6 +84,17 @@
         </span>
         <span class="menu-item-go" aria-hidden="true">▸</span>
       </button>
+
+      <button class="menu-item" data-go="interview">
+        <span class="menu-item-k">05</span>
+        <span class="menu-item-body">
+          <span class="menu-item-t">Entrevista técnica</span>
+          <span class="menu-item-d">Simulacro de entrevista: una alerta en
+            pantalla, respondés sin editar, se evalúa cómo lo comunicaste.</span>
+          <span class="menu-item-meta" id="menu-interview-meta"></span>
+        </span>
+        <span class="menu-item-go" aria-hidden="true">▸</span>
+      </button>
     </nav>
 
     <p class="menu-foot">
@@ -150,7 +161,7 @@
       <button class="org-nav-item" data-org="edr" aria-current="true">Endpoint Security</button>
       <button class="org-nav-item" data-org="logmgmt">Log Management</button>
       <button class="org-nav-item" data-org="threat-intel">Threat Intel</button>
-      <button class="org-nav-item" data-org="email-security">Email Security</button>
+      <button class="org-nav-item" data-org="comms">Comunicación Interna</button>
     </nav>
 
     <div class="org-body" id="org-body">
@@ -193,29 +204,125 @@
         <div class="ti-result" id="ti-result"></div>
       </section>
 
-      <!-- Email Security: bandeja filtrable con triage simple de
-           phishing (SPEC-v2.5-EDR.md §6). Sin feed en vivo, sin
-           QueryEngine -- no toca el dataset de ningún caso. -->
-      <section class="org-section" id="org-email-security" data-org-section="email-security" hidden>
-        <div class="email-controls">
-          <label class="email-field">
-            <span>Remitente</span>
-            <input type="text" id="email-filter-sender" placeholder="ej. acme.local">
-          </label>
-          <label class="email-field">
-            <span>Destinatario</span>
-            <input type="text" id="email-filter-recipient" placeholder="ej. finanzas">
-          </label>
-          <button class="small ghost" id="email-restore" title="Deshace las eliminaciones de esta sección sin tocar el resto del caso">Restaurar bandeja</button>
-        </div>
-        <div class="email-layout">
-          <div class="email-list" id="email-list"></div>
-          <div class="email-detail" id="email-detail">
-            <p class="email-empty">Elegí un correo de la lista.</p>
-          </div>
+      <!-- Comunicación Interna: contenedor con 2 sub-tabs (spec
+           2026-10-14-comms-newsletter-design.md). Email Security
+           (bandeja filtrable con triage simple de phishing, sin cambios
+           de comportamiento) y Newsletter (boletín ambiental, nuevo).
+           Ninguna de las dos toca el dataset de ningún caso. -->
+      <section class="org-section" id="org-comms" data-org-section="comms" hidden>
+        <nav class="comms-nav" id="comms-nav">
+          <button class="comms-nav-item" data-comms="email" aria-current="true">Email Security</button>
+          <button class="comms-nav-item" data-comms="news">Newsletter</button>
+        </nav>
+
+        <div class="comms-body" id="comms-body">
+          <section class="comms-section" data-comms-section="email">
+            <div class="email-controls">
+              <label class="email-field">
+                <span>Remitente</span>
+                <input type="text" id="email-filter-sender" placeholder="ej. acme.local">
+              </label>
+              <label class="email-field">
+                <span>Destinatario</span>
+                <input type="text" id="email-filter-recipient" placeholder="ej. finanzas">
+              </label>
+              <button class="small ghost" id="email-restore" title="Deshace las eliminaciones de esta sección sin tocar el resto del caso">Restaurar bandeja</button>
+            </div>
+            <div class="email-layout">
+              <div class="email-list" id="email-list"></div>
+              <div class="email-detail" id="email-detail">
+                <p class="email-empty">Elegí un correo de la lista.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="comms-section" data-comms-section="news" hidden>
+            <div class="news-controls">
+              <div class="news-chips" id="news-chips">
+                <button class="news-chip" data-news-cat="" aria-current="true">Todas</button>
+                <button class="news-chip" data-news-cat="rrhh">RRHH</button>
+                <button class="news-chip" data-news-cat="industria">Industria</button>
+                <button class="news-chip" data-news-cat="pentesting">Pentesting</button>
+              </div>
+              <label class="news-field">
+                <span>Buscar</span>
+                <input type="text" id="news-search" placeholder="ej. phishing">
+              </label>
+            </div>
+            <div class="news-list" id="news-list"></div>
+          </section>
         </div>
       </section>
     </div>
+  </div>
+</div>
+
+<!-- ══ ENTREVISTA TÉCNICA ═══════════════════════════════════════════════
+     SPEC §14bis.3, training/interview-bank.yaml. Herramienta aparte, no un
+     paso del camino de bloques: entrena comunicar bajo presión, no
+     escribir queries. Mismo flujo que `python interview.py` y mismo
+     historial (progress/<perfil>/interview.json). La respuesta modelo
+     llega del servidor recién después de enviar la propia. -->
+<div class="screen sub" id="screen-interview" hidden>
+  <div class="sub-wrap iv-wrap">
+    <header class="sub-head">
+      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <h2>Entrevista técnica</h2>
+    </header>
+
+    <nav class="iv-nav" id="iv-nav" aria-label="Modos de la entrevista">
+      <button class="iv-nav-item" data-iv="single" aria-current="true">Pregunta suelta</button>
+      <button class="iv-nav-item" data-iv="full">Ronda completa</button>
+      <button class="iv-nav-item" data-iv="review">Repasar respuestas</button>
+      <button class="iv-nav-item" data-iv="rubric">Qué se evalúa</button>
+    </nav>
+
+    <section class="iv-section" data-iv-section="single">
+      <div class="iv-start">
+        <p class="iv-lead">Una pregunta al azar. Respondé de una sola pasada:
+          al enviar, el texto se congela y recién ahí ves la respuesta modelo.</p>
+        <label class="iv-field">
+          <span>Tipo</span>
+          <select class="iv-kind">
+            <option value="">Cualquiera</option>
+            <option value="concepto">Concepto</option>
+            <option value="situacional">Situacional</option>
+            <option value="trampa">Trampa</option>
+          </select>
+        </label>
+        <button class="primary iv-begin">Nueva pregunta</button>
+      </div>
+      <div class="iv-run" hidden></div>
+    </section>
+
+    <section class="iv-section" data-iv-section="full" hidden>
+      <div class="iv-start">
+        <p class="iv-lead">Hasta cinco preguntas, hasta 2 por tipo (menos si
+          elegís un solo tipo), como en una entrevista real. Al final, el
+          patrón de tu auto-chequeo.</p>
+        <label class="iv-field">
+          <span>Tipo</span>
+          <select class="iv-kind">
+            <option value="">Mezclados</option>
+            <option value="concepto">Concepto</option>
+            <option value="situacional">Situacional</option>
+            <option value="trampa">Trampa</option>
+          </select>
+        </label>
+        <button class="primary iv-begin">Empezar ronda</button>
+      </div>
+      <div class="iv-run" hidden></div>
+    </section>
+
+    <section class="iv-section" data-iv-section="review" hidden>
+      <div class="iv-review" id="iv-review"></div>
+    </section>
+
+    <section class="iv-section" data-iv-section="rubric" hidden>
+      <p class="iv-lead">No es si acertaste: es cómo comunicaste. Una respuesta
+        correcta pero desordenada falla la entrevista.</p>
+      <div class="iv-rubric" id="iv-rubric"></div>
+    </section>
   </div>
 </div>
 

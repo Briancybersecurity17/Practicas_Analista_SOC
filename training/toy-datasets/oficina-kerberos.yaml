@@ -1,0 +1,161 @@
+# Dataset de juguete — Kerberos en un Domain Controller (prácticas previas
+# de SC-003, §6 del diseño: docs/superpowers/specs/2026-10-28-sc-003-kerberoasting-design.md)
+#
+# SIN adversario real, SIN clave de corrección — mismo espíritu que
+# oficina-linux.yaml. NO es el dataset de SC-003: practica la FORMA
+# (TGT vs TGS, requester ≠ service_account, exclusión de ruido, línea
+# base por cuenta) con nombres y host propios de este ejercicio.
+#
+# DC-TOY-01 es un host inventado para este dataset. No es SRV-02 (el DC
+# real de ACME en SC-003).
+
+# ── Logons de la mañana: TGT (4768) ─────────────────────────────────────
+- id: toykrb-0001
+  ts: 2026-02-02T08:00:00Z
+  type: kerberos_tgt_request
+  host: DC-TOY-01
+  requester: a.lopez@TOY.LOCAL
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+- id: toykrb-0002
+  ts: 2026-02-02T08:05:00Z
+  type: kerberos_tgt_request
+  host: DC-TOY-01
+  requester: b.ruiz@TOY.LOCAL
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+# ── Ruido: cuentas de máquina y krbtgt (siempre AES) ────────────────────
+- id: toykrb-0003
+  ts: 2026-02-02T08:00:05Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: WKSTN-01$@TOY.LOCAL
+  service_account: krbtgt
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+- id: toykrb-0004
+  ts: 2026-02-02T08:05:05Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: WKSTN-02$@TOY.LOCAL
+  service_account: WKSTN-02$
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+- id: toykrb-0005
+  ts: 2026-02-02T08:00:10Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: WKSTN-01$@TOY.LOCAL
+  service_account: WKSTN-03$
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+# ── Cuentas de servicio reales: svc_toy1 (normalmente AES) ──────────────
+- id: toykrb-0006
+  ts: 2026-02-02T08:10:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: a.lopez@TOY.LOCAL
+  service_account: svc_toy1
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+- id: toykrb-0007
+  ts: 2026-02-02T09:00:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: b.ruiz@TOY.LOCAL
+  service_account: svc_toy1
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+# svc_toy2: cuenta legacy, SIEMPRE RC4 (excepción conocida, no es ataque)
+- id: toykrb-0008
+  ts: 2026-02-02T10:00:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: a.lopez@TOY.LOCAL
+  service_account: svc_toy2
+  ticket_encryption_type: "0x17"
+  status: "0x0"
+
+- id: toykrb-0009
+  ts: 2026-02-02T11:00:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: it.admin@TOY.LOCAL
+  service_account: svc_toy2
+  ticket_encryption_type: "0x17"
+  status: "0x0"
+
+# El downgrade: svc_toy1 (normalmente AES, arriba) aparece con RC4.
+- id: toykrb-0010
+  ts: 2026-02-02T14:00:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: a.lopez@TOY.LOCAL
+  service_account: svc_toy1
+  ticket_encryption_type: "0x17"
+  status: "0x0"
+
+# ── Ráfaga: un requester pide 3 cuentas de servicio distintas en <1 min ──
+- id: toykrb-0011
+  ts: 2026-02-02T15:00:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: x.curioso@TOY.LOCAL
+  service_account: svc_toy1
+  ticket_encryption_type: "0x17"
+  status: "0x0"
+
+- id: toykrb-0012
+  ts: 2026-02-02T15:00:30Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: x.curioso@TOY.LOCAL
+  service_account: svc_toy2
+  ticket_encryption_type: "0x17"
+  status: "0x0"
+
+- id: toykrb-0013
+  ts: 2026-02-02T15:01:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: x.curioso@TOY.LOCAL
+  service_account: svc_toy3
+  ticket_encryption_type: "0x17"
+  status: "0x0"
+
+# Más tickets AES de svc_toy1 durante el día, para que su línea base sea
+# clara (hallado por el reviewer final: con solo 2 AES/2 RC4 el 50/50 no
+# enseña nada — la línea base tiene que ser mayoría AES de verdad).
+- id: toykrb-0014
+  ts: 2026-02-02T08:30:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: b.ruiz@TOY.LOCAL
+  service_account: svc_toy1
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+- id: toykrb-0015
+  ts: 2026-02-02T12:00:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: a.lopez@TOY.LOCAL
+  service_account: svc_toy1
+  ticket_encryption_type: "0x12"
+  status: "0x0"
+
+- id: toykrb-0016
+  ts: 2026-02-02T13:00:00Z
+  type: kerberos_service_ticket
+  host: DC-TOY-01
+  requester: b.ruiz@TOY.LOCAL
+  service_account: svc_toy1
+  ticket_encryption_type: "0x12"
+  status: "0x0"

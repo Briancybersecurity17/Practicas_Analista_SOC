@@ -335,6 +335,338 @@ T1:
         Filtrá por procesos padre de Office y mostrá solo tres columnas.
         El orden de las dos etapas importa.
 
+  # ── T1-10..T1-12 — Telemetría Linux (Task 4 del plan de SC-002) ──────
+  # Mismos operadores que T1-1..T1-9, en un host Linux con stack web
+  # (nginx+php-fpm) — dataset propio, toy-datasets/oficina-linux.yaml.
+  # NO es el dataset de SC-002: practica la FORMA (rutas con "/", sin
+  # dominio ACME\\, procesos como cron/sh/bash), no un caso.
+  - id: T1-10
+    task: |
+      Un proceso del servidor web (php-fpm8.2) lanzó hijos directos.
+      Listalos: hora, PID y línea de comandos.
+    teaches: where + igualdad (Linux)
+    expect: { rows: 2, columns: 3 }
+    dataset: toy-datasets/oficina-linux.yaml
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFileName == "php-fpm8.2"
+          | project Timestamp, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*php-fpm8.2*"
+          | table _time, ProcessId, CommandLine
+        explain: |
+          Mismo `where` de T1-1, otro esquema. En Linux no hay dominio
+          (`ACME\\usuario`) ni rutas con `\` — el motor y el operador no
+          cambian, solo lo que hay adentro de las columnas.
+
+          `InitiatingProcessFileName` ya viene con el basename
+          (`php-fpm8.2`), derivado de la ruta completa
+          (`/usr/sbin/php-fpm8.2`). En SPL, `ParentImage` es la ruta
+          completa y no hay basename separado — por eso el wildcard.
+
+          Dos de los hijos de `php-fpm8.2` son normales (un chequeo de
+          salud, un shell que corre `id`). Nada en esta vista dice cuál es
+          cuál — eso es exactamente lo que enseñan T1-11/T1-12.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFileName ______ "php-fpm8.2"
+          | ______ Timestamp, ProcessId, ProcessCommandLine
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="______php-fpm8.2______"
+          | ______ _time, ProcessId, CommandLine
+      S1: Filtrá por el proceso padre (el servidor web) y mostrá tres columnas.
+
+  - id: T1-11
+    task: |
+      Encontrá el proceso cuya línea de comandos decodifica algo en
+      base64 (`base64 -d`).
+    teaches: contains / wildcards (Linux)
+    expect: { rows: 1 }
+    dataset: toy-datasets/oficina-linux.yaml
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where ProcessCommandLine contains "base64 -d"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="*base64 -d*"
+        explain: |
+          Mismo `contains`/wildcard de T1-3. `base64 -d` decodifica texto
+          codificado en base64 — una forma común de esconder un comando
+          de un filtro que busca texto en claro. Ver el patrón en la
+          línea de comandos es el primer paso; decodificarlo a mano (o
+          con `base64 -d`) es el segundo, y no lo hace esta query.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where ProcessCommandLine ______ "base64 -d"
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="___base64 -d___"
+      S1: Buscá "base64 -d" en la línea de comandos.
+
+  - id: T1-12
+    task: |
+      ¿Cuántos procesos lanzó `cron` (el planificador de tareas) en este
+      dataset?
+    teaches: summarize / stats (Linux)
+    expect: { rows: 1 }
+    dataset: toy-datasets/oficina-linux.yaml
+    scaffold:
+      S3:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFileName == "cron"
+          | summarize count()
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*cron*"
+          | stats count
+        explain: |
+          `cron` es el equivalente Linux de una tarea programada de
+          Windows: un mecanismo legítimo de administración que también es
+          un mecanismo de persistencia real — un atacante que logra
+          escribir una línea en un crontab sobrevive a un reinicio sin
+          tocar ningún binario.
+
+          Acá solo contás cuántas veces corrió: `summarize count()` sin
+          `by` devuelve un solo número, igual que T1-5 pero sin agrupar.
+          Saber CUÁNTAS veces (¿una vez, o cada 5 minutos desde hace una
+          semana?) es la diferencia entre una tarea de mantenimiento y
+          persistencia.
+      S2:
+        kql: |
+          DeviceProcessEvents
+          | where InitiatingProcessFileName == "cron"
+          | ______ count()
+        spl: |
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*cron*"
+          | ______ count
+      S1: Filtrá por proceso padre cron y contá cuántos hay en total.
+
+  # ── T1-13..T1-15 — Kerberos: TGT/TGS, quién pide, exclusión de ruido ──
+  # Prácticas previas de SC-003 (§6 del diseño). Dataset propio,
+  # toy-datasets/oficina-kerberos.yaml — NO es el dataset de SC-003.
+  - id: T1-13
+    task: |
+      ¿Quién pidió el ticket de servicio de `svc_toy1`, y cuándo?
+      Mostrá quién pidió, no de quién es la cuenta.
+    teaches: requester (TargetUserName) ≠ service_account (ServiceName)
+    expect: { rows: 7, columns: 2 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where ServiceName == "svc_toy1"
+          | project TimeGenerated, TargetUserName
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+          | table _time, TargetUserName
+        explain: |
+          Este es el error exacto que tenía `ALERT-09` antes de corregirse
+          (D-B1 del diseño de SC-003): confundir quién PIDE el ticket con
+          la cuenta DUEÑA del servicio. `ServiceName` es la víctima
+          (`svc_toy1`), `TargetUserName`/`requester` es quien pidió. Si
+          invertís los campos, "quién pidió" te da siempre la misma
+          cuenta de servicio, nunca a las personas que la pidieron.
+      S2:
+        kql: |
+          SecurityEvent
+          | where ServiceName == "svc_toy1"
+          | ______ TimeGenerated, TargetUserName
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+          | ______ _time, TargetUserName
+      S1: Filtrá por la cuenta de servicio y mostrá quién pidió el ticket.
+
+  - id: T1-14
+    task: |
+      ¿Cuántos inicios de sesión (solicitud de TGT) hay en este dataset?
+    teaches: TGT (4768) vs TGS (4769) — no son lo mismo
+    expect: { rows: 1 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where EventID == 4768
+          | summarize count()
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768
+          | stats count
+        explain: |
+          El TGT (Event 4768, "te dieron la pulsera de entrada al
+          festival") es UN pedido por sesión. El TGS (Event 4769, "pediste
+          entrar a un escenario puntual") es uno por cada servicio al que
+          accedés durante esa sesión — por eso en este mismo dataset hay
+          muchos más 4769 que 4768. Filtrar por el tipo correcto (acá,
+          `EventID`/`EventCode`) es el primer paso antes de cualquier otra
+          pregunta sobre Kerberos.
+      S2:
+        kql: |
+          SecurityEvent
+          | where EventID == ______
+          | ______ count()
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=______
+          | stats ______
+      S1: Filtrá por el EventID/EventCode del TGT (4768) y contá.
+
+  - id: T1-15
+    task: |
+      Mostrá las cuentas de servicio REALES que recibieron un ticket
+      (TGS) en este dataset — sin cuentas de máquina ni `krbtgt`.
+    teaches: excluir ruido (cuentas de máquina/krbtgt, la mayoría real de un DC)
+    expect: { rows: 3 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where EventID == 4769
+          | where not(ServiceName endswith "$")
+          | where ServiceName != "krbtgt"
+          | distinct ServiceName
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+          | dedup ServiceName
+        explain: |
+          La mayoría de los 4769 de un DC real son cuentas de máquina
+          (`HOST$`) y renovaciones de `krbtgt` — ninguna de las dos es
+          roasteable (sus contraseñas son aleatorias y larguísimas). Sin
+          este filtro, cualquier conteo o agregación sobre `ServiceName`
+          queda inflado de ruido que nunca va a ser la respuesta. Es el
+          mismo filtro que usan las reglas Sigma reales de Kerberoasting.
+      S2:
+        kql: |
+          SecurityEvent
+          | where EventID == 4769
+          | where not(ServiceName ______ "$")
+          | where ServiceName != "______"
+          | ______ ServiceName
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*______" ServiceName!="______"
+          | ______ ServiceName
+      S1: Excluí ServiceName que termina en "$" y la cuenta "krbtgt".
+
+  # ── T1-16..T1-18 — M365/Entra: ResultType string, IP con puerto, campo
+  # multivalor. Prácticas previas de SC-004 (plan
+  # docs/superpowers/plans/2026-11-01-sc-004-motor-m365.md, Task 11).
+  # Dataset propio, toy-datasets/oficina-m365.yaml — NO es el dataset de
+  # SC-004.
+  - id: T1-16
+    task: |
+      ¿Cuántos intentos de inicio de sesión fallaron por credenciales
+      inválidas (código "50126") en este dataset?
+    teaches: ResultType es un STRING, aunque el valor parezca un número
+    expect: { rows: 4, columns: 2 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "50126"
+          | project TimeGenerated, UserPrincipalName
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="50126"
+          | table _time, properties.userPrincipalName
+        explain: |
+          En Entra ID real, `ResultType`/`status.errorCode` es una
+          columna de TEXTO aunque sus valores parezcan números ("0" =
+          éxito, "50126" = credenciales inválidas, "50053" = cuenta
+          bloqueada). Tratarla como número funciona por casualidad en
+          este motor simplificado — pero escribirla sin comillas es el
+          hábito que te rompe en un SIEM real, donde una columna string
+          comparada con un literal numérico sin comillas puede no
+          matchear nada. Comparala siempre como string.
+
+          Las 4 cuentas que fallan vienen todas de la MISMA IP en menos
+          de dos minutos — eso es spraying, no un typo ocasional. Una
+          sola IP probando contraseñas contra varias cuentas distintas.
+      S2:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "______"
+          | ______ TimeGenerated, UserPrincipalName
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="______"
+          | ______ _time, properties.userPrincipalName
+      S1: Filtrá por el código de error (como string) y mostrá hora y cuenta.
+
+  - id: T1-17
+    task: |
+      ¿Qué operaciones hizo sobre buzones la IP `203.0.113.77`, sin
+      importar el puerto de origen?
+    teaches: ClientIP trae el puerto pegado — usá startswith, no ==
+    expect: { rows: 2, columns: 2 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          OfficeActivity
+          | where ClientIP startswith "203.0.113.77"
+          | project Operation, UserId
+        spl: |
+          index=o365 sourcetype="o365:management:activity" ClientIP="203.0.113.77*"
+          | table Operation, UserId
+        explain: |
+          `ClientIP` en `OfficeActivity`/la auditoría de M365 nunca es
+          solo la IP: trae el puerto de origen pegado con ":"
+          ("203.0.113.77:51515"). Un `== "203.0.113.77"` sin más no
+          matchea NINGUNA fila — ninguna IP del dataset aparece pelada.
+          `startswith` (KQL) o un wildcard al final (SPL) son los
+          operadores correctos cuando el valor que te interesa es un
+          prefijo, no el campo completo.
+      S2:
+        kql: |
+          OfficeActivity
+          | where ClientIP ______ "203.0.113.77"
+          | ______ Operation, UserId
+        spl: |
+          index=o365 sourcetype="o365:management:activity" ClientIP="203.0.113.77______"
+          | ______ Operation, UserId
+      S1: Filtrá por el prefijo de la IP (el puerto varía) y mostrá operación y cuenta.
+
+  - id: T1-18
+    task: |
+      Encontrá la regla de buzón que reenvía correo a un dominio externo
+      (`evil-example.net`), buscando dentro de los parámetros de la
+      regla.
+    teaches: campo multivalor (Parameters{}.Value) — contains matchea cualquier posición
+    expect: { rows: 1, columns: 2 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          OfficeActivity
+          | where Parameters contains "evil-example.net"
+          | project Operation, UserId
+        spl: |
+          index=o365 sourcetype="o365:management:activity" Parameters{}.Value="*evil-example.net*"
+          | table Operation, UserId
+        explain: |
+          La API de auditoría de M365 entrega `Parameters` como una
+          lista de pares Name/Value por regla (remitente, carpeta,
+          condición...). En SPL, Splunk la extrae en un campo MULTIVALOR
+          real (`Parameters{}.Value`, Task 4 del motor): `contains`
+          matchea si CUALQUIER elemento de la lista lo tiene, sin
+          importar la posición — en este dataset, el dominio externo es
+          el SEGUNDO valor, no el primero. En KQL, `Parameters` queda
+          como el JSON crudo (texto): `contains` hace la misma búsqueda
+          de substring sobre el conjunto de valores, con el mismo
+          resultado práctico.
+      S2:
+        kql: |
+          OfficeActivity
+          | where Parameters ______ "evil-example.net"
+          | ______ Operation, UserId
+        spl: |
+          index=o365 sourcetype="o365:management:activity" Parameters{}.Value="______evil-example.net______"
+          | ______ Operation, UserId
+      S1: Buscá el dominio externo dentro de los parámetros de la regla (contains/wildcard), no con una igualdad exacta.
+
 # ══════════════════════════════════════════════════════════════════════
 # T2 — Pivoteo (el umbral de L2)
 # ══════════════════════════════════════════════════════════════════════
@@ -711,3 +1043,225 @@ T2:
       S1: |
         Partí de la consulta del paso 3 y unila con la tabla de red por host,
         limitando la red a desde las 09:22:30 en adelante.
+
+  # ── T2-6 — Telemetría Linux: pivotear por SHA256 (Task 4, plan SC-002) ──
+  - id: T2-6
+    task: |
+      El servidor web escribió un archivo. ¿Ese mismo archivo (mismo
+      contenido, mismo SHA256) se llegó a ejecutar como proceso?
+      Unificá `file_create` con `process_creation` usando el hash como
+      clave — no el host, no el nombre.
+    teaches: join por hash (identidad de archivo, no de nombre)
+    expect: { rows: 1 }
+    dataset: toy-datasets/oficina-linux.yaml
+    scaffold:
+      S3:
+        kql: |
+          DeviceFileEvents
+          | join (DeviceProcessEvents) on SHA256
+        spl: |
+          index=endpoint sourcetype="Sysmon:FileCreate"
+          | join SHA256 [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+        explain: |
+          T2-2 ya te enseñó `join`, pero por **host** — "esto pasó en el
+          mismo equipo". Acá la clave es `SHA256`: "esto es literalmente
+          el mismo contenido", sin importar en qué ruta ni con qué nombre
+          vive.
+
+          Es la diferencia entre preguntar "¿qué procesos corrieron en
+          este servidor?" (ruido: decenas) y "¿este archivo puntual se
+          llegó a ejecutar?" (una respuesta, sí o no). Un atacante que
+          sube un archivo y lo renombra, o lo copia a otra carpeta, sigue
+          teniendo el mismo hash — el nombre y la ruta son lo más fácil de
+          cambiar, el contenido no.
+
+          1 archivo × 1 proceso con el mismo hash = 1 fila. Si el join
+          te da 0 filas, el archivo se escribió pero nunca se ejecutó
+          (todavía) — una conclusión tan válida como la otra.
+      S2:
+        kql: |
+          DeviceFileEvents
+          | ______ (DeviceProcessEvents) on ______
+        spl: |
+          index=endpoint sourcetype="Sysmon:FileCreate"
+          | ______ ______ [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+      S1: Unificá la tabla de archivos con la de procesos usando el SHA256 como clave.
+
+  # ── T2-7..T2-8 — Kerberos: línea base por cuenta, ráfaga por ventana ──
+  # Prácticas previas de SC-003 (§6 del diseño). Mismo dataset que
+  # T1-13..T1-15.
+  - id: T2-7
+    task: |
+      Para `svc_toy1`, contá cuántos tickets recibió con cada tipo de
+      cifrado. ¿Siempre es el mismo?
+    teaches: línea base por cuenta — downgrade vs legacy
+    expect: { rows: 2 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where ServiceName == "svc_toy1"
+          | summarize count() by TicketEncryptionType_CF
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+          | stats count by TicketEncryptionType
+        explain: |
+          `svc_toy1` recibe AES casi siempre (5 de 7) y RC4 dos veces.
+          Eso NO es lo mismo que `svc_toy2` (otra cuenta del dataset), que siempre
+          recibe RC4 — para esa, RC4 es su línea base, una excepción
+          legacy conocida, no una señal. Para `svc_toy1`, en cambio, el
+          RC4 es un cambio respecto de su propio comportamiento: un
+          downgrade. La señal nunca es "¿esta cuenta tiene RC4?" sola —
+          es "¿esta cuenta CAMBIÓ de lo que normalmente usa?".
+      S2:
+        kql: |
+          SecurityEvent
+          | where ServiceName == "svc_toy1"
+          | ______ count() ______ TicketEncryptionType_CF
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+          | ______ count ______ TicketEncryptionType
+      S1: Agrupá por tipo de cifrado y contá cuántos tickets hay de cada uno.
+
+  - id: T2-8
+    task: |
+      Agrupá las solicitudes de ticket (TGS, sin cuentas de máquina ni
+      `krbtgt`) por quién pidió y por ventanas de 5 minutos, contando
+      cuántas cuentas de servicio DISTINTAS pidió cada uno en cada
+      ventana.
+    teaches: ráfaga por ventana de tiempo (dcount + bin) — la señal central de Kerberoasting
+    expect: { rows: 9 }
+    dataset: toy-datasets/oficina-kerberos.yaml
+    scaffold:
+      S3:
+        kql: |
+          SecurityEvent
+          | where EventID == 4769
+          | where not(ServiceName endswith "$")
+          | where ServiceName != "krbtgt"
+          | summarize dcount(ServiceName) by TargetUserName, bin(TimeGenerated, 5m)
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+          | bin _time span=5m
+          | stats dc(ServiceName) by TargetUserName, _time
+        explain: |
+          Cada persona de este dataset pidió una sola cuenta de servicio
+          por ventana de 5 minutos — salvo una, que pidió TRES cuentas
+          distintas en menos de un minuto. Ese es exactamente el patrón
+          que dispara `ALERT-09` en SC-003: no es que una persona haya
+          pedido un ticket (eso es normal, todos los días), es que pidió
+          MUCHOS, de cuentas DISTINTAS, en MUY poco tiempo. `dcount` +
+          `bin` es como se mide esto en una query real — nunca a ojo.
+      S2:
+        kql: |
+          SecurityEvent
+          | where EventID == 4769
+          | where not(ServiceName endswith "$")
+          | where ServiceName != "krbtgt"
+          | summarize ______(ServiceName) by TargetUserName, ______(TimeGenerated, 5m)
+        spl: |
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+          | ______ _time span=5m
+          | stats ______(ServiceName) by TargetUserName, _time
+      S1: Contá cuentas de servicio distintas por persona, agrupando el tiempo en ventanas de 5 minutos.
+
+  # ── T2-9..T2-10 — M365/Entra: dcount de IPs por sesión, join por campos
+  # de distinto nombre. Prácticas previas de SC-004 (mismo plan que
+  # T1-16..T1-18, mismo dataset).
+  - id: T2-9
+    task: |
+      De los inicios de sesión no interactivos EXITOSOS, agrupá por
+      `SessionId` y contá cuántas IPs distintas los originaron. ¿Alguna
+      sesión aparece desde más de una IP?
+    teaches: dcount para detectar reuso de sesión desde más de un origen (robo de token)
+    expect: { rows: 2, columns: 2 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "0"
+          | summarize dcount(IPAddress) by SessionId
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+          | stats dc(properties.ipAddress) by properties.sessionId
+        explain: |
+          Un `SessionId` identifica una sesión, no una IP: un usuario
+          legítimo refresca su token de token varias veces desde la
+          MISMA conexión, así que su sesión da `dcount(IPAddress) == 1`.
+          Si la MISMA sesión aparece desde dos IPs distintas, no es que
+          la persona haya viajado entre un refresh y el siguiente — es
+          la señal de que alguien más tiene el token. Acá hay 2
+          sesiones exitosas: una se mantiene en 1 IP (la legítima), la
+          otra aparece desde 2 (la comprometida). `dcount` es la única
+          forma de medir esto sin mirar fila por fila.
+      S2:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "0"
+          | ______ ______(IPAddress) by SessionId
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+          | stats ______(properties.ipAddress) by properties.sessionId
+      S1: Agrupá por SessionId y contá IPs DISTINTAS (dcount/dc), no el total de filas.
+
+  - id: T2-10
+    task: |
+      Correlacioná el inicio de sesión no interactivo exitoso de la
+      cuenta comprometida con las operaciones de reenvío que hizo sobre
+      su buzón (`New-InboxRule`). El inicio de sesión identifica a la
+      cuenta por `UserPrincipalName`; la auditoría de buzón, por
+      `UserId` — mismo valor, dos nombres de campo distintos.
+    teaches: join por campos de distinto nombre ($left/$right en KQL; rename + join en SPL)
+    expect: { rows: 2, columns: 3 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "0"
+          | join kind=inner (OfficeActivity) on $left.UserPrincipalName == $right.UserId
+          | where Operation == "New-InboxRule"
+          | project UserPrincipalName, Operation, ClientIP
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+          | rename properties.userPrincipalName AS UserId
+          | join UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
+          | table UserId, Operation, ClientIP
+        explain: |
+          Dos tablas, la misma persona, dos nombres de columna: el
+          inicio de sesión la llama `UserPrincipalName`, la auditoría de
+          buzón la llama `UserId`. En KQL eso se resuelve directo con
+          `$left.Campo == $right.Campo`. SPL real no tiene esa sintaxis
+          — `join` siempre junta por el MISMO nombre de campo en los dos
+          lados — así que primero hay que `rename` uno de los dos para
+          que coincidan (Task 4 del motor).
+
+          El resultado da 2 filas, no 1: la cuenta comprometida tuvo 2
+          inicios de sesión exitosos (uno por cada IP atacante), y los
+          dos se unen con la MISMA regla de reenvío. Pero en Kusto REAL
+          (Microsoft Sentinel) `join` SIN `kind` default a
+          `innerunique`: dedupea el lado IZQUIERDO por la clave de unión
+          ANTES de unir, así que esta misma query sin `kind=inner`
+          explícito daría 1 fila, no 2 — aunque haya 2 inicios de sesión
+          distintos. Por eso esta solución fija `kind=inner` a
+          propósito: es la forma de pedir "todas las combinaciones" en
+          vez de confiar en un default que ya colapsa duplicados. Es una
+          trampa real de entrevista — quien no sabe que el default de
+          `join` es `innerunique` puede jurar que una query devuelve
+          todas las filas cuando en realidad ya perdió duplicados sin
+          que nada lo avise.
+      S2:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "0"
+          | join kind=inner (OfficeActivity) on $______.UserPrincipalName == $______.UserId
+          | where Operation == "New-InboxRule"
+          | ______ UserPrincipalName, Operation, ClientIP
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+          | rename properties.userPrincipalName AS ______
+          | ______ UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
+          | ______ UserId, Operation, ClientIP
+      S1: Los dos campos de identidad valen lo mismo pero se llaman distinto — unificá el nombre antes/durante el join.

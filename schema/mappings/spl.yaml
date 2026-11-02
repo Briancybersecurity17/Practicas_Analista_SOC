@@ -25,6 +25,10 @@ tables:
   process_creation:
     index: endpoint
     sourcetype: "Sysmon:ProcessCreate"
+    os_sourcetypes: {linux: "sysmon:linux"}   # Sysmon for Linux: un solo sourcetype, separado por EventID (SC-002)
+    event_id: 1   # EventID real de Sysmon ProcessCreate — soporte para
+                  # cuando otro sourcetype (ej. sysmon:linux) comparta
+                  # esta tabla con otros tipos; no afecta a SC-001
     fields:
       parent.image:    ParentImage
       parent.name:     ParentImage          # SPL no separa basename; se filtra con wildcard
@@ -39,16 +43,19 @@ tables:
   network_connection:
     index: endpoint
     sourcetype: "Sysmon:NetworkConnect"
+    os_sourcetypes: {linux: "sysmon:linux"}   # Sysmon for Linux: un solo sourcetype, separado por EventID (SC-002)
+    event_id: 3   # EventID real de Sysmon NetworkConnect — ver nota en process_creation
     fields:
       process.image: Image
       process.name:  Image
       process.pid:   ProcessId
       dst.ip:        DestinationIp
       dst.port:      DestinationPort
+      src.ip:        SourceIp    # valor real derivado en el renderizador (R-12)
+      src.port:      SourcePort
       dst.hostname:  DestinationHostname
       protocol:      Protocol
-      direction:     Initiated
-      bytes_sent:    bytes_out
+      direction:     Initiated   # valor real derivado en el renderizador, no 1:1 (R-11)
 
   dns_query:
     index: endpoint
@@ -63,6 +70,8 @@ tables:
   file_create:
     index: endpoint
     sourcetype: "Sysmon:FileCreate"
+    os_sourcetypes: {linux: "sysmon:linux"}   # Sysmon for Linux: un solo sourcetype, separado por EventID (SC-002)
+    event_id: 11   # EventID real de Sysmon FileCreate — ver nota en process_creation
     fields:
       process.image: Image
       process.name:  Image
@@ -79,6 +88,114 @@ tables:
       registry.key:   TargetObject
       registry.value: Details
       registry.data:  Details
+
+  web_request:
+    index: web
+    sourcetype: access_combined
+    fields:
+      method:      method
+      url:         uri
+      status_code: status
+      user_agent:  useragent
+      src.ip:      clientip
+      bytes:       bytes
+
+  kerberos_service_ticket:
+    index: wineventlog
+    sourcetype: XmlWinEventLog
+    source: "XmlWinEventLog:Security"
+    event_id: 4769
+    event_id_column: EventCode  # D-T5: Splunk ESCU real usa EventCode, no EventID
+    fields:
+      requester:              TargetUserName
+      service_account:        ServiceName
+      src.ip:                 IpAddress
+      ticket_encryption_type: TicketEncryptionType
+      status:                 Status
+
+  kerberos_tgt_request:
+    index: wineventlog
+    sourcetype: XmlWinEventLog
+    source: "XmlWinEventLog:Security"
+    event_id: 4768
+    event_id_column: EventCode
+    fields:
+      requester:              TargetUserName
+      src.ip:                 IpAddress
+      ticket_encryption_type: TicketEncryptionType
+      status:                 Status
+
+  # SC-004 — Microsoft Entra ID / Exchange Online, vía Splunk Add-on for
+  # Microsoft Cloud Services (event_id/event_id_column) y Splunk Add-on
+  # for Microsoft Office 365. Nombres de índice: decisión nuestra (la
+  # macro ESCU solo fija sourcetype). Sin common_override: "_time" ya es
+  # el tiempo de cualquier sourcetype en Splunk (no hay un TimeGenerated
+  # propio que pisar, al revés que en KQL); sin host (host_required:
+  # false). Campos propios raw `properties.*` (camelCase del recurso
+  # `signIn` de Graph) en vez de las columnas ya normalizadas de KQL.
+  cloud_signin:
+    index: azure
+    sourcetype: "azure:monitor:aad"
+    # cloud_signin y cloud_signin_noninteractive comparten sourcetype+index;
+    # se distinguen por "category" (valor real de Azure Monitor, no un
+    # EventID — primer uso de event_id con un string en vez de un int).
+    event_id: SignInLogs
+    event_id_column: category
+    # Verificado contra fuente primaria (docs/superpowers/specs/
+    # 2026-11-01-sc-004-aitm-bec-design.md, "Datos de esquema
+    # verificados"): userPrincipalName, ipAddress, userAgent, sessionId,
+    # appDisplayName, status.errorCode (result_type). El resto de abajo
+    # sigue la MISMA convención camelCase del recurso `signIn` de Graph
+    # pero es extrapolación nuestra, no una cita verificada — mismo nivel
+    # de duda que los 3 campos de mailbox_audit marcados como tales más
+    # abajo. Antes de generate.py de SC-004, reverificar junto con
+    # R-08/09/10/11/38 (bloqueantes del documento de diseño).
+    fields: &cloud_signin_fields_spl
+      user_principal_name:        "properties.userPrincipalName"
+      ip_address:                 "properties.ipAddress"
+      user_agent:                  "properties.userAgent"
+      app_display_name:            "properties.appDisplayName"
+      result_type:                 "properties.status.errorCode"
+      result_description:          "properties.status.failureReason"       # extrapolado
+      client_app_used:              "properties.clientAppUsed"             # extrapolado
+      session_id:                   "properties.sessionId"
+      unique_token_identifier:      "properties.uniqueTokenIdentifier"     # extrapolado
+      is_interactive:                "properties.isInteractive"            # extrapolado
+      authentication_requirement:   "properties.authenticationRequirement" # extrapolado
+      conditional_access_status:    "properties.conditionalAccessStatus"   # extrapolado
+      location_country:             "properties.location.countryOrRegion" # extrapolado
+      autonomous_system_number:     "properties.autonomousSystemNumber"   # extrapolado
+      risk_event_types_v2:          "properties.riskEventTypes_v2"        # extrapolado
+      risk_level_during_signin:     "properties.riskLevelDuringSignIn"    # extrapolado
+
+  cloud_signin_noninteractive:
+    index: azure
+    sourcetype: "azure:monitor:aad"
+    event_id: NonInteractiveUserSignInLogs
+    event_id_column: category
+    # Mismos campos que cloud_signin (anchor de arriba) — ver nota en
+    # kql.yaml: is_interactive no se usa para este tipo, no hace falta
+    # repetir el bloque.
+    fields: *cloud_signin_fields_spl
+
+  mailbox_audit:
+    index: o365
+    sourcetype: "o365:management:activity"
+    fields:
+      operation:          Operation
+      user_id:             UserId
+      client_ip:           ClientIP
+      # Multivalor real de la Office 365 Management Activity API — el
+      # lexer todavía no acepta "{}" en un nombre de campo (Task 4); el
+      # mapping queda con el nombre real de todos modos.
+      parameters:          "Parameters{}.Value"
+      # La API cruda devuelve "ObjectId"; Log Analytics/Sentinel lo
+      # renombra a "OfficeObjectId" para no chocar con otras tablas —
+      # por eso difiere del nombre usado en kql.yaml (mismo campo real).
+      object_id:           ObjectId
+      client_info_string:  ClientInfoString
+      user_agent:          UserAgent
+      mailbox_owner_upn:   MailboxOwnerUPN
 
 # ──────────────────────────────────────────────────────────────────────
 # Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)

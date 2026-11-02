@@ -30,44 +30,48 @@ hosts:
     department: "Finanzas"
     primary_user: "j.morales"
     os: windows
+    ip: "10.10.0.7"
     note: "Host de SC-001 (caso investigable real) — no es un endpoint del edificio 3D"
 
   # Recepción (piso 0) — 3 endpoints
-  - { id: "REC-PC-01", department: "Recepción", os: windows }
-  - { id: "REC-PC-02", department: "Recepción", os: windows }
-  - { id: "REC-PC-03", department: "Recepción", os: windows }
+  # primary_user (2026-10-28, K-17): persona habitual del puesto. Solo
+  # los puestos con persona asignada en el directorio; el resto queda
+  # sin dueño fijo (puestos compartidos o sin asignar).
+  - { id: "REC-PC-01", department: "Recepción", os: windows, ip: "10.10.1.1", primary_user: "c.ibarra" }
+  - { id: "REC-PC-02", department: "Recepción", os: windows, ip: "10.10.1.2", primary_user: "m.quiroga" }
+  - { id: "REC-PC-03", department: "Recepción", os: windows, ip: "10.10.1.3", primary_user: "s.lucero" }
 
   # Finanzas (piso 1) — 14 endpoints
-  - { id: "FIN-PC-01", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-02", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-03", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-04", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-05", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-06", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-07", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-08", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-09", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-10", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-11", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-12", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-13", department: "Finanzas", os: windows }
-  - { id: "FIN-PC-14", department: "Finanzas", os: windows }
+  - { id: "FIN-PC-01", department: "Finanzas", os: windows, ip: "10.10.2.1" }
+  - { id: "FIN-PC-02", department: "Finanzas", os: windows, ip: "10.10.2.2", primary_user: "g.sosa" }
+  - { id: "FIN-PC-03", department: "Finanzas", os: windows, ip: "10.10.2.3" }
+  - { id: "FIN-PC-04", department: "Finanzas", os: windows, ip: "10.10.2.4" }
+  - { id: "FIN-PC-05", department: "Finanzas", os: windows, ip: "10.10.2.5", primary_user: "v.acosta" }
+  - { id: "FIN-PC-06", department: "Finanzas", os: windows, ip: "10.10.2.6" }
+  - { id: "FIN-PC-07", department: "Finanzas", os: windows, ip: "10.10.2.7" }
+  - { id: "FIN-PC-08", department: "Finanzas", os: windows, ip: "10.10.2.8" }
+  - { id: "FIN-PC-09", department: "Finanzas", os: windows, ip: "10.10.2.9", primary_user: "l.benitez" }
+  - { id: "FIN-PC-10", department: "Finanzas", os: windows, ip: "10.10.2.10" }
+  - { id: "FIN-PC-11", department: "Finanzas", os: windows, ip: "10.10.2.11" }
+  - { id: "FIN-PC-12", department: "Finanzas", os: windows, ip: "10.10.2.12", primary_user: "e.medina" }
+  - { id: "FIN-PC-13", department: "Finanzas", os: windows, ip: "10.10.2.13" }
+  - { id: "FIN-PC-14", department: "Finanzas", os: windows, ip: "10.10.2.14" }
 
   # RRHH (piso 2) — 8 endpoints
-  - { id: "RRHH-PC-01", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-02", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-03", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-04", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-05", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-06", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-07", department: "RRHH", os: windows }
-  - { id: "RRHH-PC-08", department: "RRHH", os: windows }
+  - { id: "RRHH-PC-01", department: "RRHH", os: windows, ip: "10.10.3.1", primary_user: "p.herrera" }
+  - { id: "RRHH-PC-02", department: "RRHH", os: windows, ip: "10.10.3.2" }
+  - { id: "RRHH-PC-03", department: "RRHH", os: windows, ip: "10.10.3.3" }
+  - { id: "RRHH-PC-04", department: "RRHH", os: windows, ip: "10.10.3.4", primary_user: "j.navarro" }
+  - { id: "RRHH-PC-05", department: "RRHH", os: windows, ip: "10.10.3.5" }
+  - { id: "RRHH-PC-06", department: "RRHH", os: windows, ip: "10.10.3.6" }
+  - { id: "RRHH-PC-07", department: "RRHH", os: windows, ip: "10.10.3.7" }
+  - { id: "RRHH-PC-08", department: "RRHH", os: windows, ip: "10.10.3.8" }
 
   # IT (piso 3) — 4 endpoints
-  - { id: "IT-PC-01", department: "IT", os: windows }
-  - { id: "IT-PC-02", department: "IT", os: windows }
-  - { id: "IT-PC-03", department: "IT", os: windows }
-  - { id: "IT-PC-04", department: "IT", os: windows }
+  - { id: "IT-PC-01", department: "IT", os: windows, ip: "10.10.4.1", primary_user: "n.ferreyra" }
+  - { id: "IT-PC-02", department: "IT", os: windows, ip: "10.10.4.2", primary_user: "d.romero" }
+  - { id: "IT-PC-03", department: "IT", os: windows, ip: "10.10.4.3" }
+  - { id: "IT-PC-04", department: "IT", os: windows, ip: "10.10.4.4", primary_user: "r.vidal" }
 
   # Servidores (piso 4) — 3 endpoints. Rol asignado por decisión de
   # contenido (building-endpoints.json no trae rol), para sostener la
@@ -76,14 +80,19 @@ hosts:
     department: "Servidores"
     role: "Servidor web — portal público de clientes + intranet RRHH"
     os: linux
+    ip: "172.16.17.10"  # unificada con ALERT-02/04 (R-26)
+    os_version: "Debian 12"
+    local_accounts: [www-data, deploy, root]
   - id: "SRV-02"
     department: "Servidores"
     role: "Controlador de dominio"
     os: windows
+    ip: "10.10.5.2"
   - id: "SRV-03"
     department: "Servidores"
-    role: "File server"
+    role: "File server + servicios internos (SQL del ERP, impresión, backup, deploy)"
     os: windows
+    ip: "10.10.5.3"
 
 users:
   # Ya existen en detection/email-security/inbox.yaml — listados acá
@@ -98,15 +107,68 @@ users:
   - id: "rrhh"
     email: "rrhh@acme.local"
     department: "RRHH"
+  # Personas del directorio con puesto fijo (2026-10-28, K-17). Cada una
+  # pide sus tickets Kerberos desde la IP de su primary_host.
+  - { id: "c.ibarra",   email: "c.ibarra@acme.local",   department: "Recepción", primary_host: "REC-PC-01" }
+  - { id: "m.quiroga",  email: "m.quiroga@acme.local",  department: "Recepción", primary_host: "REC-PC-02" }
+  - { id: "s.lucero",   email: "s.lucero@acme.local",   department: "Recepción", primary_host: "REC-PC-03" }
+  - { id: "g.sosa",     email: "g.sosa@acme.local",     department: "Finanzas",  primary_host: "FIN-PC-02" }
+  - { id: "v.acosta",   email: "v.acosta@acme.local",   department: "Finanzas",  primary_host: "FIN-PC-05" }
+  - { id: "l.benitez",  email: "l.benitez@acme.local",  department: "Finanzas",  primary_host: "FIN-PC-09" }
+  - { id: "e.medina",   email: "e.medina@acme.local",   department: "Finanzas",  primary_host: "FIN-PC-12" }
+  # Cuentas a pagar (2026-11-01). Alta posterior a los datasets ya
+  # generados: no figura en ellos (verificado vía motor, 0 filas). SIN
+  # primary_host a propósito: los generadores/tests de SC-003 derivan
+  # "personas con puesto" de esta lista, y sumarla rompe su clave. El
+  # puesto (FIN-PC-04) se asigna en la ronda de SC-004 que pueda tocar
+  # esos tests (spec 2026-11-01-sc-004-aitm-bec-design.md, R-40).
+  - { id: "a.godoy",    email: "a.godoy@acme.local",    department: "Finanzas" }
+  - { id: "p.herrera",  email: "p.herrera@acme.local",  department: "RRHH",      primary_host: "RRHH-PC-01" }
+  - { id: "j.navarro",  email: "j.navarro@acme.local",  department: "RRHH",      primary_host: "RRHH-PC-04" }
+  - { id: "n.ferreyra", email: "n.ferreyra@acme.local", department: "IT",        primary_host: "IT-PC-01" }
+  - { id: "d.romero",   email: "d.romero@acme.local",   department: "IT",        primary_host: "IT-PC-02" }
+  - { id: "r.vidal",    email: "r.vidal@acme.local",    department: "IT",        primary_host: "IT-PC-04" }
 
+# `spn`: el Service Principal Name registrado. Un 4769 exitoso trae la
+# CUENTA en ServiceName; uno fallido puede traer el SPN pedido, así que
+# este mapeo es lo que permite ir de un SPN a su cuenta. Las gMSA
+# terminan en `$` en el log, igual que las cuentas de máquina (`sam`).
+# Nunca se publica acá la política de cifrado de cada cuenta.
 service_accounts:
   - id: "svc_backup"
     purpose: "Backups automatizados nocturnos"
+    spn: "BackupSvc/srv-03.acme.local"
   - id: "svc_sql"
     purpose: "Conexión de aplicaciones al motor de base de datos"
+    spn: "MSSQLSvc/srv-03.acme.local:1433"
+  - id: "svc_reports"
+    purpose: "Generación de reportes programados (gMSA)"
+    spn: "HTTP/reports.acme.local"
+    sam: "svc_reports$"
+  - id: "svc_print"
+    purpose: "Spooler de impresión compartido entre departamentos"
+    spn: "HTTP/print.acme.local"
+  - id: "svc_deploy"
+    purpose: "Despliegue de software desde IT"
+    spn: "DeploySvc/srv-03.acme.local"
+  - id: "svc_erp"
+    purpose: "Integración del ERP de Finanzas"
+    spn: "HTTP/erp.acme.local"
 
 network:
   internal_ranges: ["10.10.0.0/16", "172.16.0.0/16"]
   # Cualquier IP fuera de estos rangos, en una alerta nueva, es
   # "internet" — esto es lo que el playbook pregunta como "dirección
   # del tráfico" (traffic_direction en playbook-generic.yaml).
+
+# Default cloud de la organización (Entra ID / M365). `upn_suffix` es el
+# dominio de los UPN por defecto; una entrada de `users:` que use otro
+# dominio lo declara con su propio `upn_suffix`.
+# `egress_ips`: IPs de salida pública de la oficina y la VPN. FICTICIAS:
+# son de documentación (RFC 5737, TEST-NET-2 / TEST-NET-3), no un bloque
+# real de internet — "parecen públicas" pero no lo son.
+cloud:
+  upn_suffix: "acme.com.ar"
+  egress_ips:
+    - "198.51.100.10"   # oficina central (ficticia)
+    - "198.51.100.20"   # VPN de acceso remoto (ficticia)

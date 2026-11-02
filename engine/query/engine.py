@@ -90,13 +90,15 @@ class QueryEngine:
 
     MAX_ROWS = 1000
 
-    def __init__(self, events, stack="kql"):
+    def __init__(self, events, stack="kql", mapping_override=None, host_os=None,
+                 schema_override=None):
         if stack not in ("kql", "spl"):
             raise ValueError(f"Stack no soportado: {stack!r}. Usá 'kql' o 'spl'.")
         self.stack = stack
         self.events = events
-        self.schema = load_schema()
-        self.mapping = load_mapping(stack)
+        self.schema = schema_override if schema_override is not None else load_schema()
+        self.mapping = mapping_override if mapping_override is not None else load_mapping(stack)
+        self.host_os = host_os
         self._cache = {}
         self._source_index = self._build_source_index()
 
@@ -121,6 +123,15 @@ class QueryEngine:
                 names = [spec["table"]]
             else:
                 names = [spec["sourcetype"], spec["index"], spec["sourcetype"].lower()]
+                # Variantes por OS (ej. sysmon:linux) también tienen que
+                # poder consultarse por su propio nombre.
+                names += list(spec.get("os_sourcetypes", {}).values())
+                # Una tabla puede declarar "source" (ej. SecurityEvent:
+                # source="XmlWinEventLog:Security") para que una búsqueda
+                # que solo filtra por source=, sin sourcetype= ni index=
+                # (como la macro real de Splunk ESCU), resuelva igual.
+                if "source" in spec:
+                    names.append(spec["source"])
             for name in names:
                 index.setdefault(name.lower(), set()).add(etype)
         return index
@@ -147,12 +158,60 @@ class QueryEngine:
             if event.get("type") not in types:
                 continue
             spec = self.mapping["tables"][event["type"]]
+            # host_os (opcional): en SPL, un sourcetype Sysmon (tiene
+            # event_id) que no declara una variante Linux para este tipo
+            # es Windows-only por convención real (Sysmon:* no existe
+            # para Linux) — un host Linux no debe aparecer ahí. Un
+            # sourcetype que NO es Sysmon (ej. access_combined, un log
+            # de aplicación sin distinción de OS) nunca se filtra —
+            # corregido tras el review final: filtraba access_combined
+            # igual que un sourcetype Windows-only, sin serlo. KQL no se
+            # filtra: MDE unifica tablas por OS (R-13). Sin host_os, nada
+            # cambia (trampa #16: el campo nuevo es opt-in).
+            if (self.host_os is not None and self.stack == "spl"
+                    and self.host_os.get(event.get("host")) == "linux"
+                    and "event_id" in spec
+                    and spec.get("os_sourcetypes", {}).get("linux", "").lower() != key):
+                continue
             _, rendered = render_event(event, self.stack, self.schema, self.mapping)
+            # SHA256 en SPL para un host Linux: Sysmon for Linux real NO
+            # reporta el hash, emite "-" (D-3, spec SC-002 §4). En KQL el
+            # mismo host SÍ trae el hash real (MDE lo reporta) — no se
+            # toca. Sin host_os, nada cambia (mismo opt-in que el filtro
+            # de arriba, trampa #16).
+            sha_column = spec["fields"].get("hashes.sha256")
+            if (self.host_os is not None and self.stack == "spl"
+                    and sha_column and sha_column in rendered
+                    and self.host_os.get(event.get("host")) == "linux"):
+                rendered[sha_column] = "-"
             # Tipos que comparten tabla y se distinguen por un filtro fijo
             # (ej. dns_query vive en DeviceNetworkEvents con ActionType)
             if "filter" in spec and self.stack == "kql" and len(types) > 1:
                 rendered.setdefault("ActionType", spec["filter"].split('"')[1])
-            rows.append(rendered)
+            # Mismo mecanismo, lado SPL: varios tipos comparten un
+            # sourcetype (ej. sysmon:linux) y se distinguen por EventID.
+            # event_id_column es opcional (default "EventID", el nombre
+            # real de Sysmon); XmlWinEventLog:Security usa "EventCode"
+            # (D-T5, el nombre real de Splunk ESCU) — hallado por el
+            # reviewer final.
+            if "event_id" in spec and self.stack == "spl" and len(types) > 1:
+                rendered.setdefault(spec.get("event_id_column", "EventID"), spec["event_id"])
+            # Mismo mecanismo, lado KQL (SC-003): varios tipos comparten
+            # una tabla (ej. SecurityEvent, kerberos_service_ticket +
+            # kerberos_tgt_request) y se distinguen por EventID.
+            if "event_id" in spec and self.stack == "kql" and len(types) > 1:
+                rendered.setdefault("EventID", spec["event_id"])
+            rows.append((event.get("ts") or "", rendered))
+
+        # Orden cronológico, nunca el de carga (trampa #17 de CLAUDE.md):
+        # Lab.engine() concatena events.yaml (la cadena) antes de
+        # noise.yaml, así que sin esto una query sin `sort`/`order by`
+        # mostraría la cadena entera primero — la POSICIÓN delataría el
+        # ataque, sin que ningún campo lo nombre. También importa para
+        # MAX_ROWS: lo que sobrevive a un recorte tiene que ser lo más
+        # antiguo, no "lo que se cargó primero".
+        rows.sort(key=lambda pair: pair[0])
+        rows = [rendered for _, rendered in rows]
 
         self._cache[key] = rows
         return rows

@@ -206,6 +206,7 @@ const SCREENS = {
   org:         "#screen-org",
   monitoring:  "#screen-monitoring",
   case:        "#screen-case",
+  interview:   "#screen-interview",
   analyze:     "#app",
 };
 
@@ -329,6 +330,7 @@ async function go(name) {
   if (name === "options") renderOptions();
   if (name === "org") await openOrg();
   if (name === "monitoring") await openMonitoring();
+  if (name === "interview") await openInterview();
 
   for (const [key, sel] of Object.entries(SCREENS)) {
     const el = q(sel);
@@ -384,6 +386,17 @@ async function refreshMenu() {
   chips.append(
     node("span", "chip", SH.stack.toUpperCase()),
     node("span", "chip", "andamiaje " + SH.scaffold));
+
+  // Sin await: el historial de entrevista no debe demorar el menú.
+  api("/api/interview/history", {}).then((h) => {
+    const m = q("#menu-interview-meta");
+    if (!m || !h || !h.ok) return;
+    const n = h.rounds.reduce((acc, r) => acc + r.answers.length, 0);
+    m.textContent = n
+      ? `${n} ${n === 1 ? "respuesta" : "respuestas"} en ${h.rounds.length} `
+        + (h.rounds.length === 1 ? "ronda" : "rondas")
+      : "Sin respuestas todavía";
+  });
 
   if (!t) return;
 
@@ -2536,8 +2549,8 @@ function renderDeviceDetail() {
   const panels = node("div", "org-dev-panels");
   const CATS = [
     ["processes", "Procesos", [["Timestamp", "Event Time"], ["ProcessId", "Process ID"], ["FileName", "Process Name"], ["InitiatingProcessFileName", "Parent Process"], ["ProcessCommandLine", "Command Line"]]],
-    ["network", "Red", [["Timestamp", "Event Time"], ["LocalIP", "Local IP"], ["RemoteIP", "Remote IP/URL"], ["Port", "Port"], ["Protocol", "Protocol"]]],
-    ["terminal", "Terminal", [["Timestamp", "Event Time"], ["AccountName", "User"], ["CommandLine", "Command Line l"]]],
+    ["network", "Red", [["Timestamp", "Event Time"], ["LocalIP", "Local IP"], ["LocalPort", "Local Port"], ["RemoteIP", "Remote IP/URL"], ["RemotePort", "Remote Port"], ["Protocol", "Protocol"]]],
+    ["terminal", "Terminal", [["Timestamp", "Event Time"], ["AccountName", "User"], ["ProcessCommandLine", "Command Line"]]],
     ["browser", "Navegador", [["Timestamp", "Event Time"], ["AccountName", "User"], ["Url", "URL"], ["Title", "Page Title"]]],
   ];
   CATS.forEach(([key, label, cols], i) => {
@@ -2589,7 +2602,7 @@ function wireOrg() {
     }
     if (target === "logmgmt") openLogMgmt();
     if (target === "threat-intel") openThreatIntel();
-    if (target === "email-security") openEmailSecurity();
+    if (target === "comms") openComms();
   });
 
   q("#org-edr-detail").addEventListener("click", (ev) => {
@@ -3294,6 +3307,504 @@ function wireEmailSecurity() {
   });
 }
 
+/* ── Organización ACME: Comunicación Interna (sub-nav Email Security /
+ * Newsletter) ───────────────────────────────────────────────────────
+ * Contenedor con 2 sub-tabs (spec 2026-10-14-comms-newsletter-design.md).
+ * Mismo esqueleto de sub-navegación ya usado 3 veces (org/bloques/
+ * monitoring) -- ver ARCHITECTURE.md. */
+
+function openComms() {
+  const activeSub = document.querySelector(".comms-nav-item[aria-current]");
+  const target = activeSub ? activeSub.dataset.comms : "email";
+  if (target === "news") openNewsletter();
+  else openEmailSecurity();
+}
+
+function wireComms() {
+  q("#comms-nav").addEventListener("click", (ev) => {
+    const item = ev.target.closest(".comms-nav-item");
+    if (!item) return;
+    const target = item.dataset.comms;
+
+    for (const btn of document.querySelectorAll(".comms-nav-item")) {
+      btn.toggleAttribute("aria-current", btn === item);
+    }
+    for (const sec of document.querySelectorAll(".comms-section")) {
+      sec.hidden = sec.dataset.commsSection !== target;
+    }
+    if (target === "news") openNewsletter();
+    if (target === "email") openEmailSecurity();
+  });
+}
+
+/* ── Organización ACME: Newsletter (SPEC docs/superpowers/specs/
+ * 2026-10-14-comms-newsletter-design.md) ──────────────────────────────
+ * Boletín interno ambiental (eventos, mantenimientos, noticias de RRHH/
+ * industria/pentesting). No toca el dataset de ningún caso -- no hay
+ * QueryEngine, sin acción del analista sobre una noticia (solo-lectura,
+ * sin estado persistido por sesión). */
+
+const NEWS = { category: "" };
+
+async function openNewsletter() {
+  await runNewsletterFilter();
+}
+
+function renderNewsletterList(news) {
+  const list = q("#news-list");
+  list.replaceChildren();
+  if (!news.length) {
+    list.append(node("p", "news-empty", "Sin noticias que coincidan."));
+    return;
+  }
+  for (const n of news) {
+    const card = node("div", "news-card", null);
+    card.dataset.newsId = n.id;
+    const head = node("button", "news-card-head", null);
+    head.append(node("span", "news-card-cat", n.category));
+    head.append(node("span", "news-card-title", n.title));
+    head.append(node("span", "news-card-date", n.date));
+    card.append(head);
+    const body = node("div", "news-card-body", n.body);
+    body.hidden = true;
+    card.append(body);
+    list.append(card);
+  }
+}
+
+async function runNewsletterFilter() {
+  const q2 = q("#news-search").value.trim();
+  const r = await api("/api/newsletter/list", { category: NEWS.category, q: q2 });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo cargar el boletín", true);
+    return;
+  }
+  renderNewsletterList(r.news);
+}
+
+function wireNewsletter() {
+  q("#news-search").addEventListener("input", runNewsletterFilter);
+  q("#news-chips").addEventListener("click", (ev) => {
+    const chip = ev.target.closest(".news-chip");
+    if (!chip) return;
+    for (const c of document.querySelectorAll(".news-chip")) {
+      c.toggleAttribute("aria-current", c === chip);
+    }
+    NEWS.category = chip.dataset.newsCat;
+    runNewsletterFilter();
+  });
+  q("#news-list").addEventListener("click", (ev) => {
+    const head = ev.target.closest(".news-card-head");
+    if (!head) return;
+    head.nextElementSibling.hidden = !head.nextElementSibling.hidden;
+  });
+}
+
+/* ── Entrevista técnica (SPEC §14bis.3, training/interview-bank.yaml) ───
+ * Mismo flujo que `python interview.py`, mismo historial. Dos reglas del
+ * ejercicio, que acá se vuelven interfaz:
+ *
+ *   1. Una sola pasada: al enviar, el <textarea> queda `readonly`. No se
+ *      bloquean teclas mientras se escribe — en una entrevista hablada
+ *      también te corregís a mitad de frase; lo que no hay es "volver y
+ *      reescribir" después de responder.
+ *   2. La respuesta modelo la entrega el servidor recién en
+ *      /api/interview/answer. /next no la manda: verla antes convierte el
+ *      ejercicio en lectura, y no puede filtrarse desde el DOM.
+ *
+ * El reloj es informativo (no corta): cortar a mitad de una idea enseña a
+ * apurarse, no a ordenarse. Todo el texto entra por textContent. */
+
+const IV = { runs: {}, rubric: null };
+
+function ivSection(mode) {
+  return q(`.iv-section[data-iv-section="${mode}"]`);
+}
+
+/* Párrafos de un bloque YAML `|`: los saltos simples son ajuste de línea
+ * del archivo, no del texto (lo mismo que hace `wrap()` en el CLI). */
+function ivParas(text, cls) {
+  const box = node("div", cls || "iv-prose");
+  for (const p of String(text || "").trim().split(/\n{2,}/)) {
+    box.append(node("p", null, p.split("\n").map((l) => l.trim()).join(" ")));
+  }
+  return box;
+}
+
+function ivClock(sec) {
+  const s = Math.max(0, Math.round(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function ivStopClock(run) {
+  if (run && run.timer) clearInterval(run.timer);
+  if (run) run.timer = null;
+}
+
+async function ivLoadRubric() {
+  if (IV.rubric) return IV.rubric;
+  const r = await api("/api/interview/rubric", {});
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo cargar la rúbrica", true);
+    return [];
+  }
+  IV.rubric = r.rubric;
+  return IV.rubric;
+}
+
+async function ivBegin(mode) {
+  const sec = ivSection(mode);
+  const kind = sec.querySelector(".iv-kind").value;
+  const r = await api("/api/interview/next", { mode, kind });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo traer la pregunta", true);
+    return;
+  }
+  ivStopClock(IV.runs[mode]);
+  IV.runs[mode] = { mode, questions: r.questions, idx: 0, started: r.started,
+                    timer: null };
+  sec.querySelector(".iv-start").hidden = true;
+  sec.querySelector(".iv-run").hidden = false;
+  ivRenderQuestion(mode);
+}
+
+function ivRenderQuestion(mode) {
+  const run = IV.runs[mode];
+  const qn = run.questions[run.idx];
+  const box = ivSection(mode).querySelector(".iv-run");
+  box.replaceChildren();
+
+  const card = node("article", "iv-card");
+  const head = node("header", "iv-card-head");
+  head.append(node("span", "iv-qid", qn.id),
+              node("span", "iv-tag", `${qn.kind} · ${qn.difficulty}`));
+  if (run.questions.length > 1) {
+    head.append(node("span", "iv-count",
+                     `${run.idx + 1} de ${run.questions.length}`));
+  }
+  const clock = node("span", "iv-clock", `0:00 · ref ~${qn.time_hint}s`);
+  head.append(clock);
+  card.append(head, ivParas(qn.question, "iv-question"));
+
+  card.append(node("p", "iv-rule",
+    "Una sola pasada: al enviar, la respuesta queda congelada. "
+    + "El tiempo es informativo, no te corta."));
+
+  const ta = node("textarea", "iv-answer");
+  ta.rows = 9;
+  ta.spellcheck = false;
+  ta.setAttribute("aria-label", `Tu respuesta a ${qn.id}`);
+  ta.placeholder = "Respondé como si lo dijeras en voz alta…";
+  card.append(ta);
+
+  const actions = node("div", "iv-actions");
+  const send = node("button", "primary iv-send", "Enviar respuesta");
+  send.disabled = true;
+  actions.append(send, node("span", "iv-keyhint", "Ctrl+Enter envía"));
+  card.append(actions);
+
+  const model = node("div", "iv-model");
+  model.hidden = true;
+  card.append(model);
+  box.append(card);
+
+  ta.addEventListener("input", () => { send.disabled = !ta.value.trim(); });
+  ta.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && !send.disabled) {
+      ev.preventDefault();
+      send.click();
+    }
+  });
+  send.addEventListener("click", () => ivSend(mode, ta, send, model));
+
+  run.t0 = Date.now();
+  ivStopClock(run);
+  run.timer = setInterval(() => {
+    clock.textContent =
+      `${ivClock((Date.now() - run.t0) / 1000)} · ref ~${qn.time_hint}s`;
+  }, 1000);
+  ta.focus({ preventScroll: true });
+  card.scrollIntoView({ block: "nearest" });
+}
+
+async function ivSend(mode, ta, send, model) {
+  const run = IV.runs[mode];
+  const qn = run.questions[run.idx];
+  const answer = ta.value.trim();
+  if (!answer) return;
+  const seconds = Math.round((Date.now() - run.t0) / 1000);
+
+  ta.readOnly = true;
+  send.disabled = true;
+  ivStopClock(run);
+  const r = await api("/api/interview/answer",
+                      { id: qn.id, answer, seconds, started: run.started });
+  if (!r.ok) {
+    // No se guardó: devolverle el campo antes que perder lo escrito.
+    ta.readOnly = false;
+    send.disabled = false;
+    window.SOCConsole.toast(r.error || "No se pudo guardar la respuesta", true);
+    return;
+  }
+  ta.blur();
+  ta.dataset.frozen = "1";
+  send.hidden = true;
+  send.nextElementSibling.hidden = true;
+  ivRenderModel(mode, r, model);
+}
+
+function ivRenderModel(mode, r, model) {
+  const run = IV.runs[mode];
+  model.replaceChildren();
+  model.hidden = false;
+
+  const stats = node("p", "iv-stats",
+    `Respondiste en ${r.seconds}s (referencia ~${r.time_hint}s), `
+    + `${r.words} palabras.`);
+  model.append(stats);
+  if (r.chars < 40) {
+    model.append(node("p", "iv-warn",
+      `Respuesta muy corta (${r.chars} caracteres). En una entrevista real, `
+      + "un monosílabo es una respuesta perdida."));
+  }
+
+  model.append(node("h4", "iv-h", "Los puntos que una buena respuesta toca"));
+  const ul = node("ul", "iv-points");
+  for (const p of r.expected_points) ul.append(node("li", null, p));
+  model.append(ul);
+
+  model.append(node("h4", "iv-h", "Una respuesta fuerte"),
+               ivParas(r.strong_answer, "iv-prose iv-strong"));
+  model.append(node("h4", "iv-h", "Qué mira el entrevistador"),
+               ivParas(r.tell, "iv-prose"));
+  model.append(node("p", "iv-ref", `Referencia en el spec: ${r.spec_ref}`));
+
+  model.append(node("h4", "iv-h", "Auto-chequeo"));
+  model.append(node("p", "iv-note",
+    "Lo marcás vos, no el sistema: la brecha entre lo que creés que "
+    + "comunicaste y lo que comunicaste es el dato del ejercicio."));
+
+  const marks = {};
+  const checks = node("div", "iv-checks");
+  const last = run.idx + 1 >= run.questions.length;
+  const next = node("button", "primary iv-next",
+    last ? (run.questions.length > 1 ? "Terminar ronda" : "Ver resumen")
+         : "Siguiente pregunta");
+  next.disabled = true;
+
+  for (const crit of r.rubric) {
+    const row = node("div", "iv-check");
+    row.append(node("span", "iv-check-q", crit.asks));
+    const yes = node("button", "small iv-yn", "Sí");
+    const no = node("button", "small iv-yn", "No");
+    yes.dataset.v = "yes";
+    no.dataset.v = "no";
+    for (const b of [yes, no]) {
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => {
+        marks[crit.id] = b === yes;
+        yes.setAttribute("aria-pressed", String(b === yes));
+        no.setAttribute("aria-pressed", String(b === no));
+        next.disabled = Object.keys(marks).length < r.rubric.length;
+      });
+    }
+    const grp = node("span", "iv-yn-group");
+    grp.setAttribute("role", "group");
+    grp.setAttribute("aria-label", crit.asks);
+    grp.append(yes, no);
+    row.append(grp);
+    checks.append(row);
+  }
+  model.append(checks);
+
+  const actions = node("div", "iv-actions");
+  actions.append(next);
+  model.append(actions);
+
+  next.addEventListener("click", async () => {
+    next.disabled = true;
+    const sc = await api("/api/interview/self-check",
+                         { id: r.id, marks, started: run.started });
+    if (!sc.ok) {
+      next.disabled = false;
+      window.SOCConsole.toast(sc.error || "No se pudo guardar el auto-chequeo", true);
+      return;
+    }
+    for (const b of checks.querySelectorAll("button")) b.disabled = true;
+    if (last) {
+      await ivSummary(mode);
+    } else {
+      run.idx += 1;
+      ivRenderQuestion(mode);
+    }
+  });
+}
+
+async function ivSummary(mode) {
+  const run = IV.runs[mode];
+  const r = await api("/api/interview/round-summary", { started: run.started });
+  const box = ivSection(mode).querySelector(".iv-run");
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo armar el resumen", true);
+    return;
+  }
+  box.replaceChildren();
+  const card = node("article", "iv-card iv-summary");
+  card.append(node("h3", "iv-sum-title",
+    `${r.count > 1 ? "Ronda terminada" : "Pregunta terminada"} — `
+    + `${r.count} ${r.count === 1 ? "pregunta" : "preguntas"}`));
+
+  card.append(node("h4", "iv-h", "Tu auto-chequeo, por criterio"));
+  const tbl = node("div", "iv-tally");
+  for (const row of r.rows) {
+    const line = node("div", "iv-tally-row");
+    if (row.rate < 60) line.dataset.weak = "1";
+    line.append(node("span", "iv-tally-rate", `${row.rate}%`),
+                node("span", "iv-tally-q", row.asks));
+    tbl.append(line);
+  }
+  card.append(tbl);
+
+  if (r.weak.length) {
+    card.append(node("h4", "iv-h", "Lo que conviene trabajar"));
+    for (const w of r.weak) {
+      const item = node("div", "iv-weak");
+      item.append(node("p", "iv-weak-q", w.asks), ivParas(w.good, "iv-prose"));
+      card.append(item);
+    }
+  } else {
+    card.append(node("p", "iv-note", "Sin patrón débil en esta ronda."));
+  }
+
+  card.append(node("p", "iv-stats",
+    `Tiempo total: ${r.total_seconds}s (${r.avg_seconds}s promedio).`));
+
+  const actions = node("div", "iv-actions");
+  const again = node("button", "primary",
+                     mode === "full" ? "Otra ronda" : "Otra pregunta");
+  const review = node("button", "ghost", "Ver todas tus respuestas");
+  again.addEventListener("click", () => ivBegin(mode));
+  review.addEventListener("click", () => ivTab("review"));
+  actions.append(again, review);
+  card.append(actions);
+  box.append(card);
+  card.scrollIntoView({ block: "nearest" });
+}
+
+async function ivRenderReview() {
+  const [h, rubric] = await Promise.all([
+    api("/api/interview/history", {}), ivLoadRubric()]);
+  const box = q("#iv-review");
+  box.replaceChildren();
+  if (!h.ok) {
+    window.SOCConsole.toast(h.error || "No se pudo cargar el historial", true);
+    return;
+  }
+  if (!h.rounds.length) {
+    box.append(node("p", "iv-empty",
+      "Todavía no respondiste ninguna. Empezá por «Pregunta suelta»."));
+    return;
+  }
+  const short = Object.fromEntries(rubric.map((c) => [c.id, c.asks]));
+
+  // Progresión: ¿las respuestas se van ordenando? Solo con 2+ rondas.
+  if (h.progression.length >= 2) {
+    box.append(node("h4", "iv-h", "Progresión"));
+    const prog = node("div", "iv-tally");
+    for (const p of h.progression) {
+      const line = node("div", "iv-tally-row");
+      line.append(node("span", "iv-tally-date", p.started.slice(0, 10)),
+                  node("span", "iv-tally-rate", `${p.rate}%`),
+                  node("span", "iv-tally-q",
+                       `auto-chequeo · ${p.avg_seconds}s promedio`));
+      prog.append(line);
+    }
+    box.append(prog);
+  }
+
+  // Lo más reciente arriba: es lo que se viene a mirar.
+  for (const rd of h.rounds.slice().reverse()) {
+    const sec = node("section", "iv-round");
+    sec.append(node("h4", "iv-h",
+      `Ronda del ${rd.started.slice(0, 10)} · ${rd.answers.length} `
+      + (rd.answers.length === 1 ? "pregunta" : "preguntas")));
+    for (const a of rd.answers) {
+      const item = node("div", "iv-past");
+      const head = node("div", "iv-past-head");
+      head.append(node("span", "iv-qid", a.id),
+                  node("span", "iv-past-q",
+                       String(a.question).trim().split("\n")[0]),
+                  node("span", "iv-past-meta",
+                       `${a.seconds}s · ${a.words} palabras`));
+      item.append(head, node("p", "iv-past-answer", a.answer));
+      const sc = a.self_check || {};
+      if (Object.keys(sc).length) {
+        const marks = node("div", "iv-past-marks");
+        for (const [k, v] of Object.entries(sc)) {
+          const m = node("span", "iv-mark", (v ? "✓ " : "✗ ") + (short[k] || k));
+          m.dataset.v = v ? "yes" : "no";
+          marks.append(m);
+        }
+        item.append(marks);
+      }
+      sec.append(item);
+    }
+    box.append(sec);
+  }
+}
+
+async function ivRenderRubric() {
+  const rubric = await ivLoadRubric();
+  const box = q("#iv-rubric");
+  box.replaceChildren();
+  for (const c of rubric) {
+    const card = node("article", "iv-crit");
+    const head = node("header", "iv-crit-head");
+    head.append(node("span", "iv-crit-w", `${c.weight}%`),
+                node("span", "iv-crit-q", c.asks));
+    const good = node("div", "iv-crit-col");
+    good.dataset.v = "good";
+    good.append(node("span", "iv-crit-label", "Bien"), ivParas(c.good));
+    const bad = node("div", "iv-crit-col");
+    bad.dataset.v = "bad";
+    bad.append(node("span", "iv-crit-label", "Mal"), ivParas(c.bad));
+    const cols = node("div", "iv-crit-cols");
+    cols.append(good, bad);
+    card.append(head, cols);
+    box.append(card);
+  }
+}
+
+function ivTab(target) {
+  for (const btn of qq(".iv-nav-item")) {
+    btn.toggleAttribute("aria-current", btn.dataset.iv === target);
+  }
+  for (const sec of qq(".iv-section")) {
+    sec.hidden = sec.dataset.ivSection !== target;
+  }
+  if (target === "review") ivRenderReview();
+  if (target === "rubric") ivRenderRubric();
+}
+
+async function openInterview() {
+  // Por presencia del atributo, nunca ="true" (trampa #20).
+  const active = q(".iv-nav-item[aria-current]");
+  const target = active ? active.dataset.iv : "single";
+  if (target === "review") await ivRenderReview();
+  if (target === "rubric") await ivRenderRubric();
+}
+
+function wireInterview() {
+  q("#iv-nav").addEventListener("click", (ev) => {
+    const item = ev.target.closest(".iv-nav-item");
+    if (item) ivTab(item.dataset.iv);
+  });
+  for (const mode of ["single", "full"]) {
+    ivSection(mode).querySelector(".iv-begin")
+      .addEventListener("click", () => ivBegin(mode));
+  }
+}
+
 /* ── Arranque ────────────────────────────────────────────────────────── */
 
 function bootShell() {
@@ -3320,8 +3831,11 @@ function bootShell() {
   wireLogMgmt();
   wireThreatIntel();
   wireEmailSecurity();
+  wireComms();
+  wireNewsletter();
   wireMonitoring();
   wireCaseManagement();
+  wireInterview();
 
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
   // HTML, así que no hay un parpadeo de la consola antes del primer paint.

@@ -51,16 +51,109 @@ def load_bank():
     return yaml.safe_load(BANK.read_text(encoding="utf-8"))
 
 
-def load_answers():
-    if ANSWERS.exists():
-        return json.loads(ANSWERS.read_text(encoding="utf-8"))
+# `path` es opcional para que la consola web (console/server.py) use el
+# mismo archivo resuelto desde SU `PROGRESS` — así un test HTTP lo puede
+# sandboxear igual que la sesión. Sin argumento, el comportamiento del CLI
+# no cambia. CLI y web comparten el mismo historial a propósito.
+def load_answers(path=None):
+    path = Path(path) if path else ANSWERS
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
     return {"rounds": []}
 
 
-def save_answers(data):
-    ANSWERS.parent.mkdir(parents=True, exist_ok=True)
-    ANSWERS.write_text(json.dumps(data, indent=2, ensure_ascii=False),
-                       encoding="utf-8")
+def save_answers(data, path=None):
+    path = Path(path) if path else ANSWERS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False),
+                    encoding="utf-8")
+
+
+# ── Lógica pura, compartida entre el CLI y la consola web ─────────────
+
+# Lo que revela la respuesta. Nunca sale antes de que el alumno respondió.
+REVEAL_FIELDS = ("expected_points", "strong_answer", "tell", "spec_ref")
+
+KINDS = ("concepto", "situacional", "trampa")
+
+
+def now_iso():
+    # Milisegundos: `started` identifica la ronda, y dos rondas que
+    # arrancan en el mismo segundo (web: doble click) no se deben pisar.
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def public_question(q):
+    """La pregunta tal como se le muestra al alumno ANTES de responder."""
+    return {k: v for k, v in q.items() if k not in REVEAL_FIELDS}
+
+
+def pool_for(questions, kind=None):
+    return [q for q in questions if q["kind"] == kind] if kind else list(questions)
+
+
+def pick_single(questions, kind=None, rng=random):
+    pool = pool_for(questions, kind)
+    return [rng.choice(pool)] if pool else []
+
+
+def pick_round(questions, kind=None, rng=random):
+    """Hasta 2 por tipo, al azar, barajadas, máximo 5 (`--full`)."""
+    # Una ronda realista mezcla tipos: las entrevistas no agrupan.
+    by_kind = {}
+    for q in pool_for(questions, kind):
+        by_kind.setdefault(q["kind"], []).append(q)
+    picked = []
+    for k in KINDS:
+        picked += rng.sample(by_kind.get(k, []), min(2, len(by_kind.get(k, []))))
+    rng.shuffle(picked)
+    return picked[:5]
+
+
+def upsert_round(data, round_entry):
+    """Guarda la ronda reemplazando la versión previa con el mismo `started`.
+    Se guarda incremental: cortar a mitad no pierde lo respondido."""
+    data["rounds"] = [r for r in data["rounds"]
+                      if r.get("started") != round_entry["started"]]
+    data["rounds"].append(round_entry)
+    return data
+
+
+def round_tally(round_entry, rubric):
+    """Tasa de auto-chequeo por criterio + los débiles (< 60%)."""
+    tally = {}
+    for a in round_entry["answers"]:
+        for k, v in (a.get("self_check") or {}).items():
+            tally.setdefault(k, []).append(v)
+    by_id = {r["id"]: r for r in rubric}
+    rows, weak = [], []
+    for k, values in tally.items():
+        if k not in by_id:
+            continue
+        rate = sum(values) / len(values)
+        rows.append({"id": k, "asks": by_id[k]["asks"],
+                     "rate": int(rate * 100), "n": len(values)})
+        if rate < 0.6:
+            weak.append(by_id[k])
+    answers = round_entry["answers"]
+    total_time = sum(a["seconds"] for a in answers)
+    return {"rows": rows, "weak": weak, "total_seconds": total_time,
+            "avg_seconds": round(total_time / len(answers)) if answers else 0,
+            "count": len(answers)}
+
+
+def progression(rounds):
+    """Por ronda: % de auto-chequeo y segundos promedio (`--review`)."""
+    out = []
+    for r in rounds:
+        if not r.get("answers"):
+            continue
+        marks = [v for a in r["answers"]
+                 for v in (a.get("self_check") or {}).values()]
+        rate = round(sum(marks) / len(marks) * 100) if marks else 0
+        avg = round(sum(a["seconds"] for a in r["answers"]) / len(r["answers"]))
+        out.append({"started": r["started"], "rate": rate, "avg_seconds": avg})
+    return out
 
 
 def wrap(text, indent=4, width=74):
@@ -180,10 +273,7 @@ def show_model(question, given):
 def run_round(questions):
     bank = load_bank()
     data = load_answers()
-    round_entry = {
-        "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "answers": [],
-    }
+    round_entry = {"started": now_iso(), "answers": []}
 
     for i, q in enumerate(questions, 1):
         given = ask(q, i, len(questions))
@@ -192,13 +282,7 @@ def run_round(questions):
         marks = show_model(q, given)
         given["self_check"] = marks
         round_entry["answers"].append(given)
-        data_now = load_answers()
-        # Se guarda incremental: cortar a mitad no pierde lo respondido.
-        if round_entry not in data_now["rounds"]:
-            data_now["rounds"] = [r for r in data_now["rounds"]
-                                  if r.get("started") != round_entry["started"]]
-            data_now["rounds"].append(round_entry)
-        save_answers(data_now)
+        save_answers(upsert_round(load_answers(), round_entry))
 
     if not round_entry["answers"]:
         return 1
@@ -208,20 +292,11 @@ def run_round(questions):
     print(f"{'=' * 76}\n")
 
     # Lo útil no es un puntaje: es el patrón del auto-chequeo.
-    tally = {}
-    for a in round_entry["answers"]:
-        for k, v in (a.get("self_check") or {}).items():
-            tally.setdefault(k, []).append(v)
-
-    by_id = {r["id"]: r for r in bank["rubric"]}
-    weak = []
-    for k, values in tally.items():
-        rate = sum(values) / len(values)
-        label = by_id[k]["asks"]
-        print(f"    {int(rate * 100):>3}%  {label}")
-        if rate < 0.6:
-            weak.append(by_id[k])
+    summary = round_tally(round_entry, bank["rubric"])
+    for row in summary["rows"]:
+        print(f"    {row['rate']:>3}%  {row['asks']}")
     print()
+    weak = summary["weak"]
 
     if weak:
         print(f"  Lo que conviene trabajar:\n")
@@ -266,17 +341,12 @@ def cmd_review():
         print(f"  {'-' * 72}\n")
 
     # Progresión: ¿las respuestas se van ordenando?
-    rounds = [r for r in data["rounds"] if r["answers"]]
-    if len(rounds) >= 2:
+    prog = progression(data["rounds"])
+    if len(prog) >= 2:
         print(f"  --- Progresión ---\n")
-        for r in rounds:
-            marks = [v for a in r["answers"]
-                     for v in (a.get("self_check") or {}).values()]
-            rate = round(sum(marks) / len(marks) * 100) if marks else 0
-            avg = round(sum(a["seconds"] for a in r["answers"])
-                        / len(r["answers"]))
-            print(f"    {r['started'][:10]}  auto-chequeo {rate:>3}%  "
-                  f"·  {avg}s promedio")
+        for p in prog:
+            print(f"    {p['started'][:10]}  auto-chequeo {p['rate']:>3}%  "
+                  f"·  {p['avg_seconds']}s promedio")
         print()
     return 0
 
@@ -314,22 +384,10 @@ def main():
             return 1
         return run_round(found)
 
-    pool = ([q for q in questions if q["kind"] == args.kind]
-            if args.kind else questions)
-
     if args.full:
-        # Una ronda realista mezcla tipos: las entrevistas no agrupan.
-        by_kind = {}
-        for q in pool:
-            by_kind.setdefault(q["kind"], []).append(q)
-        picked = []
-        for kind in ("concepto", "situacional", "trampa"):
-            picked += random.sample(by_kind.get(kind, []),
-                                    min(2, len(by_kind.get(kind, []))))
-        random.shuffle(picked)
-        return run_round(picked[:5])
+        return run_round(pick_round(questions, args.kind))
 
-    return run_round([random.choice(pool)])
+    return run_round(pick_single(questions, args.kind))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,77 @@
+# Boletín interno de la organización ACME -- contenido ambiental, NO un
+# dataset de ningún caso puntual (igual categoría que inbox.yaml/
+# iocs.yaml). Ver docs/superpowers/specs/2026-10-14-comms-newsletter-design.md.
+#
+# `category` es uno de: rrhh | industria | pentesting. Sin campo de clave
+# de corrección -- a diferencia de inbox.yaml (que trae `phishing` como
+# documentación interna), acá no hay ninguna "respuesta correcta" que
+# ocultar. Todo el dict viaja tal cual al frontend.
+
+- id: "news-01"
+  category: "rrhh"
+  title: "Encuesta de clima laboral -- abierta hasta el 20/03"
+  date: "2026-03-10"
+  body: |
+    RRHH invita a todo el personal a completar la encuesta anual de clima
+    laboral. Es anónima y toma unos 10 minutos. Los resultados se
+    comparten en la reunión general de abril.
+
+- id: "news-02"
+  category: "pentesting"
+  title: "Ventana de pentest externo programado -- 18 al 22/03"
+  date: "2026-03-15"
+  body: |
+    El equipo de Red Team externo (contratado) va a realizar pruebas de
+    penetración sobre los servicios expuestos a internet entre el 18 y
+    el 22 de marzo. Alertas de escaneo de puertos y fuerza bruta contra
+    esos servicios en ese rango de fechas son esperadas y autorizadas --
+    no requieren escalado automático. Cualquier duda, contactar a IT
+    Seguridad.
+
+- id: "news-03"
+  category: "industria"
+  title: "CVE crítico en software de VPN ampliamente usado"
+  date: "2026-03-08"
+  body: |
+    Se publicó un CVE crítico (CVSS alto) afectando a varias versiones de
+    un producto de VPN corporativa de uso extendido en la industria. Se
+    reporta explotación activa. IT Seguridad está evaluando si algún
+    sistema de ACME usa una versión afectada.
+
+- id: "news-04"
+  category: "rrhh"
+  title: "Damos la bienvenida al nuevo equipo de Soporte N1"
+  date: "2026-03-05"
+  body: |
+    Desde esta semana se incorporan 3 nuevas personas al equipo de
+    Soporte N1 de IT. Cualquier ticket que hoy se resuelve por el canal
+    habitual va a seguir funcionando igual.
+
+- id: "news-05"
+  category: "industria"
+  title: "Aumento reportado de campañas de phishing dirigidas a RRHH"
+  date: "2026-03-18"
+  body: |
+    Varios reportes del sector señalan un aumento de campañas de
+    phishing dirigidas específicamente a áreas de RRHH, simulando
+    currículums o notificaciones de portales de empleo. Se recomienda
+    revisar adjuntos de remitentes externos con especial atención.
+
+- id: "news-06"
+  category: "pentesting"
+  title: "Resultados de la auditoría interna de seguridad del Q1"
+  date: "2026-03-20"
+  body: |
+    El informe de la auditoría interna de seguridad del primer trimestre
+    ya está disponible en la intranet. Resume hallazgos generales y
+    plazos de remediación acordados con cada área -- sin detalle técnico
+    sensible en este resumen.
+
+- id: "news-07"
+  category: "rrhh"
+  title: "Capacitación obligatoria de concientización en phishing"
+  date: "2026-03-22"
+  body: |
+    Se abrió la inscripción a la capacitación obligatoria de
+    concientización en seguridad y phishing para todo el personal.
+    Dura 30 minutos y hay que completarla antes de fin de mes.

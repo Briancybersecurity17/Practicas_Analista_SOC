@@ -64,10 +64,14 @@ def parse_rule(text):
             "   Es la que combina los bloques: 'selection and not filter'"
         )
 
-    category = rule["logsource"].get("category")
-    if not category:
+    logsource = rule["logsource"]
+    category = logsource.get("category")
+    product = logsource.get("product")
+    service = logsource.get("service")
+    if not category and not (product and service):
         raise SigmaError(
-            "Falta 'category' en logsource.\n"
+            "Falta 'category' en logsource (o 'product'+'service' para "
+            "reglas de nube sin category, como las de Entra ID/M365).\n"
             "   Categorías disponibles: process_creation, network_connection,\n"
             "   dns_query, file_create, registry_set"
         )
@@ -96,9 +100,28 @@ def split_field(key):
     return field, modifiers
 
 
+def _translate_initiated_value(column, value):
+    """
+    'Initiated' en Sigma es booleano (¿este host inició la conexión?),
+    pero ninguno de los dos stacks lo representa como True/False real
+    (R-30, mismo origen que R-09/R-11 del renderizador): ActionType usa
+    un valor de evento, Initiated usa el string "true"/"false". Acepta
+    YAML bool o string, sin distinguir mayúsculas.
+    """
+    outbound = str(value).strip().lower() in ("true", "1", "yes")
+    if column == "ActionType":
+        return "ConnectionSuccess" if outbound else "InboundConnectionAccepted"
+    if column == "Initiated":
+        return "true" if outbound else "false"
+    return value
+
+
 def build_comparison(field, modifiers, value, column_for):
     """Un par campo/valor de Sigma → una condición del AST."""
     column = column_for(field)
+
+    if field.lower() == "initiated":
+        value = _translate_initiated_value(column, value)
 
     if "re" in modifiers:
         return Comparison(column, "re", value)
@@ -223,14 +246,74 @@ def resolve_condition(expr, blocks):
     return result
 
 
-def compile_rule(rule, stack, mapping):
+def _spl_sourcetype(spec, category, host_os, events):
+    """
+    El sourcetype SPL real para los datos de este escenario.
+
+    `os_sourcetypes` (ej. "sysmon:linux") es la variante que usan los hosts
+    Linux — sin esto, mostrar siempre el sourcetype Windows por defecto
+    significa que pegar la query compilada en la consola real (que sí
+    filtra por host_os, a diferencia de measure()) da 0 filas para un
+    escenario íntegramente Linux como SC-002.
+    """
+    default = spec["sourcetype"]
+    overrides = spec.get("os_sourcetypes")
+    if not overrides or not host_os or not events:
+        return default
+    for event in events:
+        if event.get("type") != category:
+            continue
+        os_name = host_os.get(event.get("host"))
+        if os_name in overrides:
+            return overrides[os_name]
+    return default
+
+
+def resolve_category(rule):
+    """
+    `logsource.category` si la regla lo trae, o resuelto vía
+    `PRODUCT_SERVICE_TO_NEUTRAL` para reglas de nube sin category (Entra
+    ID/M365 — R-20 del diseño de SC-004, verificado contra
+    azure_legacy_authentication_protocols.yml real de SigmaHQ:
+    logsource: {product: azure, service: signinlogs}, sin category).
+
+    Extraído de `compile_rule` (hallazgo 1, revisión final del branch
+    SC-004): `measure.compile_to_query_text` indexaba
+    `rule["logsource"]["category"]` directo, dando un KeyError sin
+    manejar para una regla product/service. Ahora los dos reusan esta
+    misma resolución.
+    """
+    category = rule["logsource"].get("category")
+    if category:
+        return category
+
+    product = (rule["logsource"].get("product") or "").lower()
+    service = (rule["logsource"].get("service") or "").lower()
+    category = PRODUCT_SERVICE_TO_NEUTRAL.get((product, service))
+    if not category:
+        raise SigmaError(
+            f"logsource product/service '{product}'/'{service}' no "
+            f"existe en este lab.\n"
+            f"   Disponibles: "
+            f"{', '.join(sorted(p + '/' + s for p, s in PRODUCT_SERVICE_TO_NEUTRAL))}"
+        )
+    return category
+
+
+def compile_rule(rule, stack, mapping, host_os=None, events=None):
     """
     Regla Sigma → Query del motor.
 
     `mapping` es schema/mappings/{stack}.yaml: el mismo que usa el
     renderizador de escenarios. Esa es la simetría de §10.1.
+
+    `host_os`/`events` son opcionales (§10.4, texto mostrado al alumno):
+    con ellos, el sourcetype SPL resuelve a la variante real que usan los
+    datos del escenario (ver `_spl_sourcetype`). Sin ellos, el
+    comportamiento es el de siempre.
     """
-    category = rule["logsource"]["category"]
+    category = resolve_category(rule)
+
     if category not in mapping["tables"]:
         raise SigmaError(
             f"logsource.category '{category}' no existe en este lab.\n"
@@ -238,7 +321,8 @@ def compile_rule(rule, stack, mapping):
         )
 
     spec = mapping["tables"][category]
-    source = spec["table"] if stack == "kql" else spec["sourcetype"]
+    source = (spec["table"] if stack == "kql"
+              else _spl_sourcetype(spec, category, host_os, events))
 
     # Sigma usa nombres de campo de Sysmon; hay que traducirlos al stack.
     # El mapeo neutral ya tiene la correspondencia en los dos sentidos.
@@ -258,9 +342,27 @@ def compile_rule(rule, stack, mapping):
         neutral = SIGMA_FIELD_TO_NEUTRAL.get(key)
         if neutral and neutral in spec["fields"]:
             return spec["fields"][neutral]
+        # Vocabulario de campo propio de las reglas Sigma de Entra/M365
+        # (ActivityDetails/ClientApp/Username — no son columnas de
+        # Sentinel, Task 7). Tabla separada de SIGMA_FIELD_TO_NEUTRAL:
+        # no es convención Sysmon, es la de las reglas reales de Azure AD.
+        neutral = ENTRA_SIGMA_FIELD_TO_NEUTRAL.get(key)
+        if neutral and neutral in spec["fields"]:
+            return spec["fields"][neutral]
+        # Columnas comunes (ts/host/user) — una tabla con common_override
+        # (SC-003: SecurityEvent) usa SU columna, no la genérica del
+        # mapping (hallado por el reviewer final, ya lo marcaba el
+        # diseño: "revisar también sigma/compiler.py:280").
+        common_override = spec.get("common_override", {})
         for common_neutral, common_col in mapping["common"].items():
+            common_col = common_override.get(common_neutral, common_col)
             if common_col.lower() == key or common_neutral == key:
                 return common_col
+        # EventID/EventCode: la columna constante que distingue tipos que
+        # comparten tabla (Task 2/4) — no es un campo de `fields`, es
+        # inyectada por el motor.
+        if key in ("eventid", "eventcode") and "event_id" in spec:
+            return spec.get("event_id_column", "EventID") if stack == "spl" else "EventID"
         raise SigmaError(
             f"Campo desconocido: '{sigma_field}'\n"
             f"   Campos de esta categoría: "
@@ -278,6 +380,29 @@ def compile_rule(rule, stack, mapping):
         raise SigmaError("La regla no define ningún bloque de detección")
 
     condition = resolve_condition(str(detection["condition"]), blocks)
+
+    # Hallazgo 4 (revisión final del branch SC-004): cloud_signin y
+    # cloud_signin_noninteractive comparten sourcetype+index en SPL
+    # (azure:monitor:aad) y se distinguen solo por `event_id_column`
+    # (Task 2/4). Sin un filtro explícito, una regla sin selección propia
+    # sobre esa columna cuela el OTRO tipo que comparte sourcetype — el
+    # TP/FP medido difiere según el stack, que es justo lo que una regla
+    # de detección nunca debería hacer. Las búsquedas reales de Splunk
+    # ESCU agregan `category=SignInLogs` explícito por este motivo; acá
+    # se agrega automáticamente al compilar, para no depender de que cada
+    # regla Sigma lo declare.
+    if stack == "spl":
+        event_id_column = spec.get("event_id_column")
+        if event_id_column and spec.get("sourcetype") and any(
+            other_category != category
+            and other_spec.get("sourcetype") == spec["sourcetype"]
+            for other_category, other_spec in mapping["tables"].items()
+        ):
+            condition = BoolOp("and", [
+                condition,
+                Comparison(event_id_column, "==", spec["event_id"]),
+            ])
+
     return Query(source=source, source_display=source, stages=[Where(condition)])
 
 
@@ -306,4 +431,41 @@ SIGMA_FIELD_TO_NEUTRAL = {
     "targetobject": "registry.key",
     "details": "registry.data",
     "eventtype": "registry.value",
+    # Kerberos (SC-003, K-08) — convención real de Event 4769/4768.
+    "targetusername": "requester",
+    "servicename": "service_account",
+    "ipaddress": "src.ip",
+    "ticketencryptiontype": "ticket_encryption_type",
+}
+
+# (product, service) de logsource → tipo neutral. Camino alternativo a
+# 'category' para reglas de nube (Task 7, SC-004). "azure"/"signinlogs"
+# es el valor real verificado en una regla pública de SigmaHQ
+# (azure_legacy_authentication_protocols.yml). No hay una regla pública
+# de referencia equivalente para el sign-in NO interactivo —
+# "signinlogsnoninteractive" es convención propia de este lab (igual
+# criterio que los campos marcados "extrapolado" en
+# schema/mappings/spl.yaml: documentado, no una cita verificada).
+PRODUCT_SERVICE_TO_NEUTRAL = {
+    ("azure", "signinlogs"): "cloud_signin",
+    ("azure", "signinlogsnoninteractive"): "cloud_signin_noninteractive",
+}
+
+# Vocabulario de campo de las reglas Sigma reales de Entra ID/M365 (ej.
+# azure_legacy_authentication_protocols.yml: selection sobre
+# ActivityDetails/ClientApp/Username) → campo neutral de
+# schema/event-types.yaml (Task 1). Estos NO son columnas de Sentinel
+# (SigninLogs no tiene una columna "Username" ni "ClientApp" con ese
+# nombre exacto) ni convención Sysmon — es su propia tabla, separada de
+# SIGMA_FIELD_TO_NEUTRAL.
+ENTRA_SIGMA_FIELD_TO_NEUTRAL = {
+    "username": "user_principal_name",
+    "clientapp": "client_app_used",
+    # "ActivityDetails" distingue sign-in interactivo ("Sign-ins") de no
+    # interactivo en el esquema real de Microsoft -- el mismo eje que
+    # nuestro campo neutral booleano is_interactive. A diferencia de
+    # 'Initiated' (_translate_initiated_value), el VALOR de la
+    # comparación no se traduce acá: compila literal (ej.
+    # "IsInteractive" == "Sign-ins"), que es lo que la regla real trae.
+    "activitydetails": "is_interactive",
 }

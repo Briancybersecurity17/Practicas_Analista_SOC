@@ -38,7 +38,7 @@ alerts:
     summary: "Posible LFI: 'passwd' detectado en URL solicitada"
     hostname: "SRV-01"
     source_ip: "106.55.45.162"
-    destination_ip: "172.16.17.13"
+    destination_ip: "172.16.17.10"  # unificada con ALERT-04 (R-26) — un solo host, una sola IP
     requested_url: "https://intranet.acme.local/?file=../../../../etc/passwd"
     is_case: false
 
@@ -49,7 +49,7 @@ alerts:
     mitre: [T1566.002]
     summary: "Correo con link sospechoso enviado desde cuenta interna comprometida"
     hostname: "RRHH-PC-04"
-    source_ip: "10.10.4.12"
+    source_ip: "10.10.3.4"
     destination_ip: "10.10.2.8"
     is_case: false
 
@@ -69,30 +69,35 @@ alerts:
     rule: "SOC-220 — Posible web shell en servidor Linux"
     severity: Crítica
     alert_type: "Web Attack"
-    mitre: [T1505.003]
-    summary: "Proceso bash hijo de nginx en SRV-01 con conexión saliente inusual"
+    summary: "Proceso de shell lanzado por el proceso PHP del servidor web"
     hostname: "SRV-01"
-    is_case: false
+    is_case: true
+    scenario: SC-002
     case_candidate: true
 
   - id: ALERT-09
     rule: "SOC-230 — Ráfaga de solicitudes de tickets de servicio (Kerberos)"
     severity: Alta
     alert_type: "Cloud/Identidad"
-    mitre: [T1558.003]
-    summary: "svc_sql solicitó TGS para múltiples SPN distintos en menos de 2 segundos, cifrado RC4"
+    summary: "Una cuenta de dominio solicitó tickets de servicio (TGS) para varias cuentas de servicio distintas — incluida svc_sql — en menos de 2 segundos, con cifrado RC4"
     service_account: "svc_sql"
     hostname: "SRV-02"
-    is_case: false
+    is_case: true
+    scenario: SC-003
     case_candidate: true
 
   - id: ALERT-10
-    rule: "SOC-240 — Acceso anómalo a buzón vía proxy de autenticación"
+    # 2026-11-01 (diseño SC-004, docs/superpowers/specs/
+    # 2026-11-01-sc-004-aitm-bec-design.md R-26): antes usaba j.morales
+    # (víctima de SC-001 — un caso cerrado contaminando uno nuevo,
+    # trampa #15 al revés) y decía "segundos después", sin respaldo en
+    # las fuentes (Microsoft 2022: ~5 min; 2023: horas). La regla dice
+    # "Posible": la hipótesis la nombra la detección, la confirma el caso.
+    rule: "SOC-240 — Posible robo de sesión de Microsoft 365 (AiTM)"
     severity: Alta
     alert_type: "Phishing / Email"
-    mitre: [T1557, T1564.008]
-    summary: "Login a buzón de correo desde IP/user-agent inusual, segundos después de la autenticación original — patrón consistente con AiTM"
-    user: "j.morales"
+    summary: "Inicio de sesión de a.godoy (Finanzas) a Microsoft 365 con MFA satisfecho, desde una IP y un user-agent que no coinciden con su historial"
+    user: "a.godoy"
     is_case: false
     case_candidate: true
 

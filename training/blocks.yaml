@@ -73,6 +73,12 @@ blocks:
       - { kind: exercise, id: T1-3 }
       - { kind: exercise, id: T1-8 }
       - { kind: exercise, id: T1-9 }
+      - { kind: exercise, id: T1-10 }
+      - { kind: exercise, id: T1-11 }
+      - { kind: exercise, id: T1-13 }
+      - { kind: exercise, id: T1-16 }
+      - { kind: exercise, id: T1-17 }
+      - { kind: exercise, id: T1-18 }
 
   # ════════════════════════════════════════════════════════════════════
   - id: B2
@@ -90,6 +96,9 @@ blocks:
       - { kind: exercise, id: T1-5 }
       - { kind: exercise, id: T1-6 }
       - { kind: exercise, id: T1-7 }
+      - { kind: exercise, id: T1-12 }
+      - { kind: exercise, id: T1-14 }
+      - { kind: exercise, id: T1-15 }
 
   # ════════════════════════════════════════════════════════════════════
   - id: B3
@@ -110,6 +119,11 @@ blocks:
       - { kind: exercise, id: T2-5b }
       - { kind: exercise, id: T2-5c }
       - { kind: exercise, id: T2-5d }
+      - { kind: exercise, id: T2-6 }
+      - { kind: exercise, id: T2-7 }
+      - { kind: exercise, id: T2-8 }
+      - { kind: exercise, id: T2-9 }
+      - { kind: exercise, id: T2-10 }
 
   # ════════════════════════════════════════════════════════════════════
   - id: B4
@@ -133,14 +147,22 @@ blocks:
       - { kind: drill,      id: D-01 }
       - { kind: drill,      id: D-02 }
       - { kind: drill,      id: D-03 }
+      - { kind: drill,      id: D-04 }
       - { kind: card,       id: C-alcance }
       - { kind: drill,      id: D-05 }
+      - { kind: drill,      id: D-06 }
       - { kind: drill,      id: D-07 }
+      - { kind: drill,      id: D-08 }
       - { kind: drill,      id: D-09 }
+      - { kind: drill,      id: D-10 }
       - { kind: card,       id: C-escalar }
       - { kind: escalation, id: E-01 }
       - { kind: escalation, id: E-02 }
+      - { kind: escalation, id: E-03 }
+      - { kind: escalation, id: E-06 }
       - { kind: escalation, id: E-08 }
+      - { kind: escalation, id: E-09 }
+      - { kind: escalation, id: E-04 }
       - { kind: escalation, id: E-07 }
 
   # ════════════════════════════════════════════════════════════════════
