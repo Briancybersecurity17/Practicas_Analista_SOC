@@ -209,9 +209,9 @@ types:
   email_received:        { status: planned, needed_by: SC-002 }
   powershell_script_block: { status: planned, needed_by: SC-007 }
   wmi_event:             { status: planned, needed_by: SC-007 }
-  service_install:       { status: planned, needed_by: SC-004 }
-  scheduled_task:        { status: planned, needed_by: SC-004 }
+  # needed_by: null = sin caso asignado todavía (SC-004 es AiTM/BEC, no lateral)
+  service_install:       { status: planned, needed_by: null }
+  scheduled_task:        { status: planned, needed_by: null }
   process_access:        { status: planned, needed_by: SC-005 }
   file_delete:           { status: planned, needed_by: SC-006 }
-  oauth_grant:           { status: planned, needed_by: SC-008 }
-  mailbox_rule:          { status: planned, needed_by: SC-008 }
+  oauth_grant:           { status: planned, needed_by: SC-004 }
