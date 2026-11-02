@@ -160,3 +160,15 @@ network:
   # Cualquier IP fuera de estos rangos, en una alerta nueva, es
   # "internet" — esto es lo que el playbook pregunta como "dirección
   # del tráfico" (traffic_direction en playbook-generic.yaml).
+
+# Default cloud de la organización (Entra ID / M365). `upn_suffix` es el
+# dominio de los UPN por defecto; una entrada de `users:` que use otro
+# dominio lo declara con su propio `upn_suffix`.
+# `egress_ips`: IPs de salida pública de la oficina y la VPN. FICTICIAS:
+# son de documentación (RFC 5737, TEST-NET-2 / TEST-NET-3), no un bloque
+# real de internet — "parecen públicas" pero no lo son.
+cloud:
+  upn_suffix: "acme.com.ar"
+  egress_ips:
+    - "198.51.100.10"   # oficina central (ficticia)
+    - "198.51.100.20"   # VPN de acceso remoto (ficticia)
