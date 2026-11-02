@@ -551,6 +551,122 @@ T1:
           | ______ ServiceName
       S1: Excluí ServiceName que termina en "$" y la cuenta "krbtgt".
 
+  # ── T1-16..T1-18 — M365/Entra: ResultType string, IP con puerto, campo
+  # multivalor. Prácticas previas de SC-004 (plan
+  # docs/superpowers/plans/2026-11-01-sc-004-motor-m365.md, Task 11).
+  # Dataset propio, toy-datasets/oficina-m365.yaml — NO es el dataset de
+  # SC-004.
+  - id: T1-16
+    task: |
+      ¿Cuántos intentos de inicio de sesión fallaron por credenciales
+      inválidas (código "50126") en este dataset?
+    teaches: ResultType es un STRING, aunque el valor parezca un número
+    expect: { rows: 4, columns: 2 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "50126"
+          | project TimeGenerated, UserPrincipalName
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="50126"
+          | table _time, properties.userPrincipalName
+        explain: |
+          En Entra ID real, `ResultType`/`status.errorCode` es una
+          columna de TEXTO aunque sus valores parezcan números ("0" =
+          éxito, "50126" = credenciales inválidas, "50053" = cuenta
+          bloqueada). Tratarla como número funciona por casualidad en
+          este motor simplificado — pero escribirla sin comillas es el
+          hábito que te rompe en un SIEM real, donde una columna string
+          comparada con un literal numérico sin comillas puede no
+          matchear nada. Comparala siempre como string.
+
+          Las 4 cuentas que fallan vienen todas de la MISMA IP en menos
+          de dos minutos — eso es spraying, no un typo ocasional. Una
+          sola IP probando contraseñas contra varias cuentas distintas.
+      S2:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "______"
+          | ______ TimeGenerated, UserPrincipalName
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="______"
+          | ______ _time, properties.userPrincipalName
+      S1: Filtrá por el código de error (como string) y mostrá hora y cuenta.
+
+  - id: T1-17
+    task: |
+      ¿Qué operaciones hizo sobre buzones la IP `203.0.113.77`, sin
+      importar el puerto de origen?
+    teaches: ClientIP trae el puerto pegado — usá startswith, no ==
+    expect: { rows: 2, columns: 2 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          OfficeActivity
+          | where ClientIP startswith "203.0.113.77"
+          | project Operation, UserId
+        spl: |
+          index=o365 sourcetype="o365:management:activity" ClientIP="203.0.113.77*"
+          | table Operation, UserId
+        explain: |
+          `ClientIP` en `OfficeActivity`/la auditoría de M365 nunca es
+          solo la IP: trae el puerto de origen pegado con ":"
+          ("203.0.113.77:51515"). Un `== "203.0.113.77"` sin más no
+          matchea NINGUNA fila — ninguna IP del dataset aparece pelada.
+          `startswith` (KQL) o un wildcard al final (SPL) son los
+          operadores correctos cuando el valor que te interesa es un
+          prefijo, no el campo completo.
+      S2:
+        kql: |
+          OfficeActivity
+          | where ClientIP ______ "203.0.113.77"
+          | ______ Operation, UserId
+        spl: |
+          index=o365 sourcetype="o365:management:activity" ClientIP="203.0.113.77______"
+          | ______ Operation, UserId
+      S1: Filtrá por el prefijo de la IP (el puerto varía) y mostrá operación y cuenta.
+
+  - id: T1-18
+    task: |
+      Encontrá la regla de buzón que reenvía correo a un dominio externo
+      (`evil-example.net`), buscando dentro de los parámetros de la
+      regla.
+    teaches: campo multivalor (Parameters{}.Value) — contains matchea cualquier posición
+    expect: { rows: 1, columns: 2 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          OfficeActivity
+          | where Parameters contains "evil-example.net"
+          | project Operation, UserId
+        spl: |
+          index=o365 sourcetype="o365:management:activity" Parameters{}.Value="*evil-example.net*"
+          | table Operation, UserId
+        explain: |
+          La API de auditoría de M365 entrega `Parameters` como una
+          lista de pares Name/Value por regla (remitente, carpeta,
+          condición...). En SPL, Splunk la extrae en un campo MULTIVALOR
+          real (`Parameters{}.Value`, Task 4 del motor): `contains`
+          matchea si CUALQUIER elemento de la lista lo tiene, sin
+          importar la posición — en este dataset, el dominio externo es
+          el SEGUNDO valor, no el primero. En KQL, `Parameters` queda
+          como el JSON crudo (texto): `contains` hace la misma búsqueda
+          de substring sobre el conjunto de valores, con el mismo
+          resultado práctico.
+      S2:
+        kql: |
+          OfficeActivity
+          | where Parameters ______ "evil-example.net"
+          | ______ Operation, UserId
+        spl: |
+          index=o365 sourcetype="o365:management:activity" Parameters{}.Value="______evil-example.net______"
+          | ______ Operation, UserId
+      S1: Buscá el dominio externo dentro de los parámetros de la regla (contains/wildcard), no con una igualdad exacta.
+
 # ══════════════════════════════════════════════════════════════════════
 # T2 — Pivoteo (el umbral de L2)
 # ══════════════════════════════════════════════════════════════════════
@@ -1049,3 +1165,94 @@ T2:
           | ______ _time span=5m
           | stats ______(ServiceName) by TargetUserName, _time
       S1: Contá cuentas de servicio distintas por persona, agrupando el tiempo en ventanas de 5 minutos.
+
+  # ── T2-9..T2-10 — M365/Entra: dcount de IPs por sesión, join por campos
+  # de distinto nombre. Prácticas previas de SC-004 (mismo plan que
+  # T1-16..T1-18, mismo dataset).
+  - id: T2-9
+    task: |
+      De los inicios de sesión no interactivos EXITOSOS, agrupá por
+      `SessionId` y contá cuántas IPs distintas los originaron. ¿Alguna
+      sesión aparece desde más de una IP?
+    teaches: dcount para detectar reuso de sesión desde más de un origen (robo de token)
+    expect: { rows: 2, columns: 2 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "0"
+          | summarize dcount(IPAddress) by SessionId
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+          | stats dc(properties.ipAddress) by properties.sessionId
+        explain: |
+          Un `SessionId` identifica una sesión, no una IP: un usuario
+          legítimo refresca su token de token varias veces desde la
+          MISMA conexión, así que su sesión da `dcount(IPAddress) == 1`.
+          Si la MISMA sesión aparece desde dos IPs distintas, no es que
+          la persona haya viajado entre un refresh y el siguiente — es
+          la señal de que alguien más tiene el token. Acá hay 2
+          sesiones exitosas: una se mantiene en 1 IP (la legítima), la
+          otra aparece desde 2 (la comprometida). `dcount` es la única
+          forma de medir esto sin mirar fila por fila.
+      S2:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "0"
+          | ______ ______(IPAddress) by SessionId
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+          | stats ______(properties.ipAddress) by properties.sessionId
+      S1: Agrupá por SessionId y contá IPs DISTINTAS (dcount/dc), no el total de filas.
+
+  - id: T2-10
+    task: |
+      Correlacioná el inicio de sesión no interactivo exitoso de la
+      cuenta comprometida con las operaciones de reenvío que hizo sobre
+      su buzón (`New-InboxRule`). El inicio de sesión identifica a la
+      cuenta por `UserPrincipalName`; la auditoría de buzón, por
+      `UserId` — mismo valor, dos nombres de campo distintos.
+    teaches: join por campos de distinto nombre ($left/$right en KQL; rename + join en SPL)
+    expect: { rows: 2, columns: 3 }
+    dataset: toy-datasets/oficina-m365.yaml
+    scaffold:
+      S3:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "0"
+          | join (OfficeActivity) on $left.UserPrincipalName == $right.UserId
+          | where Operation == "New-InboxRule"
+          | project UserPrincipalName, Operation, ClientIP
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+          | rename properties.userPrincipalName AS UserId
+          | join UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
+          | table UserId, Operation, ClientIP
+        explain: |
+          Dos tablas, la misma persona, dos nombres de columna: el
+          inicio de sesión la llama `UserPrincipalName`, la auditoría de
+          buzón la llama `UserId`. En KQL eso se resuelve directo con
+          `$left.Campo == $right.Campo`. SPL real no tiene esa sintaxis
+          — `join` siempre junta por el MISMO nombre de campo en los dos
+          lados — así que primero hay que `rename` uno de los dos para
+          que coincidan (Task 4 del motor).
+
+          El resultado da 2 filas, no 1: la cuenta comprometida tuvo 2
+          inicios de sesión exitosos (uno por cada IP atacante), y los
+          dos se unen con la MISMA regla de reenvío. Un join no colapsa
+          duplicados por sí solo — si necesitás una fila por cuenta, hay
+          que pedirlo explícitamente (`distinct`/`dedup`).
+      S2:
+        kql: |
+          AADNonInteractiveUserSignInLogs
+          | where ResultType == "0"
+          | join (OfficeActivity) on $______.UserPrincipalName == $______.UserId
+          | where Operation == "New-InboxRule"
+          | ______ UserPrincipalName, Operation, ClientIP
+        spl: |
+          index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+          | rename properties.userPrincipalName AS ______
+          | ______ UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
+          | ______ UserId, Operation, ClientIP
+      S1: Los dos campos de identidad valen lo mismo pero se llaman distinto — unificá el nombre antes/durante el join.

@@ -151,8 +151,26 @@ def build_index(data=None):
     # T1 primero, y dentro de cada track el que enseña ese operador como
     # tema principal antes que el que solo lo usa de paso.
     for op in index:
-        index[op].sort(key=lambda e: (e["track"], not e["primary"], e["id"]))
+        index[op].sort(key=lambda e: (e["track"], not e["primary"], _id_sort_key(e["id"])))
     return index
+
+
+def _id_sort_key(exercise_id):
+    """
+    Orden NUMÉRICO de un ID ("T2-9" antes que "T2-10"), no alfabético.
+
+    Comparar `e["id"]` como string ordena "T2-10" antes que "T2-2" (el
+    carácter '1' es menor que '2'), así que agregar un décimo ejercicio de
+    `join` (T2-10, SC-004) desplazaba al que ya estaba primero (T2-2) sin
+    que nadie lo haya decidido — lo encontró este mismo Task al agregarlo.
+    Partir el ID en (nivel, número, sufijo de letra) ordena T2-5a..T2-5d
+    igual que antes y T2-9/T2-10 en el orden real.
+    """
+    match = re.match(r"^T(\d+)-(\d+)([a-z]*)$", exercise_id)
+    if not match:
+        return (exercise_id,)
+    level, number, suffix = match.groups()
+    return (int(level), int(number), suffix)
 
 
 # ── Escenario → herramienta ────────────────────────────────────────────
