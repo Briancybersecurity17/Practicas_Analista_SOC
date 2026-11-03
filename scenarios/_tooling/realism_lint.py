@@ -54,9 +54,10 @@ KERBEROS_TYPES = {"kerberos_service_ticket", "kerberos_tgt_request"}
 # cuenta como placeholder) y R9 contaba su ausencia de SHA256 contra la
 # completitud. A diferencia de Kerberos, no tienen reglas de formato
 # propias acá (ninguna regla KRB-L1/L2-equivalente se pidió para esta
-# ronda) — si una ronda futura necesita paridad de completitud de sus
-# propios campos (ej. user_principal_name/ip_address), es un KRB-R11
-# nuevo, no parte de esta tarea.
+# ronda). Paridad de completitud de sus propios campos (ej.
+# user_principal_name/ip_address) entre ruido y cadena: CLOUD-R11 en
+# lint_events, mismo mecanismo que KRB-R11 (deuda técnica del motor
+# M365/Entra, pendiente cerrado en CLAUDE.md).
 CLOUD_TYPES = {"cloud_signin", "cloud_signin_noninteractive", "mailbox_audit"}
 
 
@@ -263,9 +264,10 @@ def lint_events(noise_events, chain_events, host_os=None):
     # diferencia de completitud de process.pid/parent.pid/hashes.sha256
     # cuando el ruido mezcla eventos cloud con eventos de endpoint
     # (confirmado con un batch sintético mixto, Task 6 Step 2).
+    cloud_chain = [e for e in chain_events if e.get("type") in CLOUD_TYPES]
+    cloud_noise = [e for e in noise_events if e.get("type") in CLOUD_TYPES]
     chain_events = [e for e in chain_events if e.get("type") not in CLOUD_TYPES]
     noise_events = [e for e in noise_events if e.get("type") not in CLOUD_TYPES]
-
 
     if krb_chain:
         violations.extend(sorted(set(
@@ -288,6 +290,32 @@ def lint_events(noise_events, chain_events, host_os=None):
                 if abs(cc - nc) > 0.15:
                     violations.append(
                         f"KRB-R11: paridad de completitud de {field} en {etype} "
+                        f"entre ruido y cadena difiere más de 15pp")
+
+    # CLOUD-R11 (deuda técnica del motor M365/Entra, cerrada en
+    # CLAUDE.md): mismo mecanismo que KRB-R11 — paridad de completitud
+    # de los campos propios de cloud_signin/cloud_signin_noninteractive/
+    # mailbox_audit (session_id, location_country, user_agent...) entre
+    # ruido y cadena, sin listar valores (trampa #16/#17).
+    if cloud_chain:
+        for etype in CLOUD_TYPES:
+            c = [e for e in cloud_chain if e.get("type") == etype]
+            n = [e for e in cloud_noise if e.get("type") == etype]
+            if not c:
+                continue
+            if not n:
+                violations.append(
+                    f"CLOUD-R11: la cadena tiene {etype} pero el ruido no — "
+                    f"el tipo de evento solo ya delata el ataque")
+                continue
+            fields = set().union(*(e.keys() for e in c + n)) - {
+                "id", "attck", "noise", "chain_step"}
+            for field in sorted(fields):
+                cc = sum(1 for e in c if e.get(field) not in (None, "")) / len(c)
+                nc = sum(1 for e in n if e.get(field) not in (None, "")) / len(n)
+                if abs(cc - nc) > 0.15:
+                    violations.append(
+                        f"CLOUD-R11: paridad de completitud de {field} en {etype} "
                         f"entre ruido y cadena difiere más de 15pp")
 
     for e in chain_events:

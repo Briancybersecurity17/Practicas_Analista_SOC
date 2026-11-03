@@ -374,26 +374,47 @@ M365_APPS = [
     "Office 365 Exchange Online", "Microsoft Teams", "SharePoint Online", "Skype for Business Online",
 ]
 
+M365_HOME_COUNTRY = "AR"  # ACME es acme.com.ar (detection/org/inventory.yaml) -- mismo criterio
+# que KERBEROS_DOMAIN: constante del módulo, no parámetro, porque ningún
+# llamador hoy necesita otro país.
+
 _DEFAULT_IP_POOL = [f"203.0.113.{n}" for n in range(10, 30)]
 
 
-def _build_ip_profile(rng, users, egress_ips):
-    """Afinidad usuario->IP estable por día (trampa #16, mismo principio
-    que ip_by_requester en gen_kerberos_noise): cada persona tiene una IP
-    de oficina fija y, para la mitad de las personas, una segunda IP
-    estable (remoto/celular) -- nunca N IPs al azar por evento."""
+def _hash_unit(key, salt):
+    """Float determinista en [0, 1) a partir de key+salt -- selección
+    estable SIN depender del estado de un rng compartido (bloqueante
+    SC-004: gen_cloud_signin_noise y gen_mailbox_audit_noise se llaman
+    por separado, a veces con instancias de rng distintas, y antes cada
+    una armaba su propio perfil consumiendo el rng en un orden distinto
+    -- la IP de buzón quedaba desconectada de la IP de sign-in de la
+    misma persona)."""
+    digest = hashlib.sha256(f"{key}|{salt}".encode()).hexdigest()
+    return int(digest[:8], 16) / 0x100000000
+
+
+def _build_cloud_profile(users, egress_ips):
+    """Perfil usuario->(IP, user-agent) estable, determinista por
+    usuario: cada persona tiene una IP de oficina fija, user-agent fijo
+    (mismo dispositivo/navegador todos los días -- antes se elegía al
+    azar por evento) y, para la mitad de las personas, una segunda IP
+    estable (remoto/celular) -- nunca N IPs/UAs al azar por evento.
+    gen_cloud_signin_noise y gen_mailbox_audit_noise llaman a esta misma
+    función con el mismo pool de egress_ips para que la IP de buzón de
+    una persona coincida con su IP de sign-in."""
     pool = list(egress_ips) if egress_ips else list(_DEFAULT_IP_POOL)
     profile = {}
     for user in users:
-        primary = rng.choice(pool)
+        idx = min(int(_hash_unit(user, "ip-primary") * len(pool)), len(pool) - 1)
+        primary = pool[idx]
         secondary = None
-        if rng.random() < 0.5:
-            candidates = [ip for ip in pool if ip != primary] or [f"198.51.100.{rng.randint(2, 254)}"]
-            secondary = rng.choice(candidates) if len(candidates) > 1 or candidates[0] != primary \
-                else f"198.51.100.{rng.randint(2, 254)}"
+        if _hash_unit(user, "ip-has-secondary") < 0.5:
+            octet = int(_hash_unit(user, "ip-secondary-octet") * 253) + 2
+            secondary = f"198.51.100.{octet}"
             if secondary == primary:
-                secondary = f"198.51.100.{rng.randint(2, 254)}"
-        profile[user] = {"primary": primary, "secondary": secondary}
+                secondary = f"198.51.100.{(octet % 253) + 2}"
+        ua_idx = min(int(_hash_unit(user, "user-agent") * len(M365_USER_AGENTS)), len(M365_USER_AGENTS) - 1)
+        profile[user] = {"primary": primary, "secondary": secondary, "ua": M365_USER_AGENTS[ua_idx]}
     return profile
 
 
@@ -410,53 +431,60 @@ def gen_cloud_signin_noise(rng, users, upn_suffix, egress_ips, day):
     day: fecha ISO "YYYY-MM-DD".
 
     Sin host (cloud_signin no tiene host_required, SPEC schema/
-    event-types.yaml). Mayoría no interactivo (token refresh, el
-    tráfico real de un tenant M365) con una minoría interactiva (login
-    explícito). Devuelve list[dict] neutral, sin 'noise' (el llamador lo
-    agrega, igual que los demás gen_*).
+    event-types.yaml). Cada persona tiene varias "sesiones" en el día:
+    un login interactivo que abre la sesión (session_id nuevo) seguido
+    de varios refrescos no interactivos que REUSAN ese mismo session_id
+    y la misma IP -- el tráfico real de un tenant M365 (training/
+    toy-datasets/oficina-m365.yaml, sess-legit-2 se reusa igual).
+    Devuelve list[dict] neutral, sin 'noise' (el llamador lo agrega,
+    igual que los demás gen_*).
     """
     if not users:
         return []
 
-    profile = _build_ip_profile(rng, users, egress_ips)
+    profile = _build_cloud_profile(users, egress_ips)
     events = []
     evt_counter = 1
 
     for user in users:
         upn = f"{user}@{upn_suffix}"
         prof = profile[user]
-        n_events = rng.randint(10, 20)
-        for _ in range(n_events):
+        n_sessions = rng.randint(2, 5)
+        for session_n in range(n_sessions):
             use_secondary = bool(prof["secondary"]) and rng.random() < 0.25
             ip = prof["secondary"] if use_secondary else prof["primary"]
+            session_id = f"sess-{hashlib.sha256(f'{user}-{day}-{session_n}'.encode()).hexdigest()[:12]}"
             # Horario laboral desde la IP de oficina; el acceso remoto
             # (celular/VPN) no respeta ese horario (R-04/R-15, mismo
             # principio que gen_linux_server_noise para 24/7).
-            if use_secondary:
-                hour = rng.randint(0, 23)
-            else:
-                hour = rng.randint(7, 19)
+            hour = rng.randint(0, 23) if use_secondary else rng.randint(7, 19)
             minute, second = rng.randint(0, 59), rng.randint(0, 59)
 
-            interactive = rng.random() < 0.3  # la mayoría del tráfico real es refresh de token
-            event_type = "cloud_signin" if interactive else "cloud_signin_noninteractive"
+            def make_event(event_type, interactive):
+                nonlocal evt_counter
+                event = {
+                    "id": f"evt-noise-cloud-{evt_counter:04d}",
+                    "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
+                    "type": event_type,
+                    "user_principal_name": upn,
+                    "ip_address": ip,
+                    "user_agent": prof["ua"],
+                    "client_app_used": rng.choice(M365_CLIENT_APPS),
+                    "app_display_name": rng.choice(M365_APPS),
+                    "result_type": "0",
+                    "conditional_access_status": rng.choice(["success", "notApplied"]),
+                    "session_id": session_id,
+                    "location_country": M365_HOME_COUNTRY,
+                }
+                if interactive:
+                    event["is_interactive"] = "true"
+                events.append(event)
+                evt_counter += 1
 
-            event = {
-                "id": f"evt-noise-cloud-{evt_counter:04d}",
-                "ts": f"{day}T{hour:02d}:{minute:02d}:{second:02d}Z",
-                "type": event_type,
-                "user_principal_name": upn,
-                "ip_address": ip,
-                "user_agent": rng.choice(M365_USER_AGENTS),
-                "client_app_used": rng.choice(M365_CLIENT_APPS),
-                "app_display_name": rng.choice(M365_APPS),
-                "result_type": "0",
-                "conditional_access_status": rng.choice(["success", "notApplied"]),
-            }
-            if interactive:
-                event["is_interactive"] = "true"
-            events.append(event)
-            evt_counter += 1
+            make_event("cloud_signin", interactive=True)
+            for _ in range(rng.randint(2, 6)):
+                minute = (minute + rng.randint(1, 20)) % 60
+                make_event("cloud_signin_noninteractive", interactive=False)
 
     return events
 
@@ -479,13 +507,19 @@ MAILBOX_CLIENTS = [
 ]
 
 
-def gen_mailbox_audit_noise(rng, users, upn_suffix, day):
+def gen_mailbox_audit_noise(rng, users, upn_suffix, egress_ips, day):
     """Genera eventos mailbox_audit de ruido para Exchange Online en un
     día.
 
     rng: random.Random (determinista en tests).
     users: cuentas humanas, SIN sufijo (ej. "j.perez").
     upn_suffix: dominio de UPN (ej. "acme365.onmicrosoft.com").
+    egress_ips: el MISMO pool que se le pasa a gen_cloud_signin_noise --
+      client_ip usa el perfil usuario->IP compartido (_build_cloud_
+      profile) para que el buzón de una persona se acceda desde la
+      misma IP que su sign-in (bloqueante SC-004: antes cada función
+      armaba su propio perfil con pools distintos y quedaban
+      desconectadas).
     day: fecha ISO "YYYY-MM-DD".
 
     Mayoría MailItemsAccessed/Send (uso rutinario del buzón); minoría
@@ -499,7 +533,7 @@ def gen_mailbox_audit_noise(rng, users, upn_suffix, day):
     if not users:
         return []
 
-    ip_profile = _build_ip_profile(rng, users, None)
+    profile = _build_cloud_profile(users, egress_ips)
     operations = [op for op, _ in MAILBOX_OPERATIONS]
     weights = [w for _, w in MAILBOX_OPERATIONS]
 
@@ -507,7 +541,7 @@ def gen_mailbox_audit_noise(rng, users, upn_suffix, day):
     evt_counter = 1
     for user in users:
         upn = f"{user}@{upn_suffix}"
-        prof = ip_profile[user]
+        prof = profile[user]
         n_events = rng.randint(15, 30)
         for _ in range(n_events):
             op = rng.choices(operations, weights=weights, k=1)[0]
@@ -515,6 +549,10 @@ def gen_mailbox_audit_noise(rng, users, upn_suffix, day):
             ip = prof["secondary"] if use_secondary else prof["primary"]
             hour = rng.randint(0, 23) if use_secondary else rng.randint(7, 19)
             minute, second = rng.randint(0, 59), rng.randint(0, 59)
+            # Puerto efímero -- distinto por request, pero la IP es la
+            # misma de la persona (R-07, ya verificado en el renderer:
+            # ClientIP se guarda "IP:puerto" sin parsear).
+            port = rng.randint(1024, 65535)
 
             events.append({
                 "id": f"evt-noise-mbx-{evt_counter:04d}",
@@ -523,7 +561,7 @@ def gen_mailbox_audit_noise(rng, users, upn_suffix, day):
                 "operation": op,
                 "user_id": upn,
                 "mailbox_owner_upn": upn,
-                "client_ip": ip,
+                "client_ip": f"{ip}:{port}",
                 "client_info_string": rng.choice(MAILBOX_CLIENTS),
             })
             evt_counter += 1
