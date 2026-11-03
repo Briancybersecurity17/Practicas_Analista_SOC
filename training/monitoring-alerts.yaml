@@ -98,7 +98,8 @@ alerts:
     alert_type: "Phishing / Email"
     summary: "Inicio de sesión de a.godoy (Finanzas) a Microsoft 365 con MFA satisfecho, desde una IP y un user-agent que no coinciden con su historial"
     user: "a.godoy"
-    is_case: false
+    is_case: true
+    scenario: SC-004
     case_candidate: true
 
   - id: ALERT-11
