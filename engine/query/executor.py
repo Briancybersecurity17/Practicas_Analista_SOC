@@ -441,7 +441,24 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
         # tostring(Campo)` sobre un typo da X=None en silencio para
         # todas las filas, y el alumno debuggea por qué X está vacío en
         # vez de ver de entrada que el campo no existe.
-        if rows and not any(stage.path in r for r in rows):
+        #
+        # El chequeo original solo miraba las filas que llegan a esta
+        # etapa (ya filtradas por un `where` anterior), no `table_schema`
+        # (la tabla completa, antes de cualquier etapa). Un campo
+        # OPCIONAL que existe en el esquema pero no aparece en ninguna de
+        # las filas que sobrevivieron al `where` -- ej. `Parameters` de
+        # `mailbox_audit`, que solo trae valor en `New-InboxRule` -- caía
+        # en la rama de "columna no encontrada" con un mensaje que
+        # acusaba a un `project` que no existe. En Kusto real, `extend`
+        # sobre una columna del esquema sin valor da vacío, no error.
+        # Bug real encontrado por bug-hunter (revisión final de deuda
+        # técnica), confirmado ejecutando la query sobre el toy dataset
+        # de SC-004. Solo es "no encontrada" si falta de los DOS lados:
+        # ni en table_schema (la tabla completa) ni en las filas actuales
+        # (cubre un campo agregado recién por un `join` anterior, que
+        # table_schema -- tomado antes de cualquier etapa -- no conoce).
+        if (rows and stage.path not in table_schema
+                and not any(stage.path in r for r in rows)):
             raise missing_column_error([stage.path], rows[0].keys(),
                                        table_schema, "extend")
         return [extend_row(row, stage) for row in rows]

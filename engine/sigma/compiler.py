@@ -285,6 +285,31 @@ def _spl_sourcetype(spec, category, host_os, events):
     return default
 
 
+def _spl_sourcetype_names(spec):
+    """
+    Todo nombre de sourcetype bajo el que esta tabla puede aparecer en SPL
+    -- el default MÁS cualquier variante de `os_sourcetypes` -- sin
+    depender de qué eventos están cargados. Mismo criterio ESTÁTICO que
+    usa `engine._build_source_index()` (de ahí sale el `len(types) > 1`
+    que dispara la inyección de EventID/EventCode en el motor): si el
+    mapping declara que una tabla puede compartir un sourcetype, el motor
+    la trata como colisión siempre, exista o no ese otro tipo en el
+    dataset cargado.
+
+    Antes de este fix, la colisión se decidía con `_spl_sourcetype(
+    other_spec, ..., events)`: solo detectaba la colisión si el dataset
+    de ESTA compilación traía al menos un evento Linux de la otra
+    categoría. Una regla de `process_creation` sobre un dataset sin
+    eventos `network_connection`/`file_create` en host Linux no veía la
+    colisión con "sysmon:linux", aunque el motor SIEMPRE la trata como
+    tal al renderizar (hallazgo real de bug-hunter, revisión final de
+    deuda técnica).
+    """
+    names = {spec["sourcetype"].lower()}
+    names.update(v.lower() for v in spec.get("os_sourcetypes", {}).values())
+    return names
+
+
 def resolve_category(rule):
     """
     `logsource.category` si la regla lo trae, o resuelto vía
@@ -408,21 +433,17 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
     # se agrega automáticamente al compilar, para no depender de que cada
     # regla Sigma lo declare.
     #
-    # Deuda técnica (pendiente de esa misma revisión): la colisión
-    # también existe entre process_creation/network_connection/
+    # La colisión también existe entre process_creation/network_connection/
     # file_create de SC-002 (los 3 comparten "sysmon:linux" vía
-    # os_sourcetypes), pero comparando `spec.get("sourcetype")` --
-    # siempre el default de Windows -- esas tres nunca se veían como
-    # colisión, sin importar qué host_os/events se pasaran. Comparar
-    # `source` (ya resuelto por OS más arriba) contra el resto de las
-    # tablas resueltas con el MISMO host_os/events cubre los dos casos
-    # con la misma lógica: el caso cloud (sin os_sourcetypes, `source`
+    # os_sourcetypes). Se decide por MAPPING (`_spl_sourcetype_names`),
+    # no por qué eventos trae el dataset de esta compilación -- ver el
+    # docstring de ese helper. El caso cloud (sin os_sourcetypes, `source`
     # == default siempre) sigue comportándose exactamente igual.
     if stack == "spl":
         event_id_column = spec.get("event_id_column")
         if event_id_column and source and any(
             other_category != category
-            and _spl_sourcetype(other_spec, other_category, host_os, events) == source
+            and source.lower() in _spl_sourcetype_names(other_spec)
             for other_category, other_spec in mapping["tables"].items()
         ):
             condition = BoolOp("and", [

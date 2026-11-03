@@ -152,13 +152,20 @@ class QueryEngine:
         else:
             all_sources = {s["sourcetype"] for s in self.mapping["tables"].values()}
 
-        # _source_index es del MAPPING (todas las fuentes posibles,
-        # tengan o no eventos cargados) — para "tiene datos" hace falta
-        # cruzarlo contra los tipos que el dataset ACTIVO realmente trae.
-        present_types = {e.get("type") for e in self.events}
-
+        # "Tiene datos" tiene que pasar por el mismo camino que una query
+        # real (`rows_for_source`), no reimplementar su filtro -- cruzar
+        # solo contra `_source_index` (mapping puro) decía "con datos"
+        # para un sourcetype Sysmon de Windows aunque `rows_for_source`
+        # excluya sus filas por `host_os` (ej. SC-002/SPL: todo el
+        # dataset es Linux, así que "Sysmon:ProcessCreate" aparecía antes
+        # que "access_combined" pese a no devolver ninguna fila real).
+        # Bug real encontrado por bug-hunter en la revisión final de
+        # deuda técnica.
         def has_data(source):
-            return bool(self._source_index.get(source.lower(), set()) & present_types)
+            try:
+                return bool(self.rows_for_source(source))
+            except SchemaError:
+                return False
 
         with_data = sorted(s for s in all_sources if has_data(s))
         without_data = sorted(s for s in all_sources if not has_data(s))
