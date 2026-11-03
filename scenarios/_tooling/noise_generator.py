@@ -374,7 +374,7 @@ M365_APPS = [
     "Office 365 Exchange Online", "Microsoft Teams", "SharePoint Online", "Skype for Business Online",
 ]
 
-M365_HOME_COUNTRY = "AR"  # ACME es acme.com.ar (detection/org/inventory.yaml) -- mismo criterio
+M365_HOME_COUNTRY = "AR"  # ACME es acme.example (detection/org/inventory.yaml) -- mismo criterio
 # que KERBEROS_DOMAIN: constante del módulo, no parámetro, porque ningún
 # llamador hoy necesita otro país.
 

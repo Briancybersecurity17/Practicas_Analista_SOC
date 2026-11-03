@@ -198,6 +198,21 @@ types:
       client_info_string:  { type: string, required: false, description: "Cliente de Outlook/EWS/IMAP que hizo la operación" }
       user_agent:          { type: string, required: false }
       mailbox_owner_upn:   { type: string, required: false, description: "UPN del dueño del buzón (puede diferir de user_id)" }
+      # SC-004 (bloqueantes R-09/R-38, verificados contra fuente primaria):
+      # el claim `sid` de Entra viaja en el log de Exchange Online como
+      # AADSessionId DENTRO del objeto AppAccessContext ("Track and
+      # investigate identity activities with linkable identifiers",
+      # Microsoft Learn, 2026-09-02) -- incluido en ExchangeAdmin (el
+      # ejemplo de esa misma página corre Set-Mailbox y busca en
+      # RecordType ExchangeAdmin). Ausente en algunos registros agregados
+      # o de procesos de fondo (misma página), por eso required: false.
+      app_access_context.aad_session_id: { type: string, required: false, description: "SessionId de Entra del inicio de sesión que emitió el token (AppAccessContext.AADSessionId)" }
+      # Asunto del elemento (Send, borrados). Sentinel OfficeActivity lo
+      # expone en ItemName ("The string in the Subject field of the email
+      # message", Azure Monitor reference); la Management Activity API, en
+      # Item.Subject (ExchangeItem complex type). Los DESTINATARIOS no
+      # tienen columna en OfficeActivity (R-38): no se modelan.
+      item.subject: { type: string, required: false, description: "Asunto del mensaje sobre el que se operó" }
 
   # ────────────────────────────────────────────────────────────────────
   # Tipos planificados — NO implementados en Fase 0

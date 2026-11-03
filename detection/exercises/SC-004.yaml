@@ -1,0 +1,126 @@
+# Ejercicio de detección de SC-004 — 🔒 lo lee el evaluador, no el orquestador.
+#
+# `target`/`evaluation.must_detect` nombran eventos de la cadena: SELLADO.
+# `reference_rule`/`durability`/`evasion`/`hardening_lesson` los entrega
+# api_rule_reference a pedido (solución bajo pedido, mismo precedente que
+# SC-001/SC-003) — por eso no nombran evt-ids ni campos de la clave.
+#
+# Números de la lección MEDIDOS con engine/sigma/measure.py (KQL y SPL dan
+# lo mismo), no asumidos: engine/sigma/test_reference_rules.py los fija.
+
+id: DET-SC-004
+scenario: SC-004
+title: Regla de bandeja que esconde correo
+
+task: |
+  Escribí una regla Sigma sobre la auditoría de Exchange Online
+  (logsource category: mailbox_audit) que detecte una regla de bandeja
+  creada o modificada para ESCONDER correo — sin alertar por cada regla
+  que la gente crea para ordenar su buzón.
+
+target:
+  chain_event: evt-0017
+  technique: T1564.008
+
+reference_rule: |
+  title: Regla de bandeja que mueve correo a una carpeta poco vigilada y lo marca
+  id: 4af32369-df09-5a2f-81be-841454609903
+  status: experimental
+  description: |
+    Una regla de bandeja (OWA/PowerShell: New-InboxRule/Set-InboxRule;
+    Outlook de escritorio: UpdateInboxRules) que manda correo a una carpeta
+    que nadie mira (Archivo, RSS, Historial de conversaciones) y además
+    activa una acción booleana (marcar como leído / detener reglas). Es la
+    forma en que un atacante con el buzón esconde las respuestas de la
+    persona a la que está estafando.
+  references:
+    - https://www.microsoft.com/en-us/security/blog/2022/07/12/from-cookie-theft-to-bec-attackers-use-aitm-phishing-sites-as-entry-point-to-further-financial-fraud/
+    - https://attack.mitre.org/techniques/T1564/008/
+  tags:
+    - attack.defense-evasion
+    - attack.t1564.008
+  logsource:
+    category: mailbox_audit
+    product: m365
+    service: exchange
+  detection:
+    rule_change:
+      Operation:
+        - New-InboxRule
+        - Set-InboxRule
+        - UpdateInboxRules
+    hidden_folder:
+      Parameters:
+        - Archivo
+        - Archive
+        - RSS Feeds
+        - Fuentes RSS
+        - Suscripciones RSS
+        - Historial de conversaciones
+        - Conversation History
+    flag:
+      Parameters: 'True'
+    condition: rule_change and hidden_folder and flag
+  falsepositives:
+    - Una persona que archiva y marca como leído a propósito un remitente (newsletter de un proveedor)
+  level: medium
+
+evaluation:
+  must_detect: [evt-0017, evt-0034]
+  durability:
+    fragile_patterns:
+      - pattern: El nombre de la regla
+        why: El atacante le pone el nombre que quiera ("." o "Factura"); cambiarlo es gratis.
+      - pattern: El dominio del proveedor en la condición
+        why: Cambia con cada víctima del fraude; el atacante lo amplía sobre la marcha.
+      - pattern: La carpeta "Archive" escrita en inglés
+        why: Los nombres de carpeta están localizados — en un buzón en español la carpeta es "Archivo". La misma regla en inglés da 0 aciertos acá.
+      - pattern: La IP desde la que se creó la regla
+        why: El atacante sale por la infraestructura que quiera; la IP muere en horas.
+    durable_patterns:
+      - pattern: Mover a una carpeta poco vigilada + una acción que oculta (marcar como leído / borrar)
+        why: Es lo que la regla tiene que HACER para servirle al atacante. Sin esconder la respuesta, el fraude se descubre.
+      - pattern: Las tres formas de crear la regla (New-InboxRule, Set-InboxRule, UpdateInboxRules)
+        why: Desde OWA/PowerShell y desde Outlook de escritorio quedan con operaciones distintas; mirar una sola deja pasar la otra.
+      - pattern: Correlacionar con la sesión que la creó (SessionId de un login de riesgo)
+        why: El contexto (IP/país/UA ajenos a la persona) no lo puede elegir el atacante después de robar la cookie.
+  evasion:
+    - technique: Usar una carpeta nueva con nombre inocente ("Proveedores 2025") en vez de Archivo/RSS
+      defeats: hidden_folder
+      note: La regla deja de ver la carpeta. Por eso la detección durable es la COMBINACIÓN con la sesión de riesgo, no la carpeta sola.
+    - technique: Borrar los mensajes (DeleteMessage) en vez de moverlos
+      defeats: hidden_folder
+      survives: flag — el booleano de la acción sigue ahí
+      note: Endurecer agregando la acción de borrado es el siguiente paso natural.
+    - technique: Crear la regla vía Graph/EWS con otro cliente
+      defeats: nada — la auditoría registra la operación igual
+      survives: rule_change
+    - technique: No crear ninguna regla y borrar a mano cada respuesta
+      defeats: rule_change
+      note: Ahí lo que queda son los SoftDelete/MoveToDeletedItems desde la sesión robada — otra regla, otra fuente.
+
+hardening_lesson: |
+  La INTENCIÓN no es "alguien creó una regla de bandeja": es "alguien hizo
+  que las respuestas de una persona desaparezcan antes de que la dueña del
+  buzón las vea". Medido contra el ruido del caso + 7 días de corpus:
+
+  · "Toda regla nueva o modificada" (Operation en las tres formas): detecta,
+    pero da 13 FP — la gente ordena su buzón todo el tiempo. Indesplegable.
+  · "Reenvío externo" (Parameters contiene '@'): lo más conocido de BEC, y
+    acá da 0 TP. El atacante no reenvió nada: escondió. Lo único que
+    encuentra es el reenvío aprobado al estudio contable y reglas internas.
+  · "Carpeta Archive": 0 TP. El buzón está en español; la carpeta se llama
+    "Archivo". Copiar una regla en inglés sin mirar los datos reales falla
+    en silencio.
+  · "Carpeta Archivo" sola: detecta, pero también agarra a quien archiva
+    facturas pagadas sin marcarlas como leídas.
+
+  La referencia combina las dos mitades de "esconder": mover a una carpeta
+  que nadie mira Y una acción booleana. Límite honesto: Parameters{}.Value
+  trae los VALORES sin el nombre del parámetro, así que 'True' puede ser
+  MarkAsRead o StopProcessingRules. En Sentinel real, Parameters es un JSON
+  con Name/Value y conviene pedir MarkAsRead:True por nombre. Y en un
+  tenant real SÍ existen reglas legítimas "archivar + marcar leído": 0 FP
+  acá no prueba que la regla sea perfecta, prueba que este corpus no tiene
+  ese caso. La versión de producción se cruza con la sesión que creó la
+  regla (login de riesgo, IP/ASN ajenos a la persona).

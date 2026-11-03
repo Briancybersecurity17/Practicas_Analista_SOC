@@ -390,6 +390,12 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
         neutral = ENTRA_SIGMA_FIELD_TO_NEUTRAL.get(key)
         if neutral and neutral in spec["fields"]:
             return spec["fields"][neutral]
+        # El nombre de campo NEUTRAL de la tabla (SC-004, mailbox_audit):
+        # `Parameters` es columna en KQL (OfficeActivity) pero en SPL la
+        # columna real es el multivalor `Parameters{}.Value` — sin esto,
+        # la misma regla compilaba en un stack y no en el otro.
+        if key in spec["fields"]:
+            return spec["fields"][key]
         # Columnas comunes (ts/host/user) — una tabla con common_override
         # (SC-003: SecurityEvent) usa SU columna, no la genérica del
         # mapping (hallado por el reviewer final, ya lo marcaba el

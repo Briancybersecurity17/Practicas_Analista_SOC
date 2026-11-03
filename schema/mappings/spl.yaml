@@ -203,6 +203,8 @@ tables:
       client_info_string:  ClientInfoString
       user_agent:          UserAgent
       mailbox_owner_upn:   MailboxOwnerUPN
+      app_access_context.aad_session_id: "AppAccessContext.AADSessionId"   # R-09, ver schema/event-types.yaml
+      item.subject:        "Item.Subject"   # R-38
 
 # ──────────────────────────────────────────────────────────────────────
 # Sintaxis del lenguaje — la usa el parser (SPEC §9bis.2)

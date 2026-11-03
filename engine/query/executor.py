@@ -345,7 +345,18 @@ def missing_column_error(missing, available, table_schema=None, operator=None):
     )
 
 
-def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
+# Etapas que cambian la FORMA de las filas: después de una de estas, una
+# columna que no llega ya no existe para el resto del pipeline (hay que
+# avisar "una etapa anterior la descartó"). Antes de cualquiera de ellas,
+# una columna de la tabla que no trae valor en las filas actuales es un
+# campo OPCIONAL vacío (ej. Parameters de OfficeActivity, que solo trae
+# valor en las operaciones de reglas) — en Kusto/Splunk real eso no es
+# un error, da vacío.
+SHAPING_STAGES = (Project, Summarize, Distinct)
+
+
+def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None,
+                shaped=True):
     if isinstance(stage, Where):
         # Un campo inexistente en el `where` tiene que fallar, no devolver
         # cero filas en silencio. El silencio es peor que el error: el
@@ -354,8 +365,10 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
         # falsa. Sentinel y Splunk también fallan acá.
         if rows:
             known = set()
-            for r in rows[:50]:
+            for r in rows:
                 known.update(r.keys())
+            if not shaped and table_schema:
+                known |= set(table_schema)
             missing = [f for f in condition_fields(stage.condition)
                        if f not in known]
             if missing:
@@ -365,7 +378,8 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None):
 
     if isinstance(stage, Project):
         missing = [c for c in stage.columns
-                   if rows and not any(c in r for r in rows)]
+                   if rows and not any(c in r for r in rows)
+                   and (shaped or c not in (table_schema or ()))]
         if missing and rows:
             raise missing_column_error(missing, rows[0].keys(), table_schema,
                                        "project")
@@ -498,8 +512,20 @@ def apply_join(left_rows, stage, dataset, renderer):
         raise SchemaError("join necesita acceso al dataset completo")
 
     right_rows = renderer(stage.table)
+    # El subquery es una query completa sobre OTRA tabla: necesita su
+    # propio esquema (ronda sellada de SC-004 — sin esto, un `extend`
+    # dentro del subquery, el pivote real `(OfficeActivity | extend
+    # AADSessionId = tostring(AppAccessContext.AADSessionId))`, explotaba
+    # con TypeError en vez de correr o dar un error que nombre la causa).
+    right_schema = set()
+    for r in right_rows:
+        right_schema.update(r.keys())
+    right_schema -= set(ANSWER_KEY_FIELDS)
+    shaped = False
     for sub in stage.subquery:
-        right_rows = apply_stage(right_rows, sub, dataset, renderer)
+        right_rows = apply_stage(right_rows, sub, dataset, renderer,
+                                 table_schema=right_schema, shaped=shaped)
+        shaped = shaped or isinstance(sub, SHAPING_STAGES)
 
     if stage.on_left is not None:
         # Sintaxis nueva (SC-004): `$left.CampoA == $right.CampoB` — los
@@ -588,15 +614,21 @@ def execute(query, rows_for_source, limit=None):
     # de columna no puede distinguir "no existe" de "existe pero un
     # `project` anterior la descartó" — y esa diferencia es la que trabó a
     # Brian cinco queries seguidas (v2.0).
+    # Todas las filas, no una muestra: un campo opcional de la tabla
+    # (ItemName, Parameters, AppAccessContext.AADSessionId en
+    # OfficeActivity) puede no aparecer en las primeras N filas y el
+    # guard de `extend` lo daría por inexistente.
     table_schema = set()
-    for r in rows[:50]:
+    for r in rows:
         table_schema.update(r.keys())
     table_schema -= set(ANSWER_KEY_FIELDS)
 
+    shaped = False
     for stage in query.stages:
         rows = apply_stage(rows, stage, dataset=True,
                            renderer=rows_for_source,
-                           table_schema=table_schema)
+                           table_schema=table_schema, shaped=shaped)
+        shaped = shaped or isinstance(stage, SHAPING_STAGES)
 
     rows = strip_answer_key(rows)
     truncated = False

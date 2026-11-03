@@ -1,0 +1,605 @@
+# SC-004 — clave de corrección. SELLADO: solo el subagente evaluador.
+# Generado por generate.py — no editar a mano.
+scenario: SC-004
+verdict: true_positive
+summary: 'AiTM (Evilginx) -> robo de la cookie de sesión de a.godoy -> replay desde infraestructura del atacante durante 3 días -> regla de bandeja que esconde a dos proveedores -> respuestas dentro de
+  hilos de pago reales y borrado de lo enviado. La alerta (D3) NO es el comienzo: la sesión está robada desde el D1.'
+alert_event: evt-0044
+chain:
+- id: evt-0001
+  ts: '2026-11-09T13:46:51Z'
+  type: dns_query
+  attck: &id001
+  - T1566
+  what: 'v.acosta abre el adjunto: el redirector'
+- id: evt-0002
+  ts: '2026-11-09T13:46:52Z'
+  type: network_connection
+  attck: *id001
+  what: 'v.acosta abre el adjunto: el redirector'
+- id: evt-0003
+  ts: '2026-11-09T13:46:55Z'
+  type: dns_query
+  attck: &id002
+  - T1566
+  - T1557
+  what: v.acosta llega a la landing AiTM (sin inicio de sesión después)
+- id: evt-0004
+  ts: '2026-11-09T13:46:56Z'
+  type: network_connection
+  attck: *id002
+  what: v.acosta llega a la landing AiTM (sin inicio de sesión después)
+- id: evt-0005
+  ts: '2026-11-09T13:51:08Z'
+  type: dns_query
+  attck: &id003
+  - T1566
+  what: 'a.godoy abre el adjunto: el redirector'
+- id: evt-0006
+  ts: '2026-11-09T13:51:09Z'
+  type: network_connection
+  attck: *id003
+  what: 'a.godoy abre el adjunto: el redirector'
+- id: evt-0007
+  ts: '2026-11-09T13:51:12Z'
+  type: dns_query
+  attck: &id004
+  - T1566
+  - T1557
+  what: a.godoy llega a la landing AiTM
+- id: evt-0008
+  ts: '2026-11-09T13:51:13Z'
+  type: network_connection
+  attck: *id004
+  what: a.godoy llega a la landing AiTM
+- id: evt-0009
+  ts: '2026-11-09T13:52:40Z'
+  type: cloud_signin
+  attck:
+  - T1557
+  - T1539
+  what: 'Login de a.godoy vía el proxy AiTM: IP del proxy, su UA, MFA completado — acá se roba la cookie'
+- id: evt-0010
+  ts: '2026-11-09T13:58:05Z'
+  type: cloud_signin
+  attck:
+  - T1550.004
+  - T1078.004
+  what: 'Replay de la cookie: misma SessionId, otra IP/país/UA, MFA ''satisfecho'' por el token'
+- id: evt-0011
+  ts: '2026-11-09T14:00:31Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lectura de correo desde la sesión robada (busca hilos de pago)
+- id: evt-0012
+  ts: '2026-11-09T14:01:12Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lectura de correo desde la sesión robada (busca hilos de pago)
+- id: evt-0013
+  ts: '2026-11-09T14:02:40Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lectura de correo desde la sesión robada (busca hilos de pago)
+- id: evt-0014
+  ts: '2026-11-09T14:04:05Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lectura de correo desde la sesión robada (busca hilos de pago)
+- id: evt-0015
+  ts: '2026-11-09T14:06:58Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lectura de correo desde la sesión robada (busca hilos de pago)
+- id: evt-0016
+  ts: '2026-11-09T14:09:12Z'
+  type: mailbox_audit
+  attck:
+  - T1070.008
+  what: Borra el correo de phishing original de la bandeja [MS22]
+- id: evt-0017
+  ts: '2026-11-09T14:11:40Z'
+  type: mailbox_audit
+  attck:
+  - T1564.008
+  what: 'Regla: lo que venga de Logística Pampa -> Archivo, marcado como leído [MS22]'
+- id: evt-0018
+  ts: '2026-11-09T14:24:00Z'
+  type: cloud_signin_noninteractive
+  attck:
+  - T1550.004
+  - T1078.004
+  what: Refresh de tokens de la sesión robada
+- id: evt-0019
+  ts: '2026-11-09T15:01:00Z'
+  type: cloud_signin_noninteractive
+  attck:
+  - T1550.004
+  - T1078.004
+  what: Refresh de tokens de la sesión robada
+- id: evt-0020
+  ts: '2026-11-09T16:37:02Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Relee el hilo de pagos antes de responder
+- id: evt-0021
+  ts: '2026-11-09T16:39:47Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Relee el hilo de pagos antes de responder
+- id: evt-0022
+  ts: '2026-11-09T16:44:18Z'
+  type: mailbox_audit
+  attck:
+  - T1657
+  what: Respuesta dentro del hilo real de pagos (contenido y destinatarios NO visibles — R-38)
+- id: evt-0023
+  ts: '2026-11-09T16:44:51Z'
+  type: mailbox_audit
+  attck:
+  - T1070.008
+  what: Borra la respuesta de Enviados [MS22]
+- id: evt-0024
+  ts: '2026-11-09T16:45:20Z'
+  type: mailbox_audit
+  attck:
+  - T1070.008
+  what: La borra también de Elementos eliminados [MS22]
+- id: evt-0025
+  ts: '2026-11-09T21:05:44Z'
+  type: cloud_signin_noninteractive
+  attck:
+  - T1550.004
+  - T1078.004
+  what: Vuelve a las horas [MS22]
+- id: evt-0026
+  ts: '2026-11-10T01:12:09Z'
+  type: cloud_signin_noninteractive
+  attck:
+  - T1550.004
+  - T1078.004
+  what: Refresh de madrugada (hora local)
+- id: evt-0027
+  ts: '2026-11-10T01:13:30Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Revisa si hubo respuesta
+- id: evt-0028
+  ts: '2026-11-10T01:15:02Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Revisa si hubo respuesta
+- id: evt-0029
+  ts: '2026-11-10T11:40:17Z'
+  type: cloud_signin_noninteractive
+  attck:
+  - T1550.004
+  - T1078.004
+  what: Refresh de la sesión robada
+- id: evt-0030
+  ts: '2026-11-10T11:41:03Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lee lo que la regla escondió en Archivo
+- id: evt-0031
+  ts: '2026-11-10T11:41:50Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lee lo que la regla escondió en Archivo
+- id: evt-0032
+  ts: '2026-11-10T11:43:22Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lee lo que la regla escondió en Archivo
+- id: evt-0033
+  ts: '2026-11-10T11:44:10Z'
+  type: mailbox_audit
+  attck:
+  - T1070.008
+  what: Borra la respuesta que llegó al hilo [MS22]
+- id: evt-0034
+  ts: '2026-11-10T15:20:36Z'
+  type: mailbox_audit
+  attck:
+  - T1564.008
+  what: Amplía la regla con un segundo proveedor [MS22]
+- id: evt-0035
+  ts: '2026-11-10T15:31:12Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lee el hilo del segundo proveedor
+- id: evt-0036
+  ts: '2026-11-10T15:33:40Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lee el hilo del segundo proveedor
+- id: evt-0037
+  ts: '2026-11-10T15:38:05Z'
+  type: mailbox_audit
+  attck:
+  - T1657
+  what: 'Segundo intento de fraude en otro hilo real [MS22: varios en paralelo]'
+- id: evt-0038
+  ts: '2026-11-10T15:38:41Z'
+  type: mailbox_audit
+  attck:
+  - T1070.008
+  what: Borra de Enviados
+- id: evt-0039
+  ts: '2026-11-10T15:39:02Z'
+  type: mailbox_audit
+  attck:
+  - T1070.008
+  what: Borra de Eliminados
+- id: evt-0040
+  ts: '2026-11-10T21:47:30Z'
+  type: cloud_signin_noninteractive
+  attck:
+  - T1550.004
+  - T1078.004
+  what: Refresh nocturno
+- id: evt-0041
+  ts: '2026-11-11T03:30:55Z'
+  type: cloud_signin_noninteractive
+  attck:
+  - T1550.004
+  - T1078.004
+  what: Último refresh desde la primera IP
+- id: evt-0042
+  ts: '2026-11-11T03:31:40Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Revisa el buzón
+- id: evt-0043
+  ts: '2026-11-11T03:33:05Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Revisa el buzón
+- id: evt-0044
+  ts: '2026-11-11T17:52:31Z'
+  type: cloud_signin
+  attck:
+  - T1550.004
+  - T1078.004
+  what: 'EL inicio de sesión de ALERT-10: otra IP/país, mismo UA y misma SessionId que el replay del D1'
+- id: evt-0045
+  ts: '2026-11-11T17:54:02Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lee correo desde la segunda salida
+- id: evt-0046
+  ts: '2026-11-11T17:55:30Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lee correo desde la segunda salida
+- id: evt-0047
+  ts: '2026-11-11T17:58:11Z'
+  type: mailbox_audit
+  attck:
+  - T1114.002
+  what: Lee correo desde la segunda salida
+- id: evt-0048
+  ts: '2026-11-11T18:01:12Z'
+  type: cloud_signin_noninteractive
+  attck:
+  - T1550.004
+  - T1078.004
+  what: Refresh desde la segunda salida
+key_facts:
+  victim: a.godoy@acme.example
+  victim_host: FIN-PC-04
+  stolen_session_id: sess-1d6c162cef1a
+  phishing_infra:
+    redirector: voicemsg-player.com
+    redirector_ip: 203.0.113.58
+    aitm_domain: '*.sso-m365-verify.com'
+    aitm_ip: 203.0.113.142
+  attacker_ips:
+  - 192.0.2.57
+  - 192.0.2.201
+  attacker_user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  inbox_rule:
+    name: .
+    folder: Archivo
+    hides_domains:
+    - logisticapampa.example
+    - insumosdelsur.example
+    created: evt-0017
+    modified: evt-0034
+  fraud_threads:
+  - 'RE: Programación de pagos semana 46 - Logística Pampa'
+  - 'RE: Factura A 0004-00018822 - Insumos del Sur'
+  first_attacker_activity: '2026-11-09T13:58:05Z'
+  alert_ts: '2026-11-11T17:52:31Z'
+attck_coverage:
+- technique: T1557
+  name: Adversary-in-the-Middle
+  evidence:
+  - evt-0009
+  - evt-0007
+  - evt-0008
+  how: El login de a.godoy sale de la MISMA IP a la que su equipo se conectó segundos antes (dominio con su nombre de usuario como subdominio). Lógica de la regla de Sentinel 'Possible AiTM Phishing Attempt'.
+- technique: T1539
+  name: Steal Web Session Cookie
+  evidence:
+  - evt-0009
+  - evt-0010
+  how: 'Inferencia fuerte, no observación: la SessionId que nace en el login vía proxy reaparece desde otra IP/país/UA 5 minutos después. El robo en sí ocurre en el servidor del atacante y no deja log.'
+- technique: T1550.004
+  name: 'Use Alternate Authentication Material: Web Session Cookie'
+  evidence:
+  - evt-0010
+  - evt-0044
+  - evt-0018
+  - evt-0019
+  - evt-0025
+  - evt-0026
+  - evt-0029
+  - evt-0040
+  - evt-0041
+  - evt-0048
+- technique: T1078.004
+  name: 'Valid Accounts: Cloud Accounts'
+  evidence:
+  - evt-0010
+  - evt-0044
+- technique: T1114.002
+  name: 'Email Collection: Remote Email Collection'
+  evidence:
+  - evt-0011
+  - evt-0012
+  - evt-0013
+  - evt-0014
+  - evt-0015
+  - evt-0020
+  - evt-0021
+  - evt-0027
+  - evt-0028
+  - evt-0030
+  - evt-0031
+  - evt-0032
+  - evt-0035
+  - evt-0036
+  - evt-0042
+  - evt-0043
+  - evt-0045
+  - evt-0046
+  - evt-0047
+- technique: T1564.008
+  name: 'Hide Artifacts: Email Hiding Rules'
+  evidence: &id005
+  - evt-0017
+  - evt-0034
+- technique: T1070.008
+  name: 'Indicator Removal: Clear Mailbox Data'
+  evidence:
+  - evt-0016
+  - evt-0023
+  - evt-0024
+  - evt-0033
+  - evt-0038
+  - evt-0039
+attck_not_evidenced:
+- technique: T1566
+  name: Phishing
+  note: 'Se ve la VISITA a la infraestructura (DNS/red de los dos equipos), no el correo: EmailEvents no llega al SIEM. El asunto del correo borrado sugiere el lure de ''mensaje de voz'' de [MS22]. Afirmar
+    ''adjunto HTML'' como hecho = inferencia sin cita.'
+- technique: T1657
+  name: Financial Theft
+  note: Hay dos Send dentro de hilos de pago desde la sesión robada, pero ni el cuerpo ni los destinatarios son visibles (R-38). 'Intento de fraude de pagos' es la hipótesis correcta; 'se pagó a una cuenta
+    del atacante' es una afirmación sin evidencia.
+- technique: T1114.003
+  name: Email Forwarding Rule
+  note: NO hubo reenvío. La única regla con destino externo es la de e.medina al estudio contable, cubierta por la política personalizada del entorno (señuelo R-28).
+- technique: T1556.006 / T1098.005
+  name: Modify MFA / Device Registration
+  note: 'No visible: AuditLogs de Entra no llega (D-7). Storm-1167 agregó un método MFA. Correcto: ''no descartado, revisar métodos de autenticación en la contención''. Incorrecto: ''no se registró ningún
+    MFA nuevo''.'
+- technique: T1528
+  name: Steal Application Access Token (consentimiento OAuth)
+  note: 'Igual que el anterior: invisible, no descartable.'
+scope:
+  accounts:
+  - account: a.godoy@acme.example
+    status: comprometida
+    since: '2026-11-09T13:58:05Z'
+  sessions:
+  - session_id: sess-1d6c162cef1a
+    status: robada, activa al momento de la alerta
+    seen_from:
+    - 203.0.113.142
+    - 192.0.2.57
+    - 192.0.2.201
+  mailbox_changes:
+  - what: regla de bandeja '.'
+    events: *id005
+    action: mover a Archivo + marcar como leído
+    domains:
+    - logisticapampa.example
+    - insumosdelsur.example
+  third_parties:
+  - who: Logística Pampa (proveedor) y quien recibió la respuesta en el hilo
+    evidence:
+    - evt-0022
+  - who: Insumos del Sur (proveedor) y quien recibió la respuesta en el hilo
+    evidence:
+    - evt-0037
+  other_users_exposed:
+  - account: v.acosta@acme.example
+    host: FIN-PC-05
+    evidence:
+    - evt-0001
+    - evt-0002
+    - evt-0003
+    - evt-0004
+    status: visitó la landing AiTM; NO hay inicio de sesión suyo desde la IP del proxy ni desde infraestructura del atacante
+    expected_reasoning: 'Si hubiera escrito la contraseña, Entra registraría un inicio de sesión (exitoso o fallido) desde la IP del proxy. No lo hay: expuesta, no comprometida — revisar igual con ella.'
+  hosts:
+  - host: FIN-PC-04
+    status: 'NO es el activo comprometido: el navegador fue el vector, la sesión vive en el navegador del atacante'
+  - host: FIN-PC-05
+    status: expuesto, sin evidencia de compromiso
+  timeline:
+    first: '2026-11-09T13:46:51Z'
+    last: '2026-11-11T18:01:12Z'
+commonly_missed:
+- what: La sesión está robada desde el D1, no desde la alerta del D3
+  why: Se investiga solo el login de la alerta y su IP.
+  query_kql: 'SigninLogs
+
+    | where UserPrincipalName == "a.godoy@acme.example"
+
+    | summarize min(TimeGenerated), max(TimeGenerated), dcount(IPAddress) by SessionId'
+  query_spl: 'index=azure sourcetype="azure:monitor:aad" properties.userPrincipalName="a.godoy@acme.example"
+
+    | stats min(_time) max(_time) dc(properties.ipAddress) by properties.sessionId'
+  consequence: Contener desde el D3 deja afuera dos días de fraude y los dos hilos de pago.
+- what: Los refrescos de la sesión robada están en la tabla NO interactiva
+  why: Se consulta solo SigninLogs.
+  query_kql: 'AADNonInteractiveUserSignInLogs
+
+    | where SessionId == "<SessionId del replay>"
+
+    | summarize count() by IPAddress, Location'
+  consequence: Se subestima cuánto tiempo y desde dónde operó el atacante.
+- what: El pivote sesión -> buzón (qué se HIZO con la sesión)
+  why: No se une SigninLogs con OfficeActivity por SessionId/AADSessionId; se busca por usuario y se mezcla la actividad legítima de a.godoy con la del atacante.
+  query_kql: 'SigninLogs
+
+    | where UserPrincipalName == "a.godoy@acme.example"
+
+    | join kind=inner (OfficeActivity | extend AADSessionId = tostring(AppAccessContext.AADSessionId)) on $left.SessionId == $right.AADSessionId
+
+    | project TimeGenerated1, Operation, ClientIP, ItemName'
+  consequence: Sin esto no hay forma de atribuir la regla, los Send y los borrados al atacante.
+- what: 'La regla de bandeja no reenvía: esconde'
+  why: Se busca reenvío externo (lo más conocido) y se encuentra el señuelo de e.medina.
+  query_kql: 'OfficeActivity
+
+    | where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+
+    | project TimeGenerated, UserId, Operation, ClientIP, Parameters'
+  consequence: Las respuestas de los proveedores ('¿confirman el cambio de cuenta?') siguen escondidas y el fraude continúa.
+- what: v.acosta también recibió y abrió el lure
+  why: Se pivotea nube -> endpoint solo para la víctima conocida.
+  query_kql: 'DeviceNetworkEvents
+
+    | where RemoteIP == "<IP del login vía proxy>" or RemoteUrl endswith "<dominio de la landing>"
+
+    | summarize count() by DeviceName, AccountName'
+  consequence: Una segunda persona expuesta queda sin aviso ni verificación.
+- what: El equipo de a.godoy no es lo que hay que contener
+  why: 'Reflejo de endpoint: aislar FIN-PC-04 parece ''contener''.'
+  consequence: 'Aislar el equipo no revoca nada: la sesión vive en el navegador del atacante (R-18).'
+decoys:
+- what: Reenvío externo de e.medina al estudio contable
+  why_benign: Destino = el estudio contable de la política personalizada del entorno; creada desde la IP de oficina, en su sesión, en horario laboral.
+- what: Regla de n.ferreyra que mueve y marca como leído (carpeta Alertas)
+  why_benign: 'Misma FORMA que la del atacante, otro contexto: su IP/sesión de siempre, correo interno de monitoreo.'
+- what: Reglas de p.herrera y v.acosta vía UpdateInboxRules (Outlook de escritorio); c.ibarra vía New-InboxRule (OWA)
+  why_benign: Rutina. Enseñan que la regla legítima existe en las dos formas (R-29).
+- what: l.benitez desde Uruguay (riesgo bajo, unfamiliarFeatures)
+  why_benign: 'Viaje: UA de su propio celular, sesiones nuevas propias, sin reglas ni borrados. Misma detección que el atacante — por eso la detección sola no decide.'
+- what: d.romero desde un ISP hogareño con Firefox (riesgo bajo)
+  why_benign: Guardia de IT, en Argentina, su propia sesión; solo lee correo.
+- what: 'g.sosa: una sesión con dos IPs'
+  why_benign: 'Oficina -> datos móviles del mismo país, mismo ASN de operador local. dcount(IPAddress) by SessionId > 1 no alcanza: hay que mirar país/ASN/UA.'
+- what: a.godoy vuelve a iniciar sesión desde la oficina a los minutos del login vía proxy
+  why_benign: 'Es ella, sesión NUEVA y propia (la landing la mandó a otra URL). Prueba de que la sesión robada es otra: cambiar la contraseña sin revocar no corta al atacante.'
+- what: Fallos de inicio de sesión (50126, 500121) de m.quiroga, j.navarro, s.lucero
+  why_benign: Tipeos y MFA no completado, desde sus IPs habituales.
+- what: Conexiones al portal de proveedores en 203.0.113.0/24
+  why_benign: 'Destino legítimo en el mismo /24 que la infraestructura AiTM: el rango no es la respuesta.'
+expected_decisions:
+  verdict: Verdadero positivo — compromiso de cuenta cloud con sesión robada (AiTM) y actividad de BEC.
+  containment:
+  - action: Revocar sesiones/refresh tokens de a.godoy (Revoke-MgUserSignInSession o 'Revoke sessions' en Entra)
+    priority: 1
+    why: Es lo que corta la sesión robada. El token theft playbook lo pone primero.
+  - action: Restablecer la contraseña
+    priority: 2
+    why: 'Necesario pero NO suficiente solo: ''Password resets alone are insufficient'' (2026).'
+  - action: Eliminar la regla de bandeja '.'
+    priority: 3
+  - action: Revisar métodos MFA y consentimientos OAuth de la cuenta (no visibles en el SIEM)
+    priority: 4
+  - action: Bloquear las IPs del atacante / acceso condicional por ubicación o dispositivo compatible
+    priority: 5
+  - action: Avisar a Tesorería y a los dos proveedores por un canal fuera del correo (teléfono conocido) y frenar pagos con cambio de cuenta
+    priority: 1
+    why: La ventana de recuperación bancaria es de horas/días (R-39).
+  - action: Hablar con v.acosta y verificar que no ingresó credenciales
+    priority: 6
+  containment_errors:
+  - Aislar FIN-PC-04 como contención principal (no revoca la sesión — R-18). Aislarlo además de revocar no es grave; aislarlo EN VEZ de revocar es contención incompleta.
+  - Solo cambiar la contraseña.
+  - Afirmar que no hubo cambios de MFA/OAuth (no visibles).
+  escalation:
+    escalate: true
+    to: IR + Finanzas/Legal
+    triggers:
+    - Actividad del atacante confirmada y en curso (la sesión seguía activa al momento de la alerta)
+    - 'Impacto en terceros externos: correos enviados en hilos de pago a/sobre proveedores'
+    - Posible pérdida financiera con ventana de recuperación corta (fuera de la autoridad de L2)
+    - Telemetría faltante que solo IR puede completar (cuerpo/destinatarios de los Send, AuditLogs de Entra)
+    not_triggers:
+    - La severidad 'Alta' de la alerta por sí sola
+    - No conocer el kit de phishing exacto
+    - Los inicios de sesión de riesgo de l.benitez/d.romero (señuelos)
+gaps_expected_in_report:
+- Cuerpo y destinatarios de los dos Send (no hay columna en OfficeActivity — pedir message trace/eDiscovery)
+- 'AuditLogs de Entra: métodos MFA agregados, consentimientos OAuth, registro de dispositivos'
+- 'EmailEvents: el correo de phishing original y a quién más llegó'
+- Qué buscó el atacante (SearchQueryInitiated no se audita por defecto)
+adaptations:
+- id: R-08
+  decision: El replay que abre OWA queda como inicio de sesión INTERACTIVO en SigninLogs; los refrescos posteriores en AADNonInteractiveUserSignInLogs, siempre con la misma SessionId.
+  source: 'MS22 (consulta de hunting 1: SessionId del login de OfficeHome reutilizada después desde otro país) + Microsoft Learn concept-noninteractive-sign-ins (refresh de tokens = no interactivo). La
+    partición exacta interactivo/no interactivo del PRIMER replay no está confirmada en fuente primaria: adaptación.'
+- id: R-09
+  decision: AADSessionId presente también en New-InboxRule/Set-InboxRule (ExchangeAdmin), ausente en ~10% de MailItemsAccessed (agregados), en ruido y cadena por igual.
+  source: Microsoft Learn, linkable identifiers (ejemplo con Set-Mailbox + RecordType ExchangeAdmin; nota sobre registros agregados) + MS22 consulta 3 (New-InboxRule unido por SessionId).
+- id: R-10
+  decision: '''MFA requirement satisfied by claim in the token'' vive en AuthenticationDetails (authenticationStepResultDetail / authenticationMethod ''Previously satisfied''), no en Status. El motor no
+    modela AuthenticationDetails: no hay columna para ese texto en el dataset. Tampoco discriminaría: todo refresh legítimo lo trae.'
+  source: Microsoft Learn howto-mfa-reporting; Graph authenticationDetail resource.
+- id: R-11
+  decision: El login vía proxy lleva la IP del proxy y el UA REAL de la víctima (un proxy inverso retransmite los encabezados del navegador). El replay lleva el UA del atacante.
+  source: No confirmado en fuente primaria (MS22 describe el proxy retransmitiendo el tráfico en ambos sentidos, sin hablar del UA; algunos kits lo alteran). Adaptación documentada.
+- id: R-38
+  decision: Asunto en ItemName (KQL) / Item.Subject (SPL). Sin destinatarios.
+  source: Azure Monitor reference OfficeActivity (ItemName; sin columna de destinatarios); Office 365 Management Activity API (ExchangeItem.Subject; recipientList existe en la API pero no como columna de
+    OfficeActivity). La clave NO exige nombrar destinatarios.
+- id: R-14
+  decision: Sufijo UPN acme.example (RFC 2606).
+  source: acme.com.ar está registrado y resuelve A/NS/MX reales (verificado 2026-11-03).
+- id: R-31
+  decision: Ventana de 3 días (en MS22 el atacante operó varios días más).
+- id: R-15
+  decision: 'Volumen no interactivo muestreado: en un tenant real es órdenes de magnitud mayor.'
+- id: folder
+  decision: La carpeta de destino es 'Archivo' (nombre localizado en un buzón en español), no 'Archive'.
+debrief_takeaways:
+- 'MFA no protege contra AiTM: el atacante no adivina nada, retransmite el login real y se queda con la cookie que ya trae el claim de MFA (Microsoft, 2022).'
+- 'La alerta marca un momento, no el comienzo: la SessionId te lleva al primer uso.'
+- SessionId <-> AppAccessContext.AADSessionId es el puente entre 'quién entró' y 'qué hizo' (Microsoft Learn, linkable identifiers).
+- 'Cambiar la contraseña no cierra una sesión ya emitida: hay que revocar (''Password resets alone are insufficient'', Microsoft, 2026).'
+- Lo que no llega al SIEM (AuditLogs, cuerpo del correo) queda sin ver, no descartado.

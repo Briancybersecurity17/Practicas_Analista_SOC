@@ -167,8 +167,15 @@ network:
 # `egress_ips`: IPs de salida pública de la oficina y la VPN. FICTICIAS:
 # son de documentación (RFC 5737, TEST-NET-2 / TEST-NET-3), no un bloque
 # real de internet — "parecen públicas" pero no lo son.
+#
+# `upn_suffix` (R-14, ronda sellada de SC-004, 2026-11-03): el diseño
+# proponía `acme.com.ar`, pero ese dominio está registrado y en uso real
+# (resuelve A/NS/MX públicos, verificado 2026-11-03). Se usa `acme.example`
+# — TLD reservado para documentación (RFC 2606, §2) — para no atribuirle a
+# una empresa real un tenant comprometido. Los `email:` de arriba siguen
+# en `@acme.local` (AD on-prem, deuda B de R-14).
 cloud:
-  upn_suffix: "acme.com.ar"
+  upn_suffix: "acme.example"
   egress_ips:
     - "198.51.100.10"   # oficina central (ficticia)
     - "198.51.100.20"   # VPN de acceso remoto (ficticia)

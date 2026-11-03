@@ -1,0 +1,129 @@
+# SC-004 — Sesión de Microsoft 365 usada desde un origen inusual
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+#
+# Igual que SC-002/SC-003, las fuentes van SIN `takeaways`: revelarían
+# lo que el caso espera que el alumno encuentre. Se muestran al cerrar
+# el caso (viven en la clave, `debrief_takeaways`).
+#
+# Dominio: acme.example (RFC 2606). El diseño proponía acme.com.ar, pero
+# está registrado y en uso real (R-14, verificado 2026-11-03).
+
+id: SC-004
+title: Sesión de Microsoft 365 usada desde un origen inusual
+family: identity_cloud
+level: L2
+estimated_minutes: 60
+
+# ── Fuentes reales verificadas ────────────────────────────────────────
+# Nombres de empresa, personas, dominios e IPs son ficticios.
+sources:
+  - title: "From cookie theft to BEC: Attackers use AiTM phishing sites as entry point to further financial fraud"
+    publisher: Microsoft Threat Intelligence
+    url: https://www.microsoft.com/en-us/security/blog/2022/07/12/from-cookie-theft-to-bec-attackers-use-aitm-phishing-sites-as-entry-point-to-further-financial-fraud/
+    published: 2022-07-12
+  - title: Detecting and mitigating a multi-stage AiTM phishing and BEC campaign
+    publisher: Microsoft Threat Intelligence
+    url: https://www.microsoft.com/en-us/security/blog/2023/06/08/detecting-and-mitigating-a-multi-stage-aitm-phishing-and-bec-campaign/
+    published: 2023-06-08
+  - title: Multistage AiTM phishing and BEC campaign abusing SharePoint
+    publisher: Microsoft Defender Security Research
+    url: https://www.microsoft.com/en-us/security/blog/2026/01/21/multistage-aitm-phishing-bec-campaign-abusing-sharepoint/
+    published: 2026-01-21
+  - title: Token theft playbook
+    publisher: Microsoft
+    url: https://learn.microsoft.com/en-us/security/operations/token-theft-playbook
+  - title: Track and investigate identity activities with linkable identifiers in Microsoft Entra
+    publisher: Microsoft
+    url: https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-track-linkable-identifiers
+
+# ── El entorno ────────────────────────────────────────────────────────
+environment:
+  org: ACME S.A.
+  sector: Servicios financieros
+  tenant: acme.example (Microsoft 365 E5, Entra ID P2)
+  user: a.godoy (Finanzas — Cuentas a pagar)
+  description: |
+    ACME sincroniza su Active Directory (ACME.LOCAL) con Entra ID; los
+    usuarios inician sesión en Microsoft 365 como nombre@acme.example.
+    Todos tienen MFA con Microsoft Authenticator; el acceso condicional
+    exige MFA pero no un dispositivo administrado. Cuentas a pagar
+    coordina por correo los pagos a proveedores con Tesorería. Muchos
+    empleados usan el celular; IT trabaja seguido por la VPN corporativa.
+    Las oficinas salen a internet por 198.51.100.10 y la VPN por
+    198.51.100.20.
+
+    El reenvío automático de correo a dominios externos está deshabilitado
+    por la política de correo saliente, con una única excepción aprobada:
+    una política personalizada que permite reenviar comprobantes al
+    estudio contable externo que audita a Finanzas (estudioruiz.example).
+
+    Al SIEM llegan los inicios de sesión de Entra ID (interactivos y no
+    interactivos), la auditoría de Exchange Online y la telemetría de red
+    y DNS de los equipos. Los registros de auditoría de directorio de
+    Entra ID (cambios de métodos MFA, consentimientos a aplicaciones,
+    registro de dispositivos) y los registros de correo entrante/saliente
+    NO se envían al SIEM.
+
+# ── La alerta que te llega ────────────────────────────────────────────
+alert:
+  id: ALERT-10
+  ts: 2026-11-11T17:52:31Z
+  severity: Alta
+  source: Microsoft Entra ID Protection (vía SIEM)
+  title: Posible robo de sesión de Microsoft 365 (AiTM)
+  description: |
+    Entra ID Protection marcó propiedades inusuales (riesgo medio) en un
+    inicio de sesión de a.godoy@acme.example con MFA satisfecho.
+
+    Esta es la única información que tenés.
+  initial_indicators:
+    user: a.godoy@acme.example
+    risk_event_type: unfamiliarFeatures
+
+# ── Qué se te pide ────────────────────────────────────────────────────
+objectives:
+  - Determinar si la alerta es un verdadero positivo
+  - Reconstruir la cadena (¿cómo entró, qué hizo con el acceso, cómo se queda?)
+  - Establecer el alcance real (sesiones, buzón, terceros afectados, desde cuándo)
+  - Decidir contención y si corresponde escalar a IR
+  - Documentar en el informe, incluyendo qué queda sin poder ver
+
+# ── Datos disponibles ─────────────────────────────────────────────────
+# KQL (Microsoft Sentinel): SigninLogs, AADNonInteractiveUserSignInLogs,
+# OfficeActivity y DeviceNetworkEvents (red y DNS de los equipos).
+# SPL: Entra ID vía azure:monitor:aad (category SignInLogs /
+# NonInteractiveUserSignInLogs), Office 365 Management Activity, Sysmon.
+available_data:
+  kql: [SigninLogs, AADNonInteractiveUserSignInLogs, OfficeActivity, DeviceNetworkEvents]
+  spl:
+    - 'index=azure sourcetype="azure:monitor:aad"'
+    - 'index=o365 sourcetype="o365:management:activity"'
+    - 'index=endpoint sourcetype="Sysmon:NetworkConnect"'
+    - 'index=endpoint sourcetype="Sysmon:DnsQuery"'
+    - 'index=endpoint sourcetype="sysmon:linux"'
+  time_range:
+    start: 2026-11-09T00:00:00Z
+    end: 2026-11-11T23:59:59Z
+
+# Corpus benigno contra el que se miden los FP de una regla de este caso:
+# 7 días de Entra ID + Exchange Online de ACME, sin ataque.
+benign_corpus: acme-m365-7d
+
+# ── Pistas bajo demanda (progresivas, no dan la respuesta) ────────────
+hints:
+  - level: 1
+    text: |
+      ¿Desde qué IPs, países y user-agents inicia sesión a.godoy los días
+      anteriores? ¿El inicio de sesión de la alerta es el único fuera de
+      ese patrón, o hay otros?
+  - level: 2
+    text: |
+      Un inicio de sesión de Entra ID crea una sesión que sobrevive a ese
+      momento. ¿Qué se hizo con esa sesión, en qué servicio, y desde dónde?
+  - level: 3
+    text: |
+      Cambiar la contraseña no cierra una sesión ya emitida. Y lo que no
+      llega a tu SIEM no quedó descartado: quedó sin ver.

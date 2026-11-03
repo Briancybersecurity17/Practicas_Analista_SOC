@@ -1,0 +1,760 @@
+# SC-004 — cadena de ataque. SELLADO (SPEC §4.2): solo motor y evaluador.
+# Generado por generate.py — no editar a mano.
+- id: evt-0001
+  ts: '2026-11-09T13:46:51Z'
+  type: dns_query
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  process:
+    image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    pid: 19852
+  query: voicemsg-player.com
+  answer: 203.0.113.58
+  record_type: A
+  chain_step: 1
+  attck: &id001
+  - T1566
+- id: evt-0002
+  ts: '2026-11-09T13:46:52Z'
+  type: network_connection
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  process:
+    image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    pid: 19852
+  dst:
+    ip: 203.0.113.58
+    port: 443
+    hostname: voicemsg-player.com
+  protocol: tcp
+  direction: outbound
+  chain_step: 2
+  attck: *id001
+- id: evt-0003
+  ts: '2026-11-09T13:46:55Z'
+  type: dns_query
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  process:
+    image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    pid: 19852
+  query: vacosta.sso-m365-verify.com
+  answer: 203.0.113.142
+  record_type: A
+  chain_step: 3
+  attck: &id002
+  - T1566
+  - T1557
+- id: evt-0004
+  ts: '2026-11-09T13:46:56Z'
+  type: network_connection
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  process:
+    image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    pid: 19852
+  dst:
+    ip: 203.0.113.142
+    port: 443
+    hostname: vacosta.sso-m365-verify.com
+  protocol: tcp
+  direction: outbound
+  chain_step: 4
+  attck: *id002
+- id: evt-0005
+  ts: '2026-11-09T13:51:08Z'
+  type: dns_query
+  host: FIN-PC-04
+  user: ACME\a.godoy
+  process:
+    image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    pid: 12444
+  query: voicemsg-player.com
+  answer: 203.0.113.58
+  record_type: A
+  chain_step: 5
+  attck: &id003
+  - T1566
+- id: evt-0006
+  ts: '2026-11-09T13:51:09Z'
+  type: network_connection
+  host: FIN-PC-04
+  user: ACME\a.godoy
+  process:
+    image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    pid: 12444
+  dst:
+    ip: 203.0.113.58
+    port: 443
+    hostname: voicemsg-player.com
+  protocol: tcp
+  direction: outbound
+  chain_step: 6
+  attck: *id003
+- id: evt-0007
+  ts: '2026-11-09T13:51:12Z'
+  type: dns_query
+  host: FIN-PC-04
+  user: ACME\a.godoy
+  process:
+    image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    pid: 12444
+  query: agodoy.sso-m365-verify.com
+  answer: 203.0.113.142
+  record_type: A
+  chain_step: 7
+  attck: &id004
+  - T1566
+  - T1557
+- id: evt-0008
+  ts: '2026-11-09T13:51:13Z'
+  type: network_connection
+  host: FIN-PC-04
+  user: ACME\a.godoy
+  process:
+    image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    pid: 12444
+  dst:
+    ip: 203.0.113.142
+    port: 443
+    hostname: agodoy.sso-m365-verify.com
+  protocol: tcp
+  direction: outbound
+  chain_step: 8
+  attck: *id004
+- id: evt-0009
+  ts: '2026-11-09T13:52:40Z'
+  type: cloud_signin
+  user_principal_name: a.godoy@acme.example
+  ip_address: 203.0.113.142
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.0.0
+  client_app_used: Browser
+  app_display_name: OfficeHome
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: US
+  autonomous_system_number: '14061'
+  unique_token_identifier: hEyiGt9wpyW6nIV3-NXCUh
+  authentication_requirement: multiFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  is_interactive: 'true'
+  chain_step: 9
+  attck:
+  - T1557
+  - T1539
+- id: evt-0010
+  ts: '2026-11-09T13:58:05Z'
+  type: cloud_signin
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.57
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: NL
+  autonomous_system_number: '9009'
+  unique_token_identifier: GW4GDUDSps5C8jOIaL-PAK
+  authentication_requirement: multiFactorAuthentication
+  risk_event_types_v2: '["unfamiliarFeatures"]'
+  risk_level_during_signin: low
+  is_interactive: 'true'
+  chain_step: 10
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0011
+  ts: '2026-11-09T14:00:31Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:61658
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 13
+  attck:
+  - T1114.002
+- id: evt-0012
+  ts: '2026-11-09T14:01:12Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:16264
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 14
+  attck:
+  - T1114.002
+- id: evt-0013
+  ts: '2026-11-09T14:02:40Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:39466
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 15
+  attck:
+  - T1114.002
+- id: evt-0014
+  ts: '2026-11-09T14:04:05Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:61986
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 16
+  attck:
+  - T1114.002
+- id: evt-0015
+  ts: '2026-11-09T14:06:58Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:20823
+  client_info_string: Client=OWA;Action=ViaProxy
+  chain_step: 17
+  attck:
+  - T1114.002
+- id: evt-0016
+  ts: '2026-11-09T14:09:12Z'
+  type: mailbox_audit
+  operation: MoveToDeletedItems
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:39353
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  item:
+    subject: Mensaje de voz de +54 11 4312-7780 (00:47)
+  chain_step: 18
+  attck:
+  - T1070.008
+- id: evt-0017
+  ts: '2026-11-09T14:11:40Z'
+  type: mailbox_audit
+  operation: New-InboxRule
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:5805
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  parameters:
+  - .
+  - logisticapampa.example
+  - Archivo
+  - 'True'
+  - 'True'
+  object_id: a.godoy@acme.example\.
+  chain_step: 19
+  attck:
+  - T1564.008
+- id: evt-0018
+  ts: '2026-11-09T14:24:00Z'
+  type: cloud_signin_noninteractive
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.57
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: NL
+  autonomous_system_number: '9009'
+  unique_token_identifier: jgHAekPMjtQEgf6ASiFUDH
+  authentication_requirement: singleFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  chain_step: 11
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0019
+  ts: '2026-11-09T15:01:00Z'
+  type: cloud_signin_noninteractive
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.57
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: NL
+  autonomous_system_number: '9009'
+  unique_token_identifier: lRT7jJvdcGQgHWi0BgP4eL
+  authentication_requirement: singleFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  chain_step: 12
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0020
+  ts: '2026-11-09T16:37:02Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:12611
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 20
+  attck:
+  - T1114.002
+- id: evt-0021
+  ts: '2026-11-09T16:39:47Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:52522
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 21
+  attck:
+  - T1114.002
+- id: evt-0022
+  ts: '2026-11-09T16:44:18Z'
+  type: mailbox_audit
+  operation: Send
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:4256
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  item:
+    subject: 'RE: Programación de pagos semana 46 - Logística Pampa'
+  chain_step: 22
+  attck:
+  - T1657
+- id: evt-0023
+  ts: '2026-11-09T16:44:51Z'
+  type: mailbox_audit
+  operation: MoveToDeletedItems
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:46847
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  item:
+    subject: 'RE: Programación de pagos semana 46 - Logística Pampa'
+  chain_step: 23
+  attck:
+  - T1070.008
+- id: evt-0024
+  ts: '2026-11-09T16:45:20Z'
+  type: mailbox_audit
+  operation: SoftDelete
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:63772
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  item:
+    subject: 'RE: Programación de pagos semana 46 - Logística Pampa'
+  chain_step: 24
+  attck:
+  - T1070.008
+- id: evt-0025
+  ts: '2026-11-09T21:05:44Z'
+  type: cloud_signin_noninteractive
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.57
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: NL
+  autonomous_system_number: '9009'
+  unique_token_identifier: OdTyXbUrwuc0Hf9NSqceop
+  authentication_requirement: singleFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  chain_step: 25
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0026
+  ts: '2026-11-10T01:12:09Z'
+  type: cloud_signin_noninteractive
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.57
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: NL
+  autonomous_system_number: '9009'
+  unique_token_identifier: UPViwPo41aBMPuDEuN5vOS
+  authentication_requirement: singleFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  chain_step: 26
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0027
+  ts: '2026-11-10T01:13:30Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:50965
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 27
+  attck:
+  - T1114.002
+- id: evt-0028
+  ts: '2026-11-10T01:15:02Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:55045
+  client_info_string: Client=OWA;Action=ViaProxy
+  chain_step: 28
+  attck:
+  - T1114.002
+- id: evt-0029
+  ts: '2026-11-10T11:40:17Z'
+  type: cloud_signin_noninteractive
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.57
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: NL
+  autonomous_system_number: '9009'
+  unique_token_identifier: t-BSIPiYCi0mLFWyYsd6jZ
+  authentication_requirement: singleFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  chain_step: 29
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0030
+  ts: '2026-11-10T11:41:03Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:26604
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 30
+  attck:
+  - T1114.002
+- id: evt-0031
+  ts: '2026-11-10T11:41:50Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:50491
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 31
+  attck:
+  - T1114.002
+- id: evt-0032
+  ts: '2026-11-10T11:43:22Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:60324
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 32
+  attck:
+  - T1114.002
+- id: evt-0033
+  ts: '2026-11-10T11:44:10Z'
+  type: mailbox_audit
+  operation: SoftDelete
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:43015
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  item:
+    subject: 'RE: RE: Programación de pagos semana 46 - Logística Pampa'
+  chain_step: 33
+  attck:
+  - T1070.008
+- id: evt-0034
+  ts: '2026-11-10T15:20:36Z'
+  type: mailbox_audit
+  operation: Set-InboxRule
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:41359
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  parameters:
+  - .
+  - logisticapampa.example
+  - insumosdelsur.example
+  - Archivo
+  - 'True'
+  - 'True'
+  object_id: a.godoy@acme.example\.
+  chain_step: 34
+  attck:
+  - T1564.008
+- id: evt-0035
+  ts: '2026-11-10T15:31:12Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:47055
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 35
+  attck:
+  - T1114.002
+- id: evt-0036
+  ts: '2026-11-10T15:33:40Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:1043
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 36
+  attck:
+  - T1114.002
+- id: evt-0037
+  ts: '2026-11-10T15:38:05Z'
+  type: mailbox_audit
+  operation: Send
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:2126
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  item:
+    subject: 'RE: Factura A 0004-00018822 - Insumos del Sur'
+  chain_step: 37
+  attck:
+  - T1657
+- id: evt-0038
+  ts: '2026-11-10T15:38:41Z'
+  type: mailbox_audit
+  operation: MoveToDeletedItems
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:52257
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  item:
+    subject: 'RE: Factura A 0004-00018822 - Insumos del Sur'
+  chain_step: 38
+  attck:
+  - T1070.008
+- id: evt-0039
+  ts: '2026-11-10T15:39:02Z'
+  type: mailbox_audit
+  operation: SoftDelete
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:32928
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  item:
+    subject: 'RE: Factura A 0004-00018822 - Insumos del Sur'
+  chain_step: 39
+  attck:
+  - T1070.008
+- id: evt-0040
+  ts: '2026-11-10T21:47:30Z'
+  type: cloud_signin_noninteractive
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.57
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: NL
+  autonomous_system_number: '9009'
+  unique_token_identifier: VdlyrQyiqpc7UY7iJUUsX1
+  authentication_requirement: singleFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  chain_step: 40
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0041
+  ts: '2026-11-11T03:30:55Z'
+  type: cloud_signin_noninteractive
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.57
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: NL
+  autonomous_system_number: '9009'
+  unique_token_identifier: vchiS-rubHqaC4oO3krXt2
+  authentication_requirement: singleFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  chain_step: 41
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0042
+  ts: '2026-11-11T03:31:40Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:56648
+  client_info_string: Client=OWA;Action=ViaProxy
+  chain_step: 42
+  attck:
+  - T1114.002
+- id: evt-0043
+  ts: '2026-11-11T03:33:05Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.57:13609
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 43
+  attck:
+  - T1114.002
+- id: evt-0044
+  ts: '2026-11-11T17:52:31Z'
+  type: cloud_signin
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.201
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: DE
+  autonomous_system_number: '9009'
+  unique_token_identifier: PlPr8boqUuq4rbWhOXgT1e
+  authentication_requirement: multiFactorAuthentication
+  risk_event_types_v2: '["unfamiliarFeatures"]'
+  risk_level_during_signin: medium
+  is_interactive: 'true'
+  chain_step: 44
+  attck:
+  - T1550.004
+  - T1078.004
+- id: evt-0045
+  ts: '2026-11-11T17:54:02Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.201:44524
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 46
+  attck:
+  - T1114.002
+- id: evt-0046
+  ts: '2026-11-11T17:55:30Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.201:60660
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 47
+  attck:
+  - T1114.002
+- id: evt-0047
+  ts: '2026-11-11T17:58:11Z'
+  type: mailbox_audit
+  operation: MailItemsAccessed
+  user_id: a.godoy@acme.example
+  mailbox_owner_upn: a.godoy@acme.example
+  client_ip: 192.0.2.201:16024
+  client_info_string: Client=OWA;Action=ViaProxy
+  app_access_context:
+    aad_session_id: sess-1d6c162cef1a
+  chain_step: 48
+  attck:
+  - T1114.002
+- id: evt-0048
+  ts: '2026-11-11T18:01:12Z'
+  type: cloud_signin_noninteractive
+  user_principal_name: a.godoy@acme.example
+  ip_address: 192.0.2.201
+  user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+  client_app_used: Browser
+  app_display_name: Office 365 Exchange Online
+  result_type: '0'
+  conditional_access_status: success
+  session_id: sess-1d6c162cef1a
+  location_country: DE
+  autonomous_system_number: '9009'
+  unique_token_identifier: vA-egXxYh10ULxv_zWlFk-
+  authentication_requirement: singleFactorAuthentication
+  risk_event_types_v2: '[]'
+  risk_level_during_signin: none
+  chain_step: 45
+  attck:
+  - T1550.004
+  - T1078.004

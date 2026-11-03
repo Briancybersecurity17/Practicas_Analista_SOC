@@ -11,7 +11,7 @@
 # ejercicio.
 #
 # empresa-ejemplo.com es un dominio inventado para este dataset — no es
-# acme.com.ar (SC-004 real). Las IPs usan rangos reservados para
+# acme.example (SC-004 real). Las IPs usan rangos reservados para
 # documentación (RFC 5737): 203.0.113.0/24 (TEST-NET-3) para el
 # atacante, 198.51.100.0/24 (TEST-NET-2) para tráfico legítimo.
 #
