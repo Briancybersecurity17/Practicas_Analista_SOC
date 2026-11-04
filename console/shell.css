@@ -423,6 +423,29 @@
   color: var(--fg-faint, #5d6876);
 }
 
+.opt-wide { grid-column: 1 / -1; }
+
+.cred-list { display: flex; flex-direction: column; gap: 10px; }
+.cred-row {
+  display: grid;
+  grid-template-columns: 140px 1fr auto 180px;
+  align-items: center;
+  gap: 10px;
+}
+.cred-label { font: 500 12px/1.4 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
+.cred-input {
+  padding: 8px 10px;
+  font: 400 13px/1.4 var(--mono, monospace);
+  background: var(--bg-input, #0a0e14);
+  color: var(--fg, #d7dde6);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.cred-status {
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+}
+
 /* Bloque 5: tablero de arrastre de la simulación de decisión ----------
    Tokens: --line/--fg/--bg/--bg-raised/--fg-dim ya existen en
    console.css (:root) con estos mismos valores de fallback. */

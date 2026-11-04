@@ -26,6 +26,13 @@ progress/*/training*.json
 progress/*/realtime-*.json
 progress/*/selfcheck-*.json
 progress/*/interview.json
+progress/*/current-scenario.json
+
+# API keys de los proveedores de IA del profesor (console/ai_credentials.py,
+# v2.6) — un secreto real, nunca un puntero público. Agregado ANTES de que
+# el archivo exista para que no dependa de que nadie se acuerde de este
+# paso al crearlo.
+progress/*/ai-credentials.json
 
 # Material externo de Devel Group (programa de capacitación de Brian):
 # referencia para mejorar el simulador, no contenido del proyecto.

@@ -522,6 +522,69 @@ function renderOptions() {
   note.textContent = window.SOCConsole.currentSkin() === "hud"
     ? "El tema HUD es oscuro por definición: claro/oscuro solo aplica al sobrio."
     : "El stack cambia los ejercicios de entrenamiento; el caso de análisis usa el de lab.config.yaml.";
+
+  renderAICredentials();
+}
+
+/* Las API keys del profesor de IA viven en disco (progress/<usuario>/),
+ * no en localStorage como el resto de Opciones -- las necesita el
+ * BACKEND para llamar al proveedor, no el navegador. Por eso esto pega
+ * contra el servidor en vez de leer una preferencia local, y por eso
+ * `status()` nunca devuelve la key completa: el input se limpia después
+ * de guardar y el placeholder muestra, como mucho, la versión enmascarada. */
+const AI_PROVIDERS = [
+  ["groq", "Groq"],
+  ["gemini", "Google Gemini"],
+  ["openrouter", "OpenRouter"],
+];
+
+async function renderAICredentials() {
+  const host = q("#cred-list");
+  if (!host) return;
+  const r = await api("/api/options/ai-status", {});
+  const providers = r.ok ? r.providers : {};
+  host.replaceChildren();
+  for (const [id, label] of AI_PROVIDERS) {
+    const info = providers[id] || { configured: false, preview: null };
+    const row = node("div", "cred-row");
+    row.append(node("span", "cred-label", label));
+
+    const input = document.createElement("input");
+    input.type = "password";
+    input.className = "cred-input";
+    input.autocomplete = "off";
+    input.placeholder = info.configured ? info.preview : "Pegá tu API key";
+    input.dataset.provider = id;
+    row.append(input);
+
+    const save = node("button", "small ghost cred-save", "Guardar");
+    save.type = "button";
+    save.dataset.provider = id;
+    row.append(save);
+
+    row.append(node("span", "cred-status",
+      info.configured ? `configurada (${info.preview})` : "sin configurar"));
+    host.append(row);
+  }
+}
+
+function wireAICredentials() {
+  const host = q("#cred-list");
+  if (!host) return;
+  host.addEventListener("click", async (ev) => {
+    const btn = ev.target.closest(".cred-save");
+    if (!btn) return;
+    const provider = btn.dataset.provider;
+    const input = host.querySelector(`input[data-provider="${provider}"]`);
+    const key = input.value;
+    const r = await api("/api/options/ai-save", { provider, key });
+    if (!r.ok) {
+      window.SOCConsole.toast(r.error || "No se pudo guardar la key", true);
+      return;
+    }
+    window.SOCConsole.toast(key ? "Key guardada." : "Key borrada.");
+    renderAICredentials();
+  });
 }
 
 /* ── Entrenamiento: el mapa del camino ───────────────────────────────── */
@@ -3830,6 +3893,7 @@ function bootShell() {
   wireOrg();
   wireLogMgmt();
   wireThreatIntel();
+  wireAICredentials();
   wireEmailSecurity();
   wireComms();
   wireNewsletter();

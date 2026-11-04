@@ -46,6 +46,7 @@ sys.path.insert(0, str(ROOT / "training"))
 
 import yaml  # noqa: E402
 
+import ai_credentials  # noqa: E402
 import current_scenario  # noqa: E402
 import blocks as pathway  # noqa: E402
 import edr  # noqa: E402
@@ -1546,6 +1547,26 @@ def api_email_restore(_payload):
     return {"ok": True, "deleted_ids": []}
 
 
+def api_options_ai_status(_payload):
+    """
+    Solo-lectura. Nunca devuelve la key completa -- `ai_credentials.status`
+    ya la enmascara antes de que esto exista. Si algún día se filtra una
+    key entera por HTTP, es un bug de ESTA función (o de `mask`), no del
+    frontend que la muestra.
+    """
+    return {"ok": True, "providers": ai_credentials.status(PROGRESS)}
+
+
+def api_options_ai_save(payload):
+    provider = (payload.get("provider") or "").strip()
+    if provider not in ai_credentials.PROVIDERS:
+        return {"ok": False,
+                "error": f"Proveedor desconocido: {provider!r}."}
+    key = payload.get("key") or ""
+    ai_credentials.save_key(PROGRESS, provider, key)
+    return {"ok": True, "providers": ai_credentials.status(PROGRESS)}
+
+
 def api_newsletter_list(payload):
     news = newsletter.load_news()
     news = newsletter.filter_news(
@@ -1762,6 +1783,9 @@ ROUTES = {
     "/api/email/restore": api_email_restore,
     # v2.8 — Organización ACME / Comunicación Interna / Newsletter
     "/api/newsletter/list": api_newsletter_list,
+    # v2.6 (profesor de IA) — Opciones / credenciales de proveedores
+    "/api/options/ai-status": api_options_ai_status,
+    "/api/options/ai-save": api_options_ai_save,
     # Entrevista técnica (SPEC §14bis.3, interview-bank.yaml)
     "/api/interview/next": api_interview_next,
     "/api/interview/answer": api_interview_answer,
@@ -1791,6 +1815,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/threat-intel/lookup",
              "/api/email/inbox",
              "/api/newsletter/list",
+             "/api/options/ai-status",
              "/api/interview/next", "/api/interview/history",
              "/api/interview/rubric",
              "/api/monitoring/alerts", "/api/playbook/get")
