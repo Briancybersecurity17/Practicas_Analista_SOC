@@ -648,6 +648,7 @@
     <span class="brand">SOC SIM</span>
     <div class="chips" id="lab-chips"></div>
     <div class="top-right">
+      <button class="small ghost" id="btn-teacher-open" title="Profesor de IA">Profesor</button>
       <button class="small ghost" id="btn-skin" title="Cambiar tema visual">HUD</button>
       <button class="small ghost" id="btn-theme" title="Claro / oscuro">◐</button>
     </div>
@@ -998,6 +999,27 @@
       <button class="small ghost" id="btn-ref-close" aria-label="Cerrar referencia">✕</button>
     </header>
     <div class="ref-body" id="ref-body"></div>
+  </div>
+</div>
+
+<!-- PROFESOR DE IA (overlay) — chat EN VIVO, mismo molde que #ref-overlay
+     (docs/superpowers/plans/2026-11-04-profesor-ia-chat-en-vivo-slice1.md,
+     Task 5). -->
+<div class="teacher-overlay" id="teacher-overlay" hidden role="dialog"
+     aria-modal="true" aria-labelledby="teacher-title">
+  <div class="teacher-sheet" id="teacher-sheet">
+    <header class="teacher-head">
+      <h2 id="teacher-title">Profesor de IA</h2>
+      <span class="teacher-hint">Esc para cerrar</span>
+      <button class="small ghost" id="btn-teacher-close" aria-label="Cerrar profesor">✕</button>
+    </header>
+    <div class="teacher-messages" id="teacher-messages"></div>
+    <form class="teacher-form" id="teacher-form">
+      <label class="sr-only" for="teacher-input">Tu pregunta</label>
+      <textarea id="teacher-input" rows="2"
+        placeholder="Preguntale algo al profesor (conceptos, KQL/SPL, MITRE)..."></textarea>
+      <button class="primary" id="btn-teacher-send" type="submit">Enviar</button>
+    </form>
   </div>
 </div>
 

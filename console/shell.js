@@ -1798,6 +1798,92 @@ function closeReference() {
 
 function refOpen() { return !q("#ref-overlay").hidden; }
 
+/* ── Profesor de IA (overlay) — chat EN VIVO, mismo molde que
+   wireReference/closeReference/refOpen (docs/superpowers/plans/
+   2026-11-04-profesor-ia-chat-en-vivo-slice1.md, Task 5). */
+
+const TEACHER = { sending: false, back: null };
+
+async function openTeacherChat() {
+  TEACHER.back = document.activeElement;
+  const r = await api("/api/state", {});
+  // `/api/state` no sigue el shape {ok, ...} de los endpoints de escritura
+  // -- es público y siempre disponible, nunca reporta error (mismo
+  // criterio que `refreshSession()` en console.js:1072, que chequea
+  // `st.session` directo). Chequear `r.ok` acá (undefined siempre)
+  // vaciaba el historial en CADA reapertura del panel.
+  renderTeacherMessages(r.session ? (r.session.teacher_chat || []) : []);
+  q("#teacher-overlay").hidden = false;
+  q("#teacher-input").focus({ preventScroll: true });
+}
+
+function closeTeacherChat() {
+  q("#teacher-overlay").hidden = true;
+  if (TEACHER.back && TEACHER.back.focus) TEACHER.back.focus({ preventScroll: true });
+  TEACHER.back = null;
+}
+
+function teacherOpen() { return !q("#teacher-overlay").hidden; }
+
+function appendTeacherBubble(cls, text) {
+  const host = q("#teacher-messages");
+  host.append(node("p", `teacher-msg ${cls}`, text));
+  host.scrollTop = host.scrollHeight;
+  return host.lastElementChild;
+}
+
+function renderTeacherMessages(history) {
+  const host = q("#teacher-messages");
+  host.replaceChildren();
+  for (const entry of history) {
+    host.append(node("p", "teacher-msg teacher-msg-q", entry.question));
+    host.append(node("p", "teacher-msg teacher-msg-a", entry.answer));
+  }
+  host.scrollTop = host.scrollHeight;
+}
+
+async function sendTeacherQuestion() {
+  if (TEACHER.sending) return;
+  const input = q("#teacher-input");
+  const question = input.value.trim();
+  if (!question) return;
+  TEACHER.sending = true;
+  q("#btn-teacher-send").disabled = true;
+  appendTeacherBubble("teacher-msg-q", question);
+  input.value = "";
+  const pending = appendTeacherBubble("teacher-msg-pending", "Pensando…");
+  const r = await api("/api/teacher/ask", { question });
+  pending.remove();
+  TEACHER.sending = false;
+  q("#btn-teacher-send").disabled = false;
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "El profesor no está disponible ahora mismo.", true);
+    return;
+  }
+  appendTeacherBubble("teacher-msg-a", r.answer);
+}
+
+function wireTeacherChat() {
+  q("#btn-teacher-close").addEventListener("click", closeTeacherChat);
+  q("#teacher-overlay").addEventListener("click", (ev) => {
+    if (ev.target === q("#teacher-overlay")) closeTeacherChat();
+  });
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest("#btn-teacher-open")) openTeacherChat();
+  });
+  q("#teacher-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    sendTeacherQuestion();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (teacherOpen() && ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      closeTeacherChat();
+    }
+  }, true);
+}
+
 function renderReference() {
   const ref = SH.ref;
   q("#ref-title").textContent = ref.title;
@@ -3885,8 +3971,11 @@ function bootShell() {
     `stack ${SH.stack.toUpperCase()} · andamiaje ${SH.scaffold}`;
 
   // `wireReference` va PRIMERO porque su listener de teclado es de captura y
-  // tiene que poder cortarle el Esc al del menú.
+  // tiene que poder cortarle el Esc al del menú. `wireTeacherChat` es el
+  // mismo motivo: su propio Esc de captura tiene que poder cortarle el
+  // evento al del menú.
   wireReference();
+  wireTeacherChat();
   wireSplash();
   wireMenu();
   wireTraining();

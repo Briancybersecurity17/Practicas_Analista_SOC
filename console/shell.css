@@ -1507,6 +1507,99 @@
 
 .ref-body { padding: 18px 20px 24px; }
 
+/* ── Profesor de IA (overlay) — mismo molde que .ref-overlay/.ref-sheet/
+   .ref-head (docs/superpowers/plans/2026-11-04-profesor-ia-chat-en-vivo-
+   slice1.md, Task 5). */
+
+.teacher-overlay[hidden] { display: none !important; }
+
+.teacher-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: start center;
+  padding: 0 16px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bg, #0d1117) 82%, #000);
+}
+
+.teacher-sheet {
+  width: min(680px, 100%);
+  margin: 4vh 0;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--accent-dim, #2a4866);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer, none);
+}
+
+.teacher-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px 13px;
+  background: var(--bg-panel, #141a22);
+  border-bottom: 1px solid var(--line, #262e3a);
+}
+.teacher-head h2 {
+  margin: 0;
+  font: 700 15px/1 var(--display, var(--sans, sans-serif));
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.teacher-hint {
+  margin-left: auto;
+  font: 400 10.5px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-faint, #5d6876);
+}
+
+.teacher-messages {
+  padding: 18px 20px 24px;
+  overflow-y: auto;
+  max-height: 50vh;
+}
+
+.teacher-msg {
+  max-width: 85%;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: var(--r-sm, 3px);
+  font: 400 13px/1.55 var(--sans, sans-serif);
+  white-space: pre-wrap;
+}
+.teacher-msg-q {
+  margin-left: auto;
+  background: var(--accent-dim, #2a4866);
+  color: var(--fg, #e6edf3);
+}
+.teacher-msg-a {
+  background: var(--bg-input, #1b222c);
+  color: var(--fg, #e6edf3);
+}
+.teacher-msg-pending {
+  background: var(--bg-input, #1b222c);
+  color: var(--fg-dim, #8b97a6);
+  font-style: italic;
+}
+
+.teacher-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--line, #262e3a);
+}
+.teacher-form textarea {
+  flex: 1;
+  resize: vertical;
+}
+
 .ref-intro {
   margin-bottom: 20px;
   padding-bottom: 16px;
