@@ -1806,13 +1806,23 @@ const TEACHER = { sending: false, back: null };
 
 async function openTeacherChat() {
   TEACHER.back = document.activeElement;
-  const r = await api("/api/state", {});
-  // `/api/state` no sigue el shape {ok, ...} de los endpoints de escritura
-  // -- es público y siempre disponible, nunca reporta error (mismo
-  // criterio que `refreshSession()` en console.js:1072, que chequea
-  // `st.session` directo). Chequear `r.ok` acá (undefined siempre)
-  // vaciaba el historial en CADA reapertura del panel.
-  renderTeacherMessages(r.session ? (r.session.teacher_chat || []) : []);
+  // Si hay una pregunta en vuelo (`TEACHER.sending`), NO pisar el DOM --
+  // `sendTeacherQuestion` todavía tiene la referencia a la burbuja
+  // "Pensando…" en el `#teacher-messages` actual. Si se reabre el panel
+  // mientras tanto y se vuelve a pedir `/api/state` + `replaceChildren`,
+  // esa referencia queda huérfana (removerla es un no-op) y la
+  // respuesta, cuando llega, se agrega sin su pregunta -- la historia
+  // recién fetcheada tampoco la tiene todavía (no se persistió hasta que
+  // esa llamada termina).
+  if (!TEACHER.sending) {
+    const r = await api("/api/state", {});
+    // `/api/state` no sigue el shape {ok, ...} de los endpoints de escritura
+    // -- es público y siempre disponible, nunca reporta error (mismo
+    // criterio que `refreshSession()` en console.js:1072, que chequea
+    // `st.session` directo). Chequear `r.ok` acá (undefined siempre)
+    // vaciaba el historial en CADA reapertura del panel.
+    renderTeacherMessages(r.session ? (r.session.teacher_chat || []) : []);
+  }
   q("#teacher-overlay").hidden = false;
   q("#teacher-input").focus({ preventScroll: true });
 }
@@ -1857,6 +1867,10 @@ async function sendTeacherQuestion() {
   TEACHER.sending = false;
   q("#btn-teacher-send").disabled = false;
   if (!r.ok) {
+    // Hallazgo diferido de la revisión final: antes de este fix, un
+    // fallo de red hacía perder la pregunta del input (ya se había
+    // vaciado arriba) -- el alumno tenía que volver a escribirla.
+    input.value = question;
     window.SOCConsole.toast(r.error || "El profesor no está disponible ahora mismo.", true);
     return;
   }
