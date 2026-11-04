@@ -94,11 +94,34 @@ def chat(provider, api_key, messages, model=None, retries=2, timeout=30):
             last_error = f"HTTP {e.code}: {raw[:400]}"
             if e.code in (429, 503) and attempt < retries:
                 wait = e.headers.get("Retry-After")
-                time.sleep(float(wait) if wait else 2 ** attempt)
+                try:
+                    sleep_for = float(wait) if wait else 2 ** attempt
+                except ValueError:
+                    # `Retry-After` también puede venir como fecha HTTP
+                    # (RFC 7231), no solo segundos -- no vale la pena
+                    # parsearla, el backoff exponencial ya cubre el caso.
+                    sleep_for = 2 ** attempt
+                time.sleep(min(sleep_for, 30))
                 continue
             break
         except urllib.error.URLError as e:
             last_error = f"error de red: {e.reason}"
+            break
+        except (TimeoutError, OSError) as e:
+            # Hallazgo de la revisión final del branch (2026-11-04): un
+            # proveedor que tarda más que `timeout` en responder puede
+            # levantar un `TimeoutError` crudo sin envolverlo en
+            # `URLError` (confirmado en vivo, Python 3.11) -- sin este
+            # except, eso se propagaba hasta `chat_with_fallback` y
+            # cortaba la cadena de fallback en el primer proveedor lento.
+            last_error = f"timeout/error de conexión: {e}"
+            break
+        except (KeyError, IndexError, TypeError, ValueError,
+                json.JSONDecodeError) as e:
+            # Un 200 con un body que no tiene la forma esperada (ej. un
+            # error de proveedor servido con status 200) no debe tirar
+            # para arriba -- es un fallo de ESE proveedor, no un bug acá.
+            last_error = f"respuesta inesperada del proveedor: {type(e).__name__}: {e}"
             break
     return None, last_error
 
