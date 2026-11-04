@@ -47,6 +47,7 @@ sys.path.insert(0, str(ROOT / "training"))
 import yaml  # noqa: E402
 
 import ai_credentials  # noqa: E402
+import teacher  # noqa: E402
 import current_scenario  # noqa: E402
 import blocks as pathway  # noqa: E402
 import edr  # noqa: E402
@@ -290,6 +291,7 @@ def api_state(_payload):
             "hints_used": session["hints_used"],
             "timeline": session["timeline"],
             "hints_revealed": sc.get("hints", [])[: session["hints_used"]],
+            "teacher_chat": session.get("teacher_chat", []),
         },
     }
 
@@ -1567,6 +1569,21 @@ def api_options_ai_save(payload):
     return {"ok": True, "providers": ai_credentials.status(PROGRESS)}
 
 
+# ── Profesor de IA -- chat EN VIVO (Slice 1, spec §12) ────────────────
+def api_teacher_ask(payload):
+    question = (payload.get("question") or "").strip()
+    credentials = ai_credentials.read_all(PROGRESS)
+    result = teacher.answer_live(question, credentials, progress_dir=PROGRESS)
+    if not result["ok"]:
+        return result
+    session = LAB.load_session()
+    session.setdefault("teacher_chat", []).append({
+        "question": question, "answer": result["answer"],
+        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    LAB.save_session(session)
+    return {"ok": True, "answer": result["answer"]}
+
+
 def api_newsletter_list(payload):
     news = newsletter.load_news()
     news = newsletter.filter_news(
@@ -1786,6 +1803,8 @@ ROUTES = {
     # v2.6 (profesor de IA) — Opciones / credenciales de proveedores
     "/api/options/ai-status": api_options_ai_status,
     "/api/options/ai-save": api_options_ai_save,
+    # Profesor de IA -- chat EN VIVO (Slice 1, spec §12)
+    "/api/teacher/ask": api_teacher_ask,
     # Entrevista técnica (SPEC §14bis.3, interview-bank.yaml)
     "/api/interview/next": api_interview_next,
     "/api/interview/answer": api_interview_answer,
