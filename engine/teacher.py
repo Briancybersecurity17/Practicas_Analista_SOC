@@ -24,6 +24,21 @@ import teacher_rag  # noqa: E402
 
 GENERIC_UNAVAILABLE = "El profesor no está disponible ahora mismo."
 
+# Presupuesto del chat EN VIVO (hallazgo de la revisión final del
+# branch): `console/server.py` usa `HTTPServer` sin `ThreadingMixIn` --
+# UNA llamada lenta a un proveedor bloquea TODO el simulador, no solo el
+# chat (ninguna query, veredicto ni informe responde mientras tanto).
+# Con los defaults de `chat_with_fallback` (retries=2, timeout=30), el
+# peor caso son 3 proveedores x 3 intentos x 30s = varios minutos. Acá
+# se prioriza pasar rápido al siguiente proveedor sobre reintentar el
+# mismo (retries=0: si un proveedor da 429/503, mejor probar otro ya
+# mismo que esperar un backoff) y un timeout más corto, acorde a una
+# interacción conversacional. Pasar a `ThreadingHTTPServer` resolvería
+# esto de raíz, pero exige evaluar escrituras concurrentes de
+# `session-*.json` -- decisión de Brian, fuera de este slice.
+LIVE_CHAT_RETRIES = 0
+LIVE_CHAT_TIMEOUT = 15
+
 
 def _log_suspicious(progress_dir: Path, question: str) -> None:
     log_path = progress_dir / "teacher-suspicious.json"
@@ -52,7 +67,17 @@ def answer_live(question: str, credentials: dict,
 
     context = teacher_rag.build_context(question)
     messages = teacher_rag.build_messages(question, context)
-    text, provider, _errors = chat_with_fallback(credentials, messages)
+    try:
+        text, provider, _errors = chat_with_fallback(
+            credentials, messages,
+            retries=LIVE_CHAT_RETRIES, timeout=LIVE_CHAT_TIMEOUT)
+    except Exception:  # noqa: BLE001
+        # Defensa en profundidad (hallazgo de la revisión final del
+        # branch): `chat_with_fallback`/`chat` ya no deberían levantar
+        # excepción, pero el contrato de este módulo es "nunca", no
+        # "casi nunca" -- un bug nuevo en el cliente HTTP no debe tumbar
+        # el servidor ni mostrarle al alumno un detalle técnico.
+        return {"ok": False, "error": GENERIC_UNAVAILABLE}
     if text is None:
         return {"ok": False, "error": GENERIC_UNAVAILABLE}
     return {"ok": True, "answer": text, "provider": provider}
