@@ -1,0 +1,2732 @@
+# Corpus de conocimiento para el RAG del profesor de IA (§11.3 del spec
+# docs/superpowers/specs/2026-10-14-profesor-ia-opencode-rag-design.md).
+#
+# PÚBLICO — no es la clave de ningún escenario. Nunca nombra host, cuenta,
+# IP, evt-id ni línea de comandos específica de un SC-00X: cada ejemplo o
+# es genérico/abstracto, o está anclado en un toy dataset público
+# (training/toy-datasets/oficina-linux.yaml, oficina-kerberos.yaml,
+# oficina-m365.yaml), o cita un informe de inteligencia de amenazas
+# público (The DFIR Report, Microsoft, etc.) por su contenido genérico de
+# la técnica, nunca como "esto es lo que pasó en este simulador".
+#
+# Formato: lista de documentos {id, category, mitre?, title, body, tags}.
+# category ∈ {mitre_attck, kql_spl_patterns, analyst_mistakes,
+# detection_engineering, escalation, telemetry_reference}.
+#
+# Fuentes verificadas por documento (WebSearch/WebFetch, no de memoria —
+# trampa #5): MITRE ATT&CK (attack.mitre.org), Microsoft Learn (Defender
+# XDR Advanced Hunting schema, Windows security audit events, Sysmon),
+# Sigma specification (SigmaHQ), Splunk ESCU / docs de Sysmon Add-on, y
+# los archivos de esquema propios del motor (schema/mappings/kql.yaml,
+# schema/mappings/spl.yaml) para nombres de tabla reales ya verificados
+# por rondas anteriores del proyecto.
+
+# ════════════════════════════════════════════════════════════════════
+# 1. mitre_attck — 12 documentos, uno por familia del roadmap de SPEC.md
+# ════════════════════════════════════════════════════════════════════
+
+- id: MITRE-001
+  category: mitre_attck
+  mitre: ["T1566.001", "T1218", "T1574.002", "T1547.001", "T1071.001"]
+  title: "Malware commodity: de un adjunto de Office a un canal de C2"
+  body: |
+    Esta es la cadena más común que vas a investigar en un SOC, y vale la
+    pena memorizar su forma completa en vez de memorizar un IOC suelto.
+    Empieza con **Spearphishing Attachment (T1566.001)**: un correo con un
+    documento de Office que trae una macro VBA. Si el usuario habilita el
+    contenido, la macro no ejecuta el payload final directamente — ejecuta
+    un **LOLBin** (T1218, "System Binary Proxy Execution"): un binario
+    firmado por Microsoft que ya vive en el sistema (`mshta.exe`,
+    `rundll32.exe`, `regsvr32.exe`, `certutil.exe`) y que el atacante usa
+    para descargar o ejecutar el payload real. La razón de este paso
+    intermedio es evasión: un EDR que bloquea "ejecutables desconocidos"
+    no bloquea un binario que Microsoft firmó y que está en la lista
+    blanca de media empresa.
+
+    El payload suele llegar como una DLL, y ahí entra **DLL Side-Loading
+    (T1574.002)**: un proceso legítimo (firmado, conocido) carga una DLL
+    por nombre desde su propio directorio sin validar la ruta completa.
+    Si el atacante deja una DLL maliciosa con el nombre exacto que ese
+    proceso espera, el proceso legítimo la carga sin saber que no es la
+    real — la firma del proceso padre no protege la DLL que carga.
+
+    Para sobrevivir un reinicio, el malware necesita **persistencia**.
+    Las dos formas más comunes en esta familia son una clave de registro
+    Run (**T1547.001**, `HKCU\...\Run` o `HKLM\...\Run`, se ejecuta en
+    cada logon) o una **tarea programada** (T1053.005). Un informe
+    público de respuesta a incidentes de The DFIR Report sobre una familia
+    de malware bancario documentó justamente esto: el borrador de un
+    diseño de laboratorio asumía persistencia por Run key, y la fuente
+    primaria mostraba que el malware real usaba tarea programada — un
+    recordatorio de que hay que verificar el mecanismo exacto, no asumir
+    "el típico".
+
+    Por último, el malware llama a casa: **C2 sobre protocolos web
+    (T1071.001)**. La señal no es el dominio (eso rota) sino el *patrón*:
+    conexiones a intervalos regulares ("beaconing"). Los C2 reales casi
+    nunca son perfectamente regulares — agregan **jitter** (variación
+    aleatoria del intervalo, ej. ±20-30%) para parecer menos robóticos.
+    Aun con jitter, agregando por ventanas de tiempo se nota: ningún
+    humano navega haciendo una conexión al mismo host cada 60 segundos
+    durante horas, con o sin variación.
+
+    Por qué importa reconstruir la cadena completa y no solo el evento de
+    la alerta: cada eslabón es un punto de detección distinto, y el
+    informe a IR vale mucho más si dice "macro → rundll32 → DLL →
+    persistencia → beaconing" que "encontramos rundll32 sospechoso".
+  tags: ["malware-commodity", "macro", "lolbin", "dll-sideloading", "persistencia", "c2", "beaconing", "T1566", "T1218", "T1574", "T1547", "T1071"]
+
+- id: MITRE-002
+  category: mitre_attck
+  mitre: ["T1190", "T1505.003"]
+  title: "Explotación de aplicación expuesta y web shells"
+  body: |
+    Esta familia empieza donde termina el perímetro: un servidor con una
+    aplicación web accesible desde internet (un CMS, un plugin, un panel
+    de administración) con una vulnerabilidad conocida o un endpoint mal
+    protegido. **Exploit Public-Facing Application (T1190)** es la
+    técnica que cubre ese primer paso — no importa el CVE específico, lo
+    que importa para detección es el RESULTADO: el proceso del servidor
+    web (nginx, Apache, IIS, el intérprete PHP/Python que corre detrás)
+    de repente escribe un archivo nuevo en un directorio donde antes solo
+    había contenido estático.
+
+    Ese archivo nuevo suele ser un **web shell (T1505.003)**: un script
+    (PHP, JSP, ASPX) que el atacante puede invocar por HTTP para ejecutar
+    comandos en el servidor sin necesidad de explotar nada de nuevo —
+    la vulnerabilidad original se usó una vez para plantarlo; a partir de
+    ahí el shell es su propio acceso persistente. La señal más fuerte no
+    es el contenido del archivo (se ofusca fácil) sino la secuencia:
+    `file_create` de un `.php`/`.jsp` en una carpeta de uploads, seguido
+    después por un `process_creation` donde el PROCESO PADRE es el
+    servidor web (`php-fpm`, `w3wp.exe`, `httpd`) y el proceso hijo es un
+    intérprete de comandos (`/bin/sh`, `cmd.exe`, `powershell.exe`).
+
+    Un servidor web que lanza una shell casi nunca es tráfico legítimo:
+    una aplicación normal no necesita que el proceso que atiende pedidos
+    HTTP abra una terminal. Esa relación padre-hijo es el patrón que
+    sobrevive aunque el atacante cambie el nombre del archivo, el
+    lenguaje del shell o el payload exacto — es la misma lógica que
+    "de IOC a comportamiento" de ingeniería de detección: un hash se
+    rompe en la próxima variante, un patrón de proceso padre/hijo no.
+
+    En Linux (nginx+php-fpm, el stack más común en este tipo de
+    incidente), la telemetría de proceso se ve igual que en Windows en su
+    estructura — padre/hijo, línea de comandos — pero las rutas cambian
+    (`/usr/sbin/php-fpm8.2` en vez de `C:\...\w3wp.exe`), y el log de
+    acceso web (formato `access_combined`: IP, método, URL, código de
+    estado, user-agent) es la otra mitad de la investigación: el pedido
+    HTTP que escribió el archivo casi siempre tiene un método POST a un
+    endpoint de subida de archivos, con un código 200 justo antes del
+    `file_create`.
+  tags: ["web-shell", "explotacion", "T1190", "T1505", "nginx", "php-fpm", "linux"]
+
+- id: MITRE-003
+  category: mitre_attck
+  mitre: ["T1558.003"]
+  title: "Kerberoasting: tickets de servicio como vector de robo de credenciales offline"
+  body: |
+    Kerberoasting (**T1558.003**, "Steal or Forge Kerberos Tickets:
+    Kerberoasting") abusa de una característica legítima de Kerberos, no
+    de una vulnerabilidad: **cualquier usuario autenticado del dominio
+    puede pedir un ticket de servicio (TGS) para cualquier cuenta con un
+    SPN registrado**, sin necesitar permisos especiales sobre esa cuenta.
+    El ticket viene cifrado con el hash de la contraseña de la cuenta de
+    servicio. El atacante no necesita romper nada en el momento: pide los
+    tickets, se los lleva, y los crackea offline con la GPU que quiera,
+    sin generar más tráfico contra el dominio ni arriesgar un bloqueo de
+    cuenta.
+
+    La telemetría vive en el controlador de dominio, evento de Seguridad
+    **4769** ("A Kerberos service ticket was requested"). El campo que
+    importa es el tipo de cifrado del ticket (`TicketEncryptionType`):
+    `0x12` es AES256 y `0x11` es AES128 — ambos normales en un entorno
+    moderno. `0x17` es **RC4**, y ahí está la señal: herramientas
+    ofensivas como Impacket o Rubeus piden RC4 por default porque es más
+    rápido de crackear, así que un pedido RC4 contra una cuenta que
+    normalmente usa AES (o un entorno donde casi todo es AES) es
+    sospechoso. El filtro universal es excluir las cuentas de máquina
+    (terminan en `$`) — ellas generan tráfico 4769 constante y no son el
+    objetivo de este ataque.
+
+    El patrón de ataque real suele verse como una **ráfaga**: una misma
+    cuenta pidiendo tickets para varias cuentas de servicio DISTINTAS en
+    una ventana de pocos minutos — nadie necesita 5 SPNs distintos para
+    hacer su trabajo normal en 60 segundos. Eso es exactamente el
+    pivoteo con `summarize`/`stats` + `bin()`: agrupar por quien PIDE el
+    ticket (`requester`/`TargetUserName`) y contar `dcount` de cuentas de
+    servicio distintas pedidas en ventanas cortas.
+
+    Por qué importa: Kerberoasting no deja rastro en el host del
+    atacante, solo en el DC — y si ese DC no tiene EDR instalado (algo
+    más común de lo que debería en redes on-prem), la detección depende
+    enteramente de este evento del log de Seguridad, no de nada que vea
+    un sensor de endpoint.
+  tags: ["kerberoasting", "T1558", "kerberos", "4769", "active-directory", "credential-access"]
+
+- id: MITRE-004
+  category: mitre_attck
+  mitre: ["T1557", "T1114.003"]
+  title: "AiTM y BEC: robar la sesión, después el buzón"
+  body: |
+    Esta familia combina dos técnicas que suelen aparecer juntas en
+    fraude por correo (BEC, Business Email Compromise). La primera es
+    **Adversary-in-the-Middle (T1557)**: en vez de solo robar una
+    contraseña, el atacante pone un proxy inverso entre la víctima y el
+    portal de login real (kits tipo Evilginx). La víctima escribe su
+    contraseña Y completa el MFA pensando que está en el sitio legítimo
+    — y el proxy captura la **cookie de sesión / token** que se emite
+    DESPUÉS de que el MFA pasó. Con ese token, el atacante entra sin
+    volver a pedir MFA, porque desde el punto de vista de Entra ID es la
+    misma sesión ya autenticada.
+
+    La señal en logs de sign-in es un mismo identificador de sesión
+    (`SessionId`/`UniqueTokenIdentifier`) apareciendo desde direcciones IP
+    que no tienen por qué compartir usuario — no es "viaje imposible"
+    (eso compara geografías de un MISMO login), es **reuso de un token ya
+    emitido desde infraestructura distinta a la del login original**. Un
+    `summarize dcount(IPAddress) by SessionId` que devuelve más de 1 para
+    una sesión es exactamente esa señal — se profundiza en el documento
+    de patrones de `dcount`.
+
+    Con la sesión robada, el atacante entra al buzón y ahí aparece la
+    segunda técnica: **Email Collection: Email Forwarding Rule
+    (T1114.003)**. Crea una regla de bandeja (`New-InboxRule` en el log
+    de auditoría de Exchange Online) que reenvía correo — a veces todo,
+    a veces filtrado por palabra clave ("factura", "pago") — a un
+    dominio externo, muchas veces ocultando la regla o configurándola
+    para que no deje copia visible en la bandeja. El objetivo típico de
+    BEC es interceptar facturas o instrucciones de pago para desviar una
+    transferencia.
+
+    Por qué importa la regla de reenvío en particular: sobrevive a un
+    reset de contraseña. Si IR solo cambia la clave de la cuenta
+    comprometida y no revisa las reglas de bandeja activas, el atacante
+    sigue recibiendo copia del correo aunque ya no tenga acceso directo —
+    es el ejemplo típico de un "no hecho" que un buen handoff a IR debe
+    nombrar explícitamente.
+  tags: ["aitm", "bec", "T1557", "T1114", "phishing", "m365", "entra-id", "session-hijacking"]
+
+- id: MITRE-005
+  category: mitre_attck
+  mitre: ["T1021.002", "T1569.002", "T1543.003"]
+  title: "Movimiento lateral clásico: recursos administrativos, PsExec y servicios remotos"
+  body: |
+    Una vez que un atacante tiene credenciales con privilegios de
+    administrador local en más de un host (robadas, no necesariamente de
+    dominio), la forma más común de moverse lateralmente en Windows usa
+    tres piezas que trabajan juntas. **SMB/Windows Admin Shares
+    (T1021.002)**: los recursos compartidos administrativos que Windows
+    expone por default (`\\host\C$`, `\\host\ADMIN$`) permiten copiar un
+    archivo a un host remoto con solo las credenciales correctas, sin
+    herramienta extra.
+
+    Con el binario ya copiado, **Service Execution (T1569.002)** es el
+    mecanismo que lo ejecuta: se crea e inicia un servicio remoto que
+    apunta a ese binario. Esto es literalmente cómo funciona `PsExec` de
+    Sysinternals (herramienta legítima que los atacantes reusan porque ya
+    está firmada y es confiable para los defensores) y cualquier
+    herramienta que imite su mecánica — el servicio se crea vía la API
+    de control de servicios (SVCCTL) sobre el mismo canal SMB.
+
+    La telemetría que delata esto no es "alguien usó PsExec" (eso también
+    lo usa el equipo de IT todos los días) sino el **patrón de servicio
+    creado**: evento de Seguridad **4697** ("A service was installed in
+    the system", también visible como 7045 en el log System) mostrando un
+    servicio nuevo, de corta vida, apuntando a un binario en una ruta
+    poco común, creado por una cuenta que no es la de IT que suele hacer
+    este trabajo. **Create or Modify System Process: Windows Service
+    (T1543.003)** es la técnica paralela cuando el objetivo es dejar el
+    servicio como persistencia, no solo como vehículo de ejecución
+    puntual.
+
+    La señal de alto valor es el **fan-out**: el mismo patrón de
+    creación de servicio repitiéndose en varios hosts distintos en una
+    ventana corta de tiempo, con la misma cuenta de origen. Un
+    administrador despliega una herramienta en un host a la vez durante
+    el día; un atacante que ya está adentro suele moverse rápido a varios
+    hosts seguidos, porque cada host nuevo es una oportunidad de
+    encontrar la credencial que realmente necesita.
+  tags: ["movimiento-lateral", "T1021", "T1569", "T1543", "psexec", "smb", "servicios"]
+
+- id: MITRE-006
+  category: mitre_attck
+  mitre: ["T1003.001", "T1550.002"]
+  title: "Volcado de LSASS y Pass-the-Hash: de un host a todo lo que esa credencial toca"
+  body: |
+    `lsass.exe` (Local Security Authority Subsystem Service) guarda en
+    memoria los hashes NTLM y los tickets Kerberos de las sesiones
+    activas en un host — es la razón por la que robar su memoria vale
+    tanto para un atacante. **OS Credential Dumping: LSASS Memory
+    (T1003.001)** cubre las distintas formas de extraer esa memoria:
+    herramientas dedicadas como Mimikatz, utilidades legítimas abusadas
+    como `procdump.exe` apuntado a `lsass.exe`, o incluso una técnica
+    "sin archivo" que usa `comsvcs.dll` (una DLL que ya viene en Windows)
+    para volcar la memoria de un proceso sin tocar disco con un binario
+    nuevo.
+
+    La telemetría clave es Sysmon Event ID **10 (ProcessAccess)**: se
+    genera cuando un proceso abre un *handle* hacia otro. El campo
+    `GrantedAccess` indica qué tipo de acceso se otorgó — distintos
+    valores corresponden a distintos niveles de acceso (solo lectura de
+    algunos atributos vs. acceso completo de lectura/escritura de
+    memoria). No hay un único valor "mágico" que sea sinónimo de ataque:
+    lo correcto es verificar contra una referencia actualizada (la
+    documentación de Microsoft o una config de Sysmon curada por la
+    comunidad, como la de SwiftOnSecurity) qué combinaciones de acceso
+    sobre `lsass.exe` son inusuales para herramientas legítimas (un
+    antivirus también abre handles hacia LSASS, y hay que poder
+    distinguirlo) — memorizar un hex fijo como firma universal es
+    exactamente el tipo de IOC frágil que se cubre en el documento de
+    ingeniería de detección sobre IOCs vs. comportamiento.
+
+    Con los hashes NTLM en mano, **Pass-the-Hash (T1550.002)** es el paso
+    siguiente: el atacante usa el hash directamente en un nuevo logon de
+    red (tipo 3, NTLM) sin necesitar la contraseña en texto plano —
+    Windows no vuelve a pedir la contraseña, solo valida el hash. Esto
+    convierte el compromiso de UN host en acceso potencial a TODO lo que
+    esa credencial pueda alcanzar, que es justo por qué la rúbrica trata
+    "credenciales comprometidas" como un disparador de escalado distinto
+    a "un host comprometido": el alcance real ya no se mide en hosts,
+    se mide en todo lo que esa cuenta toca.
+  tags: ["lsass", "T1003", "T1550", "pass-the-hash", "credential-dumping", "mimikatz"]
+
+- id: MITRE-007
+  category: mitre_attck
+  mitre: ["T1490", "T1083", "T1057"]
+  title: "Ransomware en etapa temprana: reconocimiento y borrado de shadow copies"
+  body: |
+    El cifrado es la última etapa visible de un ransomware, pero no la
+    primera — y es la etapa donde ya es demasiado tarde para evitar el
+    daño. Antes de cifrar, casi todos los operadores humanos de
+    ransomware (a diferencia del malware commodity automatizado) hacen
+    reconocimiento activo del entorno: **Process Discovery (T1057)** para
+    ver qué corre (buscando EDR, backups, antivirus) y **File and
+    Directory Discovery (T1083)** para mapear qué hay para cifrar y
+    dónde están los recursos compartidos de red más valiosos.
+
+    El paso que de verdad importa detectar — porque es la última
+    oportunidad real de cortar el ataque antes del daño irreversible —
+    es **Inhibit System Recovery (T1490)**: borrar las copias de
+    sombra (`vssadmin delete shadows /all /quiet`, o el equivalente vía
+    WMI `win32_shadowcopy`), deshabilitar el arranque de recuperación
+    (`bcdedit /set {default} recoveryenabled no`), o borrar el catálogo
+    de backups (`wbadmin delete catalog`). Un operador de ransomware hace
+    esto DELIBERADAMENTE antes de cifrar, para que restaurar desde backup
+    deje de ser una opción cuando la víctima intente recuperarse.
+
+    La telemetría es sencilla de buscar porque los comandos son pocos y
+    específicos: `process_creation` con `vssadmin.exe`, `wmic.exe` (con
+    `shadowcopy delete` en la línea de comandos), `bcdedit.exe` o
+    `wbadmin.exe` como el proceso ejecutado, generalmente lanzado desde
+    `cmd.exe` con un proceso padre que no es un administrador haciendo
+    mantenimiento (un admin real casi nunca borra TODAS las shadow
+    copies con `/quiet` a mitad de la tarde).
+
+    Por qué importa priorizar esta señal sobre buscar "indicadores de
+    ransomware" genéricos: para el momento en que ves archivos con
+    extensión rara y una nota de rescate, el borrado de shadow copies ya
+    pasó — estás reaccionando al cifrado, no preveniéndolo. Si una regla
+    de detección dispara específicamente por `vssadmin delete shadows`
+    (o equivalente) y alguien la atiende rápido, hay una ventana real —
+    aunque corta — para contener antes de que el cifrado masivo empiece.
+  tags: ["ransomware", "T1490", "T1083", "T1057", "shadow-copies", "vssadmin", "deteccion-temprana"]
+
+- id: MITRE-008
+  category: mitre_attck
+  mitre: ["T1059.001", "T1047", "T1027"]
+  title: "Living-off-the-land: PowerShell ofuscado y WMI para ejecución y reconocimiento"
+  body: |
+    "Living off the land" describe un estilo de intrusión que evita traer
+    herramientas propias al entorno: el atacante usa lo que YA está
+    instalado en Windows, porque bloquear PowerShell o WMI rompería
+    operaciones legítimas de administración, así que casi ningún entorno
+    los bloquea por completo. **PowerShell (T1059.001)** es el intérprete
+    más usado para esto — tiene acceso directo a .NET, puede ejecutar
+    código en memoria sin tocar disco, y su presencia por sí sola nunca
+    es sospechosa (los administradores lo usan todo el día).
+
+    Lo que SÍ es una señal es la **ofuscación (T1027, "Obfuscated Files or
+    Information")** combinada con las flags que delatan intención de
+    evadir: `-EncodedCommand` (el script viaja codificado en Base64),
+    `-WindowStyle Hidden`, `-NoProfile`, o cadenas Base64/comprimidas
+    dentro de la línea de comandos que, decodificadas, revelan el script
+    real. Un administrador escribiendo un one-liner normal no necesita
+    ocultar la ventana ni codificar el comando — eso solo tiene sentido
+    si alguien quiere que un analista mirando por encima del hombro, o
+    una regla de detección simple basada en texto, no vea el comando
+    real.
+
+    **Windows Management Instrumentation (T1047)** es el otro pilar: WMI
+    permite ejecutar procesos de forma remota (`Win32_Process.Create`) o
+    local sin pasar por los mecanismos de ejecución más vigilados, y
+    también es un mecanismo de persistencia clásico (suscripciones de
+    eventos WMI que disparan código ante una condición, como un reinicio
+    o un horario). Un proceso hijo lanzado por `wmiprvse.exe` (el host de
+    proveedores WMI) en vez de por el shell que el usuario abrió a mano
+    es la pista de que la ejecución vino por WMI, no por interacción
+    directa.
+
+    Por qué esta familia es distinta a "malware con archivo": no hay un
+    binario nuevo que un antivirus pueda firmar como malo. La detección
+    depende de patrones de comportamiento — argumentos de línea de
+    comandos inusuales, el proceso padre correcto-pero-en-contexto-raro
+    — no de hashes ni de firmas, que es exactamente el motivo por el que
+    esta familia se volvió tan común: escala peor para el defensor que
+    para el atacante.
+  tags: ["living-off-the-land", "powershell", "wmi", "T1059", "T1047", "T1027", "ofuscacion"]
+
+- id: MITRE-009
+  category: mitre_attck
+  mitre: ["T1621", "T1528"]
+  title: "MFA fatigue y robo de token de aplicación: cuando el factor humano decide el MFA"
+  body: |
+    Esta familia asume que el atacante YA tiene una contraseña válida
+    (por phishing, reuso de credenciales filtradas, o fuerza bruta de
+    baja intensidad) pero se topa con MFA. **Multi-Factor Authentication
+    Request Generation (T1621)** — conocida como "MFA fatigue" o "MFA
+    bombing" — es la técnica de generar pedidos de MFA repetidos (push
+    notifications) a la víctima, muchas veces de madrugada o en ráfagas
+    rápidas, apostando a que en algún momento la persona, cansada o
+    confundida, apruebe uno solo pensando que es un error del sistema o
+    con la intención de "hacer que pare". El atacante solo necesita UN
+    "sí" entre docenas de intentos.
+
+    La señal en logs de sign-in es un volumen alto de intentos de
+    autenticación de la misma cuenta en poco tiempo, con resultado
+    "MFA solicitado" repetido, generalmente desde una IP o un rango que
+    no coincide con el patrón habitual de esa cuenta — y la mitigación
+    más efectiva (number matching, en vez de aprobar con un toque) es
+    justamente la respuesta de la industria a esta técnica específica.
+
+    Una vez dentro, **Steal Application Access Token (T1528)** cubre una
+    vía relacionada pero distinta: en vez de pedir MFA repetidamente, el
+    atacante construye o abusa de una aplicación OAuth (consentimiento
+    malicioso, "OAuth consent phishing") para que la víctima le otorgue
+    un token de acceso a sus recursos (correo, archivos) sin pasar nunca
+    por un prompt de MFA tradicional — el consentimiento de la app ES
+    el paso que el usuario aprueba, a menudo sin entender qué permisos
+    está otorgando. Un token robado de esta forma, o un refresh token
+    capturado, le da al atacante acceso que persiste más allá de un
+    simple cambio de contraseña, porque el token no depende de la
+    contraseña para seguir siendo válido.
+
+    Por qué esta familia importa para el criterio de escalado: una
+    cuenta con MFA fatiguado y aprobado, o con un token de aplicación
+    robado, es exactamente el caso de "credenciales comprometidas" que
+    cambia el alcance de un host a todo lo que esa identidad puede
+    tocar en el tenant — revocar sesiones y tokens de aplicación, no
+    solo resetear la contraseña, es parte de la contención real.
+  tags: ["mfa-fatigue", "T1621", "T1528", "oauth", "token-theft", "identidad", "cloud"]
+
+- id: MITRE-010
+  category: mitre_attck
+  mitre: ["T1074.001", "T1560", "T1567.002"]
+  title: "Exfiltración: de archivos dispersos a un paquete que sale por un servicio cloud"
+  body: |
+    La exfiltración rara vez es "copiar un archivo y listo" — en una
+    intrusión con cierto nivel de organización sigue tres pasos
+    reconocibles. Primero, **Local Data Staging (T1074.001)**: el
+    atacante reúne los archivos de interés (encontrados durante el
+    reconocimiento) en un directorio temporal único, en vez de dejarlos
+    donde estaban. Esto por sí solo ya es una señal: aparece actividad de
+    copiado masivo de archivos hacia una carpeta que no es parte de
+    ningún flujo de trabajo normal (frecuentemente con nombres genéricos
+    tipo carpetas temporales o de sistema).
+
+    Segundo, **Archive Collected Data (T1560)**: esos archivos se
+    comprimen, casi siempre con una utilidad que ya está en el sistema
+    o que es trivial de traer (`7z`, `tar`, `zip`, `rar`), muchas veces
+    con contraseña para que una inspección de contenido en tránsito no
+    pueda ver qué hay adentro. Un archivo comprimido grande apareciendo
+    de la nada, generado por un proceso que normalmente no comprime
+    nada, es más fácil de detectar por el COMPORTAMIENTO (qué proceso lo
+    creó, de qué tamaño, en qué carpeta) que por firma de archivo.
+
+    Tercero, la salida: **Exfiltration to Cloud Storage (T1567.002)**.
+    En vez de montar su propia infraestructura de exfiltración (más
+    fácil de bloquear por reputación de dominio), el atacante sube el
+    paquete a un servicio de almacenamiento cloud legítimo y masivamente
+    usado (Mega, Dropbox, un bucket propio en un proveedor cloud) —
+    tráfico que se mezcla con el uso normal de la organización y que
+    muchas políticas de proxy no bloquean, porque bloquear "todo
+    Dropbox" rompe productividad real.
+
+    La señal de volumen es la más confiable acá: un host que de repente
+    sube una cantidad de datos muy por encima de su patrón habitual
+    hacia un destino que nunca antes había tocado (o que solo unos pocos
+    hosts tocan habitualmente) es exactamente el tipo de anomalía que
+    agregaciones de `summarize`/`stats` sobre bytes transferidos, por
+    host y por hora, están pensadas para encontrar — mucho antes de
+    poder inspeccionar el contenido del paquete subido.
+  tags: ["exfiltracion", "T1074", "T1560", "T1567", "staging", "compresion", "cloud-storage"]
+
+- id: MITRE-011
+  category: mitre_attck
+  mitre: ["T1566.002", "T1078"]
+  title: "Phishing con robo de credenciales y login anómalo posterior"
+  body: |
+    Esta familia es la más común de todas y la más fácil de subestimar
+    precisamente por eso — "otro correo de phishing" entrena a ignorar la
+    cadena completa. Empieza con **Spearphishing Link (T1566.002)**: a
+    diferencia del adjunto con macro (otra familia distinta), acá el
+    vector es un enlace que lleva a una página que imita un portal de
+    login real (Microsoft 365, una VPN corporativa, un banco). La víctima
+    escribe sus credenciales en la página falsa, que las captura y
+    (a veces) las reenvía al portal real para no levantar sospecha
+    inmediata.
+
+    El resultado, si el atacante no usó además un kit de AiTM (ver el
+    documento de esa familia), es simplemente: el atacante ahora tiene
+    usuario y contraseña válidos, y los usa para un login normal —
+    **Valid Accounts (T1078)**, que cubre el uso de credenciales
+    legítimas robadas para obtener acceso inicial o mantenerlo, sin
+    necesitar ningún exploit adicional. Es una de las técnicas más
+    difíciles de detectar en el momento exacto del login, porque desde
+    el punto de vista del sistema de autenticación es indistinguible de
+    un login real: usuario y contraseña correctos.
+
+    La señal está en el CONTEXTO del login, no en sus credenciales:
+    geografía que no coincide con el patrón histórico de esa cuenta
+    (a veces llamado "viaje imposible" si dos logins en poco tiempo
+    vienen de países distintos sin tiempo físico de viajar entre
+    ambos), horario atípico, dispositivo o user-agent nunca antes visto
+    para esa cuenta, o un intento de login fallido inmediatamente
+    seguido de uno exitoso desde la misma IP nueva (indicando que el
+    atacante probó la credencial recién obtenida).
+
+    Por qué esta familia importa tanto en volumen: a diferencia de un
+    exploit técnico, el costo de intentarlo es bajísimo para el
+    atacante (un correo es gratis de enviar, miles de veces), así que
+    un SOC ve variantes de esto constantemente. La disciplina que
+    distingue a un analista que escala bien de uno que no es justamente
+    la de este dominio: "mucho volumen del mismo tipo de alerta" no es
+    por sí solo criterio de escalado — puede ser que la regla de
+    detección de phishing esté bien calibrada y simplemente llegan
+    muchos intentos reales de baja sofisticación, cada uno investigado y
+    cerrado en su mérito individual.
+  tags: ["phishing", "T1566", "T1078", "credential-harvesting", "valid-accounts", "login-anomalo"]
+
+- id: MITRE-012
+  category: mitre_attck
+  mitre: ["T1078.002"]
+  title: "Insider y abuso de acceso legítimo: cuando no hay ninguna credencial robada"
+  body: |
+    Esta familia es estructuralmente distinta a todas las anteriores
+    porque no hay vulneración de ningún tipo: la persona que actúa tiene
+    acceso legítimo, otorgado correctamente, y lo usa con una intención
+    que el sistema de autenticación no puede juzgar. No hay un momento
+    de "compromiso" que detectar — solo hay comportamiento que se aparta
+    de lo esperado para ese rol. **Valid Accounts: Domain/Cloud Accounts
+    (T1078.002/.004)** es la técnica más cercana en el catálogo, aunque
+    en rigor el insider ni siquiera necesita "robar" la cuenta: ya es
+    suya.
+
+    Por eso esta familia depende casi enteramente de **línea base de
+    comportamiento (UEBA — User and Entity Behavior Analytics)** en vez
+    de un IOC o una firma: ¿esta persona accede normalmente a estos
+    archivos? ¿a esta hora? ¿desde este volumen? Un empleado de RRHH
+    abriendo legajos de RRHH es normal; el mismo empleado exportando
+    TODOS los legajos de la empresa un viernes a las 11pm, dos semanas
+    antes de renunciar, es la misma acción tecnológica (acceso a un
+    archivo con un permiso legítimo) con una señal completamente
+    distinta.
+
+    Ejemplos típicos: acceso masivo a datos fuera del ámbito habitual del
+    rol (alguien de ventas accediendo a código fuente), descarga de
+    volumen inusual de datos propios poco antes de una desvinculación
+    conocida o sospechada, uso de credenciales propias fuera del horario
+    y ubicación habituales sin razón de negocio documentada, o
+    escalación de privilegios solicitada y aprobada pero usada para un
+    fin distinto al declarado.
+
+    Por qué importa como categoría aparte: un analista entrenado solo en
+    "buscar el IOC malicioso" se queda ciego ante esta familia, porque
+    no hay nada técnicamente anómalo en el EVENTO — el archivo se abrió
+    con un permiso válido, el proceso es legítimo, el login es normal.
+    La única forma de detectarlo es comparar el comportamiento actual
+    contra el patrón histórico de esa persona o ese rol, y eso exige
+    tener ese patrón guardado de antes — otra razón más para que la
+    documentación y el registro histórico de investigaciones (no solo
+    las alertas) importen tanto en un SOC maduro.
+  tags: ["insider-threat", "T1078", "ueba", "linea-base", "comportamiento-anomalo"]
+
+# ════════════════════════════════════════════════════════════════════
+# 2. kql_spl_patterns — 15 documentos, anclados en los toy datasets
+#    públicos (training/toy-datasets/*.yaml) cuando ayuda a dar un
+#    ejemplo concreto.
+# ════════════════════════════════════════════════════════════════════
+
+- id: PATTERN-001
+  category: kql_spl_patterns
+  title: "join por campos de distinto nombre: el mismo dato, otra etiqueta"
+  body: |
+    El obstáculo más común al aprender `join` no es la sintaxis, es que
+    las dos fuentes casi nunca llaman igual al campo que las conecta.
+    Un log de autenticación puede llamar a la identidad
+    `user_principal_name`, y el log de actividad de buzón de la MISMA
+    plataforma llamarla `user_id` — son el mismo valor (el correo de la
+    cuenta) con dos nombres de columna distintos, porque cada API o cada
+    tabla se diseñó por separado.
+
+    En KQL, `join` necesita que el campo de unión se llame igual en
+    ambos lados, así que la forma correcta es renombrar ANTES de unir
+    (con `project-rename` o calculando una columna nueva con el mismo
+    nombre del otro lado) o usar la sintaxis `$left.CampoA ==
+    $right.CampoB` cuando el motor la soporta, que evita el renombre
+    explícito. En SPL, el comando `join` también puede indicar el campo
+    de cada lado por separado.
+
+    Ejemplo concreto con los toy datasets de M365: `cloud_signin` (o su
+    variante no interactiva) identifica a la cuenta con
+    `user_principal_name`; `mailbox_audit` identifica a la misma cuenta
+    con `user_id`. Para responder "¿la cuenta que tuvo un login raro es
+    la misma que después tocó el buzón?" hay que unir esas dos tablas
+    por ese valor, aunque la columna se llame distinto en cada una —
+    sin el `join`, se puede ver el login raro y el acceso al buzón como
+    dos hechos sueltos, sin poder probar que son la MISMA persona en la
+    misma ventana de tiempo. Ese "probar que es la misma entidad
+    cruzando fuentes con nombres distintos" es, literalmente, la
+    definición operativa de pivotear.
+
+    El error típico de quien recién empieza con `join` es intentar unir
+    por un campo que SUENA parecido pero no es el mismo dato (por
+    ejemplo, la IP de origen de un login contra la IP de un servidor de
+    destino) — el `join` corre sin error pero devuelve cero filas o
+    filas sin sentido, porque la condición de unión nunca matchea nada
+    real. Antes de unir, conviene confirmar con un `project`/`table`
+    rápido de ambos lados que el campo elegido tiene, de hecho, los
+    mismos valores en las dos tablas.
+  tags: ["join", "pivoteo", "kql", "spl", "rename", "m365"]
+
+- id: PATTERN-002
+  category: kql_spl_patterns
+  title: "bin()/timechart para encontrar ráfagas: contar no alcanza, hay que contar POR VENTANA"
+  body: |
+    Un `summarize count() by host` (o `stats count by host`) responde
+    "¿cuánto pasó en total?", pero no responde "¿pasó TODO JUNTO en un
+    momento, o repartido parejo en todo el período?" — y esa distinción
+    es exactamente la que separa actividad normal de una ráfaga
+    sospechosa. 300 eventos en 7 días es ruido si están repartidos; es
+    una alarma si 280 de esos 300 pasaron en 3 minutos.
+
+    `bin()` en KQL (dentro de un `summarize ... by bin(Campo, Span)`) y
+    `timechart span=... ` en SPL agrupan el tiempo en ventanas de ancho
+    fijo, así que el conteo queda por ventana en vez de global. Es la
+    misma idea que una tabla de frecuencia en estadística básica, aplicada
+    al eje temporal.
+
+    Ejemplo concreto con el toy dataset de Kerberos: pedir un ticket de
+    servicio para una cuenta nueva de vez en cuando es normal para
+    cualquier usuario del dominio. Pero una misma cuenta pidiendo
+    tickets para TRES cuentas de servicio distintas dentro de un mismo
+    minuto es otra cosa — y la única forma de verlo es agrupar por
+    `bin(ts, 1m)` y por quien pide el ticket, contando `dcount` de
+    cuentas de servicio distintas pedidas en esa ventana. Sin el `bin`,
+    un `summarize dcount(service_account) by requester` sobre TODO el
+    período también podría mostrar un número alto para alguien que usó
+    legítimamente varias cuentas de servicio distintas... repartidas en
+    semanas. El `bin` es lo que distingue "varias, a lo largo del
+    tiempo" de "varias, de golpe".
+
+    Elegir el ancho de la ventana (`Span`) importa: muy ancha (una hora)
+    puede esconder una ráfaga de segundos dentro de un bucket que
+    también tiene actividad normal; muy angosta (un segundo) puede
+    partir una ráfaga real en varios buckets que individualmente no
+    parecen gran cosa. El criterio práctico es elegir el ancho según la
+    velocidad esperada del comportamiento que se busca: beaconing de C2
+    suele verse bien en ventanas de 1 minuto; una ráfaga de tickets de
+    Kerberos, en ventanas de 1 a 5 minutos.
+  tags: ["bin", "timechart", "summarize", "stats", "rafagas", "kerberos"]
+
+- id: PATTERN-003
+  category: kql_spl_patterns
+  title: "Pivotear por hash en vez de por host: seguir el artefacto, no la máquina"
+  body: |
+    El reflejo natural al investigar es seguir el HOST: "¿qué más pasó
+    en esta máquina?". Pero hay preguntas que un host no puede responder
+    por sí solo — por ejemplo, "¿este mismo archivo apareció en otro
+    lado?". Para eso el campo de unión correcto no es el host, es el
+    **hash del archivo** (típicamente SHA256): un archivo con el mismo
+    contenido produce el mismo hash sin importar en qué carpeta, con qué
+    nombre o en qué host apareció.
+
+    Ejemplo concreto con el toy dataset de Linux (`oficina-linux.yaml`):
+    un evento `file_create` registra que un proceso escribió un archivo
+    PHP en una carpeta de uploads, con un hash SHA256 determinado.
+    Minutos después, un evento `process_creation` muestra que ESE MISMO
+    archivo (mismo hash) se ejecutó. Si se buscara solo por nombre de
+    archivo o por ruta, un atacante que renombra el archivo rompe la
+    correlación; el hash no cambia aunque el nombre o la ruta sí.
+    `join kind=inner` (KQL) o `join` (SPL) sobre `hashes.sha256` entre
+    `file_create` y `process_creation` responde directamente "¿qué
+    archivo se escribió Y DESPUÉS se ejecutó?" — que es casi siempre la
+    firma de un dropper o un web shell recién plantado, sin depender de
+    que el nombre del archivo tenga nada sospechoso.
+
+    Este patrón también es la defensa natural contra un atacante que usa
+    nombres distintos en cada host para evitar una simple búsqueda de
+    texto por nombre de archivo: si el payload es el mismo binario, el
+    hash lo delata igual, aunque en un host se llame `update.sh` y en
+    otro `cleanup.sh`.
+
+    La limitación a tener presente: el hash solo conecta copias
+    IDÉNTICAS del archivo. Si el atacante recompila o modifica aunque
+    sea un byte del payload entre un host y otro (algo común en
+    campañas más sofisticadas, para evadir exactamente este tipo de
+    pivote), el hash cambia por completo y el `join` no encuentra la
+    relación — ahí hace falta otra señal (comportamiento del proceso,
+    patrón de red) en vez de depender solo del hash.
+  tags: ["join", "sha256", "hash", "pivoteo", "linux", "web-shell"]
+
+- id: PATTERN-004
+  category: kql_spl_patterns
+  title: "contains vs. has vs. startswith/endswith: no todas las búsquedas de texto son iguales"
+  body: |
+    `contains` busca una subcadena en cualquier posición: `path contains
+    "uploads"` matchea `/var/www/html/wp-content/uploads/cache/x.php` Y
+    también matchearía, por ejemplo, un nombre de archivo que
+    casualmente tenga "uploads" en el medio de otra palabra. Es la
+    búsqueda más flexible y también la más cara de ejecutar.
+
+    `startswith`/`endswith` fijan la posición: `path startswith
+    "/usr/bin"` solo matchea si la cadena EMPIEZA exactamente así — útil
+    para filtrar por ruta base de instalación (todo lo que vive bajo
+    `/usr/bin`) sin atrapar coincidencias en el medio de otra ruta.
+    `endswith ".php"` filtra por extensión de archivo de forma más
+    precisa que `contains ".php"` (que también matchearía un archivo
+    llamado `.php.bak` si contains no se ancla al final).
+
+    KQL real (Sentinel/Log Analytics) tiene además `has`, que no es
+    sinónimo de `contains`: `has` busca **términos completos**
+    separados por los límites de palabra que el motor de indexado usa
+    (espacios, puntuación), no cualquier subcadena — `X has "cmd"` NO
+    matchea `"cmdline"` (porque "cmd" ahí es parte de una palabra más
+    larga, no un término separado), mientras que `X contains "cmd"` SÍ
+    lo haría. La ventaja práctica de `has` es que es más rápido (usa el
+    índice de términos en vez de escanear la cadena completa) y más
+    preciso cuando lo que se busca es una palabra exacta, no un
+    fragmento. La desventaja es que si el término que buscás no está
+    "tokenizado" como palabra separada en el valor real (por ejemplo,
+    una ruta de archivo sin espacios), `has` puede no encontrar lo que
+    `contains` sí encuentra — por eso en nombres de proceso o rutas
+    completas (`C:\Windows\System32\rundll32.exe`) suele convenir
+    `contains`/`endswith`, y en campos de texto libre con palabras
+    reales (un mensaje, una descripción) conviene `has` cuando esté
+    disponible.
+
+    En SPL no hay un operador dedicado para cada caso: se resuelve con
+    wildcards (`"*texto*"` para contains, `"texto*"` para startswith,
+    `"*texto"` para endswith) directamente en la búsqueda base, sin
+    distinción de rendimiento tan marcada como `has` vs `contains` en
+    KQL — aunque Splunk sí recomienda anclar el wildcard al final
+    (`"texto*"`) cuando se pueda, porque buscar con comodín al PRINCIPIO
+    (`"*texto"`) impide usar el índice de forma eficiente.
+  tags: ["contains", "has", "startswith", "endswith", "kql", "spl", "filtrado-texto"]
+
+- id: PATTERN-005
+  category: kql_spl_patterns
+  title: "Relación padre-hijo de procesos: quién lanzó a quién, no solo quién corrió"
+  body: |
+    Mirar solo qué proceso se ejecutó (`process.image`/`Image`) es la
+    mitad de la pregunta. La otra mitad, casi siempre más valiosa, es
+    quién lo lanzó (`parent.image`/`ParentImage`/
+    `InitiatingProcessFolderPath`): el MISMO proceso hijo puede ser
+    normal o alarmante dependiendo exclusivamente de su padre.
+
+    Ejemplo concreto con el toy dataset de Linux: una shell (`/bin/sh`)
+    ejecutándose es, en abstracto, lo más normal del mundo en cualquier
+    servidor Linux — un administrador abre shells todo el día. Pero una
+    shell cuyo proceso PADRE es `php-fpm` (el intérprete que atiende
+    pedidos web) es otra historia completamente distinta: un servidor
+    web normal nunca necesita abrir una terminal para responder un
+    pedido HTTP. La query que encuentra esto no filtra por el nombre del
+    proceso hijo (`/bin/sh` solo, sin contexto, aparece todo el tiempo en
+    cualquier sistema) sino por la COMBINACIÓN: `where
+    parent.image contains "php-fpm" and process.image in ("/bin/sh",
+    "/bin/bash")`.
+
+    Esta relación también es la base para reconstruir una cadena de
+    ejecución completa: si el proceso B tiene como padre al proceso A,
+    y el proceso C tiene como padre al proceso B, hay una cadena A→B→C
+    — típicamente, cuanto más larga y más "fuera de lugar" esa cadena
+    (un proceso de oficina lanzando un intérprete de scripting, que a su
+    vez lanza una utilidad de red), más alta la probabilidad de que sea
+    una ejecución maliciosa en varios pasos en vez de un solo comando
+    suelto.
+
+    Limitación a tener en cuenta: el PID del proceso padre se reutiliza
+    con el tiempo (Windows y Linux reciclan números de PID), así que
+    unir solo por `parent.pid` sin acotar también por ventana de tiempo
+    puede, en teoría, relacionar un proceso con un "padre" que en
+    realidad ya había terminado y cuyo PID fue reasignado a otro proceso
+    distinto. En la práctica esto es poco común en ventanas de
+    investigación cortas, pero es la razón por la que los motores de
+    EDR reales agregan un identificador de proceso único además del PID
+    numérico (por ejemplo, un GUID de proceso) para esta correlación.
+  tags: ["proceso-padre", "proceso-hijo", "parentimage", "linux", "php-fpm", "cadena-ejecucion"]
+
+- id: PATTERN-006
+  category: kql_spl_patterns
+  title: "dcount para detectar reuso: cuántas entidades distintas, no cuántos eventos"
+  body: |
+    `dcount(Campo)` (KQL) / `dc(Campo)` (SPL) cuenta valores **únicos**
+    de un campo, no el total de filas — y esa diferencia es la que
+    permite ver reuso o dispersión que un conteo simple no muestra.
+    "Esta sesión tuvo 5 eventos" no dice nada sospechoso por sí solo;
+    "esta sesión tuvo eventos desde 2 direcciones IP distintas" sí lo
+    dice, y eso es exactamente lo que mide `dcount(IPAddress) by
+    SessionId`.
+
+    Ejemplo concreto con el toy dataset de M365: una sesión de login
+    legítima que se refresca varias veces durante el día aparece con el
+    MISMO `session_id` siempre desde la MISMA IP — `dcount(IP) by
+    SessionId` da 1 para esa sesión. Una sesión cuyo token fue robado y
+    reutilizado desde infraestructura distinta a la del login original
+    aparece con el MISMO `session_id` pero desde DOS IPs diferentes —
+    `dcount(IP) by SessionId` da 2 (o más). El número de eventos totales
+    de ambas sesiones puede ser parecido; lo que las distingue es
+    exclusivamente el `dcount`.
+
+    El mismo patrón sirve al revés para Kerberoasting: en vez de contar
+    cuántos tickets pidió una cuenta (eso puede ser alto por uso
+    legítimo normal de varios servicios a lo largo de semanas), contar
+    `dcount(service_account) by requester` dentro de una ventana CORTA
+    (combinado con `bin()`, ver ese documento) revela a alguien pidiendo
+    tickets para muchas cuentas de servicio DISTINTAS de golpe — la
+    variedad en poco tiempo es la señal, no el volumen total.
+
+    Un error común es usar `count()` donde hace falta `dcount()`: contar
+    eventos totales sin distinguir valores únicos puede hacer que una
+    sola entidad muy activa (una cuenta de servicio legítima con tráfico
+    constante) parezca más sospechosa que una entidad que tocó pocas
+    veces pero MUCHAS cosas distintas — que suele ser el patrón más
+    revelador en movimiento lateral y en abuso de credenciales.
+
+    Vale aclarar la diferencia de nombre entre stacks: en KQL la
+    función se escribe `dcount`; en SPL, `dc` — mismo concepto
+    estadístico (cardinalidad, cantidad de valores distintos), dos
+    abreviaturas distintas del mismo nombre completo.
+  tags: ["dcount", "dc", "summarize", "stats", "sesion", "m365", "kerberos"]
+
+- id: PATTERN-007
+  category: kql_spl_patterns
+  title: "order by / sort para reconstruir una cadena temporal"
+  body: |
+    Una tabla de eventos sin ordenar muestra hechos sueltos; la misma
+    tabla ordenada por tiempo (`order by Timestamp asc` en KQL, `sort
+    +_time` o simplemente `sort _time` en SPL, que ordena ascendente por
+    default) se convierte en una narrativa: qué pasó primero, qué pasó
+    después, y cuánto tiempo pasó entre un paso y el siguiente.
+
+    Esto importa especialmente cuando se combinan eventos de MÁS DE UN
+    TIPO en la misma vista (por ejemplo, tras un `join`, o tras apilar
+    resultados de varias queries): sin ordenar por tiempo, un evento de
+    autenticación y un evento de acceso a un recurso que en realidad
+    pasaron con minutos de diferencia pueden aparecer en cualquier orden
+    arbitrario (el orden en que el motor los procesó, no el orden en que
+    ocurrieron), lo que puede hacer parecer simultáneo algo que no lo
+    fue, o viceversa.
+
+    Ejemplo concreto con el toy dataset de Kerberos: para confirmar que
+    una cuenta primero pidió un ticket TGT (login inicial, evento 4768)
+    y RECIÉN DESPUÉS empezó a pedir tickets de servicio para cuentas
+    distintas (4769, el patrón de Kerberoasting), hace falta ver ambos
+    tipos de evento en orden cronológico — si aparecieran mezclados sin
+    ordenar, sería fácil asumir erróneamente una secuencia que no
+    ocurrió.
+
+    El orden descendente (`order by Timestamp desc` / `sort -_time`)
+    tiene su propio uso: cuando lo que importa es LO MÁS RECIENTE
+    primero — por ejemplo, para ver el último estado conocido de una
+    sesión o confirmar si una actividad sospechosa sigue ocurriendo
+    AHORA (relevante para decidir si un adversario está activo, uno de
+    los disparadores de escalado) en vez de reconstruir el inicio de la
+    cadena.
+
+    Detalle que conviene recordar: ordenar es una operación que el
+    motor hace sobre lo que YA LLEGÓ a esa etapa del pipeline — si un
+    `where` o un `project` anterior descartó una columna o filas que
+    hacían falta para interpretar el orden correctamente, ordenar
+    después no las recupera. El orden del pipeline sigue siendo lo que
+    manda.
+  tags: ["order-by", "sort", "cronologia", "kerberos", "pipeline"]
+
+- id: PATTERN-008
+  category: kql_spl_patterns
+  title: "Filtrar por rango de tiempo: acotar la ventana antes de investigar"
+  body: |
+    Antes de cualquier otro filtro, acotar la ventana de tiempo
+    alrededor del momento de la alerta reduce drásticamente el volumen
+    de datos sobre el que trabajan las queries siguientes, y evita una
+    trampa común: encontrar un patrón que en realidad viene de actividad
+    de hace semanas, sin relación con el incidente que se está
+    investigando.
+
+    En KQL, `where Timestamp between (datetime(2026-01-01T00:00:00Z) ..
+    datetime(2026-01-02T00:00:00Z))` filtra por un rango explícito; en
+    SPL el mismo resultado se logra con `earliest=... latest=...` en la
+    búsqueda base (no como un `where` posterior, es parte de cómo SPL
+    arma la búsqueda desde el principio). La diferencia de ENFOQUE entre
+    los dos stacks es real: en SPL, limitar el rango de tiempo lo antes
+    posible no es solo buena práctica, es la forma en que el motor
+    decide cuántos datos tiene que escanear — una búsqueda sin
+    `earliest`/`latest` explícitos puede terminar escaneando mucho más
+    de lo necesario según la configuración del rango por default.
+
+    El criterio práctico para elegir la ventana: ni tan angosta que
+    corte el inicio real de la cadena (si la alerta dispara en el paso
+    5 de una cadena de 8 pasos, una ventana que arranca justo en el
+    momento de la alerta nunca va a mostrar los pasos 1 a 4), ni tan
+    ancha que mezcle meses de actividad legítima no relacionada —
+    típicamente, arrancar un poco ANTES de la hora de la alerta (horas
+    o un día, según el tipo de caso) y extenderse un poco después, para
+    capturar tanto el inicio de la cadena como lo que pasó luego de que
+    la alerta disparó.
+
+    Un error común es filtrar por tiempo DESPUÉS de hacer agregaciones
+    pesadas (`summarize`/`stats`) sobre todo el dataset sin acotar
+    antes — no solo es más lento, sino que agregaciones como `dcount`
+    o `bin()` sobre un rango más amplio del que importa pueden diluir
+    o distorsionar el patrón que se busca encontrar en la ventana real
+    del incidente.
+  tags: ["rango-de-tiempo", "between", "earliest", "latest", "kql", "spl", "ventana-investigacion"]
+
+- id: PATTERN-009
+  category: kql_spl_patterns
+  title: "Agregaciones típicas de threat hunting: count, min, max, dcount combinados"
+  body: |
+    Una sola agregación rara vez cuenta toda la historia; combinarlas en
+    el mismo `summarize`/`stats` da un perfil mucho más completo de una
+    entidad en una sola query. `count()` dice cuánta actividad hubo;
+    `min(Timestamp)`/`max(Timestamp)` dicen CUÁNDO empezó y terminó esa
+    actividad (y la diferencia entre ambos da la duración de la
+    ventana); `dcount(Campo)` dice cuánta VARIEDAD hubo dentro de esa
+    actividad.
+
+    Ejemplo concreto con el toy dataset de Kerberos: `summarize
+    count(), min(ts), max(ts), dcount(service_account) by requester`
+    agrupado por cada cuenta que pide tickets da, en una sola fila por
+    cuenta, todo lo necesario para decidir si esa cuenta tiene un
+    patrón normal: cuántos tickets pidió en total, en qué ventana de
+    tiempo, y para cuántas cuentas de servicio DISTINTAS. Una cuenta con
+    `count()` alto pero `dcount(service_account)` bajo (muchos tickets,
+    pocas cuentas de servicio distintas) es alguien que usa
+    repetidamente el mismo servicio — probablemente normal. Una cuenta
+    con `dcount(service_account)` alto y una ventana entre `min(ts)` y
+    `max(ts)` de apenas un minuto es la combinación que importa
+    investigar.
+
+    El mismo patrón combinado sirve para perfilar hosts en una
+    investigación de alcance: `count(), dcount(RemoteIP) by DeviceName`
+    muestra, por host, cuántas conexiones hizo y a cuántos destinos
+    distintos — un host que de golpe conecta a decenas de destinos
+    nuevos (alto `dcount`) tiene un perfil de red muy distinto al de un
+    host que mantiene conversaciones largas con pocos destinos
+    conocidos (bajo `dcount`, `count` alto), aunque el volumen total de
+    tráfico sea similar.
+
+    El orden de evaluación importa: todas estas agregaciones corren
+    DESPUÉS de cualquier `where` previo en el pipeline, así que si la
+    intención es perfilar solo cierto tipo de evento (por ejemplo, solo
+    tickets de servicio, no TGTs), el filtro va antes del `summarize` —
+    agregar primero y filtrar después puede mezclar tipos de evento que
+    no deberían promediarse ni contarse juntos.
+  tags: ["summarize", "stats", "count", "min", "max", "dcount", "kerberos", "perfilado"]
+
+- id: PATTERN-010
+  category: kql_spl_patterns
+  title: "top / head para encontrar los extremos sin revisar todo"
+  body: |
+    Después de una agregación que produce un resultado por entidad
+    (una fila por host, por cuenta, por dominio), `top N by Campo`
+    (KQL) o `head N` precedido de `sort` (SPL) devuelve solo las filas
+    con los valores más altos (o más bajos, si se ordena ascendente) de
+    ese campo — útil cuando la agregación produce cientos de filas y lo
+    que importa investigar son los pocos casos extremos, no la lista
+    completa.
+
+    Ejemplo de uso típico: tras `summarize dcount(service_account) by
+    requester`, que puede devolver una fila por cada usuario del
+    dominio (potencialmente miles en una organización grande), `top 10
+    by dcount_service_account` muestra directamente a los 10 usuarios
+    que pidieron tickets para más cuentas de servicio distintas — sin
+    necesidad de revisar manualmente una lista completa para encontrar
+    los outliers.
+
+    Una diferencia práctica entre KQL y SPL: `top N by Campo` en KQL
+    ordena implícitamente por ese campo como parte del mismo operador,
+    mientras que en SPL conviene (aunque no siempre es obligatorio
+    según el caso) un `sort` explícito antes de `head N`, porque `head`
+    por sí solo simplemente toma las primeras N filas EN EL ORDEN EN
+    QUE LLEGAN — si esas filas no vienen ya ordenadas por el campo que
+    importa, `head` sin `sort` previo da un resultado arbitrario, no
+    necesariamente los valores más altos.
+
+    La trampa de confiar solo en `top`/`head` sin mirar el resto: un
+    atacante que distribuye su actividad entre pocos eventos por
+    entidad pero en MUCHAS entidades (por ejemplo, una ráfaga repartida
+    en varias cuentas comprometidas, cada una con poca actividad
+    individual) puede no aparecer entre los "top" de actividad por
+    entidad, aunque el patrón agregado sea claramente anómalo — por eso
+    `top`/`head` complementa una investigación, no la reemplaza: sirve
+    para priorizar qué mirar primero, no para descartar todo lo que no
+    aparece en el tope.
+  tags: ["top", "head", "sort", "outliers", "priorizacion"]
+
+- id: PATTERN-011
+  category: kql_spl_patterns
+  title: "distinct / dedup para listar valores únicos rápido"
+  body: |
+    `distinct Campo` (KQL) / `dedup Campo` (SPL, que además conserva la
+    fila completa de cada valor único, no solo el campo) responden una
+    pregunta simple pero frecuente: "¿qué valores DISTINTOS aparecen
+    acá?", sin necesitar contarlos ni agruparlos por nada más. Es el
+    paso natural antes de decidir qué investigar: antes de perfilar en
+    detalle cada cuenta de servicio, primero conviene saber cuántas y
+    cuáles existen.
+
+    Ejemplo concreto con el toy dataset de Kerberos: `distinct
+    service_account` sobre los eventos de tickets de servicio devuelve
+    de una sola vez el catálogo completo de cuentas de servicio que
+    tuvieron actividad en el período — un insumo directo para, por
+    ejemplo, decidir cuáles de ellas ameritan revisar su línea base de
+    tipo de cifrado habitual (si siempre usan AES o si alguna vez usan
+    RC4 legítimamente, como puede pasar con una cuenta legacy conocida).
+
+    La diferencia entre `distinct` y `dedup` vale la pena remarcarla:
+    `distinct` en KQL descarta todas las demás columnas y deja solo los
+    valores únicos del campo pedido (si se pide sobre varios campos a la
+    vez, da combinaciones únicas de esos campos juntos). `dedup` en SPL
+    por default conserva la PRIMERA fila completa de cada valor único
+    (según el orden en que llegaron los eventos), lo cual es útil cuando
+    además de saber qué valores existen interesa ver un ejemplo completo
+    de cada uno — pero también significa que si el orden de llegada no
+    es el que se espera, "la primera" fila de ese valor puede no ser la
+    más representativa.
+
+    Un uso frecuente en investigación de alcance (dimensión 2 de la
+    rúbrica L2): `distinct DeviceName` sobre todos los eventos que
+    matchean un indicador de compromiso da directamente la lista de
+    hosts afectados — la base concreta para decidir contención, en vez
+    de ir host por host a mano.
+  tags: ["distinct", "dedup", "valores-unicos", "kerberos", "alcance"]
+
+- id: PATTERN-012
+  category: kql_spl_patterns
+  title: "El orden del pipeline: por qué filtrar temprano no es solo más rápido, es más correcto"
+  body: |
+    Un pipeline de KQL o SPL corre de arriba hacia abajo, y cada etapa
+    solo puede ver las columnas que la etapa ANTERIOR le dejó pasar. Esa
+    regla simple tiene una consecuencia que sorprende a quien recién
+    empieza: una columna que existe perfectamente en la tabla puede
+    "no existir" para un `where` si un `project`/`table` anterior ya la
+    descartó.
+
+    Ejemplo concreto con el toy dataset de Linux: si la intención es
+    mostrar hora, host y nombre de proceso, pero SOLO de los procesos
+    cuyo usuario es `www-data`, escribir `project ts, host, process.name`
+    y DESPUÉS `where user == "www-data"` falla — no porque `user` no
+    exista en la tabla, sino porque el `project` ya se quedó con 3
+    columnas y `user` no es una de ellas para la etapa siguiente. La
+    forma correcta es filtrar ANTES de proyectar (`where user ==
+    "www-data"` primero, `project` después), o agregar `user` a la
+    lista del `project` si hace falta mostrarlo también.
+
+    Más allá de la corrección, hay una razón de EFICIENCIA para
+    preferir filtrar temprano incluso cuando ambos órdenes serían
+    técnicamente válidos: si el `where` reduce el dataset de miles de
+    filas a unas pocas decenas, cualquier operación posterior (otro
+    filtro, una agregación, un `join`) trabaja sobre ese conjunto
+    reducido en vez de sobre el total — en datasets reales de SIEM, con
+    millones de eventos por día, esa diferencia no es cosmética, es la
+    diferencia entre una query que responde en segundos y una que tarda
+    minutos u horas, o que directamente se corta por exceder un límite
+    de recursos.
+
+    La regla general, entonces, no es "`where` va primero por
+    convención" — es que un filtro necesita la columna disponible en el
+    momento exacto en que filtra, y conviene que la reducción de datos
+    pase lo antes posible en la cadena de operaciones, para que todo lo
+    que sigue trabaje con menos.
+  tags: ["pipeline", "orden", "where", "project", "table", "rendimiento", "linux"]
+
+- id: PATTERN-013
+  category: kql_spl_patterns
+  title: "and / or / not con paréntesis: agrupar condiciones sin ambigüedad"
+  body: |
+    Cuando un filtro necesita más de una condición, la precedencia de
+    los operadores booleanos puede no ser la que se espera a simple
+    vista — `and` tiene mayor precedencia que `or` en KQL (igual que en
+    la mayoría de los lenguajes), así que `A or B and C` se evalúa como
+    `A or (B and C)`, no como `(A or B) and C`. Si la intención real era
+    la segunda forma, hace falta escribir los paréntesis explícitos:
+    confiar en la precedencia implícita para una condición compuesta es
+    una fuente de bugs silenciosos — la query corre sin error, pero
+    devuelve un conjunto de filas distinto al que se buscaba.
+
+    Ejemplo concreto con el toy dataset de Linux: para encontrar
+    procesos de shell (`sh` o `bash`) lanzados específicamente por el
+    intérprete PHP del servidor web, la condición correcta agrupa la
+    alternancia del nombre del proceso aparte de la condición del
+    padre: `where (process.name == "sh" or process.name == "bash") and
+    parent.image contains "php-fpm"`. Sin los paréntesis alrededor del
+    `or`, la condición se leería como "es `sh`, O (es `bash` Y el padre
+    es php-fpm)" — lo que incluiría CUALQUIER `sh` sin importar su
+    padre, mucho más amplio (y menos útil) que la intención original.
+
+    `not` (o `!=` para negar una igualdad puntual) tiene su propio uso
+    frecuente en la exclusión de ruido conocido: `where not
+    (service_account endswith "$")` para descartar cuentas de máquina
+    en una investigación de Kerberos, por ejemplo. Conviene aplicar las
+    exclusiones de ruido LO ANTES POSIBLE en el pipeline (mismo
+    principio que filtrar temprano) para que las agregaciones
+    posteriores no se vean infladas ni distorsionadas por ese ruido ya
+    descartable.
+
+    En SPL, los mismos operadores booleanos (`AND`, `OR`, `NOT`) existen
+    en la búsqueda base con la misma lógica de precedencia y la misma
+    necesidad de paréntesis cuando se combinan — SPL además trata un
+    espacio entre dos términos como un `AND` implícito, lo cual puede
+    confundir a alguien que viene de KQL y espera que todo booleano sea
+    explícito.
+  tags: ["and", "or", "not", "paréntesis", "precedencia", "where", "linux"]
+
+- id: PATTERN-014
+  category: kql_spl_patterns
+  title: "join leftouter/left + isnull(): la ausencia como evidencia"
+  body: |
+    Un `join kind=inner` (o su equivalente en SPL) solo devuelve las
+    filas que matchearon en AMBOS lados — es la forma correcta cuando la
+    pregunta es "¿qué coincide?". Pero hay preguntas de investigación
+    donde lo interesante es exactamente lo OPUESTO: "¿qué NO tiene su
+    contraparte esperada?" — y para eso hace falta un `join
+    kind=leftouter` (o `leftanti`/`left` según el motor), que conserva
+    TODAS las filas del lado izquierdo aunque no hayan encontrado match
+    del lado derecho, dejando esas columnas del lado derecho en blanco
+    (`null`) cuando no hay coincidencia.
+
+    Ejemplo conceptual: si la hipótesis es "una cuenta tuvo un login
+    exitoso pero NUNCA generó actividad posterior en el buzón" (lo cual
+    podría ser normal, o podría ser evidencia de que la sesión robada se
+    usó para otra cosa que no deja rastro en ese log puntual), un `join
+    kind=leftouter` entre logins y actividad de buzón por esa cuenta,
+    seguido de `where isnull(CampoDelLadoDerecho)`, aísla exactamente
+    las filas de login que NO tuvieron ninguna actividad de buzón
+    correspondiente — información que un `join kind=inner` jamás
+    mostraría, porque un `inner` por diseño descarta todo lo que no
+    matcheó.
+
+    Este patrón es el que responde, en términos de la rúbrica de rigor
+    epistémico, a la diferencia entre "no encontré evidencia de X" y
+    "confirmé la AUSENCIA de X": un `leftouter` + `isnull` da una lista
+    concreta y citable de qué, específicamente, no tuvo la actividad
+    esperada — mucho más defendible en un informe que la afirmación
+    vaga "no vimos nada raro en los buzones".
+
+    El costo de un `leftouter` es que el resultado suele ser más grande
+    que el de un `inner` equivalente (conserva filas sin match) y
+    requiere manejar explícitamente los valores `null` en cualquier
+    paso posterior — una agregación o un filtro que no contemple que
+    esas columnas pueden venir vacías puede comportarse de forma
+    inesperada sobre las filas sin match.
+  tags: ["join", "leftouter", "left-join", "isnull", "ausencia-como-evidencia", "rigor-epistemico"]
+
+- id: PATTERN-015
+  category: kql_spl_patterns
+  title: "Traducir una query completa entre KQL y SPL sin perder el significado"
+  body: |
+    Trabajar en ambos stacks (el proyecto lo exige, y muchos SOC reales
+    usan uno u otro según el cliente o la migración en curso) no es
+    aprender dos lenguajes sueltos: es aprender UN modelo mental de
+    pipeline y dos formas distintas de escribirlo. Traducir una query
+    completa paso por paso, en vez de memorizar la tabla de equivalencias
+    de memoria, es lo que fija ese modelo.
+
+    Ejemplo de traducción completa (sobre el toy dataset de Kerberos):
+    "para cada cuenta que pidió tickets, contar cuántas cuentas de
+    servicio distintas pidió en ventanas de 1 minuto, mostrando solo las
+    que pidieron más de 2". En KQL:
+
+        KerberosServiceTicket
+        | where not(service_account endswith "$")
+        | summarize dcount(service_account) by requester, bin(ts, 1m)
+        | where dcount_service_account > 2
+
+    En SPL, el mismo pipeline:
+
+        index=wineventlog sourcetype=XmlWinEventLog EventCode=4769 ServiceName!=*$
+        | bin ts span=1m
+        | stats dc(service_account) as dcount_service_account by requester, ts
+        | where dcount_service_account > 2
+
+    Las diferencias estructurales que vale la pena notar: en KQL, el
+    filtro de exclusión de ruido (`endswith "$"`) va en un `where`
+    propio dentro del pipeline; en SPL, ese mismo filtro suele ir en la
+    BÚSQUEDA BASE (antes del primer `|`), porque SPL filtra ahí de
+    forma más eficiente. El agrupamiento temporal (`bin`) en KQL vive
+    DENTRO del `summarize ... by`; en SPL, `bin` es un comando propio
+    que corre ANTES del `stats`, creando una columna de tiempo truncado
+    que después se usa como cualquier otro campo de agrupación. Y el
+    `where` final, que filtra sobre el RESULTADO de la agregación (no
+    sobre los eventos originales), existe en los dos stacks con la
+    misma lógica — un filtro después de `summarize`/`stats` filtra
+    sobre las columnas que esa agregación produjo, no sobre las
+    columnas originales de la tabla.
+
+    El hábito que vale la pena construir: resolver primero en el stack
+    que resulte más cómodo, y después traducir la MISMA lógica al otro
+    — nunca re-pensar el problema desde cero en el segundo stack. Si la
+    traducción obliga a repensar la lógica, probablemente la primera
+    versión tenía un paso que no se entendía del todo.
+  tags: ["kql", "spl", "equivalencia", "transferibilidad", "kerberos", "bin", "summarize", "stats"]
+
+# ════════════════════════════════════════════════════════════════════
+# 3. analyst_mistakes — 10 documentos, alineados a las 8 dimensiones
+#    de rubrics/L2.yaml (dimensiones 3 y 7 tienen 2 documentos cada
+#    una, por ser las más ricas).
+# ════════════════════════════════════════════════════════════════════
+
+- id: MISTAKE-001
+  category: analyst_mistakes
+  title: "Cierre prematuro: quedarse en el evento de la alerta"
+  body: |
+    La alerta que llega a la cola casi nunca ES el incidente completo —
+    es UN EVENTO dentro de una cadena más larga, generado porque algún
+    paso puntual disparó una regla. El error de cierre prematuro es
+    investigar ese evento puntual, confirmar que "sí, pasó eso", y
+    cerrar el ticket sin preguntar qué vino ANTES (¿cómo llegó el
+    atacante a ese punto?) ni qué vino DESPUÉS (¿logró persistencia?
+    ¿se movió a otro host?).
+
+    Ejemplo: una alerta dispara por un proceso de LOLBin
+    (`rundll32.exe`) ejecutándose con un parámetro inusual. Un analista
+    que cierra prematuro confirma "sí, `rundll32.exe` corrió con ese
+    parámetro, es sospechoso, lo reporto" y termina ahí. Un analista que
+    reconstruye la cadena pregunta: ¿qué proceso PADRE lanzó ese
+    `rundll32.exe`? Si la respuesta es `WINWORD.EXE`, hay una macro de
+    Office antes en la cadena — y si nadie lo busca, ese vector de
+    entrada (el correo con el adjunto) sigue abierto para la próxima
+    vez, aunque el proceso puntual de la alerta se haya "resuelto".
+
+    Esto es exactamente la dimensión 1 de la rúbrica L2 (Completitud de
+    la cadena, 20% del peso total — el peso más alto junto con alcance):
+    reconstruir acceso inicial → ejecución → persistencia → objetivo, no
+    solo el paso donde sonó la alarma. La diferencia entre "excelente" y
+    "pobre" en esa dimensión es literalmente la diferencia entre citar
+    cada eslabón con su evento de respaldo y quedarse en el evento de la
+    alerta sin ir ni para atrás ni para adelante.
+
+    Por qué cuesta tanto evitarlo: cerrar temprano SE SIENTE productivo
+    — el ticket se resuelve rápido, la cola de alertas baja. Pero un
+    cierre prematuro que deja la puerta de entrada abierta cuesta
+    mucho más caro después, cuando la misma vía de acceso se use de
+    nuevo y nadie la reconozca porque "ya se investigó esa alerta".
+    Reconstruir la cadena completa, aunque tome más tiempo por caso, es
+    lo que realmente reduce el volumen de incidentes repetidos.
+  tags: ["cierre-prematuro", "cadena-completa", "dimension-1", "rubrica-l2"]
+
+- id: MISTAKE-002
+  category: analyst_mistakes
+  title: "Alcance incompleto: contener solo el host de la alerta"
+  body: |
+    La alerta identifica UN host (o una cuenta). El error de alcance
+    incompleto es asumir que ese es TODO el alcance del incidente, sin
+    verificar activamente si la misma actividad, técnica o credencial
+    tocó algo más. Es, según la propia rúbrica, "la causa número uno de
+    re-compromiso": contener el host de la alerta y cerrar el caso deja
+    al adversario adentro de cualquier otro host o cuenta que no
+    apareció en esa alerta puntual.
+
+    Ejemplo: una alerta de movimiento lateral identifica que un host
+    recibió una conexión SMB sospechosa seguida de un servicio creado.
+    Contener ESE host y cerrar el ticket, sin verificar si la MISMA
+    cuenta de origen tocó otros hosts en la misma ventana de tiempo, es
+    alcance incompleto — si la cuenta ya estaba comprometida y se usó
+    contra 4 hosts, aislar 1 deja 3 corriendo con el adversario adentro.
+    La pregunta que falta es simple de formular pero fácil de omitir
+    bajo presión de tiempo: "¿qué OTROS hosts/cuentas tocó esta misma
+    actividad?" — y responderla exige `join`/pivoteo entre fuentes, no
+    solo mirar el host de la alerta en aislamiento.
+
+    Dimensión 2 de la rúbrica (Alcance real, también 20% del peso):
+    "excelente" exige identificar alcance incluso lo que NO estaba en
+    la alerta original; "pobre" es literalmente "solo el host de la
+    alerta". No es casualidad que esta dimensión pese tanto: es,
+    junto con la completitud de la cadena, lo que más distingue a un
+    analista que investiga de uno que solo responde a lo que el
+    sistema ya le señaló.
+
+    La forma concreta de evitarlo: después de confirmar el host/cuenta
+    de la alerta, la siguiente query casi siempre debería ser "¿qué más
+    tiene este mismo indicador (IP, hash, cuenta, dominio)?" — barrido
+    horizontal antes de cerrar, no solo profundización vertical en el
+    host original.
+
+    Vale la distinción con el disparador de escalado `multiple_hosts`:
+    encontrar el alcance real es lo que permite, recién después,
+    decidir con criterio si ese alcance justifica escalar — sin haber
+    buscado primero, ni "no escalo" ni "escalo" tienen una base real
+    detrás.
+  tags: ["alcance-incompleto", "dimension-2", "rubrica-l2", "re-compromiso"]
+
+- id: MISTAKE-003
+  category: analyst_mistakes
+  title: "Queries sueltas sin hipótesis: investigar a los tropezones"
+  body: |
+    Hay una diferencia observable entre una investigación DIRIGIDA y una
+    serie de queries sueltas que llegan al mismo resultado por
+    acumulación. En la primera, cada query responde a una pregunta
+    concreta derivada de la anterior ("vi X, eso sugiere Y, verifico Y
+    con esta query"); en la segunda, las queries se disparan casi al
+    azar — "a ver qué hay en esta tabla", "a ver si esto tiene algo" —
+    sin que una lleve lógicamente a la siguiente.
+
+    El resultado final puede ser el MISMO (se encuentra el hallazgo
+    relevante en ambos casos), pero la rúbrica (dimensión 3, Calidad de
+    la investigación) evalúa explícitamente el MÉTODO, no solo el
+    resultado: "secuencia dirigida, pivoteo entre fuentes, descartes
+    razonados" es excelente; "llegó al resultado pero por acumulación,
+    sin método visible" es apenas aceptable (`fair`), aunque haya
+    llegado a la misma conclusión que alguien con hipótesis claras.
+
+    Por qué importa más allá de la nota: un método visible es lo que
+    hace que la investigación sea REPRODUCIBLE y EXPLICABLE — si a mitad
+    de camino alguien te pregunta "¿por qué estás mirando esto?", poder
+    responder "porque encontré X en el paso anterior, y si mi hipótesis
+    es correcta debería ver Y acá" es completamente distinto a responder
+    "no sé, estoy mirando varias cosas a ver qué aparece". Lo primero
+    escala a casos más complejos (donde el volumen de datos hace
+    imposible "mirar todo"); lo segundo deja de funcionar apenas el
+    dataset crece.
+
+    Ejemplo concreto de la diferencia: ante una alerta de proceso
+    sospechoso, una investigación dirigida pregunta en orden "¿qué
+    proceso lo lanzó? → si el padre es inusual, ¿qué hizo ese padre
+    antes? → si hubo red, ¿a qué destino? → ¿ese destino lo tocó algún
+    otro host?". Una investigación suelta prueba filtros sin ese hilo
+    conductor, encuentra el mismo destino sospechoso por casualidad, y
+    no puede explicar por qué llegó ahí ni qué descartó en el camino.
+  tags: ["metodo", "hipotesis", "dimension-3", "rubrica-l2", "investigacion-dirigida"]
+
+- id: MISTAKE-004
+  category: analyst_mistakes
+  title: "No pivotear: quedarse en una sola fuente aunque el caso lo pida"
+  body: |
+    Hay un umbral técnico concreto que separa un analista L1 de uno L2
+    en este dominio: el `join` — cruzar dos fuentes de datos distintas
+    para responder una pregunta que ninguna de las dos responde sola.
+    Un analista que filtra bien, agrega bien, y nunca necesitó cruzar
+    fuentes todavía no demostró el umbral de L2, aunque sus queries
+    individuales sean correctas y limpias.
+
+    El error no es "no usar `join` cuando no hace falta" (muchas
+    preguntas legítimas se responden con una sola fuente). El error es
+    NO reconocer cuándo el caso SÍ lo exige y quedarse resolviendo con
+    lo que ya sabe hacer. Ejemplo: investigar si una cuenta con un login
+    anómalo tocó después un recurso sensible exige cruzar el log de
+    autenticación con el log de acceso a ese recurso — sin ese cruce,
+    lo máximo que se puede afirmar es "hubo un login raro" y "hubo
+    actividad en el recurso", sin poder PROBAR que fueron la misma
+    sesión, lo cual es justamente lo que el caso necesita demostrar.
+
+    Diez queries de `where` sin un error de sintaxis no es soltura
+    técnica demostrada en el nivel que el caso exige — es repetir lo
+    que ya se sabe hacer bien, evitando sin darse cuenta (o evitando a
+    propósito, por quedarse en lo cómodo) el paso que realmente falta.
+    El andamiaje de este proyecto está diseñado justo para esto: ofrece
+    ayuda decreciente, pero nunca sustituye la necesidad de intentar el
+    pivote — pedir la pista de `join` cuando hace falta es gratis (no
+    penaliza la nota); NO intentarlo cuando el caso lo exige sí se nota
+    en la dimensión 3 (investigación) y en la dimensión 2 (alcance, que
+    casi siempre depende de pivotear para descubrirse completo).
+
+    La señal de alerta para reconocer este error en uno mismo: si una
+    investigación se siente "atascada" y la respuesta siempre es
+    "pruebo otro filtro sobre la misma tabla", vale la pena preguntarse
+    explícitamente si la pregunta pendiente en realidad necesita una
+    SEGUNDA fuente de datos, no un filtro más preciso sobre la primera.
+  tags: ["pivoteo", "join", "umbral-l2", "dimension-3", "dimension-2"]
+
+- id: MISTAKE-005
+  category: analyst_mistakes
+  title: "Decidir sin justificar contra criterios: \"es grave\" no es un argumento"
+  body: |
+    Acertar una decisión (escalar cuando había que escalar, contener lo
+    correcto) sin poder explicar POR QUÉ contra un criterio concreto es
+    un acierto que no se puede repetir de forma confiable — la próxima
+    vez, la misma intuición puede fallar, porque no estaba apoyada en
+    nada verificable. La rúbrica de escalado lo dice explícitamente:
+    "justificar pesa más que el sí/no. Acertar sin justificar fue
+    suerte; podés acertar la próxima por la razón equivocada".
+
+    Ejemplo de justificación débil: "Escalo porque esto parece grave."
+    Ejemplo de justificación fuerte: "Escalo porque hay credenciales
+    privilegiadas comprometidas (el trigger `privileged_credentials`) —
+    confirmado porque la cuenta de servicio `X` tuvo un logon exitoso
+    desde un host que no es el que la usa normalmente, y esa cuenta
+    tiene permisos sobre Y." La segunda versión nombra el TRIGGER
+    concreto y la evidencia que lo sostiene; la primera es una
+    sensación.
+
+    Esto también aplica en la dirección contraria — NO escalar también
+    necesita justificación, no solo "no me pareció tan grave". Un caso
+    de un solo host, ya contenido, sin credenciales comprometidas,
+    justifica cerrar vos mismo el caso CON el criterio explícito
+    (`single_host_contained`), no simplemente "decidí no escalar". La
+    misma lógica aplica a cada decisión intermedia de una investigación,
+    no solo a la decisión final de escalado: "descarto esta hipótesis"
+    necesita su propio por qué (¿qué evidencia la descarta?), igual que
+    "esto es sospechoso" necesita el suyo.
+
+    Por qué esto importa más allá de la nota de un ejercicio: en un SOC
+    real, un analista que justifica con criterios es alguien cuyo
+    criterio se puede auditar, discutir y corregir si está mal aplicado
+    — un analista que decide "por sensación" no da esa oportunidad,
+    porque no hay nada concreto contra qué revisar la decisión después.
+    Esa trazabilidad es, en el fondo, lo mismo que pide la dimensión de
+    rigor epistémico sobre el informe: no basta con la conclusión
+    correcta, hace falta el razonamiento que la sostiene.
+  tags: ["justificacion", "escalado", "dimension-4", "criterios", "rubrica-escalado"]
+
+- id: MISTAKE-006
+  category: analyst_mistakes
+  title: "Declarar falso positivo lo que era verdadero: el error que mata a un SOC"
+  body: |
+    De las ocho dimensiones de la rúbrica, esta es la única marcada
+    explícitamente como penalización "desproporcionada" — no vale lo
+    mismo que los otros errores, vale mucho más en contra. La razón es
+    simple y está en la propia rúbrica: "un FP cuesta tiempo; un FN
+    cuesta el incidente entero". Cerrar un caso real como benigno no es
+    un error que se corrige investigando mejor la próxima vez — el
+    adversario sigue adentro, sin que nadie lo esté mirando, porque el
+    caso ya está "resuelto" en la cola.
+
+    Ejemplo del patrón de error: una consulta sobre cierto tipo de
+    evento devuelve cero resultados, y el analista concluye "no hay
+    persistencia" o "no hay evidencia de esa técnica" — cuando en
+    realidad puede que esa fuente de telemetría no cubra ese tipo de
+    actividad, o que la ventana de tiempo consultada no sea la correcta,
+    o que el mecanismo de persistencia real sea distinto al que se
+    buscó. "No lo encontré en esta fuente" y "no pasó" son afirmaciones
+    completamente distintas, y tratarlas como equivalentes es la forma
+    más común en que un verdadero positivo se cierra por error como
+    falso positivo.
+
+    Otro patrón: descartar una parte de la cadena como "normal" sin
+    evidencia que lo sostenga, simplemente porque el comportamiento
+    individual (sin el contexto de los pasos anteriores/posteriores) no
+    se ve alarmante por sí solo. Un proceso aislado puede parecer
+    benigno; el mismo proceso en el contexto de la cadena completa, no.
+
+    La defensa concreta contra este error no es "estar más seguro" —
+    es tratar una consulta sin resultados como un LÍMITE de la búsqueda
+    (¿cubre esa fuente lo que buscaba? ¿la ventana era correcta?) en vez
+    de como una conclusión definitiva, y documentar explícitamente esa
+    duda en el informe en vez de callarla para sonar más seguro.
+
+    Por qué la rúbrica lo penaliza de forma desproporcionada en vez de
+    tratarlo como un error más: un informe que subestima un hallazgo
+    real todavía deja evidencia dando vueltas para que alguien más la
+    encuentre después; un caso cerrado como falso positivo, en cambio,
+    deja de buscarse activamente — el costo no es solo del analista que
+    se equivocó, es de todo el tiempo que el adversario gana mientras
+    nadie vuelve a mirar.
+  tags: ["falso-negativo", "dimension-5", "rubrica-l2", "penalizacion-desproporcionada"]
+
+- id: MISTAKE-007
+  category: analyst_mistakes
+  title: "Documentación no reproducible: el informe que nadie puede seguir"
+  body: |
+    El criterio de éxito de un informe no es que suene profesional —
+    es que OTRO analista pueda rehacer la investigación a partir de lo
+    escrito, sin tener que preguntar nada. "Encontré algo raro en
+    PowerShell. Parece malo." es un mensaje débil no porque esté mal
+    escrito gramaticalmente, sino porque no da NADA concreto para
+    seguir: ¿qué ventana de tiempo? ¿qué técnica específica? ¿qué host
+    o cuenta? ¿qué evento lo prueba?
+
+    El contraste: "Durante la investigación de los últimos 7 días
+    identificamos una ejecución de PowerShell con argumentos
+    codificados, con un proceso padre adicional que requiere
+    validación." La diferencia no es la extensión del texto — es que
+    esta versión nombra la ventana temporal (7 días), la técnica
+    (argumentos codificados, es decir, una pista concreta de
+    ofuscación), el hallazgo secundario (el proceso padre) y dice
+    EXPLÍCITAMENTE qué falta validar. Eso es lo que permite que otro
+    analista (o el turno siguiente, o un auditor) siga desde ahí sin
+    tener que volver a investigar desde cero ni preguntarle nada al
+    autor original.
+
+    Esto conecta directamente con el criterio de éxito de un handoff a
+    IR: "IR puede arrancar sin re-investigar lo que ya hiciste y sin
+    preguntarte nada. Cada pregunta que tendría que hacerte es un punto
+    menos." Un informe que obliga a preguntar "¿y en qué host pasó
+    esto?" o "¿a qué hora?" ya perdió valor, porque el tiempo que IR
+    gasta reconstruyendo lo que el informe debió haber dicho es tiempo
+    que no está invirtiendo en contener el incidente.
+
+    La prueba práctica para saber si un informe alcanza el nivel que
+    hace falta: leerlo como si NO se hubiera investigado el caso, y
+    marcar cada pregunta que surge al leerlo. Cada pregunta marcada es
+    algo que falta escribir.
+
+    Vale notar que esta dimensión pesa poco en el total (3%, la más
+    baja de las ocho) pero su efecto no se mide solo en la nota de un
+    ejercicio — un informe mal escrito hace que TODO el trabajo bueno
+    de las dimensiones anteriores (cadena completa, alcance real,
+    investigación dirigida) quede atrapado en la cabeza de quien lo
+    escribió, en vez de poder transferirse al resto del equipo.
+  tags: ["documentacion", "dimension-6", "rubrica-l2", "handoff", "reproducibilidad"]
+
+- id: MISTAKE-008
+  category: analyst_mistakes
+  title: "Mezclar evidencia con inferencia: afirmar como hecho lo que no se observó"
+  body: |
+    Toda afirmación factual en un informe necesita, idealmente, la cita
+    de un evento concreto que la sostenga — sin eso, la rúbrica la
+    trata como inferencia por definición, no como hecho, y si está
+    redactada como si fuera un hecho confirmado, resta puntos en la
+    dimensión de rigor epistémico. La diferencia entre decir "el
+    atacante estableció persistencia" (afirmación, implica evidencia
+    directa) y "es probable que haya persistencia, aunque no se
+    encontró el mecanismo exacto" (inferencia, honesta sobre su propio
+    límite) no es un matiz de estilo: es la diferencia entre un informe
+    que IR puede confiar a ciegas y uno que necesita ser re-verificado
+    antes de actuar sobre él.
+
+    El mismo principio aplica al mapeo de técnicas MITRE ATT&CK: una
+    regla explícita de la rúbrica es que "la cobertura MITRE cuenta solo
+    lo evidenciado. Etiquetar una técnica que ningún evento sostiene
+    resta, no suma." Es tentador, al escribir un informe, mapear TODAS
+    las técnicas que "probablemente" aparecieron en una cadena conocida
+    de malware, aunque solo se haya confirmado evidencia de algunas —
+    pero ese atajo hace que IR arranque con un modelo mental de la
+    cadena que incluye pasos que nunca se confirmaron, y actuar sobre
+    un modelo falso cuesta más que no haber reportado ese paso en
+    absoluto.
+
+    Ejemplo concreto: si se confirma ejecución de un LOLBin con un
+    evento de proceso específico, pero no se encontró ningún evento de
+    red asociado, afirmar "estableció C2" sin esa evidencia es exceder
+    lo que los datos sostienen. La versión rigurosa dice: "se confirmó
+    ejecución de [técnica], no se encontró evidencia de comunicación
+    de red en la ventana investigada — no se puede descartar C2 sin
+    telemetría de red adicional." Es menos satisfactorio de escribir,
+    pero es lo que un analista que entiende la diferencia entre lo que
+    sabe y lo que sospecha debe producir.
+  tags: ["evidencia-vs-inferencia", "mitre-sin-respaldo", "dimension-7", "rigor-epistemico"]
+
+- id: MISTAKE-009
+  category: analyst_mistakes
+  title: "Correlación no es causalidad, y \"no lo encontré\" no es \"no pasó\""
+  body: |
+    Dos errores distintos que comparten la misma raíz: confundir una
+    observación con una conclusión que la observación por sí sola no
+    sostiene. El primero, correlación vs. causalidad: dos eventos que
+    ocurren cerca en el tiempo no necesariamente están relacionados
+    causalmente. Un host que tuvo un reinicio y, horas después, mostró
+    actividad de red inusual, no necesariamente tiene el reinicio como
+    CAUSA de esa actividad — puede ser una coincidencia (un reinicio
+    programado de rutina) a menos que haya evidencia concreta de un
+    mecanismo que conecte ambos (por ejemplo, un evento de persistencia
+    configurado para ejecutar JUSTO al reiniciar).
+
+    El segundo, tratar ausencia de resultados como confirmación de
+    ausencia del hecho: una consulta sin resultados prueba que ESA
+    FUENTE, en ESA VENTANA, no tiene esa evidencia — no prueba que el
+    evento no ocurrió. Puede faltar telemetría (una fuente que no
+    cubre ese tipo de actividad), puede estar en otra tabla que no se
+    consultó, o puede haber pasado fuera de la ventana de tiempo
+    consultada. La rúbrica lo plantea como pregunta directa: "¿una
+    consulta sin resultados te llevó a declarar 'no hay amenaza', o
+    reconociste que puede ser un hueco de telemetría?"
+
+    Ejemplo combinado de ambos errores: una query sobre persistencia vía
+    registro no devuelve resultados, y de ahí se concluye "no hay
+    persistencia" (segundo error) — cuando en realidad la persistencia
+    real de esa cadena podría ser vía tarea programada, un mecanismo
+    distinto que esa query nunca consultó. Y si además un reinicio del
+    host coincidió por casualidad con cuando se detectó la actividad,
+    asumir que el reinicio "causó" algo sin evidencia del mecanismo real
+    agrega el primer error encima del segundo.
+
+    La forma de evitarlo no es "estar más seguro" antes de escribir —
+    es nombrar explícitamente, en el informe, qué NO se pudo confirmar
+    y por qué, en vez de rellenar ese vacío con la interpretación más
+    cómoda.
+  tags: ["correlacion-causalidad", "limites-de-la-busqueda", "dimension-7", "rigor-epistemico"]
+
+- id: MISTAKE-010
+  category: analyst_mistakes
+  title: "Saltar el triage del playbook: investigar en paralelo con el proceso que decide si hace falta"
+  body: |
+    Un SOC real no corre en paralelo el triage inicial de una alerta y
+    la investigación profunda del caso — el triage existe precisamente
+    para decidir SI investigar a fondo hace falta, antes de invertir
+    tiempo en ello. Saltarse ese paso y arrancar directo a escribir
+    queries en la consola, sin completar primero el árbol de preguntas
+    del playbook, es un hábito que en un entorno de bajo volumen de
+    alertas no se nota — pero que cuesta tiempo real cuando el volumen
+    es alto y hay que decidir rápido qué alertas merecen profundidad y
+    cuáles no.
+
+    La dimensión 8 de la rúbrica (Fidelidad de proceso) existe
+    específicamente por esto: no evalúa si la investigación posterior
+    fue buena, evalúa si el ORDEN del proceso se respetó — completar el
+    playbook ANTES de la primera query de investigación profunda. Un
+    analista puede hacer una investigación técnicamente excelente
+    después de haberse saltado el triage, y aun así perder puntos en
+    esta dimensión específica, porque el hábito que se está evaluando
+    es el proceso, no solo el resultado.
+
+    Por qué el orden importa más de lo que parece a primera vista: el
+    triage inicial suele contener preguntas que, respondidas primero,
+    AHORRAN trabajo de investigación después (por ejemplo, confirmar
+    que la alerta no es un duplicado conocido, o que el host ya está en
+    mantenimiento programado). Saltarlo no solo rompe el proceso formal
+    — puede llevar a investigar a fondo algo que el triage habría
+    descartado en 30 segundos.
+
+    La corrección es simple de nombrar aunque cueste de internalizar
+    bajo presión: antes de la primera query en la consola, el playbook
+    tiene que estar completo — no "casi completo", no "lo termino
+    después de ver qué encuentro".
+
+    Esta disciplina también entrena algo que importa más allá del
+    ejercicio puntual: en un turno real con una cola de alertas larga,
+    el triage es lo que permite priorizar CUÁL caso merece profundidad
+    ahora y cuál puede esperar — saltarlo sistemáticamente en el
+    entrenamiento es practicar un hábito que, escalado a un volumen
+    real de alertas, termina en que todo se investiga a medias.
+  tags: ["fidelidad-de-proceso", "dimension-8", "playbook", "triage", "rubrica-l2"]
+
+# ════════════════════════════════════════════════════════════════════
+# 4. detection_engineering — 8 documentos, el ciclo escribir → probar →
+#    endurecer, fuentes típicas de FP, trade-offs amplio vs específico.
+# ════════════════════════════════════════════════════════════════════
+
+- id: DETENG-001
+  category: detection_engineering
+  title: "Anatomía de una regla Sigma: logsource, detection, condition"
+  body: |
+    Sigma es un formato abierto y neutral para describir una regla de
+    detección en YAML, pensado para que se pueda traducir a la sintaxis
+    de cualquier SIEM (Sentinel/KQL, Splunk/SPL, Elastic, y otros) sin
+    reescribir la lógica desde cero cada vez. Según la especificación de
+    SigmaHQ, una regla tiene secciones obligatorias y opcionales.
+
+    Obligatorias: `title` (qué detecta, en una frase), `logsource` (qué
+    tipo de telemetría necesita — por ejemplo `category: process_creation`
+    más `product: windows`, o `service: security` para el log de
+    Seguridad de un Domain Controller) y `detection`, que contiene al
+    menos una selección de condiciones de campo y una `condition` que
+    combina esas selecciones (por ejemplo, `condition: selection1 and
+    not selection_ruido`).
+
+    Opcionales pero importantes en la práctica: `falsepositives` (una
+    lista de qué actividad legítima podría disparar esta regla —
+    documentar esto de entrada, no después de que alguien se queje, es
+    parte de escribir la regla bien desde el principio) y `level`
+    (severidad: informational/low/medium/high/critical, que ayuda a
+    priorizar cuando la regla sí dispara).
+
+    Ejemplo conceptual de estructura (no sintaxis exacta, para mostrar
+    la forma): una regla para detectar un LOLBin ejecutándose con un
+    proceso padre de Office tendría `logsource: category:
+    process_creation, product: windows`; `detection: selection: {Image:
+    "*\\rundll32.exe", ParentImage: "*\\WINWORD.EXE"}, condition:
+    selection`; `falsepositives: ["Plugins legítimos de Office que
+    invocan rundll32 para funciones específicas, poco común pero
+    posible"]`.
+
+    Por qué el formato neutral importa para la carrera de un analista:
+    una regla escrita en Sigma se puede llevar de un trabajo a otro, de
+    un SIEM a otro, sin perder el razonamiento de detección detrás —
+    es una de las pocas piezas de conocimiento de un SOC que no queda
+    atada a la herramienta específica que usa un empleador en
+    particular.
+
+    Esto también explica por qué un repositorio como SigmaHQ (de
+    código abierto, con cientos de reglas mantenidas por la comunidad)
+    es un recurso tan usado en la industria: una regla publicada ahí
+    ya viene con su `logsource`, su `detection` y sus `falsepositives`
+    documentados, lista para traducirse al stack propio de cada SOC en
+    vez de escribirse desde cero — el punto de partida más común en un
+    trabajo real no es una hoja en blanco, es adaptar una regla
+    existente al entorno propio.
+  tags: ["sigma", "logsource", "detection", "condition", "falsepositives", "level"]
+
+- id: DETENG-002
+  category: detection_engineering
+  title: "El ciclo de una regla: escribir, probar contra un corpus, endurecer"
+  body: |
+    Una regla de detección no nace lista para producción — nace como
+    una hipótesis de qué patrón distingue lo malicioso de lo normal, y
+    esa hipótesis se valida (o se corrige) probándola contra datos
+    reales. El ciclo tiene tres pasos que se repiten, no uno solo:
+
+    1. **Escribir** la regla a partir de la técnica que se quiere
+       detectar — típicamente empieza amplia, basada en el
+       comportamiento más obvio del ataque (por ejemplo, "un proceso de
+       Office lanzando un LOLBin").
+    2. **Probar** contra un corpus de datos que incluya TANTO el ataque
+       real (para medir verdaderos positivos, TP) COMO actividad
+       benigna representativa del entorno real (para medir falsos
+       positivos, FP). Las dos mediciones importan igual: una regla que
+       nunca se probó contra actividad benigna no sabe si va a inundar
+       la cola de alertas.
+    3. **Endurecer** la regla según lo que la prueba reveló: si hubo
+       FP, hay que entender la CAUSA de cada uno (¿qué tiene en común
+       esa actividad legítima con el patrón de la regla?) y ajustar la
+       condición para excluirla sin dejar de capturar el ataque real.
+
+    Después de endurecer, se vuelve a probar — el ciclo no termina en
+    una sola vuelta. Una regla que después de endurecer sigue generando
+    FP necesita otra ronda; una regla que se endureció tanto que dejó de
+    detectar el ataque real (falso negativo introducido por sobre-
+    ajustar) necesita retroceder un paso.
+
+    El error más común de quien recién empieza es saltarse el paso 2
+    (probar) o hacerlo solo contra el ataque, nunca contra ruido
+    benigno — una regla que "nunca se probó fallar" no se puede
+    confiar: pasó la prueba fácil (detecta el ataque conocido) pero
+    nadie verificó la prueba difícil (no molesta con lo normal).
+
+    Un matiz que se desarrolla en su propio documento pero que vale
+    adelantar acá: la calidad de la prueba del paso 2 depende
+    enteramente de qué tan representativo sea el corpus de ruido
+    benigno. Un "0 FP" contra un corpus que nunca incluyó el caso
+    legítimo parecido al ataque no demuestra que la regla distinga
+    bien — demuestra que todavía no se la puso a prueba de verdad.
+  tags: ["sigma", "ciclo-de-deteccion", "tp", "fp", "endurecer", "corpus"]
+
+- id: DETENG-003
+  category: detection_engineering
+  title: "0 falsos positivos contra un corpus sin el señuelo correcto no prueba nada"
+  body: |
+    Es tentador medir el éxito de una regla por un solo número: "0 FP".
+    Pero ese número solo significa algo en relación al corpus contra el
+    que se probó — si el corpus de ruido no contiene ningún ejemplo
+    realista de la actividad legítima que PODRÍA parecerse al ataque
+    (el "señuelo"), 0 FP no demuestra que la regla sea buena. Demuestra
+    que el corpus es pobre.
+
+    Ejemplo: una regla que detecta `rundll32.exe` con un proceso padre
+    de Office, probada contra un corpus de ruido que NUNCA incluye un
+    solo caso de un plugin legítimo de Office invocando `rundll32`
+    para una función normal, va a dar 0 FP siempre — no porque la regla
+    distinga bien entre lo normal y lo malicioso, sino porque el corpus
+    nunca le presentó el caso difícil que debería distinguir. Si ese
+    mismo plugin legítimo existe en el entorno real donde la regla se
+    despliega, el 0 FP del laboratorio no se va a sostener.
+
+    Esto es relevante para cómo se interpreta la propia práctica de
+    medir reglas en este proyecto: una regla con 0 FP contra el corpus
+    de ruido disponible no es automáticamente "una buena regla" — es
+    una regla que no encontró un FP en ESE corpus. Si el corpus tiene
+    señuelos deliberados y realistas (actividad legítima que se parece
+    a propósito al patrón que se busca detectar), un 0 FP contra ESE
+    corpus vale mucho más que un 0 FP contra un corpus genérico sin
+    señuelos.
+
+    La implicación práctica para un analista que escribe reglas en su
+    trabajo real: antes de confiar en el resultado de una prueba,
+    preguntarse qué tan representativo es el corpus de ruido del
+    entorno de producción real — un corpus de prueba débil genera
+    confianza falsa, que se rompe exactamente cuando la regla entra en
+    producción y se topa con la actividad legítima real que el
+    laboratorio nunca simuló.
+  tags: ["falsos-positivos", "corpus-de-prueba", "señuelos", "validacion-de-reglas"]
+
+- id: DETENG-004
+  category: detection_engineering
+  title: "De dónde vienen los falsos positivos, en la práctica"
+  body: |
+    Casi todos los FP de reglas de detección de endpoint/identidad caen
+    en un puñado de categorías recurrentes, y conocerlas de antemano
+    ahorra ciclos completos de endurecimiento por sorpresa.
+
+    **Cuentas de servicio y de máquina**: generan patrones que a simple
+    vista parecen anómalos (actividad constante, fuera de horario
+    humano, acceso a muchos recursos) pero son su comportamiento NORMAL
+    — una regla de Kerberoasting sin excluir cuentas que terminan en
+    `$` (cuentas de máquina) genera ruido garantizado, porque esas
+    cuentas piden tickets de servicio todo el tiempo como parte de su
+    funcionamiento legítimo.
+
+    **Herramientas de administración legítimas que se parecen a
+    herramientas ofensivas**: PsExec, WMI, PowerShell remoto — todas
+    estas son usadas tanto por atacantes como por el equipo de IT en su
+    trabajo diario. Una regla que dispara por "PsExec ejecutado" sin
+    más contexto va a generar FP cada vez que IT despliega algo.
+
+    **Software de backup, monitoreo y EDR del propio entorno**: agentes
+    que acceden a memoria de procesos (como lo hace también un
+    atacante leyendo LSASS), que comprimen archivos (como lo hace
+    exfiltración), o que generan tráfico de red regular y periódico
+    (que se puede parecer a beaconing de C2) son fuente constante de FP
+    si no se los conoce y excluye explícitamente.
+
+    **Administradores reales haciendo tareas administrativas reales
+    fuera de horario**: un cambio de emergencia a las 2am por una
+    persona autorizada se ve, en los campos crudos, igual que actividad
+    sospechosa a esa misma hora — la diferencia solo aparece con
+    contexto adicional (¿esa cuenta/horario es parte de un patrón
+    conocido de guardia, o es la primera vez?).
+
+    El hilo común: casi ningún FP aparece "al azar" — casi todos tienen
+    una explicación identificable una vez que se investiga la causa, y
+    esa causa (no el evento individual) es lo que hay que excluir en la
+    regla endurecida, para no tapar accidentalmente variantes reales
+    del ataque que se parezcan superficialmente al FP encontrado.
+  tags: ["falsos-positivos", "cuentas-de-servicio", "herramientas-admin", "endurecimiento"]
+
+- id: DETENG-005
+  category: detection_engineering
+  title: "Reglas amplias vs. específicas: el trade-off que no se resuelve una sola vez"
+  body: |
+    Una regla AMPLIA (poca condición, dispara por un patrón genérico)
+    captura más variantes del ataque — incluidas variantes futuras que
+    todavía no se conocen — pero a costa de más falsos positivos y, en
+    el extremo, fatiga de alertas: si el equipo recibe tantas alertas de
+    esa regla que deja de atenderlas con cuidado, la regla deja de
+    cumplir su función aunque técnicamente "funcione".
+
+    Una regla ESPECÍFICA (condición ajustada, exige varios campos
+    exactos) genera menos ruido y es más fácil de atender con
+    confianza, pero a costa de ser más fácil de EVADIR: un atacante que
+    cambia un detalle menor del ataque (un nombre de proceso, un
+    argumento, el orden de dos pasos) puede esquivar una regla muy
+    específica sin cambiar la esencia de lo que está haciendo.
+
+    No hay una respuesta única correcta — depende del contexto: una
+    técnica con MUY pocas formas legítimas de ocurrir en el entorno
+    (por ejemplo, borrado masivo de shadow copies) puede justificar una
+    regla relativamente amplia, porque el riesgo de FP es bajo. Una
+    técnica que se superpone mucho con actividad administrativa legítima
+    (ejecución remota vía WMI) probablemente necesita una regla más
+    acotada, aceptando el riesgo de perder alguna variante a cambio de
+    no inundar la cola.
+
+    Una estrategia intermedia común en SOC reales: desplegar la versión
+    amplia con severidad BAJA (para no gatillar respuesta inmediata,
+    pero quedar disponible para threat hunting o correlación con otras
+    señales) y reservar la severidad ALTA para la versión más específica
+    y de mayor confianza. Esto reconoce que "amplia vs específica" no es
+    una elección binaria entre dos reglas — puede ser dos reglas del
+    mismo patrón, en capas, con distinto peso según cuánta confianza
+    inspiran.
+
+    El error a evitar en cualquiera de los dos extremos: tratar el
+    trade-off como resuelto de una vez y para siempre. El balance
+    correcto cambia si el entorno cambia (nueva herramienta de IT que
+    se parece al patrón) o si el adversario cambia de táctica para
+    evadir la regla específica — por eso el ciclo de prueba y
+    endurecimiento nunca termina del todo.
+  tags: ["reglas-amplias", "reglas-especificas", "fatiga-de-alertas", "evasion", "trade-off"]
+
+- id: DETENG-006
+  category: detection_engineering
+  title: "Endurecer con excepciones: el riesgo de atar la regla a un valor exacto"
+  body: |
+    La forma más rápida de eliminar un FP concreto es agregar una
+    excepción que lo excluya por su valor exacto — "excluir la cuenta
+    `X`", "excluir el host `Y`". Es rápido, resuelve el síntoma
+    inmediato, y es exactamente el tipo de endurecimiento frágil que
+    hay que evitar como primera opción, porque ata la regla a un dato
+    puntual del momento en que se escribió, en vez de al PATRÓN que
+    hace que ese caso sea benigno.
+
+    Ejemplo del problema: si una cuenta de servicio legacy usa cifrado
+    RC4 por una excepción conocida y documentada, excluirla por su
+    NOMBRE EXACTO (`service_account != "svc_legacy_x"`) funciona hoy —
+    pero el día que aparezca otra cuenta legacy con el mismo motivo
+    legítimo, la regla vuelve a generar FP, porque la excepción nunca
+    capturó el PATRÓN ("cuentas legacy documentadas que usan cifrado
+    débil por una razón conocida"), solo capturó un valor puntual.
+
+    La alternativa más robusta, cuando es posible, es excluir por el
+    PATRÓN o por un atributo que generalice (por ejemplo, un grupo o
+    una etiqueta de "cuenta legacy" en el inventario, en vez del nombre
+    de una cuenta específica) — así la excepción sigue siendo válida
+    cuando aparezcan casos nuevos con la misma característica real.
+
+    Cuando excluir por patrón no es posible (el dato puntual es
+    genuinamente la única forma de distinguir el caso, sin ningún
+    atributo compartido que generalice), la excepción por valor exacto
+    es aceptable como solución pragmática — pero hay que documentarla
+    explícitamente como una EXCEPCIÓN FRÁGIL en la propia regla (en el
+    campo `falsepositives` o en un comentario), para que quien la revise
+    después sepa que es un parche puntual y no una exclusión robusta,
+    y para que se reevalúe si el entorno cambia. Documentar la
+    fragilidad no la elimina, pero evita que alguien confíe en ella más
+    de lo que merece.
+  tags: ["excepciones", "endurecimiento", "whitelist", "fragilidad", "cuentas-legacy"]
+
+- id: DETENG-007
+  category: detection_engineering
+  title: "Pensar como el atacante: probar evasión antes de confiar en una regla"
+  body: |
+    Una regla que detecta la versión EXACTA del ataque que se usó para
+    escribirla no garantiza nada sobre variantes del mismo ataque — y
+    un adversario real rara vez usa exactamente la misma forma dos
+    veces si sabe (o sospecha) que fue detectado. Probar activamente
+    cómo evadir la propia regla, ANTES de confiar en ella, es parte del
+    trabajo de escribirla bien, no un paso opcional para "después".
+
+    Preguntas típicas de evasión a hacerse sobre cualquier regla nueva:
+    ¿qué pasa si el nombre del proceso/archivo cambia (pero el
+    comportamiento es el mismo)? ¿qué pasa si el orden de dos pasos se
+    invierte? ¿qué pasa si se agrega un paso intermedio inocuo entre los
+    dos que la regla correlaciona? ¿qué pasa si el atacante usa una
+    herramienta distinta para el mismo efecto (otro LOLBin, otro
+    mecanismo de persistencia)?
+
+    Ejemplo concreto: una regla que detecta Kerberoasting exigiendo
+    EXACTAMENTE cifrado `0x17` (RC4) se evade trivialmente si el
+    atacante fuerza el ticket a pedirse con AES (más lento de crackear,
+    pero posible) — la regla basada solo en el tipo de cifrado pierde
+    esa variante por completo. Una regla que en cambio detecta la
+    RÁFAGA (varias cuentas de servicio distintas pedidas por el mismo
+    requester en poco tiempo, sin importar el cifrado) sigue
+    funcionando aunque el atacante cambie el cifrado, porque el
+    comportamiento de fondo (pedir muchos tickets rápido) no cambió.
+
+    Esto no significa que toda regla deba cubrir TODAS las variantes
+    posibles desde el día uno — es razonable documentar explícitamente
+    qué variantes NO cubre una regla dada (en el campo
+    `falsepositives`/notas, o en la documentación de detección), para
+    que quien la opere sepa sus límites reales en vez de confiar
+    ciegamente en que "la regla ya cubre Kerberoasting" sin matices.
+
+    El hábito que distingue a un analista que piensa en ingeniería de
+    detección de uno que solo escribe reglas sueltas: cada vez que se
+    escribe una condición nueva, preguntarse de inmediato "¿qué cambio
+    mínimo del lado del atacante rompería esta condición sin cambiar
+    su objetivo real?" — esa pregunta, hecha ANTES de desplegar la
+    regla, es mucho más barata que descubrir la evasión después, en
+    producción, cuando ya pasó inadvertida.
+  tags: ["evasion", "testing-de-reglas", "variantes-de-ataque", "kerberoasting"]
+
+- id: DETENG-008
+  category: detection_engineering
+  title: "De IOC a comportamiento: por qué un hash se rompe rápido y un patrón dura"
+  body: |
+    Un Indicador de Compromiso (IOC) — un hash de archivo, una IP, un
+    dominio — identifica una instancia PUNTUAL de un ataque. Es rápido
+    de escribir y de interpretar ("¿este hash apareció en mi entorno?
+    sí/no"), pero tiene una vida útil corta: el atacante recompila el
+    binario (el hash cambia por completo con un solo byte distinto),
+    rota la infraestructura de red (nueva IP, nuevo dominio), y el IOC
+    deja de servir de un día para el otro.
+
+    Una regla basada en COMPORTAMIENTO (la relación padre-hijo de
+    procesos, el patrón de ráfaga en el tiempo, la secuencia de pasos de
+    una técnica) describe algo más estable: el ATACANTE puede cambiar el
+    hash del payload, pero cambiar por completo el comportamiento de
+    fondo (por ejemplo, que un servidor web necesite lanzar una shell
+    para que el ataque funcione) es mucho más costoso para él, porque
+    está atado a CÓMO funciona la técnica, no a un artefacto
+    reemplazable.
+
+    Esto no hace que los IOC sean inútiles — tienen su lugar: son
+    rápidos de desplegar ante una campaña activa conocida ("bloqueen
+    este dominio C2 específico, ya"), y correlacionarlos con inteligencia
+    de amenazas (feeds de IOC conocidos) sigue siendo valioso para
+    triage inmediato. Pero una estrategia de detección que depende
+    SOLO de IOC envejece mal: cada campaña nueva exige actualizar la
+    lista completa, mientras que una regla de comportamiento bien
+    escrita sigue detectando variantes de la misma técnica sin
+    necesitar actualización constante.
+
+    La heurística práctica para decidir dónde invertir el esfuerzo de
+    escribir una regla: si lo que se quiere detectar es "esta campaña
+    específica, ahora, rápido", un IOC alcanza. Si lo que se quiere
+    detectar es "esta TÉCNICA, la próxima vez que alguien la use,
+    aunque cambien los detalles", hace falta modelar el comportamiento
+    — que es, no por casualidad, exactamente el nivel en el que trabaja
+    el framework MITRE ATT&CK.
+  tags: ["ioc", "comportamiento", "deteccion-basada-en-comportamiento", "mitre-attck", "durabilidad"]
+
+# ════════════════════════════════════════════════════════════════════
+# 5. escalation — 8 documentos, basados en rubrics/escalation.yaml.
+# ════════════════════════════════════════════════════════════════════
+
+- id: ESCAL-001
+  category: escalation
+  title: "beyond_authority: cuando la decisión correcta no es tuya"
+  body: |
+    Hay un disparador de escalado que no depende de la gravedad del
+    incidente sino de quién tiene la AUTORIDAD para decidir la
+    respuesta: `beyond_authority`. La idea central es que algunas
+    acciones de contención correctas tienen un costo de negocio que
+    excede lo que un analista L2 puede decidir por su cuenta — no
+    porque le falte criterio técnico para saber que es lo correcto,
+    sino porque esa decisión tiene implicaciones (de negocio, legales,
+    operativas) que corresponden a otro nivel de autoridad.
+
+    Ejemplo: si la contención técnicamente correcta de un incidente es
+    apagar un servidor de producción crítico, o romper la cadena de
+    backups porque está comprometida, un L2 puede (y debe) IDENTIFICAR
+    que esa es la acción correcta — pero ejecutarla unilateralmente no
+    es su decisión. Apagar ese servidor puede significar horas de
+    downtime con impacto económico que solo alguien con visión del
+    negocio completo puede autorizar; romper backups puede dejar a la
+    organización sin red de seguridad si algo más sale mal durante la
+    respuesta.
+
+    La distinción importante: esto NO es "escalar porque no sé qué
+    hacer" (eso es el error de `uncertainty`, que no es un trigger
+    válido) — es exactamente lo opuesto: SABER qué hacer, y escalar
+    PORQUE esa acción específica excede la autoridad delegada al rol.
+    Reconocer el límite de la propia autoridad es una habilidad
+    distinta de reconocer el límite del propio conocimiento técnico, y
+    la rúbrica las trata como cosas distintas.
+
+    La forma correcta de manejarlo en la práctica: nombrar
+    explícitamente en el informe/handoff CUÁL es la acción que se
+    identificó como correcta y por qué no se ejecutó ("svc_backup NO
+    deshabilitada — rompería backups, requiere decisión de negocio")
+    — eso es, literalmente, la sección "no hecho / gaps" del paquete de
+    handoff, y es la que más distingue un handoff bueno de uno
+    mediocre: le ahorra a quien recibe el caso la decisión a ciegas de
+    tener que descubrir ese límite por su cuenta.
+  tags: ["beyond-authority", "escalado", "autoridad-delegada", "contencion"]
+
+- id: ESCAL-002
+  category: escalation
+  title: "Los 7 disparadores que sí justifican escalar a IR"
+  body: |
+    Un criterio de escalado versionado y explícito (no "a ojo") existe
+    para que la decisión sea auditable y consistente entre analistas
+    distintos. Los disparadores centrales son siete, cada uno con su
+    propia razón de fondo, no intercambiables entre sí:
+
+    **Múltiples hosts confirmados** (2 o más con actividad maliciosa
+    confirmada): deja de ser un caso aislado y pasa a ser un incidente
+    con alcance real. **Credenciales privilegiadas o de servicio
+    comprometidas**: el alcance potencial ya no es un host, es todo lo
+    que esa cuenta puede tocar. **Persistencia en un activo crítico**:
+    requiere una decisión de negocio sobre el downtime necesario para
+    remediarla. **Exfiltración confirmada o probable**: dispara
+    obligaciones legales y de notificación que exceden lo técnico.
+    **Ransomware en cualquier etapa**: la ventana de contención se mide
+    en minutos, no hay margen para escalar tarde. **La contención
+    correcta excede tu autoridad** (`beyond_authority`, ver documento
+    aparte): la decisión no es tuya, aunque sepas cuál es. **Adversario
+    activo en el entorno**: alguien mirando en tiempo real puede
+    REACCIONAR a tu contención, lo cual cambia por completo cómo hay
+    que actuar (silenciosamente, coordinado, no a los tropezones).
+
+    Lo que estos siete tienen en común: cada uno representa un punto
+    donde el COSTO de seguir investigando con herramientas y autoridad
+    de L2, en vez de escalar, supera el costo de escalar — ya sea por
+    tiempo (ransomware), por alcance (múltiples hosts, credenciales),
+    por autoridad (beyond_authority), por obligación externa
+    (exfiltración) o por el riesgo de alertar a un adversario que
+    todavía está mirando.
+
+    El umbral importa en las DOS direcciones: escalar sin que se
+    cumpla ninguno de estos siete quema credibilidad ante IR tan rápido
+    como no escalar cuando alguno sí se cumple deja un incidente activo
+    corriendo. Ninguna de las dos direcciones es gratis.
+
+    Un detalle práctico que vale la pena recordar: casi ningún caso de
+    escalado real cumple un solo trigger de forma aislada y obvia desde
+    el principio — lo más común es que la investigación vaya
+    descubriendo, de a uno, los elementos que en conjunto terminan
+    cumpliendo alguno de los siete (por ejemplo, empezar pensando en un
+    solo host y descubrir, al pivotear, que la cuenta involucrada tiene
+    privilegios que cambian todo el panorama).
+  tags: ["triggers-de-escalado", "multiple-hosts", "exfiltracion", "ransomware", "adversario-activo"]
+
+- id: ESCAL-003
+  category: escalation
+  title: "Múltiples hosts confirmados: cuándo un caso se convierte en un incidente"
+  body: |
+    El umbral concreto de este disparador es "2 o más hosts con
+    actividad maliciosa CONFIRMADA" — no sospechada, no posible:
+    confirmada con evidencia. La razón por la que este número
+    específico cambia la categoría del problema (de "caso" a
+    "incidente") es que un solo host comprometido es, en principio,
+    contenible con las herramientas y la autoridad normal de un L2
+    (aislar el host, investigar, remediar). Dos o más hosts ya sugieren
+    un mecanismo de propagación activo — y entender ESE mecanismo
+    (¿cómo llegó del host 1 al host 2?) suele exceder lo que una
+    investigación de alcance normal puede resolver sola, porque
+    requiere coordinar contención en paralelo sobre varios activos a
+    la vez, posiblemente con impacto en varios equipos o áreas de
+    negocio simultáneamente.
+
+    Ejemplo de la distinción que importa: encontrar que una MISMA
+    cuenta tuvo actividad en dos hosts no es automáticamente
+    "múltiples hosts confirmados" si uno de esos dos accesos es
+    perfectamente explicable como uso legítimo (la cuenta de un
+    administrador de IT que de hecho administra ambos hosts como parte
+    de su trabajo normal). El trigger exige actividad MALICIOSA
+    confirmada en ambos, no solo presencia de la misma cuenta.
+
+    Esto conecta directamente con la dimensión 2 de la rúbrica L2
+    (Alcance real): la única forma de saber si este disparador aplica
+    es haber investigado el alcance completo ANTES de decidir escalar o
+    no — un analista que nunca pivoteó más allá del host de la alerta
+    no puede, en rigor, afirmar con confianza que es un caso de un solo
+    host. "No encontré otros hosts" (porque no buscó) es muy distinto
+    de "busqué activamente y no encontré otros hosts" (que sí es una
+    base válida para NO escalar por este trigger).
+
+    Por eso este trigger en particular es el que más entrelaza
+    investigación técnica y decisión de escalado: no se trata de un
+    hecho que simplemente "aparece" en la alerta original, se trata de
+    un hecho que hay que salir a buscar activamente antes de poder
+    afirmarlo o descartarlo con alguna base real.
+  tags: ["multiple-hosts", "trigger-escalado", "alcance", "propagacion"]
+
+- id: ESCAL-004
+  category: escalation
+  title: "Credenciales privilegiadas o de servicio comprometidas: el alcance deja de ser un host"
+  body: |
+    La frase que mejor resume este disparador: "un endpoint se aísla;
+    unas credenciales viajan." Cuando lo comprometido no es (solo) un
+    host sino una CUENTA con privilegios elevados o una cuenta de
+    servicio, el alcance potencial del incidente deja de limitarse a
+    la topología de red (qué hosts están conectados a cuál) y pasa a
+    ser TODO lo que esa credencial puede autenticar y acceder — que
+    para una cuenta de servicio o administrativa suele ser mucho más
+    amplio que lo que un solo host expone.
+
+    Ejemplo: una cuenta de servicio usada por una aplicación crítica
+    para autenticarse contra varios sistemas backend, si se compromete,
+    le da al atacante acceso potencial a TODOS esos sistemas backend
+    simultáneamente — sin necesitar comprometer ninguno de ellos
+    directamente, solo reusando la credencial ya robada (Pass-the-Hash
+    es exactamente el mecanismo técnico que explota esto, ver el
+    documento de MITRE ATT&CK correspondiente).
+
+    Por qué esto justifica escalar en vez de resolverlo con contención
+    normal de L2: aislar un host contiene la amenaza EN ese host, pero
+    no revoca el acceso que la credencial robada sigue teniendo en
+    todos los demás sistemas. Revocar sesiones activas, rotar la
+    contraseña de una cuenta de servicio usada por múltiples sistemas
+    en producción, o invalidar tokens de aplicación son acciones que
+    suelen requerir coordinación con los dueños de esos sistemas — algo
+    que excede el alcance de una contención de endpoint individual y
+    que, dependiendo del impacto de romper esa cuenta de servicio en
+    producción, puede tocar también el trigger `beyond_authority`.
+
+    La señal concreta a buscar antes de decidir si este trigger aplica:
+    ¿la cuenta comprometida es una cuenta de usuario normal con
+    permisos acotados, o tiene privilegios elevados / es una cuenta de
+    servicio con alcance amplio? La respuesta cambia completamente si
+    corresponde escalar por este trigger específico — y esa misma
+    pregunta es la que vale la pena responder primero, antes que
+    cualquier otra, apenas se confirma que una credencial (no solo un
+    host) estuvo involucrada en el incidente.
+  tags: ["credenciales-privilegiadas", "cuenta-de-servicio", "trigger-escalado", "pass-the-hash"]
+
+- id: ESCAL-005
+  category: escalation
+  title: "Lo que NO justifica escalar: el 'no' importa tanto como el 'sí'"
+  body: |
+    Entrenar cuándo NO escalar es tan importante como entrenar cuándo
+    sí, porque escalar de más tiene un costo real y acumulativo: quema
+    la credibilidad del SOC ante IR, y al tercer falso escalado el
+    equipo de IR deja de atender rápido — exactamente cuando sí
+    importa un escalado real, la respuesta ya viene con fricción
+    adicional por escalados previos injustificados.
+
+    Cinco situaciones que, por sí solas, NO son criterio de escalado:
+
+    **Un solo host, ya contenido, sin credenciales comprometidas**: eso
+    es exactamente el trabajo de un L2 — cerralo vos, sos el dueño del
+    caso. **La alerta vino con severidad "Crítica" del EDR**: la
+    severidad de la herramienta es una sugerencia, no un veredicto;
+    escalás por lo que VOS encontraste investigando, no por cómo vino
+    etiquetada la alerta. **No conocés esa familia de malware**:
+    desconocimiento propio no es criterio de escalado — investigá y
+    preguntá; si el desconocimiento fuera motivo de escalar, nunca se
+    aprendería nada nuevo en el trabajo. **Hay muchas alertas del mismo
+    tipo**: volumen no es gravedad — puede ser una regla mal afinada
+    generando ruido, que se resuelve con ingeniería de detección, no
+    escalando cada instancia. **No estás seguro de si es
+    malicioso**: seguí investigando o dejalo en MONITOR — escalar la
+    incertidumbre le transfiere a IR un trabajo que todavía es tuyo de
+    terminar.
+
+    El hilo común entre los cinco: ninguno es, por sí mismo, evidencia
+    de que el caso cumple alguno de los siete disparadores reales
+    (múltiples hosts, credenciales, persistencia en activo crítico,
+    exfiltración, ransomware, excede tu autoridad, adversario activo).
+    Son, en cambio, sensaciones o circunstancias que SE PARECEN a
+    gravedad sin serlo necesariamente — la disciplina está en
+    distinguir la sensación de gravedad del criterio objetivo que
+    realmente la sostiene.
+
+    La pregunta de control para cualquiera de estos cinco casos: "si
+    tuviera que nombrar el trigger concreto de la lista de siete,
+    ¿cuál sería?" — si la respuesta honesta es "ninguno, pero me parece
+    grave", todavía no es momento de escalar, es momento de seguir
+    investigando hasta encontrar ese trigger o hasta poder cerrar el
+    caso con la misma confianza.
+  tags: ["no-escalar", "falso-escalado", "severidad-del-edr", "incertidumbre", "volumen-de-alertas"]
+
+- id: ESCAL-006
+  category: escalation
+  title: "El paquete de handoff: seis secciones para que IR no tenga que preguntar nada"
+  body: |
+    El criterio de éxito de un handoff a IR está formulado de forma muy
+    concreta: "IR puede arrancar sin re-investigar lo que ya hiciste y
+    sin preguntarte nada. Cada pregunta que tendría que hacerte es un
+    punto menos." Para lograr eso, el handoff necesita seis secciones,
+    cada una respondiendo una pregunta que IR SIEMPRE va a necesitar
+    saber apenas recibe el caso:
+
+    **Por qué escala**: el trigger CONCRETO (uno de los siete), no "es
+    grave". **Estado ahora**: ¿el adversario sigue activo? Hora del
+    último evento observado — IR necesita saber si está corriendo
+    contra el reloj o si tiene margen. **Ya ejecutado**: qué acciones
+    de contención ya se tomaron, con su hora exacta — qué está
+    contenido y desde cuándo. **No hecho / gaps**: lo que NO se hizo,
+    CON EL PORQUÉ — es la sección que más distingue un buen handoff de
+    uno mediocre (ver documento aparte). **Acceso**: dónde están las
+    queries, el timeline, la evidencia recolectada — para que IR no
+    tenga que reconstruir el camino de investigación desde cero.
+    **Contacto**: quién es el analista y hasta cuándo está disponible
+    para preguntas puntuales.
+
+    La forma práctica de auditar si un handoff propio está completo:
+    leerlo como si se fuera IR recibiéndolo por primera vez, sin
+    contexto previo del caso, y contar cuántas preguntas surgen al
+    leerlo. Cada pregunta que surge es, literalmente, algo que falta
+    en una de las seis secciones — "¿y está contenido ya?" apunta a que
+    falta "ya ejecutado"; "¿por qué no rotaste esa credencial?" apunta a
+    que falta "no hecho / gaps".
+
+    Por qué esto pesa tanto en la evaluación (60% del puntaje total de
+    un caso de escalado, más que la decisión de escalar en sí, que pesa
+    40%): acertar la decisión sin dejar un handoff usable todavía deja
+    a IR con el trabajo de reconstruir el contexto — que es exactamente
+    el trabajo que el handoff debería haber evitado.
+  tags: ["handoff", "paquete-de-escalado", "seis-secciones", "ir", "incident-response"]
+
+- id: ESCAL-007
+  category: escalation
+  title: "\"No hecho / gaps\": la sección que más distingue un buen handoff"
+  body: |
+    De las seis secciones de un handoff a IR, una está marcada
+    explícitamente como la que "más distingue un buen handoff": lo que
+    NO se hizo, con su porqué explícito. Es contraintuitivo a primera
+    vista — ¿por qué destacar lo que NO se hizo, en vez de solo
+    documentar los logros de la investigación? La respuesta es que esa
+    sección es la que le ahorra a IR el trabajo MÁS costoso: descubrir
+    por su cuenta, a los tropezones, qué falta y por qué, justo cuando
+    menos tiempo tiene para perder.
+
+    Ejemplo concreto de la diferencia que hace: "no deshabilité la
+    cuenta de servicio `svc_backup`" sin más contexto deja a IR con una
+    pregunta abierta — ¿no la deshabilitaste porque no te diste cuenta
+    de que estaba comprometida, porque no tuviste tiempo, o porque
+    identificaste un motivo real para no hacerlo? Son tres escenarios
+    completamente distintos que requieren respuestas distintas de IR.
+    La versión completa — "`svc_backup` NO deshabilitada: rompería los
+    backups del sistema de facturación, requiere decisión de negocio
+    antes de ejecutar" — responde la pregunta de una sola vez: SÍ se
+    identificó el problema, SÍ se evaluó la acción correcta, y la razón
+    de no ejecutarla es una decisión informada (que además puede
+    apuntar directamente al trigger `beyond_authority`), no un olvido.
+
+    Esto le ahorra a IR, según la propia definición del criterio,
+    "quince minutos y una decisión a ciegas" — en un incidente real, esa
+    cantidad de tiempo no es trivial, especialmente si hay un adversario
+    activo donde cada minuto de indecisión importa.
+
+    La disciplina detrás de escribir bien esta sección: no es solo
+    "listar lo pendiente" — es, para cada ítem pendiente, nombrar
+    explícitamente el PORQUÉ no se hizo (falta de autoridad, riesgo de
+    negocio, falta de tiempo, decisión deliberada de no alertar a un
+    adversario activo) en vez de dejar la lista pelada sin contexto.
+  tags: ["no-hecho", "gaps", "handoff", "beyond-authority", "decision-informada"]
+
+- id: ESCAL-008
+  category: escalation
+  title: "El umbral de escalado en las dos direcciones: ninguna es gratis"
+  body: |
+    Es fácil pensar el criterio de escalado como una sola pregunta
+    ("¿esto es grave?"), pero en la práctica hay DOS errores posibles,
+    con costos distintos y que se cometen por razones distintas. Un
+    analista que entiende solo uno de los dos lados del umbral termina
+    repitiendo el mismo tipo de error, aunque en direcciones opuestas
+    según el caso.
+
+    **Escalar de más** (sin que ningún trigger real se cumpla): el
+    costo es la credibilidad del SOC ante IR. La rúbrica lo dice sin
+    vueltas: "al tercer falso escalado dejan de atenderte rápido" — y
+    eso significa que el PRÓXIMO escalado real, el que sí importa, va a
+    tener fricción adicional porque el historial de escalados previos
+    generó desconfianza. Es un costo que no se paga una sola vez, se
+    acumula con cada falso escalado.
+
+    **Escalar de menos** (no escalando cuando sí había un trigger
+    cumplido): el costo es un incidente activo corriendo sin la
+    autoridad y los recursos de IR aplicados a contenerlo — la propia
+    rúbrica marca esta severidad como "desproporcionada", el mismo
+    nivel de penalización que declarar un falso negativo en la
+    investigación misma (ver el documento correspondiente de errores
+    comunes). Suele venir acompañado de alcance incompleto, porque la
+    razón de no haber escalado muchas veces es no haber investigado lo
+    suficiente para DESCUBRIR que el trigger se cumplía.
+
+    La razón por la que ambos errores comparten raíz, aunque se vean
+    opuestos: los dos vienen de no tener (o no aplicar) un criterio
+    CONCRETO contra el cual medir la decisión. "Es grave" sin más
+    justificación puede llevar a escalar de más tan fácil como a
+    escalar de menos, dependiendo de qué tan asustado o tan confiado se
+    sienta el analista en el momento — exactamente por eso la rúbrica
+    pesa más la JUSTIFICACIÓN contra criterios concretos que el sí/no
+    de la decisión en sí: la justificación es lo que hace que el mismo
+    criterio se aplique igual sin importar el estado de ánimo del
+    analista ese día.
+  tags: ["umbral-de-escalado", "dos-direcciones", "falso-escalado", "falso-negativo", "credibilidad"]
+
+# ════════════════════════════════════════════════════════════════════
+# 6. telemetry_reference — 10 documentos. Esquema de referencia
+#    (Sysmon, Windows Security log, Kerberos, M365/Entra). Reescrito
+#    de cero, sin las menciones a SC-001 que las fichas públicas
+#    existentes (sysmon-reference.yaml, event-ids.yaml, etc.) todavía
+#    tienen pendiente de limpiar — ningún ejemplo de abajo reproduce
+#    esos archivos, son ejemplos propios.
+# ════════════════════════════════════════════════════════════════════
+
+- id: TELE-001
+  category: telemetry_reference
+  title: "Sysmon Event ID 1 (ProcessCreate): la base de cualquier investigación de endpoint"
+  body: |
+    Sysmon (System Monitor, de Sysinternals/Microsoft) es un sensor, no
+    un motor de detección — registra comportamiento sin juzgarlo; el
+    juicio lo hace el SIEM o el analista que lee lo que Sysmon
+    escribió. El Event ID 1 (ProcessCreate) es el más usado de los 29
+    que Sysmon puede generar, porque responde la pregunta más básica de
+    cualquier investigación: ¿qué se ejecutó, con qué argumentos, y
+    quién lo lanzó?
+
+    Los campos que importan: `Image` (ruta completa del ejecutable),
+    `CommandLine` (la línea de comandos COMPLETA, con argumentos — a
+    diferencia del equivalente nativo de Windows, Event 4688, que por
+    defecto llega VACÍO salvo que se habilite una directiva de grupo
+    específica, Sysmon trae la línea de comandos siempre, por diseño),
+    `ParentImage`/`ParentCommandLine` (quién lo lanzó), `Hashes` (hash
+    del binario, en varios algoritmos según la configuración) y
+    `IntegrityLevel` (el nivel de integridad del proceso — útil para
+    distinguir ejecución elevada de limitada).
+
+    En Microsoft Defender XDR / Sentinel (KQL), este mismo tipo de
+    evento se consulta en la tabla `DeviceProcessEvents` — no es
+    Sysmon crudo, es la telemetría nativa del agente de Defender, con
+    nombres de campo propios (`FolderPath`, `ProcessCommandLine`,
+    `InitiatingProcessFolderPath` para el padre). En Splunk, llega vía
+    el Sysmon Add-on con `sourcetype="Sysmon:ProcessCreate"`, con los
+    nombres de campo originales de Sysmon (`Image`, `CommandLine`,
+    `ParentImage`).
+
+    Por qué importa tanto la relación padre-hijo en este evento
+    puntual: el MISMO proceso hijo puede ser normal o alarmante
+    dependiendo exclusivamente de quién lo lanzó — una terminal de
+    comandos es rutina si la abrió un usuario, y una señal fuerte si la
+    abrió el proceso que atiende pedidos de un servidor web (ver el
+    documento de patrones KQL/SPL sobre relación padre-hijo para el
+    desarrollo completo de este ejemplo).
+
+    Por default, Sysmon NO está instalado en Windows (a diferencia del
+    log de Seguridad nativo, que siempre existe) — requiere
+    instalación y una configuración XML explícita que decide qué
+    Event IDs se habilitan y con qué filtros, lo cual significa que la
+    cobertura real de un entorno depende por completo de esa
+    configuración, no es un dato que se pueda asumir igual en todos
+    los hosts de una organización.
+  tags: ["sysmon", "event-id-1", "processcreate", "deviceprocessevents", "4688"]
+
+- id: TELE-002
+  category: telemetry_reference
+  title: "Sysmon Event ID 3 (NetworkConnect) y por qué Defender XDR no tiene tabla de DNS"
+  body: |
+    Sysmon Event ID 3 (NetworkConnect) registra una conexión de red
+    SALIENTE iniciada por un proceso — a diferencia de ProcessCreate,
+    este evento está DESHABILITADO por defecto en una configuración
+    estándar de Sysmon, porque es considerablemente más ruidoso (casi
+    todo proceso hace alguna conexión de red eventualmente). Los
+    campos clave son `Image` (qué proceso inició la conexión),
+    `DestinationIp`/`DestinationPort` y `DestinationHostname` (si
+    Sysmon pudo resolverlo).
+
+    Un detalle de esquema que vale la pena verificar en vez de asumir
+    cuando se trabaja con Microsoft Defender XDR: **no existe una tabla
+    dedicada de consultas DNS**. A diferencia de lo que alguien
+    familiarizado con otros SIEM podría esperar, las consultas DNS en
+    Defender XDR viven DENTRO de `DeviceNetworkEvents`, filtrando por
+    `ActionType == "DnsQueryResponse"` — no es una tabla separada, es
+    el mismo lugar donde viven las conexiones de red normales,
+    distinguido por el tipo de acción. Asumir que existe una tabla
+    `DeviceDnsEvents` (razonable por analogía con otras tablas
+    `Device*Events`) lleva a una query que falla por tabla inexistente,
+    no por error de lógica.
+
+    En Splunk, en cambio, el Sysmon Add-on SÍ expone un sourcetype
+    separado para consultas DNS (`Sysmon:DnsQuery`, Event ID 22 de
+    Sysmon), con campos propios (`QueryName`, `QueryResults`,
+    `QueryType`) — la misma pregunta de negocio ("¿a qué dominio
+    resolvió este proceso?") se responde de formas estructuralmente
+    distintas según el stack, no solo con sintaxis distinta.
+
+    Por qué esto importa más allá de un detalle de esquema: confiar en
+    el nombre de tabla "lógico" sin verificar contra la documentación
+    real del producto es exactamente el tipo de suposición que cuesta
+    tiempo en un entorno de trabajo real — y es la misma disciplina de
+    "verificar antes de enseñar" que aplica a cualquier afirmación
+    técnica, no solo a esta.
+
+    La lección que generaliza más allá de este caso puntual: cada
+    producto de seguridad organiza su esquema según sus propias
+    decisiones de ingeniería, no según una convención universal —
+    verificar la documentación oficial antes de escribir una query
+    que depende de una tabla específica ahorra el tiempo de depurar un
+    error que en realidad es una suposición equivocada sobre el
+    esquema, no un error de lógica de la query.
+  tags: ["sysmon", "event-id-3", "dns", "devicenetworkevents", "defender-xdr", "esquema"]
+
+- id: TELE-003
+  category: telemetry_reference
+  title: "Sysmon Event ID 11/23 (FileCreate/FileDelete): la mitad de archivo de una investigación"
+  body: |
+    Event ID 11 (FileCreate) registra cuándo un archivo se crea o se
+    SOBRESCRIBE — no solo archivos nuevos, también la modificación de
+    uno existente cuenta como este evento. Los campos clave son
+    `Image` (qué proceso escribió el archivo), `TargetFilename` (ruta
+    completa) y el hash del contenido si la configuración lo incluye.
+    Es el evento que delata, por ejemplo, un servidor web escribiendo un
+    archivo nuevo en una carpeta de contenido público — el patrón
+    central de un web shell recién plantado (ver el documento de MITRE
+    ATT&CK sobre esa familia).
+
+    Event ID 23 (FileDelete, en versiones más recientes de Sysmon;
+    versiones anteriores no distinguían tan claramente este caso)
+    registra cuándo un archivo se borra, con la particularidad de que
+    Sysmon puede configurarse para ARCHIVAR el contenido borrado antes
+    de eliminarlo (útil para forense posterior) — una capacidad que no
+    todos los entornos activan, porque consume espacio de
+    almacenamiento adicional.
+
+    La combinación de ambos es central para investigar ransomware en
+    etapa de cifrado: un volumen alto de eventos FileCreate (el archivo
+    cifrado nuevo) seguido casi inmediatamente de FileDelete (el
+    archivo original, borrado tras cifrarse) sobre muchos archivos
+    distintos en poco tiempo, desde el MISMO proceso, es una firma de
+    comportamiento mucho más confiable que cualquier firma de archivo
+    específica — el volumen y la velocidad son la señal, no el
+    contenido de ningún archivo individual.
+
+    En Defender XDR, este tipo de evento vive en `DeviceFileEvents`,
+    filtrado por `ActionType == "FileCreated"` (y su equivalente para
+    borrado); en Splunk, en el sourcetype `Sysmon:FileCreate` con el
+    campo `TargetFilename`. Un matiz operativo real: estos eventos
+    pueden ser de ALTO VOLUMEN en un servidor de archivos activo, así
+    que muchas organizaciones los filtran agresivamente por ruta (solo
+    ciertas carpetas) para mantener el volumen de telemetría
+    manejable — lo cual significa que una ruta no cubierta por esa
+    configuración de filtrado simplemente no va a generar este evento,
+    sin importar qué pase ahí.
+  tags: ["sysmon", "event-id-11", "event-id-23", "filecreate", "filedelete", "ransomware", "web-shell"]
+
+- id: TELE-004
+  category: telemetry_reference
+  title: "Sysmon Event ID 12/13/14 (Registry): la mitad de registro de la persistencia"
+  body: |
+    Sysmon divide la actividad de registro en tres Event IDs según la
+    operación exacta: 12 (RegistryEvent, creación o borrado de una
+    clave o valor), 13 (RegistryEvent, específicamente cuando se
+    ESCRIBE un valor DWORD/QWORD — el más relevante para persistencia
+    clásica) y 14 (RegistryEvent, renombrado de una clave o valor). Los
+    tres comparten estructura de campos: `Image` (qué proceso hizo el
+    cambio), `TargetObject` (la ruta completa de la clave/valor
+    afectado) y `Details` (el valor escrito, cuando aplica).
+
+    El caso de uso más común para un analista jr: verificar persistencia
+    vía clave de registro Run (`HKCU\Software\Microsoft\Windows\
+    CurrentVersion\Run` o su equivalente en `HKLM` para que aplique a
+    todos los usuarios de la máquina). Un Event ID 13 que escribe un
+    valor nuevo bajo esa ruta, con `Details` apuntando a un ejecutable
+    fuera de las carpetas de instalación normales de software
+    (`Program Files`, `Windows`), es la firma típica de este mecanismo
+    de persistencia.
+
+    En Defender XDR, este tipo de evento vive en `DeviceRegistryEvents`,
+    filtrado por `ActionType == "RegistryValueSet"` para el equivalente
+    del Event ID 13 de Sysmon; en Splunk, en el sourcetype
+    `Sysmon:RegistryEvent` con los mismos nombres de campo originales
+    de Sysmon.
+
+    Una limitación práctica a tener en cuenta: la clave Run es solo UNA
+    de docenas de ubicaciones de registro que Windows ejecuta
+    automáticamente (hay también claves de servicios, de Winlogon, de
+    extensiones de shell, entre muchas otras) — una investigación que
+    solo verifica la clave Run y no encuentra nada ahí no puede concluir
+    "no hay persistencia por registro" sin matizarlo: puede estar en
+    cualquiera de las otras ubicaciones que esa consulta puntual nunca
+    miró. Es el mismo principio de "ausencia en una fuente no es
+    ausencia del hecho" que aplica al rigor epistémico de cualquier
+    investigación.
+
+    La forma práctica de cubrir más terreno sin tener que revisar
+    docenas de ubicaciones una por una a mano: buscar en `TargetObject`
+    por la palabra `Run` de forma más amplia (hay varias claves Run
+    distintas, no solo una) y, si la investigación lo justifica,
+    ampliar la búsqueda a otras rutas conocidas de persistencia en vez
+    de asumir que la única clave Run estándar es la única posibilidad.
+  tags: ["sysmon", "event-id-12", "event-id-13", "event-id-14", "registry", "persistencia", "run-key"]
+
+- id: TELE-005
+  category: telemetry_reference
+  title: "Windows Security 4624/4625: inicio de sesión exitoso y fallido, y por qué el LogonType decide todo"
+  body: |
+    El Event ID 4624 (inicio de sesión exitoso) y su contraparte 4625
+    (fallido) son de los eventos más frecuentes del log de Seguridad de
+    Windows, y también de los más mal-interpretados si se mira solo el
+    volumen sin leer el campo correcto. El campo que cambia el
+    significado completo del evento es `LogonType`: tipo 2
+    (Interactive, alguien se sentó frente a la máquina), tipo 3
+    (Network, acceso desde la red, como un recurso compartido), tipo 10
+    (RemoteInteractive, RDP/escritorio remoto) son los tres más
+    comunes de encontrar en una investigación. Un tipo 10 contra un
+    controlador de dominio a una hora atípica es una investigación
+    completamente distinta de un tipo 2 en una laptop a media mañana —
+    mismo Event ID, significado operativo totalmente distinto.
+
+    Para el 4625 (fallido), el campo que importa más que el volumen es
+    el código de `Status`/`Sub Status`: `0xC0000064` (la cuenta NO
+    EXISTE — varios seguidos sugieren enumeración de nombres de
+    usuario) y `0xC000006A` (la cuenta SÍ existe, la contraseña está
+    mal — sugiere adivinar contraseña de una cuenta real) son dos fases
+    distintas de un mismo tipo de ataque, con respuesta distinta. El
+    bloqueo de cuenta (`0xC0000234`) suele aparecer en el campo
+    `Status`, no en `Sub Status` — filtrar solo por uno de los dos
+    campos puede hacer que se pierdan los bloqueos.
+
+    Ambos eventos se generan en la máquina DESTINO del logon, no en el
+    origen — si alguien entra por RDP a un servidor, el 4624 queda en
+    ESE servidor, no en la laptop desde la que se conectó. Esto importa
+    para saber en qué host buscar.
+
+    El volumen por sí solo no dice nada: hay un 4624 por cada sesión,
+    incluidas las de cuentas de máquina y de servicio, que en un
+    controlador de dominio son miles por hora. Lo que dice algo es el
+    `LogonType` cruzado con la cuenta, la hora y el origen — nunca el
+    conteo aislado.
+  tags: ["windows-security", "4624", "4625", "logontype", "fuerza-bruta", "enumeracion-de-usuarios"]
+
+- id: TELE-006
+  category: telemetry_reference
+  title: "Windows Security 4688 y 4697: proceso creado nativo y servicio instalado"
+  body: |
+    Event ID 4688 ("A new process has been created") es el equivalente
+    NATIVO de Windows al Sysmon Event ID 1 — vive en el log de
+    Seguridad en vez de depender de instalar Sysmon, lo cual importa en
+    entornos donde Sysmon no está desplegado. La trampa documentada y
+    verificada contra Microsoft Learn: el campo `Process Command Line`
+    llega VACÍO por defecto. Para que se llene hace falta habilitar
+    explícitamente la directiva de grupo "Include command line in
+    process creation events" — sin eso, el 4688 dice QUÉ binario corrió
+    pero no con qué argumentos, que suele ser la parte más informativa
+    para diferenciar uso legítimo de malicioso del mismo binario.
+
+    El campo `Creator Process Name` (el proceso padre) solo está
+    disponible en la versión 2 del evento (Windows 10 / Server 2016 en
+    adelante); en versiones más viejas del sistema operativo hay que
+    resolver el `Creator Process ID` contra otro 4688 para encontrar
+    quién lo lanzó — un paso extra que no hace falta en entornos más
+    nuevos.
+
+    Event ID 4697 ("A service was installed in the system") es el que
+    delata movimiento lateral vía creación de servicio remoto (el
+    mecanismo detrás de herramientas tipo PsExec, ver el documento de
+    MITRE ATT&CK correspondiente): un servicio nuevo, de corta vida,
+    apuntando a un binario en una ruta poco común, es la firma a
+    buscar. El mismo tipo de evento también aparece como 7045 en el log
+    System de Windows (una fuente distinta del mismo hecho) —
+    dependiendo de qué logs colecciona el entorno, puede que solo uno
+    de los dos esté disponible.
+
+    La pregunta que un analista necesita poder responder sobre SU
+    propio entorno, no asumir: ¿la línea de comandos del 4688 está
+    habilitada? Si no lo está, la investigación de qué argumentos usó
+    un proceso depende enteramente de Sysmon o del EDR — el 4688 solo
+    confirma qué binario corrió, nada más.
+  tags: ["windows-security", "4688", "4697", "process-creation", "service-install", "movimiento-lateral"]
+
+- id: TELE-007
+  category: telemetry_reference
+  title: "Kerberos 4768/4769: el TGT y el TGS, y por qué solo uno importa para Kerberoasting"
+  body: |
+    En un controlador de dominio con auditoría de Kerberos habilitada
+    ("Audit Kerberos Service Ticket Operations" / "Audit Kerberos
+    Authentication Service", bajo Account Logon en la política de
+    auditoría avanzada), dos Event IDs cubren las dos mitades del
+    protocolo. Event ID 4768 ("A Kerberos authentication ticket (TGT)
+    was requested") se genera cuando una cuenta inicia sesión en el
+    dominio y recibe su Ticket Granting Ticket — es, en esencia, el
+    equivalente Kerberos de un login inicial, uno por sesión de
+    dominio.
+
+    Event ID 4769 ("A Kerberos service ticket was requested") se genera
+    cada vez que, CON ese TGT ya en mano, la cuenta pide acceso a un
+    servicio específico (un recurso compartido, una base de datos, una
+    aplicación con un SPN registrado) — y es, por mucho, el más
+    frecuente de los dos: una sola sesión de dominio genera MUCHOS 4769
+    a lo largo del día, uno por cada servicio distinto al que se
+    accede.
+
+    Para Kerberoasting específicamente, el 4769 es el evento que
+    importa — es el que expone qué cuenta de SERVICIO fue el objetivo
+    (campo `ServiceName`/`service_account`) y con qué tipo de cifrado
+    se emitió el ticket (`TicketEncryptionType`: `0x12`=AES256,
+    `0x11`=AES128, `0x17`=RC4 — ver el documento de MITRE ATT&CK para el
+    desarrollo completo de por qué RC4 es la señal). El 4768 (el TGT)
+    no lleva esta información porque todavía no se pidió ningún
+    servicio específico — es la autenticación inicial, no el pedido de
+    acceso a un recurso.
+
+    Un filtro universal en ambos eventos: excluir las cuentas de MÁQUINA
+    (el requester o el nombre terminan en `$`) — generan tráfico
+    constante de ambos tipos como parte de su funcionamiento normal
+    (autenticación de la máquina contra el dominio, acceso a recursos
+    de red), y no son objetivo de Kerberoasting (que busca cuentas de
+    SERVICIO con password gestionada por una persona, no cuentas de
+    computadora con password aleatoria gestionada por AD).
+  tags: ["kerberos", "4768", "4769", "tgt", "tgs", "kerberoasting", "active-directory"]
+
+- id: TELE-008
+  category: telemetry_reference
+  title: "Microsoft Entra sign-in logs: interactivo vs. no interactivo, y por qué la distinción importa"
+  body: |
+    Los logs de inicio de sesión de Microsoft Entra ID (antes Azure AD)
+    distinguen entre sign-ins INTERACTIVOS (una persona completando un
+    login con una UI — usuario, contraseña, posiblemente MFA) y NO
+    interactivos (un cliente autenticándose en nombre de un usuario sin
+    una UI de login visible — por ejemplo, un cliente de correo
+    refrescando un token, o protocolos legados como SMTP autenticado).
+    En Sentinel/Log Analytics, estos dos tipos se consultan en tablas
+    distintas: `SigninLogs` para interactivos y
+    `AADNonInteractiveUserSignInLogs` para no interactivos — no es el
+    mismo campo marcando una columna booleana en una sola tabla, son
+    DOS tablas con el mismo esquema de campos pero poblados por tipos
+    de evento distintos.
+
+    Por qué esta distinción es clave para detección: la **autenticación
+    legada** (protocolos viejos como SMTP/IMAP/POP autenticado) no
+    tiene forma de mostrar una UI para pedir un segundo factor — por
+    diseño, no puede aplicar Conditional Access con MFA. Esto hace que
+    los sign-ins no interactivos vía autenticación legada sean un
+    vector de ataque preferido para password spraying: el atacante
+    puede probar credenciales sin nunca topar un prompt de MFA, algo
+    que un sign-in interactivo normal sí tendría. El campo
+    `conditional_access_status` en estos eventos suele venir como
+    `notApplied` precisamente por esto, no porque el entorno no tenga
+    MFA configurado para esa cuenta.
+
+    Campos clave en ambos tipos: `UserPrincipalName`, `IPAddress`,
+    `ResultType` (código numérico; `"0"` es éxito, otros valores son
+    códigos de error específicos de Entra ID — por ejemplo `"50126"`
+    es credenciales inválidas), `SessionId` (útil para el patrón de
+    reuso de token descrito en el documento de MITRE ATT&CK sobre
+    AiTM), y `ClientAppUsed` (qué tipo de cliente — navegador, apps
+    móviles, o el nombre del protocolo legado específico).
+
+    En Splunk, vía el Add-on de Microsoft Cloud Services, ambos tipos
+    comparten el mismo sourcetype (`azure:monitor:aad`) y se
+    distinguen por el campo `category` (un STRING, no un Event ID
+    numérico — una diferencia de esquema real frente a Kerberos, donde
+    el discriminador sí es un entero).
+  tags: ["entra-id", "signinlogs", "interactivo", "no-interactivo", "autenticacion-legada", "conditional-access"]
+
+- id: TELE-009
+  category: telemetry_reference
+  title: "Exchange Online / OfficeActivity: el log de auditoría de buzón"
+  body: |
+    La actividad dentro de un buzón de Exchange Online (crear una
+    regla, leer un correo, enviar uno, exportar un adjunto) se audita
+    en un log separado del de sign-in — en Sentinel/Log Analytics, la
+    tabla `OfficeActivity`; en Splunk, vía el Add-on de Office 365, el
+    sourcetype `o365:management:activity`. El campo `Operation` es el
+    que indica QUÉ se hizo: `New-InboxRule` (se creó una regla de
+    bandeja), `MailItemsAccessed` (se leyó/accedió correo), `Send` (se
+    envió un correo), entre muchas otras operaciones auditables.
+
+    El campo que más vale la pena entender bien, porque tiene una forma
+    de esquema poco intuitiva, es `Parameters`: para operaciones como
+    `New-InboxRule`, la API real de Office 365 Management Activity
+    devuelve una lista de VALORES (no pares nombre/valor) — por
+    ejemplo, los parámetros de una regla de reenvío llegan como una
+    lista plana de strings donde uno de los elementos (en cualquier
+    posición, no necesariamente el primero) es la dirección de destino
+    del reenvío. Sentinel/Splunk exponen esto de formas distintas según
+    el conector (a veces como un array, a veces aplanado con una
+    sintaxis propia tipo `Parameters{}.Value` en SPL) — filtrar
+    asumiendo que es un campo de texto simple con un solo valor lleva a
+    una query que no encuentra nada, no porque el dato no esté, sino
+    porque la forma de buscarlo no coincide con la forma real del
+    campo.
+
+    `ClientIP` en este log suele venir con el puerto efímero incluido
+    (formato `IP:puerto`), a diferencia de otros logs donde la IP viene
+    sola — otro detalle de esquema que, sin verificarlo, puede hacer
+    fallar un filtro exacto por IP si se compara contra un valor sin
+    puerto.
+
+    Por qué este log importa tanto en casos de BEC (Business Email
+    Compromise, ver el documento de MITRE ATT&CK correspondiente): una
+    regla de reenvío creada con `New-InboxRule` sobrevive a un reset de
+    contraseña de la cuenta — revisar este log específico (no solo el
+    de sign-in) es necesario para encontrar y remover esa persistencia
+    dentro del buzón.
+  tags: ["exchange-online", "officeactivity", "inboxrule", "bec", "auditoria-de-buzon", "parameters"]
+
+- id: TELE-010
+  category: telemetry_reference
+  title: "Elegir la fuente correcta: por qué 'no lo vi en esta tabla' no es 'no pasó'"
+  body: |
+    Cada tipo de evento vive en una tabla/sourcetype específico, con su
+    propio conjunto de campos — y una de las trampas más comunes para
+    un analista que recién aprende un stack nuevo es asumir que un dato
+    que existe en UNA fuente va a estar disponible, con el mismo
+    nombre, en todas las demás. No es así: cada producto (Defender XDR,
+    el log de Seguridad de Windows nativo, Entra ID, Exchange Online)
+    define su propio esquema, y la única forma confiable de saber qué
+    campos tiene una fuente es consultar la documentación real del
+    producto (o, en este simulador, el catálogo de fuentes disponibles
+    de la consola) — no asumir por analogía con otra fuente que "suena
+    parecida".
+
+    Ejemplo del tipo de error que esto previene: asumir que la línea de
+    comandos completa de un proceso siempre está disponible porque
+    Sysmon la trae por defecto, y aplicar la misma suposición al
+    Event ID 4688 nativo de Windows (que, como se detalla en su propio
+    documento, llega VACÍO salvo que se habilite una directiva de grupo
+    específica) — la MISMA pregunta de negocio ("¿con qué argumentos
+    corrió?") tiene una respuesta distinta según qué fuente generó el
+    evento, y confiar en que "siempre está" lleva a una investigación
+    que se detiene justo donde más falta esa información.
+
+    Otro ejemplo, de estructura en vez de disponibilidad: Defender XDR
+    no separa las consultas DNS en una tabla propia (viven dentro de
+    `DeviceNetworkEvents`), mientras que el Sysmon Add-on de Splunk sí
+    tiene un sourcetype dedicado para DNS — la misma pregunta
+    conceptual ("¿a qué dominio resolvió?") exige una query
+    estructuralmente distinta según el producto, no solo una traducción
+    de sintaxis.
+
+    La disciplina práctica que previene ambos tipos de error: antes de
+    escribir una query que depende de un campo o una tabla específica,
+    confirmar que esa fuente realmente tiene ese campo poblado en el
+    entorno real donde se trabaja — "la tabla existe" y "el campo
+    llega con el valor que se espera" son dos verificaciones distintas,
+    y la segunda falla con más frecuencia de la que parece.
+  tags: ["esquema-de-telemetria", "verificacion-de-fuentes", "4688", "dns", "diferencias-entre-productos"]
