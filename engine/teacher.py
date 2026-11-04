@@ -12,6 +12,7 @@ orquestación por encima de ese cliente, no el cliente en sí.
 """
 
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,6 +41,14 @@ LIVE_CHAT_RETRIES = 0
 LIVE_CHAT_TIMEOUT = 15
 
 
+# Hallazgo diferido de la revisión final del branch: sin cap, este log
+# crecía sin límite; sin escritura atómica, un corte a mitad de escritura
+# dejaba el JSON corrupto. Mismo patrón tmp+os.replace que
+# `console/ai_credentials.py` (sin los permisos 0600 -- esto no es un
+# secreto, es diagnóstico).
+TEACHER_SUSPICIOUS_LOG_CAP = 200
+
+
 def _log_suspicious(progress_dir: Path, question: str) -> None:
     log_path = progress_dir / "teacher-suspicious.json"
     if log_path.exists():
@@ -50,12 +59,16 @@ def _log_suspicious(progress_dir: Path, question: str) -> None:
         "ts": datetime.now(timezone.utc).isoformat(),
         "question": question[:500],
     })
+    entries = entries[-TEACHER_SUSPICIOUS_LOG_CAP:]
     progress_dir.mkdir(parents=True, exist_ok=True)
-    log_path.write_text(json.dumps(entries), encoding="utf-8")
+    tmp_path = log_path.with_name(log_path.name + ".tmp")
+    tmp_path.write_text(json.dumps(entries), encoding="utf-8")
+    os.replace(str(tmp_path), str(log_path))
 
 
 def answer_live(question: str, credentials: dict,
-                 progress_dir: Path | None = None) -> dict:
+                 progress_dir: Path | None = None,
+                 history: list[dict] | None = None) -> dict:
     question = question.strip()
     if not question:
         return {"ok": False, "error": "Escribí una pregunta antes de enviar."}
@@ -66,7 +79,7 @@ def answer_live(question: str, credentials: dict,
         return {"ok": False, "error": teacher_rag.META_INSTRUCTION_REPLY}
 
     context = teacher_rag.build_context(question)
-    messages = teacher_rag.build_messages(question, context)
+    messages = teacher_rag.build_messages(question, context, history=history)
     try:
         text, provider, _errors = chat_with_fallback(
             credentials, messages,

@@ -1572,6 +1572,11 @@ def api_options_ai_save(payload):
 # ── Profesor de IA -- chat EN VIVO (Slice 1, spec §12) ────────────────
 TEACHER_MAX_QUESTION_LEN = 2000
 
+# Memoria DENTRO del chat abierto (no un perfil que persista entre
+# sesiones -- eso es otra feature, sin diseñar). Acotado para no inflar
+# sin límite el prompt de cada pregunta nueva.
+TEACHER_HISTORY_TURNS = 6
+
 
 def api_teacher_ask(payload):
     question_raw = payload.get("question")
@@ -1583,10 +1588,12 @@ def api_teacher_ask(payload):
                 "error": f"La pregunta es demasiado larga (máximo "
                          f"{TEACHER_MAX_QUESTION_LEN} caracteres)."}
     credentials = ai_credentials.read_all(PROGRESS)
-    result = teacher.answer_live(question, credentials, progress_dir=PROGRESS)
+    session = LAB.load_session()
+    history = session.get("teacher_chat", [])[-TEACHER_HISTORY_TURNS:]
+    result = teacher.answer_live(question, credentials, progress_dir=PROGRESS,
+                                  history=history)
     if not result["ok"]:
         return result
-    session = LAB.load_session()
     session.setdefault("teacher_chat", []).append({
         "question": question, "answer": result["answer"],
         "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})

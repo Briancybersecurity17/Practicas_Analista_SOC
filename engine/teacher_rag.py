@@ -85,20 +85,26 @@ def build_context(question: str, knowledge: list[dict] | None = None,
     )
 
 
-def build_messages(question: str, context: str,
+def build_messages(question: str, context: str, history: list[dict] | None = None,
                     user_profile: dict | None = None) -> list[dict]:
     # `user_profile` reservado para el onboarding de una ronda futura --
     # sin uso real en Slice 1.
+    #
+    # `history` es memoria DENTRO del chat abierto (los turnos previos de
+    # `session["teacher_chat"]`), no un perfil que persista entre
+    # sesiones -- eso es una feature aparte, sin diseñar todavía.
     system_content = SYSTEM_PROMPT
     if context:
         system_content += (
             "\n\n--- Material de referencia (usalo solo si aplica) ---\n\n"
             + context
         )
-    return [
-        {"role": "system", "content": system_content},
-        {"role": "user", "content": question},
-    ]
+    messages = [{"role": "system", "content": system_content}]
+    for turn in history or []:
+        messages.append({"role": "user", "content": turn["question"]})
+        messages.append({"role": "assistant", "content": turn["answer"]})
+    messages.append({"role": "user", "content": question})
+    return messages
 
 
 META_INSTRUCTION_REPLY = (
