@@ -8,10 +8,13 @@ aparte, reescrito acá, no compartido). Los tres candidatos del spec
   - Gemini:     https://generativelanguage.googleapis.com/v1beta/openai
   - OpenRouter: https://openrouter.ai/api/v1
 
-Sin RAG, sin fallback automático entre proveedores todavía -- eso es la
-Task siguiente del spec. Esto es la pieza mínima para poder HACER una
-llamada real y juzgar calidad de respuesta, bloqueante antes de fijar el
-orden de la cadena.
+`chat()` es una sola llamada a UN proveedor, con reintento ante 429/503
+del MISMO proveedor (como `ai_config.py`). `chat_with_fallback()`
+extiende eso a una lista ordenada: si el proveedor actual agota sus
+reintentos, prueba el siguiente antes de devolver `None` -- recién acá
+queda cerrado el pedido original de Brian ("si se queda sin uso
+gratuito, cambiar a otro automáticamente"). Sin RAG todavía -- eso es
+la pieza del profesor en sí (`engine/teacher.py`, sin empezar).
 
 Los nombres de modelo son los que documentan terceros a nov-2026 (ningún
 proveedor tiene acá una lista oficial estable) -- si alguno da 404/
@@ -98,3 +101,36 @@ def chat(provider, api_key, messages, model=None, retries=2, timeout=30):
             last_error = f"error de red: {e.reason}"
             break
     return None, last_error
+
+
+# Orden del spec §11.2: Groq primario (free tier más generoso), Gemini
+# secundario (calidad), OpenRouter terciario/colchón (agrega decenas de
+# modelos gratis bajo una sola key).
+FALLBACK_ORDER = ("groq", "gemini", "openrouter")
+
+
+def chat_with_fallback(credentials, messages, order=FALLBACK_ORDER,
+                        model=None, retries=2, timeout=30, _call=chat):
+    """
+    Prueba cada proveedor de `order` en secuencia y devuelve la primera
+    respuesta que funcione: (texto, proveedor_usado, errores). Un
+    proveedor sin key en `credentials` se saltea sin llamar a la red.
+    `errores` es {proveedor: motivo} de cada intento que NO funcionó --
+    para loguear/depurar, nunca para mostrarle a un alumno el detalle
+    interno de qué proveedor falló.
+
+    `_call` es inyectable (default: `chat`) para poder testear el orden
+    y el short-circuit sin red real -- ver `test_teacher_client.py`.
+    """
+    errors = {}
+    for provider in order:
+        key = credentials.get(provider)
+        if not key:
+            errors[provider] = "sin key configurada"
+            continue
+        text, error = _call(provider, key, messages, model=model,
+                             retries=retries, timeout=timeout)
+        if text is not None:
+            return text, provider, errors
+        errors[provider] = error
+    return None, None, errors
