@@ -1570,8 +1570,18 @@ def api_options_ai_save(payload):
 
 
 # ── Profesor de IA -- chat EN VIVO (Slice 1, spec §12) ────────────────
+TEACHER_MAX_QUESTION_LEN = 2000
+
+
 def api_teacher_ask(payload):
-    question = (payload.get("question") or "").strip()
+    question_raw = payload.get("question")
+    if not isinstance(question_raw, str):
+        return {"ok": False, "error": "Escribí una pregunta antes de enviar."}
+    question = question_raw.strip()
+    if len(question) > TEACHER_MAX_QUESTION_LEN:
+        return {"ok": False,
+                "error": f"La pregunta es demasiado larga (máximo "
+                         f"{TEACHER_MAX_QUESTION_LEN} caracteres)."}
     credentials = ai_credentials.read_all(PROGRESS)
     result = teacher.answer_live(question, credentials, progress_dir=PROGRESS)
     if not result["ok"]:
