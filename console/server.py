@@ -1892,7 +1892,15 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "SOCSim/1.0"
 
     def log_message(self, fmt, *args):
-        if "/api/" in (args[0] if args else ""):
+        # `send_error` (requests malformados, método HTTP desconocido) llama
+        # a `log_message` con un `args[0]` que NO es la request line -- ej.
+        # `log_error("code %d, message %s", code, message)` manda un
+        # `HTTPStatus`/int primero. Sin este chequeo de tipo, ese camino
+        # tira `TypeError: argument of type 'HTTPStatus' is not iterable` y
+        # tumba el manejo de ESA conexión (encontrado en vivo: un cliente
+        # mandando requests mal formados contra :8099 disparaba esto en
+        # ráfaga y dejaba el server mono-hilo atascado).
+        if args and isinstance(args[0], str) and "/api/" in args[0]:
             sys.stderr.write(f"  {args[0]}\n")
 
     def _send(self, code, body, ctype):
