@@ -524,6 +524,7 @@ function renderOptions() {
     : "El stack cambia los ejercicios de entrenamiento; el caso de análisis usa el de lab.config.yaml.";
 
   renderAICredentials();
+  renderProgressProfile();
 }
 
 /* Las API keys del profesor de IA viven en disco (progress/<usuario>/),
@@ -565,6 +566,77 @@ async function renderAICredentials() {
     row.append(node("span", "cred-status",
       info.configured ? `configurada (${info.preview})` : "sin configurar"));
     host.append(row);
+  }
+}
+
+/* Perfil de aprendizaje -- sección "Progreso" de Opciones (docs/
+ * superpowers/specs/2026-11-05-perfil-aprendizaje-design.md §6). Solo
+ * lectura: se reconstruye entera en cada apertura de Opciones, no hay
+ * nada que el usuario configure acá. */
+function _progLevel(pct) {
+  if (pct >= 70) return "alta";
+  if (pct >= 40) return "media";
+  return "baja";
+}
+
+const PROG_TREND_ARROW = { up: "↑", down: "↓", flat: "·" };
+
+async function renderProgressProfile() {
+  const host = q("#progress-profile");
+  if (!host) return;
+  const r = await api("/api/progress/profile", {});
+  host.replaceChildren();
+  if (!r.ok || !r.summary || r.summary.cases_closed === 0) {
+    host.append(node("p", "prog-empty",
+      "Todavía no cerraste ningún caso -- esto se va a llenar solo a "
+      + "medida que juegues."));
+    return;
+  }
+
+  const dimsTitle = node("p", "prog-section-title", "Por dimensión");
+  host.append(dimsTitle);
+  const dims = node("div", "prog-dims");
+  for (const d of (r.dimensions || [])) {
+    const row = node("div", "prog-dim-row");
+    row.append(node("span", "prog-dim-name", d.name));
+    const track = node("span", "prog-bar");
+    const fill = node("span", "prog-bar-fill");
+    if (d.pct === null) {
+      fill.style.width = "0%";
+    } else {
+      fill.style.width = `${d.pct}%`;
+      fill.dataset.level = _progLevel(d.pct);
+    }
+    track.append(fill);
+    row.append(track);
+    row.append(node("span", "prog-dim-pct", d.pct === null ? "—" : `${d.pct}%`));
+    const trend = node("span", "prog-dim-trend",
+      d.trend ? PROG_TREND_ARROW[d.trend] : "");
+    if (d.trend) trend.dataset.trend = d.trend;
+    row.append(trend);
+    dims.append(row);
+  }
+  host.append(dims);
+
+  const topics = r.topics || {};
+  const topicEntries = Object.entries(topics).sort((a, b) => b[1] - a[1]);
+  if (topicEntries.length) {
+    host.append(node("p", "prog-section-title",
+      "Temas más preguntados en el chat del profesor"));
+    const topicsHost = node("div", "prog-topics");
+    const maxN = topicEntries[0][1];
+    for (const [cat, n] of topicEntries) {
+      const row = node("div", "prog-topic-row");
+      row.append(node("span", "prog-topic-name", cat));
+      const track = node("span", "prog-topic-track");
+      const fill = node("span", "prog-topic-fill");
+      fill.style.width = `${Math.round((n / maxN) * 100)}%`;
+      track.append(fill);
+      row.append(track);
+      row.append(node("span", "prog-topic-n", String(n)));
+      topicsHost.append(row);
+    }
+    host.append(topicsHost);
   }
 }
 
@@ -1822,6 +1894,14 @@ async function openTeacherChat() {
     // `st.session` directo). Chequear `r.ok` acá (undefined siempre)
     // vaciaba el historial en CADA reapertura del panel.
     renderTeacherMessages(r.session ? (r.session.teacher_chat || []) : []);
+    // Aviso proactivo post-cierre (docs/superpowers/specs/
+    // 2026-11-05-perfil-aprendizaje-design.md §4) -- se entrega UNA sola
+    // vez por caso (el server marca notified), así que pedirlo en cada
+    // apertura del panel es seguro: una segunda vez da notice: null.
+    const notice = await api("/api/teacher/pending-notice", {});
+    if (notice.ok && notice.notice) {
+      appendTeacherBubble("teacher-msg-a", notice.notice);
+    }
   }
   q("#teacher-overlay").hidden = false;
   q("#teacher-input").focus({ preventScroll: true });

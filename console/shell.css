@@ -446,6 +446,64 @@
   color: var(--fg-dim, #8b97a6);
 }
 
+/* Perfil de aprendizaje -- sección "Progreso" de Opciones
+   (docs/superpowers/specs/2026-11-05-perfil-aprendizaje-design.md §6).
+   Reusa la MISMA barra chica que .tr-bar-mini (console/shell.css), con
+   clase propia (.prog-bar) para no acoplarse a .tr-block[data-complete]. */
+.prog-empty {
+  font: 400 12px/1.5 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.prog-dims { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.prog-dim-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 150px) minmax(36px, 1fr) 36px 14px;
+  align-items: center;
+  gap: 6px;
+  font: 400 12px/1.4 var(--mono, monospace);
+}
+.prog-dim-name { color: var(--fg-dim, #8b97a6); }
+.prog-bar {
+  height: 8px;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line-soft, #1d242e);
+  border-radius: var(--r-sm, 3px);
+  overflow: hidden;
+}
+.prog-bar-fill { display: block; height: 100%; background: var(--accent, #4da3ff); }
+.prog-bar-fill[data-level="alta"] { background: var(--ok, #3fb950); }
+.prog-bar-fill[data-level="media"] { background: var(--media, #ffd23b); }
+.prog-bar-fill[data-level="baja"] { background: var(--crit, #ff3b57); }
+.prog-dim-pct { text-align: right; color: var(--fg, #d6dde6); }
+.prog-dim-trend { text-align: center; }
+.prog-dim-trend[data-trend="up"] { color: var(--ok, #3fb950); }
+.prog-dim-trend[data-trend="down"] { color: var(--crit, #ff3b57); }
+.prog-topics { display: flex; flex-direction: column; gap: 6px; }
+.prog-topic-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 170px) minmax(36px, 1fr) 26px;
+  align-items: center;
+  gap: 6px;
+  font: 400 12px/1.4 var(--mono, monospace);
+}
+.prog-topic-name { color: var(--fg-dim, #8b97a6); }
+.prog-topic-track {
+  height: 7px;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line-soft, #1d242e);
+  border-radius: var(--r-sm, 3px);
+  overflow: hidden;
+}
+.prog-topic-fill { display: block; height: 100%; background: var(--accent, #4da3ff); }
+.prog-topic-n { text-align: right; color: var(--fg-faint, #5d6876); }
+.prog-section-title {
+  font: 500 11px/1.4 var(--sans, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--fg-dim, #8b97a6);
+  margin: 0 0 8px;
+}
+
 /* Bloque 5: tablero de arrastre de la simulación de decisión ----------
    Tokens: --line/--fg/--bg/--bg-raised/--fg-dim ya existen en
    console.css (:root) con estos mismos valores de fallback. */
