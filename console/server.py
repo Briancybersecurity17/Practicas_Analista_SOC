@@ -1631,6 +1631,7 @@ def api_progress_profile(_payload):
     evaluacion-*.md de casos YA cerrados)."""
     history = tracker.load_history(base_dir=PROGRESS)
     return {"ok": True, "summary": tracker.summary(history),
+            "dimensions": tracker.dimension_snapshot(history),
             "topics": learning_profile.load_topics(PROGRESS)}
 
 

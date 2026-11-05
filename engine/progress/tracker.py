@@ -457,6 +457,37 @@ def scaffold_now(history, config_scaffold="auto", tool_track="T1"):
     return order[level], "; ".join(reasons)
 
 
+def dimension_snapshot(history):
+    """
+    Las 8 barras por dimensión para la sección "Progreso" de Opciones
+    (docs/superpowers/specs/2026-11-05-perfil-aprendizaje-design.md §6).
+
+    Por cada dimensión: el % del ÚLTIMO caso que la tenga puntuada, y la
+    tendencia contra el caso anterior a ese (None si nunca se puntuó, o
+    si no hay un caso previo que la puntúe -- nunca se inventa un
+    promedio con los datos que faltan).
+    """
+    cases = history.get("cases", [])
+    bars = []
+    for dim_id, name, weight in DIMENSIONS.values():
+        scored = [c["evaluation"]["scores"][dim_id] for c in cases
+                  if dim_id in c["evaluation"].get("scores", {})]
+        if not scored:
+            bars.append({"dimension": dim_id, "name": name, "weight": weight,
+                         "pct": None, "trend": None})
+            continue
+        score, w = scored[-1]
+        pct = round(score / w * 100) if w else 0
+        trend = None
+        if len(scored) >= 2:
+            prev_score, prev_w = scored[-2]
+            prev_pct = (prev_score / prev_w * 100) if prev_w else 0
+            trend = "up" if pct > prev_pct else ("down" if pct < prev_pct else "flat")
+        bars.append({"dimension": dim_id, "name": name, "weight": weight,
+                     "pct": pct, "trend": trend})
+    return bars
+
+
 def summary(history):
     """Lo que se le muestra al analista: señales, no un puntaje."""
     cases = history.get("cases", [])
