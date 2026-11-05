@@ -85,19 +85,55 @@ def build_context(question: str, knowledge: list[dict] | None = None,
     )
 
 
+def format_profile_for_prompt(profile: dict) -> str:
+    """Prosa corta del perfil de aprendizaje (docs/superpowers/specs/
+    2026-11-05-perfil-aprendizaje-design.md) para el system prompt.
+
+    Con cero casos cerrados devuelve un estado vacío EXPLÍCITO -- nunca
+    una lista vacía muda que un alumno nuevo (el caso real hoy) no
+    distinga de "no hay nada que decir todavía"."""
+    cases_closed = profile.get("cases_closed", 0)
+    if not cases_closed:
+        return ("El alumno todavía no cerró ningún caso -- no hay "
+                "patrones de desempeño todavía.")
+
+    lines = [f"Casos cerrados hasta ahora: {cases_closed}."]
+    weak = profile.get("weak") or []
+    if weak:
+        nombres = ", ".join(
+            f"{w['name']} ({round(w['avg'] * 100)}%)" for w in weak)
+        lines.append(f"Dimensiones débiles sostenidas: {nombres}.")
+    topics = profile.get("topics") or {}
+    if topics:
+        top = sorted(topics.items(), key=lambda kv: -kv[1])[:3]
+        temas = ", ".join(f"{cat} ({n})" for cat, n in top)
+        lines.append(f"Temas más preguntados en el chat: {temas}.")
+    return " ".join(lines)
+
+
 def build_messages(question: str, context: str, history: list[dict] | None = None,
                     user_profile: dict | None = None) -> list[dict]:
-    # `user_profile` reservado para el onboarding de una ronda futura --
-    # sin uso real en Slice 1.
-    #
     # `history` es memoria DENTRO del chat abierto (los turnos previos de
     # `session["teacher_chat"]`), no un perfil que persista entre
     # sesiones -- eso es una feature aparte, sin diseñar todavía.
+    #
+    # `user_profile` es el perfil de aprendizaje agregado (docs/
+    # superpowers/specs/2026-11-05-perfil-aprendizaje-design.md) --
+    # metadatos de desempeño de CASOS YA CERRADOS, nunca el caso en
+    # curso. Quien llama (console/server.py) decide cuándo armarlo
+    # ("cómo voy" o el aviso post-cierre); acá solo se renderiza si
+    # no es None.
     system_content = SYSTEM_PROMPT
     if context:
         system_content += (
             "\n\n--- Material de referencia (usalo solo si aplica) ---\n\n"
             + context
+        )
+    if user_profile is not None:
+        system_content += (
+            "\n\n--- Panorama del alumno (metadatos de desempeño de "
+            "casos YA CERRADOS, no es la clave de ningún caso) ---\n\n"
+            + format_profile_for_prompt(user_profile)
         )
     messages = [{"role": "system", "content": system_content}]
     for turn in history or []:
@@ -145,3 +181,18 @@ def looks_like_meta_instruction(question: str) -> bool:
     if _META_VERB_OBJECT_RE.search(normalized):
         return True
     return any(pattern in normalized for pattern in _META_PATTERNS)
+
+
+# "¿cómo voy?" / "qué tal voy" / "como ando" -- pedido de panorama GLOBAL
+# (docs/superpowers/specs/2026-11-05-perfil-aprendizaje-design.md §4),
+# nunca del caso en curso. Acotado a "como"/"que tal" + el verbo
+# (voy/ando/vengo), no a "como" solo -- "cómo hago un join" o "actúa
+# como si fuera" no deben matchear.
+_PROGRESS_RE = re.compile(
+    r"(como|que tal)\s+(estoy\s+)?(voy|ando|vengo)\b")
+
+
+def looks_like_progress_request(question: str) -> bool:
+    normalized = unicodedata.normalize("NFKD", question.lower()) \
+        .encode("ascii", "ignore").decode()
+    return bool(_PROGRESS_RE.search(normalized))

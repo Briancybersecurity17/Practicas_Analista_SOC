@@ -68,7 +68,8 @@ def _log_suspicious(progress_dir: Path, question: str) -> None:
 
 def answer_live(question: str, credentials: dict,
                  progress_dir: Path | None = None,
-                 history: list[dict] | None = None) -> dict:
+                 history: list[dict] | None = None,
+                 user_profile: dict | None = None) -> dict:
     question = question.strip()
     if not question:
         return {"ok": False, "error": "Escribí una pregunta antes de enviar."}
@@ -79,7 +80,8 @@ def answer_live(question: str, credentials: dict,
         return {"ok": False, "error": teacher_rag.META_INSTRUCTION_REPLY}
 
     context = teacher_rag.build_context(question)
-    messages = teacher_rag.build_messages(question, context, history=history)
+    messages = teacher_rag.build_messages(question, context, history=history,
+                                           user_profile=user_profile)
     try:
         text, provider, _errors = chat_with_fallback(
             credentials, messages,
