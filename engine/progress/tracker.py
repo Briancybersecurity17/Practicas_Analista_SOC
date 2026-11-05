@@ -198,15 +198,21 @@ def query_fluency(session):
 
 # ── Historial ──────────────────────────────────────────────────────────
 
-def load_history(profile="brian", root=None):
+def load_history(profile="brian", root=None, base_dir=None):
     """
     Reconstruye el historial leyendo lo que hay en progress/<perfil>/.
 
     No hay un archivo de historial que mantener en sincronía: se deriva de
     los artefactos de cada cierre. Un archivo derivado que se puede
     recalcular no se corrompe.
+
+    `base_dir`, si se pasa, se usa tal cual como carpeta de evaluaciones
+    -- sin reconstruir "progress/<profile>". Para un llamador que ya
+    tiene la carpeta resuelta (console/server.py:PROGRESS, que en tests
+    puede ser un sandbox con otra forma) es más seguro que derivar
+    profile/root y confiar en que coincidan.
     """
-    base = (root or ROOT) / "progress" / profile
+    base = Path(base_dir) if base_dir is not None else (root or ROOT) / "progress" / profile
     cases = []
     if not base.exists():
         return {"profile": profile, "cases": []}
