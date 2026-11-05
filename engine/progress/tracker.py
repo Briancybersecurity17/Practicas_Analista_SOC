@@ -41,8 +41,9 @@ DIMENSIONS = {
     3: ("investigation_quality", "Calidad de la investigación", 15),
     4: ("decision_escalation", "Decisión y escalado", 15),
     5: ("false_negatives", "Falsos negativos", 15),
-    6: ("documentation", "Documentación", 5),
-    7: ("epistemic_rigor", "Rigor epistémico", 10),
+    6: ("documentation", "Documentación", 3),
+    7: ("epistemic_rigor", "Rigor epistémico", 8),
+    8: ("process_fidelity", "Fidelidad de proceso", 4),
 }
 
 # Dominio al que pertenece cada dimensión débil, para sesgar la generación.
@@ -56,6 +57,7 @@ DIMENSION_TO_FOCUS = {
     "false_negatives": ["endpoint"],
     "documentation": [],
     "epistemic_rigor": [],
+    "process_fidelity": [],
 }
 
 
