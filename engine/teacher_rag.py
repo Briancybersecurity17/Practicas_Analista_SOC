@@ -94,8 +94,17 @@ def format_profile_for_prompt(profile: dict) -> str:
     distinga de "no hay nada que decir todavía"."""
     cases_closed = profile.get("cases_closed", 0)
     if not cases_closed:
-        return ("El alumno todavía no cerró ningún caso -- no hay "
-                "patrones de desempeño todavía.")
+        # Señal B puede tener datos igual (hallazgo Important #6: alguien
+        # puede estar chateando con el profesor sin haber cerrado ningún
+        # caso todavía -- es justo el estado real del primer uso).
+        topics = profile.get("topics") or {}
+        base = ("El alumno todavía no cerró ningún caso -- no hay "
+                "patrones de desempeño por rúbrica todavía.")
+        if topics:
+            top = sorted(topics.items(), key=lambda kv: -kv[1])[:3]
+            temas = ", ".join(f"{cat} ({n})" for cat, n in top)
+            base += f" Temas más preguntados en el chat: {temas}."
+        return base
 
     lines = [f"Casos cerrados hasta ahora: {cases_closed}."]
     weak = profile.get("weak") or []
@@ -103,6 +112,13 @@ def format_profile_for_prompt(profile: dict) -> str:
         nombres = ", ".join(
             f"{w['name']} ({round(w['avg'] * 100)}%)" for w in weak)
         lines.append(f"Dimensiones débiles sostenidas: {nombres}.")
+    # Detalle por dimensión del último caso (dimension_snapshot) -- con
+    # pocos casos cerrados, "weak" viene vacío (necesita 2+ casos bajo el
+    # umbral) y el profesor se queda sin nada concreto para responder.
+    dims = [d for d in (profile.get("dimensions") or []) if d.get("pct") is not None]
+    if dims:
+        detalle = ", ".join(f"{d['name']} {d['pct']}%" for d in dims)
+        lines.append(f"Última medición por dimensión: {detalle}.")
     topics = profile.get("topics") or {}
     if topics:
         top = sorted(topics.items(), key=lambda kv: -kv[1])[:3]

@@ -586,38 +586,53 @@ async function renderProgressProfile() {
   if (!host) return;
   const r = await api("/api/progress/profile", {});
   host.replaceChildren();
-  if (!r.ok || !r.summary || r.summary.cases_closed === 0) {
+  if (!r.ok) {
+    // Hallazgo Important #6 de la revisión final: antes esto caía en el
+    // mismo mensaje que "cero casos cerrados" -- un error de verdad se
+    // disfrazaba de estado vacío normal.
     host.append(node("p", "prog-empty",
-      "Todavía no cerraste ningún caso -- esto se va a llenar solo a "
-      + "medida que juegues."));
+      "No se pudo cargar el progreso ahora mismo."));
     return;
   }
 
-  const dimsTitle = node("p", "prog-section-title", "Por dimensión");
-  host.append(dimsTitle);
-  const dims = node("div", "prog-dims");
-  for (const d of (r.dimensions || [])) {
-    const row = node("div", "prog-dim-row");
-    row.append(node("span", "prog-dim-name", d.name));
-    const track = node("span", "prog-bar");
-    const fill = node("span", "prog-bar-fill");
-    if (d.pct === null) {
-      fill.style.width = "0%";
-    } else {
-      fill.style.width = `${d.pct}%`;
-      fill.dataset.level = _progLevel(d.pct);
+  // El estado vacío de "ningún caso cerrado" es solo de la Señal A (las
+  // barras) -- la Señal B (temas del chat) puede tener datos aunque
+  // todavía no se haya cerrado ningún caso, que es justo el estado real
+  // de alguien recién empezando (hallazgo Important #6).
+  if (r.summary && r.summary.cases_closed === 0) {
+    host.append(node("p", "prog-empty",
+      "Todavía no cerraste ningún caso -- esto se va a llenar solo a "
+      + "medida que juegues."));
+  } else {
+    const dimsTitle = node("p", "prog-section-title", "Por dimensión");
+    host.append(dimsTitle);
+    const dims = node("div", "prog-dims");
+    for (const d of (r.dimensions || [])) {
+      const row = node("div", "prog-dim-row");
+      row.append(node("span", "prog-dim-name", d.name));
+      const track = node("span", "prog-bar");
+      const fill = node("span", "prog-bar-fill");
+      if (d.pct === null) {
+        fill.style.width = "0%";
+      } else {
+        fill.style.width = `${d.pct}%`;
+        fill.dataset.level = _progLevel(d.pct);
+      }
+      track.append(fill);
+      row.append(track);
+      row.append(node("span", "prog-dim-pct", d.pct === null ? "—" : `${d.pct}%`));
+      const trend = node("span", "prog-dim-trend",
+        d.trend ? PROG_TREND_ARROW[d.trend] : "");
+      if (d.trend) trend.dataset.trend = d.trend;
+      row.append(trend);
+      dims.append(row);
     }
-    track.append(fill);
-    row.append(track);
-    row.append(node("span", "prog-dim-pct", d.pct === null ? "—" : `${d.pct}%`));
-    const trend = node("span", "prog-dim-trend",
-      d.trend ? PROG_TREND_ARROW[d.trend] : "");
-    if (d.trend) trend.dataset.trend = d.trend;
-    row.append(trend);
-    dims.append(row);
+    host.append(dims);
   }
-  host.append(dims);
 
+  // Señal B (temas del chat): independiente del estado de la Señal A --
+  // alguien puede estar chateando con el profesor sin haber cerrado
+  // ningún caso todavía (hallazgo Important #6).
   const topics = r.topics || {};
   const topicEntries = Object.entries(topics).sort((a, b) => b[1] - a[1]);
   if (topicEntries.length) {
@@ -1874,7 +1889,7 @@ function refOpen() { return !q("#ref-overlay").hidden; }
    wireReference/closeReference/refOpen (docs/superpowers/plans/
    2026-11-04-profesor-ia-chat-en-vivo-slice1.md, Task 5). */
 
-const TEACHER = { sending: false, back: null };
+const TEACHER = { sending: false, back: null, noticePending: false };
 
 async function openTeacherChat() {
   TEACHER.back = document.activeElement;
@@ -1894,17 +1909,31 @@ async function openTeacherChat() {
     // `st.session` directo). Chequear `r.ok` acá (undefined siempre)
     // vaciaba el historial en CADA reapertura del panel.
     renderTeacherMessages(r.session ? (r.session.teacher_chat || []) : []);
-    // Aviso proactivo post-cierre (docs/superpowers/specs/
-    // 2026-11-05-perfil-aprendizaje-design.md §4) -- se entrega UNA sola
-    // vez por caso (el server marca notified), así que pedirlo en cada
-    // apertura del panel es seguro: una segunda vez da notice: null.
-    const notice = await api("/api/teacher/pending-notice", {});
-    if (notice.ok && notice.notice) {
-      appendTeacherBubble("teacher-msg-a", notice.notice);
-    }
   }
   q("#teacher-overlay").hidden = false;
   q("#teacher-input").focus({ preventScroll: true });
+
+  // Aviso proactivo post-cierre (docs/superpowers/specs/
+  // 2026-11-05-perfil-aprendizaje-design.md §4) -- se entrega UNA sola
+  // vez por caso (el server marca notified), así que pedirlo en cada
+  // apertura del panel es seguro: una segunda vez da notice: null.
+  //
+  // Hallazgo Important #4 de la revisión final del plan: esto antes se
+  // esperaba (`await`) ANTES de mostrar el panel -- si el LLM tardaba
+  // (hasta ~45s con los 3 proveedores fallando, servidor mono-hilo), el
+  // panel no aparecía y el alumno probablemente hacía doble clic. Ahora
+  // el panel se muestra al toque y el aviso se agrega cuando llega, sin
+  // bloquear nada. `noticePending` evita pedirlo dos veces si se reabre
+  // rápido mientras el primer pedido sigue en vuelo.
+  if (!TEACHER.sending && !TEACHER.noticePending) {
+    TEACHER.noticePending = true;
+    api("/api/teacher/pending-notice", {}).then((notice) => {
+      TEACHER.noticePending = false;
+      if (notice.ok && notice.notice) {
+        appendTeacherBubble("teacher-msg-a", notice.notice);
+      }
+    });
+  }
 }
 
 function closeTeacherChat() {

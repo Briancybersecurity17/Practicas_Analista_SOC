@@ -198,7 +198,7 @@ def query_fluency(session):
 
 # ── Historial ──────────────────────────────────────────────────────────
 
-def load_history(profile="brian", root=None, base_dir=None):
+def load_history(profile="brian", root=None, base_dir=None, exclude=None):
     """
     Reconstruye el historial leyendo lo que hay en progress/<perfil>/.
 
@@ -211,14 +211,29 @@ def load_history(profile="brian", root=None, base_dir=None):
     tiene la carpeta resuelta (console/server.py:PROGRESS, que en tests
     puede ser un sandbox con otra forma) es más seguro que derivar
     profile/root y confiar en que coincidan.
+
+    `exclude`, si se pasa, es un set de IDs de escenario que NO entran al
+    historial -- para evaluaciones que ya existían ANTES de que este
+    módulo se conectara a la consola (docs/superpowers/specs/
+    2026-11-05-perfil-aprendizaje-design.md: "el perfil no se migra con
+    datos retroactivos de nada").
+
+    Los casos se ordenan por fecha de modificación del ARCHIVO, no por
+    nombre de escenario -- jugar SC-004 antes que SC-002 no puede hacer
+    que "el último caso cerrado" sea SC-004 solo porque el nombre
+    ordena antes alfabéticamente (hallazgo de la revisión final).
     """
     base = Path(base_dir) if base_dir is not None else (root or ROOT) / "progress" / profile
     cases = []
     if not base.exists():
         return {"profile": profile, "cases": []}
 
-    for ev_path in sorted(base.glob("evaluacion-*.md")):
+    excluded = set(exclude or ())
+    paths = sorted(base.glob("evaluacion-*.md"), key=lambda p: p.stat().st_mtime)
+    for ev_path in paths:
         scenario = ev_path.stem.replace("evaluacion-", "")
+        if scenario in excluded:
+            continue
         text = ev_path.read_text(encoding="utf-8")
 
         # Si el evaluador dejó un JSON, se prefiere: es estructurado.

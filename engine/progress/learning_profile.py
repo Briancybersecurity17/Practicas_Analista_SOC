@@ -76,6 +76,14 @@ def pending_post_close(progress_dir: Path, history: dict) -> str | None:
     return None
 
 
+def excluded_scenarios(progress_dir: Path) -> set:
+    """IDs de escenario que NO cuentan para la Señal A -- evaluaciones
+    que ya existían antes de que este módulo se conectara a la consola
+    (hallazgo de la revisión final del plan: progress/brian/
+    evaluacion-SC-001.md es real y anterior a esta feature)."""
+    return set(_load_state(progress_dir).get("excluded_from_profile", []))
+
+
 def mark_notified(progress_dir: Path, scenario_id: str) -> None:
     state = _load_state(progress_dir)
     notified = state.setdefault("notified_post_close", [])

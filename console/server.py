@@ -1599,10 +1599,14 @@ def api_teacher_ask(payload):
     # 2026-11-05-perfil-aprendizaje-design.md §4): el panorama GLOBAL
     # solo se arma cuando el alumno lo pide ("¿cómo voy?") -- nunca para
     # una pregunta normal, para no gastar cómputo de más.
+    is_progress_request = teacher_rag.looks_like_progress_request(question)
     user_profile = None
-    if teacher_rag.looks_like_progress_request(question):
+    if is_progress_request:
+        exclude = learning_profile.excluded_scenarios(PROGRESS)
+        progress_history = tracker.load_history(base_dir=PROGRESS, exclude=exclude)
         user_profile = {
-            **tracker.summary(tracker.load_history(base_dir=PROGRESS)),
+            **tracker.summary(progress_history),
+            "dimensions": tracker.dimension_snapshot(progress_history),
             "topics": learning_profile.load_topics(PROGRESS),
         }
 
@@ -1616,10 +1620,17 @@ def api_teacher_ask(payload):
     LAB.save_session(session)
 
     # Señal B del perfil de aprendizaje: tagear el tema de la pregunta.
-    # Best-effort -- nunca romper la respuesta ya exitosa por esto.
-    category = learning_profile.tag_question(question)
-    if category is not None:
-        learning_profile.record_topic(PROGRESS, category)
+    # Best-effort de verdad (try/except, no solo el comentario) -- nunca
+    # romper una respuesta ya exitosa por esto. Un "¿cómo voy?" no es un
+    # tema de contenido -- tagearlo cuenta sus propias palabras sueltas
+    # ("hasta", "ahora") como si fueran preguntas técnicas reales.
+    if not is_progress_request:
+        try:
+            category = learning_profile.tag_question(question)
+            if category is not None:
+                learning_profile.record_topic(PROGRESS, category)
+        except Exception:  # noqa: BLE001
+            pass
 
     return {"ok": True, "answer": result["answer"]}
 
@@ -1629,7 +1640,8 @@ def api_progress_profile(_payload):
     Señal A (rúbrica L2 de casos cerrados) y la Señal B (temas del chat)
     -- nunca el caso en curso (tracker.load_history solo lee
     evaluacion-*.md de casos YA cerrados)."""
-    history = tracker.load_history(base_dir=PROGRESS)
+    exclude = learning_profile.excluded_scenarios(PROGRESS)
+    history = tracker.load_history(base_dir=PROGRESS, exclude=exclude)
     return {"ok": True, "summary": tracker.summary(history),
             "dimensions": tracker.dimension_snapshot(history),
             "topics": learning_profile.load_topics(PROGRESS)}
@@ -1640,7 +1652,8 @@ def api_teacher_pending_notice(_payload):
     el alumno abre el chat después de que la evaluación de un caso ya
     exista. Solo cita contenido de ESE caso (lo que su propio informe
     L2 ya le mostró), nunca el agregado global ni otro caso."""
-    history = tracker.load_history(base_dir=PROGRESS)
+    exclude = learning_profile.excluded_scenarios(PROGRESS)
+    history = tracker.load_history(base_dir=PROGRESS, exclude=exclude)
     scenario = learning_profile.pending_post_close(PROGRESS, history)
     if scenario is None:
         return {"ok": True, "notice": None}
@@ -1666,6 +1679,17 @@ def api_teacher_pending_notice(_payload):
         # Nunca marcar notificado un aviso que no llegó a entregarse --
         # si no, el alumno se queda sin su único aviso de este caso.
         return {"ok": True, "notice": None}
+
+    # Se persiste en teacher_chat ANTES de marcar notificado (hallazgo
+    # Important #3 de la revisión final: el cliente solo lo agregaba al
+    # DOM -- cerrar y reabrir el panel lo perdía para siempre, aunque el
+    # server ya lo había marcado como entregado).
+    session = LAB.load_session()
+    session.setdefault("teacher_chat", []).append({
+        "question": f"[Aviso automático al cerrar {scenario}]",
+        "answer": result["answer"],
+        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    LAB.save_session(session)
 
     learning_profile.mark_notified(PROGRESS, scenario)
     return {"ok": True, "notice": result["answer"]}
