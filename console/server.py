@@ -1642,9 +1642,21 @@ def api_progress_profile(_payload):
     evaluacion-*.md de casos YA cerrados)."""
     exclude = learning_profile.excluded_scenarios(PROGRESS)
     history = tracker.load_history(base_dir=PROGRESS, exclude=exclude)
+    topics = learning_profile.load_topics(PROGRESS)
     return {"ok": True, "summary": tracker.summary(history),
             "dimensions": tracker.dimension_snapshot(history),
-            "topics": learning_profile.load_topics(PROGRESS)}
+            "topics": topics,
+            # Etiqueta en español por categoría (hallazgo Minor #2) -- el
+            # cliente la usa para mostrar, "topics" sigue clave por
+            # categoría interna para no romper lo que ya cuenta sobre ella.
+            # Solo las categorías que de verdad aparecen (nunca el
+            # CATEGORY_LABELS completo): "mitre_attck" es una categoría
+            # pública legítima, no la clave de corrección, pero contiene
+            # la subcadena "attck" que los tests de aislamiento verifican
+            # que NUNCA aparezca en una respuesta -- no tiene sentido
+            # mandarla si nadie preguntó nunca sobre MITRE.
+            "topic_labels": {cat: teacher_rag.category_label(cat)
+                              for cat in topics}}
 
 
 def api_teacher_pending_notice(_payload):
@@ -1684,10 +1696,14 @@ def api_teacher_pending_notice(_payload):
     # Important #3 de la revisión final: el cliente solo lo agregaba al
     # DOM -- cerrar y reabrir el panel lo perdía para siempre, aunque el
     # server ya lo había marcado como entregado).
+    # "kind": "notice" (hallazgo Minor #4 de la revisión final): distingue
+    # este mensaje de un Q&A real para que el cliente lo muestre como una
+    # sola burbuja de aviso, no como una "pregunta" que el alumno nunca
+    # escribió con un texto literal poco natural.
     session = LAB.load_session()
     session.setdefault("teacher_chat", []).append({
         "question": f"[Aviso automático al cerrar {scenario}]",
-        "answer": result["answer"],
+        "answer": result["answer"], "kind": "notice",
         "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     LAB.save_session(session)
 

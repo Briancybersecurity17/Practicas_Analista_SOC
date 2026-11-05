@@ -29,6 +29,27 @@ def load_knowledge() -> list[dict]:
         return yaml.safe_load(f)
 
 
+# Las 6 categorías reales de training/teacher-knowledge.yaml (`category:`).
+# Etiqueta en español para mostrarle al alumno -- sin esto, Opciones y el
+# prompt del profesor mostraban el identificador interno en snake_case tal
+# cual (hallazgo Minor #2 de la revisión final del plan de perfil de
+# aprendizaje).
+CATEGORY_LABELS = {
+    "mitre_attck": "MITRE ATT&CK",
+    "kql_spl_patterns": "Patrones KQL/SPL",
+    "analyst_mistakes": "Errores comunes de analista",
+    "detection_engineering": "Ingeniería de detección",
+    "escalation": "Escalado",
+    "telemetry_reference": "Referencia de telemetría",
+}
+
+
+def category_label(category: str) -> str:
+    """Etiqueta en español, o la categoría tal cual si es una que no
+    conocemos todavía (nunca romper por una categoría nueva)."""
+    return CATEGORY_LABELS.get(category, category)
+
+
 # Conectores sin valor temático -- sin filtrarlos, preguntas sin ningún
 # overlap real de contenido (ej. "cuál es la capital de Francia") igual
 # matchean por "de"/"la"/"es" contra cualquier doc del corpus.
@@ -102,7 +123,7 @@ def format_profile_for_prompt(profile: dict) -> str:
                 "patrones de desempeño por rúbrica todavía.")
         if topics:
             top = sorted(topics.items(), key=lambda kv: -kv[1])[:3]
-            temas = ", ".join(f"{cat} ({n})" for cat, n in top)
+            temas = ", ".join(f"{category_label(cat)} ({n})" for cat, n in top)
             base += f" Temas más preguntados en el chat: {temas}."
         return base
 
@@ -122,7 +143,7 @@ def format_profile_for_prompt(profile: dict) -> str:
     topics = profile.get("topics") or {}
     if topics:
         top = sorted(topics.items(), key=lambda kv: -kv[1])[:3]
-        temas = ", ".join(f"{cat} ({n})" for cat, n in top)
+        temas = ", ".join(f"{category_label(cat)} ({n})" for cat, n in top)
         lines.append(f"Temas más preguntados en el chat: {temas}.")
     return " ".join(lines)
 

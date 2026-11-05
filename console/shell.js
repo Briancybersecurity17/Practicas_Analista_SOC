@@ -634,6 +634,7 @@ async function renderProgressProfile() {
   // alguien puede estar chateando con el profesor sin haber cerrado
   // ningún caso todavía (hallazgo Important #6).
   const topics = r.topics || {};
+  const topicLabels = r.topic_labels || {};
   const topicEntries = Object.entries(topics).sort((a, b) => b[1] - a[1]);
   if (topicEntries.length) {
     host.append(node("p", "prog-section-title",
@@ -642,7 +643,7 @@ async function renderProgressProfile() {
     const maxN = topicEntries[0][1];
     for (const [cat, n] of topicEntries) {
       const row = node("div", "prog-topic-row");
-      row.append(node("span", "prog-topic-name", cat));
+      row.append(node("span", "prog-topic-name", topicLabels[cat] || cat));
       const track = node("span", "prog-topic-track");
       const fill = node("span", "prog-topic-fill");
       fill.style.width = `${Math.round((n / maxN) * 100)}%`;
@@ -1930,7 +1931,11 @@ async function openTeacherChat() {
     api("/api/teacher/pending-notice", {}).then((notice) => {
       TEACHER.noticePending = false;
       if (notice.ok && notice.notice) {
-        appendTeacherBubble("teacher-msg-a", notice.notice);
+        // "teacher-msg-notice", no "teacher-msg-a": es un aviso del
+        // profesor sin que el alumno haya preguntado nada, no la
+        // respuesta a un Q&A (hallazgo Minor #4 -- mismo estilo que
+        // renderTeacherMessages le da a un entry con kind "notice").
+        appendTeacherBubble("teacher-msg-notice", notice.notice);
       }
     });
   }
@@ -1955,6 +1960,14 @@ function renderTeacherMessages(history) {
   const host = q("#teacher-messages");
   host.replaceChildren();
   for (const entry of history) {
+    // El aviso post-cierre (hallazgo Minor #4) no es un Q&A: una sola
+    // burbuja, sin la "pregunta" literal que el server guarda solo para
+    // identificarlo internamente -- mostrarla confundía al alumno, que
+    // nunca la escribió.
+    if (entry.kind === "notice") {
+      host.append(node("p", "teacher-msg teacher-msg-notice", entry.answer));
+      continue;
+    }
     host.append(node("p", "teacher-msg teacher-msg-q", entry.question));
     host.append(node("p", "teacher-msg teacher-msg-a", entry.answer));
   }

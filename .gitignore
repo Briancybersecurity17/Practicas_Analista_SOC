@@ -38,6 +38,14 @@ progress/*/ai-credentials.json
 # (engine/teacher.py) — señal para Brian, no contenido del repo.
 progress/*/teacher-suspicious.json
 
+# Perfil de aprendizaje (docs/superpowers/specs/2026-11-05-perfil-
+# aprendizaje-design.md): temas del chat y estado de notificación/exclusión
+# post-cierre, generados por engine/progress/learning_profile.py — mismo
+# riesgo que current-scenario.json antes de agregarlo (hallazgo Minor #3
+# de la revisión final: quedaban untracked pero NO ignorados).
+progress/*/chat-topics.json
+progress/*/profile-state.json
+
 # Material externo de Devel Group (programa de capacitación de Brian):
 # referencia para mejorar el simulador, no contenido del proyecto.
 recursos_de_devel_group_soc_analyst/

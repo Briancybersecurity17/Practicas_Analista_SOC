@@ -478,9 +478,12 @@ def dimension_snapshot(history):
     (docs/superpowers/specs/2026-11-05-perfil-aprendizaje-design.md §6).
 
     Por cada dimensión: el % del ÚLTIMO caso que la tenga puntuada, y la
-    tendencia contra el caso anterior a ese (None si nunca se puntuó, o
-    si no hay un caso previo que la puntúe -- nunca se inventa un
-    promedio con los datos que faltan).
+    tendencia contra el PROMEDIO de los casos anteriores que la tengan
+    puntuada (None si nunca se puntuó, o si no hay ningún caso previo --
+    nunca se inventa un promedio con los datos que faltan). Comparar
+    contra el promedio y no solo contra el caso inmediato anterior evita
+    que un pico aislado (bueno o malo) se lea como tendencia (hallazgo
+    Minor 5b de la revisión final del plan de perfil de aprendizaje).
     """
     cases = history.get("cases", [])
     bars = []
@@ -495,9 +498,10 @@ def dimension_snapshot(history):
         pct = round(score / w * 100) if w else 0
         trend = None
         if len(scored) >= 2:
-            prev_score, prev_w = scored[-2]
-            prev_pct = (prev_score / prev_w * 100) if prev_w else 0
-            trend = "up" if pct > prev_pct else ("down" if pct < prev_pct else "flat")
+            prev_pcts = [(s / pw * 100) if pw else 0 for s, pw in scored[:-1]]
+            avg_prev_pct = sum(prev_pcts) / len(prev_pcts)
+            trend = ("up" if pct > avg_prev_pct
+                      else ("down" if pct < avg_prev_pct else "flat"))
         bars.append({"dimension": dim_id, "name": name, "weight": weight,
                      "pct": pct, "trend": trend})
     return bars

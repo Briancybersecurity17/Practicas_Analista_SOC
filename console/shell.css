@@ -472,12 +472,12 @@
 }
 .prog-bar-fill { display: block; height: 100%; background: var(--accent, #4da3ff); }
 .prog-bar-fill[data-level="alta"] { background: var(--ok, #3fb950); }
-.prog-bar-fill[data-level="media"] { background: var(--media, #ffd23b); }
-.prog-bar-fill[data-level="baja"] { background: var(--crit, #ff3b57); }
+.prog-bar-fill[data-level="media"] { background: var(--media, #e3b341); }
+.prog-bar-fill[data-level="baja"] { background: var(--crit, #f85149); }
 .prog-dim-pct { text-align: right; color: var(--fg, #d6dde6); }
 .prog-dim-trend { text-align: center; }
 .prog-dim-trend[data-trend="up"] { color: var(--ok, #3fb950); }
-.prog-dim-trend[data-trend="down"] { color: var(--crit, #ff3b57); }
+.prog-dim-trend[data-trend="down"] { color: var(--crit, #f85149); }
 .prog-topics { display: flex; flex-direction: column; gap: 6px; }
 .prog-topic-row {
   display: grid;
@@ -1644,6 +1644,25 @@
   background: var(--bg-input, #1b222c);
   color: var(--fg-dim, #8b97a6);
   font-style: italic;
+}
+/* Aviso proactivo post-cierre (§4 del spec de perfil de aprendizaje) --
+   hallazgo Minor #4: antes usaba la misma clase que una respuesta de
+   Q&A normal, sin ninguna marca visual que lo distinguiera de un
+   intercambio que el alumno sí inició. */
+.teacher-msg-notice {
+  max-width: 100%;
+  background: var(--accent-dim, #2a4866);
+  border-left: 3px solid var(--accent, #4da3ff);
+  color: var(--fg, #e6edf3);
+}
+.teacher-msg-notice::before {
+  content: "Aviso del profesor";
+  display: block;
+  font: 500 10px/1.4 var(--sans, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--accent, #4da3ff);
+  margin-bottom: 4px;
 }
 
 .teacher-form {
