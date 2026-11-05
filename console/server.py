@@ -42,12 +42,16 @@ sys.path.insert(0, str(ROOT / "engine"))
 sys.path.insert(0, str(ROOT / "engine" / "bridge"))
 sys.path.insert(0, str(ROOT / "engine" / "sigma"))
 sys.path.insert(0, str(ROOT / "engine" / "portfolio"))
+sys.path.insert(0, str(ROOT / "engine" / "progress"))
 sys.path.insert(0, str(ROOT / "training"))
 
 import yaml  # noqa: E402
 
 import ai_credentials  # noqa: E402
+import learning_profile  # noqa: E402
 import teacher  # noqa: E402
+import teacher_rag  # noqa: E402
+import tracker  # noqa: E402
 import current_scenario  # noqa: E402
 import blocks as pathway  # noqa: E402
 import edr  # noqa: E402
@@ -1590,15 +1594,80 @@ def api_teacher_ask(payload):
     credentials = ai_credentials.read_all(PROGRESS)
     session = LAB.load_session()
     history = session.get("teacher_chat", [])[-TEACHER_HISTORY_TURNS:]
+
+    # Perfil de aprendizaje (docs/superpowers/specs/
+    # 2026-11-05-perfil-aprendizaje-design.md §4): el panorama GLOBAL
+    # solo se arma cuando el alumno lo pide ("¿cómo voy?") -- nunca para
+    # una pregunta normal, para no gastar cómputo de más.
+    user_profile = None
+    if teacher_rag.looks_like_progress_request(question):
+        user_profile = {
+            **tracker.summary(tracker.load_history(base_dir=PROGRESS)),
+            "topics": learning_profile.load_topics(PROGRESS),
+        }
+
     result = teacher.answer_live(question, credentials, progress_dir=PROGRESS,
-                                  history=history)
+                                  history=history, user_profile=user_profile)
     if not result["ok"]:
         return result
     session.setdefault("teacher_chat", []).append({
         "question": question, "answer": result["answer"],
         "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     LAB.save_session(session)
+
+    # Señal B del perfil de aprendizaje: tagear el tema de la pregunta.
+    # Best-effort -- nunca romper la respuesta ya exitosa por esto.
+    category = learning_profile.tag_question(question)
+    if category is not None:
+        learning_profile.record_topic(PROGRESS, category)
+
     return {"ok": True, "answer": result["answer"]}
+
+
+def api_progress_profile(_payload):
+    """Solo lectura, para la sección "Progreso" de Opciones. Agrega la
+    Señal A (rúbrica L2 de casos cerrados) y la Señal B (temas del chat)
+    -- nunca el caso en curso (tracker.load_history solo lee
+    evaluacion-*.md de casos YA cerrados)."""
+    history = tracker.load_history(base_dir=PROGRESS)
+    return {"ok": True, "summary": tracker.summary(history),
+            "topics": learning_profile.load_topics(PROGRESS)}
+
+
+def api_teacher_pending_notice(_payload):
+    """El aviso proactivo post-cierre (§4 del spec): la primera vez que
+    el alumno abre el chat después de que la evaluación de un caso ya
+    exista. Solo cita contenido de ESE caso (lo que su propio informe
+    L2 ya le mostró), nunca el agregado global ni otro caso."""
+    history = tracker.load_history(base_dir=PROGRESS)
+    scenario = learning_profile.pending_post_close(PROGRESS, history)
+    if scenario is None:
+        return {"ok": True, "notice": None}
+
+    case = next(c for c in history["cases"] if c["scenario"] == scenario)
+    evaluation = case["evaluation"]
+    dims_text = "; ".join(
+        f"{dim}: {score}/{weight}"
+        for dim, (score, weight) in evaluation.get("scores", {}).items()
+    ) or "sin dimensiones parseadas"
+    credentials = ai_credentials.read_all(PROGRESS)
+    # Caso puntual, no el agregado: el feedback post-cierre (§4 del spec)
+    # es sobre ESE ejercicio, no el panorama global -- por eso va en la
+    # pregunta, no en user_profile (que es para el agregado de "cómo voy").
+    result = teacher.answer_live(
+        f"Dame feedback de cierre para el caso {scenario} que el alumno "
+        f"recién terminó. Evaluación: total {evaluation.get('total')}/100, "
+        f"banda {evaluation.get('band')}. Puntajes por dimensión: "
+        f"{dims_text}. Contame en 3-4 oraciones qué le costó y qué hizo "
+        "bien, con criterio técnico, usando SOLO estos datos.",
+        credentials, progress_dir=PROGRESS)
+    if not result["ok"]:
+        # Nunca marcar notificado un aviso que no llegó a entregarse --
+        # si no, el alumno se queda sin su único aviso de este caso.
+        return {"ok": True, "notice": None}
+
+    learning_profile.mark_notified(PROGRESS, scenario)
+    return {"ok": True, "notice": result["answer"]}
 
 
 def api_newsletter_list(payload):
@@ -1822,6 +1891,10 @@ ROUTES = {
     "/api/options/ai-save": api_options_ai_save,
     # Profesor de IA -- chat EN VIVO (Slice 1, spec §12)
     "/api/teacher/ask": api_teacher_ask,
+    # Perfil de aprendizaje (docs/superpowers/specs/
+    # 2026-11-05-perfil-aprendizaje-design.md)
+    "/api/progress/profile": api_progress_profile,
+    "/api/teacher/pending-notice": api_teacher_pending_notice,
     # Entrevista técnica (SPEC §14bis.3, interview-bank.yaml)
     "/api/interview/next": api_interview_next,
     "/api/interview/answer": api_interview_answer,
@@ -1852,6 +1925,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/email/inbox",
              "/api/newsletter/list",
              "/api/options/ai-status",
+             "/api/progress/profile",
              "/api/interview/next", "/api/interview/history",
              "/api/interview/rubric",
              "/api/monitoring/alerts", "/api/playbook/get")
