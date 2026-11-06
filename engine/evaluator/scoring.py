@@ -33,6 +33,7 @@ Las 8 dimensiones devueltas usan los IDs de `engine/progress/tracker.py:
 DIMENSIONS` — mismo vocabulario en todo el proyecto.
 """
 
+import copy
 import re
 import sys
 from pathlib import Path
@@ -54,6 +55,13 @@ DIMENSION_IDS = (
 
 EVT_RE = re.compile(r"evt-[\w*]+", re.IGNORECASE)
 TECH_RE = re.compile(r"T\d{4}(?:\.\d{3})?")
+
+# Fracciones con nombre (Minor del code review de Task 1 -- los literales
+# 0.6/0.7/0.3/0.2 eran ilegibles sin seguir el flujo hasta el comentario).
+ESCALATION_DECISION_WEIGHT_FRACTION = 0.6  # el resto es el proxy de contención
+UNAIDED_PIVOT_SCORE_FLOOR_FRACTION = 0.7   # piso si usó join/bin/dcount sin ayuda
+DECOY_FALSE_POSITIVE_MAX_PENALTY_FRACTION = 0.3  # señuelo marcado malicioso
+EPISTEMIC_LIMITATION_NOTE_BONUS_FRACTION = 0.2   # reconocer el gap, no ocultarlo
 
 
 # ── Utilidades genéricas de texto ───────────────────────────────────────
@@ -96,7 +104,12 @@ def _coverage_ids(answer_key):
     out = set()
     for item in _as_list(answer_key.get("attck_coverage")):
         if isinstance(item, dict):
-            tid = item.get("id") or item.get("attck")
+            # Solo `id` -- el esquema real de `attck_coverage` nunca usa
+            # una clave `attck` (fix del code review de Task 1: el
+            # fallback `item.get("attck")` era código muerto Y violaba
+            # ANSWER_KEY_FIELDS en texto plano, mismo espíritu que las
+            # trampas #22/#23 de CLAUDE.md).
+            tid = item.get("id")
             if tid:
                 out.add(tid)
         elif isinstance(item, str):
@@ -227,7 +240,7 @@ def _score_investigation_quality(weight, session):
     base_frac = len(fluency["operators_used"]) / 8
     score = weight * min(1.0, base_frac)
     if fluency["pivots_unaided"]:
-        score = max(score, weight * 0.7)
+        score = max(score, weight * UNAIDED_PIVOT_SCORE_FLOOR_FRACTION)
     score = round(min(weight, score))
     return score, fluency
 
@@ -239,6 +252,18 @@ def _detect_escalation_decision(report_text):
     True/False si el informe declara explícitamente si escaló a IR; None
     si no se pudo determinar la decisión del texto (nunca se asume).
     """
+    # FRÁGIL A PROPÓSITO, sin resolver todavía (Important #3 del code
+    # review de Task 1): la regex depende del formato EXACTO que usa hoy
+    # el informe real -- la frase "escal[a/ó/...] a IR" seguida (con hasta
+    # 10 caracteres de separador: espacios, "?", ":", "-") de "sí"/"si"/
+    # "no" como palabra completa. Si un informe redacta la decisión
+    # distinto -- otro verbo, otro orden ("No corresponde escalar"), una
+    # tabla en vez de prosa, sin el literal "a IR" -- esto no matchea
+    # nada y `detected` cae a `None` (fallback conservador: mitad del
+    # peso de escalación en `_score_decision_escalation`), nunca a un
+    # error. Si Task 2/3 cambia el formato del informe, correr la
+    # calibración contra SC-001 en `test_scoring.py` para confirmar que
+    # sigue detectando la decisión real.
     text = report_text or ""
     m = re.search(r"escal\w*\s+a\s+ir\??[\s*:-]{0,10}(s[ií]|no)\b",
                   text, re.IGNORECASE)
@@ -251,7 +276,7 @@ def _score_decision_escalation(answer_key, weight, report_text):
     expected = _expected_escalation(answer_key)
     detected = _detect_escalation_decision(report_text)
 
-    esc_weight = round(weight * 0.6)
+    esc_weight = round(weight * ESCALATION_DECISION_WEIGHT_FRACTION)
     cont_weight = weight - esc_weight
 
     if detected is None:
@@ -334,7 +359,9 @@ def _score_false_negatives(answer_key, weight, report_text):
     elif flagged and decoys:
         # Marcar un señuelo como malicioso es un falso positivo (menor):
         # resta proporcional, nunca todo el peso.
-        penalty_fraction = min(0.3, 0.3 * flagged / len(decoys))
+        penalty_fraction = min(
+            DECOY_FALSE_POSITIVE_MAX_PENALTY_FRACTION,
+            DECOY_FALSE_POSITIVE_MAX_PENALTY_FRACTION * flagged / len(decoys))
     else:
         penalty_fraction = 0.0
 
@@ -391,7 +418,8 @@ def _score_epistemic_rigor(answer_key, weight, report_text, cited_techs):
     penalty = min(1.0, 0.5 * len(without_hedge))
     score = weight * (1 - penalty)
     if has_limitation:
-        score = min(weight, score + weight * 0.2)
+        score = min(weight,
+                     score + weight * EPISTEMIC_LIMITATION_NOTE_BONUS_FRACTION)
     score = round(max(0, min(weight, score)))
 
     facts = {
@@ -437,11 +465,21 @@ def score_report(answer_key, rubric, report_text, session):
          "total": int, "band": str,
          "unsupported_techniques": [str, ...],
          "facts": {dim_id: {...}, ...}}
+
+    No muta el `session` que recibe. `process_fidelity` llama a
+    `ticket.playbook_completed_before_investigating()`, que internamente
+    hace `ensure_ticket(session)` -- un `session.setdefault("ticket", {...})`
+    real sobre el dict que le pasen. Si trabajáramos sobre el `session`
+    original, quien nos llama (Task 4: el endpoint que carga el `session`
+    real desde disco) vería ese `ticket` default escrito en SU dict antes
+    de persistirlo -- un side-effect inesperado y no pedido. Por eso
+    `score_report` trabaja sobre una copia profunda (Important #2 del
+    code review de Task 1).
     """
     answer_key = answer_key or {}
     rubric = rubric or {}
     report_text = report_text or ""
-    session = session if session is not None else {}
+    session = copy.deepcopy(session) if session else {}
 
     weights = {d.get("id"): d.get("weight", 0)
                for d in rubric.get("dimensions", []) if d.get("id")}
