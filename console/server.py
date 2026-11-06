@@ -17,14 +17,28 @@ navegador solo recibe:
   · su propio historial y timeline
 
 `QueryEngine` ya filtra `attck`/`noise`/`chain_step` de toda salida
-(§4.2.3). Este servidor nunca abre `answer-key.yaml`, y hay un test que lo
-verifica buscando los campos de clave en cada respuesta HTTP.
+(§4.2.3). Fuera de una única excepción documentada, este servidor nunca
+abre `answer-key.yaml`, y hay un test que lo verifica buscando los campos
+de clave en cada respuesta HTTP.
+
+La excepción (evaluador L2 automático, docs/superpowers/specs/
+2026-11-05-evaluador-l2-automatico-design.md §5): `_score_current_report`
+SÍ abre `answer-key.yaml` del escenario activo, gateado por
+`ticket.report_unlocked` en sus dos únicos llamadores
+(`api_report_finalize`/`api_report_narrative_refine`). No es una excepción
+a la frontera de aislamiento de CLAUDE.md §4.2 -- esa frontera es sobre lo
+que YO (el orquestador) leo con mis herramientas, nunca sobre lo que el
+código del motor lee en tiempo de ejecución (el mismo principio que ya usa
+`QueryEngine` con `events.yaml`/`noise.yaml`). Lo que sale de ahí por HTTP
+son números agregados (`scores`/`total`/`band`), nunca un campo de
+`ANSWER_KEY_FIELDS`.
 
 Solo stdlib: sin Flask, sin npm, sin build. Escucha únicamente en loopback.
 """
 
 import json
 import mimetypes
+import os
 import sys
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -43,6 +57,7 @@ sys.path.insert(0, str(ROOT / "engine" / "bridge"))
 sys.path.insert(0, str(ROOT / "engine" / "sigma"))
 sys.path.insert(0, str(ROOT / "engine" / "portfolio"))
 sys.path.insert(0, str(ROOT / "engine" / "progress"))
+sys.path.insert(0, str(ROOT / "engine" / "evaluator"))
 sys.path.insert(0, str(ROOT / "training"))
 
 import yaml  # noqa: E402
@@ -63,6 +78,8 @@ import interview  # noqa: E402  (raíz del repo: el mismo módulo que el CLI)
 import ticket  # noqa: E402
 import track  # noqa: E402
 import playbook  # noqa: E402
+import scoring as evaluator_scoring  # noqa: E402  (engine/evaluator/scoring.py)
+import narrative as evaluator_narrative  # noqa: E402  (engine/evaluator/narrative.py)
 
 from bridge import diagnose  # noqa: E402
 from compiler import SigmaError  # noqa: E402
@@ -625,6 +642,141 @@ def api_report_publish(_payload):
             "paths": [rel(p) for p in paths],
             "missing": missing,
             "draft": bool(missing)}
+
+
+# ── Evaluador L2 automático (SPEC §8.1, plan docs/superpowers/plans/
+#    2026-11-05-evaluador-l2-automatico.md, Task 4) ────────────────────
+#
+# AISLAMIENTO: `evaluator_scoring.score_report` SÍ abre `answer-key.yaml`
+# del escenario activo -- es la MISMA frontera que ya cruza
+# `agents/evaluator.md` (el subagente manual), solo que acá lo hace código
+# determinístico, no un modelo. `evaluator_narrative` nunca toca ese
+# archivo (ver su propio docstring). Lo que sale por HTTP es `scores`
+# (dim_id -> [score, peso]), `total` y `band` -- nunca un campo de
+# `ANSWER_KEY_FIELDS`, igual que el resto de este servidor.
+
+def _evaluation_paths():
+    sid = LAB.current_scenario_id()
+    return (PROGRESS / f"evaluacion-{sid}.md",
+            PROGRESS / f"evaluacion-{sid}.json")
+
+
+def _existing_evaluation_json(json_path):
+    if not json_path.exists():
+        return None
+    try:
+        return json.loads(json_path.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return None
+
+
+def _write_atomic(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(path.name + ".tmp")
+    tmp_path.write_text(text, encoding="utf-8")
+    os.replace(str(tmp_path), str(path))
+
+
+def _write_evaluation(md_path, json_path, narrative_out):
+    _write_atomic(md_path, narrative_out["markdown"])
+    _write_atomic(json_path, json.dumps(narrative_out["json"], indent=2,
+                                         ensure_ascii=False))
+
+
+def _score_current_report():
+    """
+    `evaluator_scoring.score_report` sobre el informe guardado del
+    escenario activo. Devuelve `None` si todavía no hay informe.
+    """
+    report = LAB.report_path()
+    if not report.exists():
+        return None
+    answer_key = yaml.safe_load(
+        (LAB.scenario_dir() / "answer-key.yaml").read_text(encoding="utf-8"))
+    rubric = yaml.safe_load(
+        (ROOT / "rubrics" / "L2.yaml").read_text(encoding="utf-8"))
+    report_text = report.read_text(encoding="utf-8")
+    return evaluator_scoring.score_report(
+        answer_key, rubric, report_text, LAB.load_session())
+
+
+def api_report_finalize(_payload):
+    """
+    Calcula las 8 dimensiones con reglas determinísticas y guarda
+    `evaluacion-<SC>.md`/`.json` -- sin ningún LLM (eso es
+    `/api/report/evaluation-narrative`, un paso aparte y opcional).
+
+    Anti-goal (nunca pisar en silencio una evaluación manual): si ya
+    existe `evaluacion-<SC>.json` y su `"source"` no es exactamente
+    `"automatico"` (ausente = evaluación manual del subagente de
+    `agents/evaluator.md`), esto rechaza SIN tocar ningún archivo.
+    Re-finalizar cuando `source` SÍ es `"automatico"` es idempotente: se
+    recalcula y se sobreescribe la propia evaluación automática anterior.
+    """
+    session = LAB.load_session()
+    if not ticket.report_unlocked(session):
+        return {"ok": False, "error":
+                "El informe completo se habilita después de declarar el "
+                "ticket como Verdadero Positivo."}
+
+    md_path, json_path = _evaluation_paths()
+    existing = _existing_evaluation_json(json_path)
+    if existing is not None and existing.get("source") != "automatico":
+        return {"ok": False, "error":
+                "Ya existe una evaluación de este caso (no generada por "
+                "el automático) -- no se sobreescribe."}
+
+    scored = _score_current_report()
+    if scored is None:
+        return {"ok": False, "error": "Guardá el informe antes de finalizar."}
+
+    narrative_out = evaluator_narrative.fallback_narrative(scored)
+    _write_evaluation(md_path, json_path, narrative_out)
+    return {"ok": True, "scores": scored["scores"], "total": scored["total"],
+            "band": scored["band"]}
+
+
+def api_report_narrative_refine(_payload):
+    """
+    Segundo paso opcional: intenta mejorar la PROSA (nunca los números,
+    que ya quedaron escritos por `/api/report/finalize`) con un LLM
+    gratuito. Si los 3 proveedores fallan, o ninguno de los campos que
+    devuelve pasa la validación de `narrative.validate_prose`, el
+    resultado es `{"ok": True, "updated": False}` -- nunca un error HTTP
+    (mismo contrato que `evaluator_narrative.refine_with_llm`).
+
+    Mismo guard anti-pisado que `api_report_finalize`: si la evaluación
+    en disco no es `"automatico"` (una manual, sin pasar por finalize),
+    rechaza sin tocarla -- sin esto, un LLM que sí devuelve prosa válida
+    sobrescribiría en silencio una evaluación manual que nunca pasó por
+    el automático.
+    """
+    session = LAB.load_session()
+    if not ticket.report_unlocked(session):
+        return {"ok": False, "error":
+                "El informe completo se habilita después de declarar el "
+                "ticket como Verdadero Positivo."}
+
+    md_path, json_path = _evaluation_paths()
+    existing = _existing_evaluation_json(json_path)
+    if existing is None:
+        return {"ok": False, "error": "Finalizá el informe primero."}
+    if existing.get("source") != "automatico":
+        return {"ok": False, "error":
+                "Ya existe una evaluación de este caso (no generada por "
+                "el automático) -- no se sobreescribe."}
+
+    scored = _score_current_report()
+    if scored is None:
+        return {"ok": False, "error": "Finalizá el informe primero."}
+
+    knowledge = evaluator_narrative.load_knowledge()
+    credentials = ai_credentials.read_all(PROGRESS)
+    out = evaluator_narrative.refine_with_llm(scored, knowledge, credentials)
+    if out.get("updated"):
+        _write_evaluation(md_path, json_path,
+                           {"markdown": out["markdown"], "json": out["json"]})
+    return {"ok": True, "updated": bool(out.get("updated"))}
 
 
 # ── Pestaña Matriz de acción (§11, Fase 9) ─────────────────────────────
@@ -1948,6 +2100,10 @@ ROUTES = {
     "/api/monitoring/create-ticket": api_monitoring_create_ticket,
     "/api/playbook/get": api_playbook_get,
     "/api/playbook/advance": api_playbook_advance,
+    # v2.31 — evaluador automático (docs/superpowers/plans/
+    # 2026-11-05-evaluador-l2-automatico.md, Task 4)
+    "/api/report/finalize": api_report_finalize,
+    "/api/report/evaluation-narrative": api_report_narrative_refine,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
