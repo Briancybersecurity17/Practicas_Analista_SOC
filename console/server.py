@@ -33,6 +33,18 @@ código del motor lee en tiempo de ejecución (el mismo principio que ya usa
 son números agregados (`scores`/`total`/`band`), nunca un campo de
 `ANSWER_KEY_FIELDS`.
 
+Segunda excepción, mismo archivo, mismo gate (Task 6 del plan):
+`api_report_export_evaluation` SÍ manda `answer-key.yaml` completo al
+navegador -- a propósito, no es un bug. El diseño (docs/superpowers/specs/
+2026-11-05-evaluador-l2-automatico-design.md §4/§5) es explícito: la clave
+nunca puede mostrarse "fuera de una evaluación ya cerrada", pero DESPUÉS de
+cerrada (gate: `evaluacion-<SC>.json` ya existe) entregarla es el mismo
+principio que ya usa `api_rule_reference` con `exercises.yaml` y el matiz
+de CLAUDE.md §4.2 ("la solución se entrega cuando se pide, no cuando se
+carga la pantalla") -- el paquete entero existe para pegarse en el chat
+gratis de claude.ai y pedir una evaluación manual, así que sin la clave no
+cumple su propósito.
+
 Solo stdlib: sin Flask, sin npm, sin build. Escucha únicamente en loopback.
 """
 
@@ -80,6 +92,7 @@ import track  # noqa: E402
 import playbook  # noqa: E402
 import scoring as evaluator_scoring  # noqa: E402  (engine/evaluator/scoring.py)
 import narrative as evaluator_narrative  # noqa: E402  (engine/evaluator/narrative.py)
+import export as evaluator_export  # noqa: E402  (engine/evaluator/export.py)
 
 from bridge import diagnose  # noqa: E402
 from compiler import SigmaError  # noqa: E402
@@ -789,6 +802,51 @@ def api_report_narrative_refine(_payload):
                            {"markdown": out["markdown"], "json": out["json"]})
     return {"ok": True, "updated": bool(out.get("updated")),
             "markdown": out["markdown"]}
+
+
+def api_report_export_evaluation(_payload):
+    """
+    "Exportar para evaluación" (Task 6): arma el paquete de texto completo
+    -- informe + clave del caso + rúbrica L2 + instrucciones del
+    evaluador -- para pegarlo en el chat web GRATIS de claude.ai y obtener
+    una evaluación de calidad Claude sin Claude Code ni API.
+
+    AISLAMIENTO -- ver la nota al principio de este archivo ("Segunda
+    excepción"): esto SÍ manda `answer-key.yaml` completo al navegador, a
+    propósito, gateado por evaluación ya finalizada. `export.build_export_
+    bundle` en sí es puro ensamblado de strings, nunca abre ningún archivo
+    -- lo que lee acá es este endpoint, server-side, igual que
+    `_score_current_report` ya lee la misma clave para la nota automática.
+
+    Gate: hace falta que la evaluación automática ya haya corrido
+    (`evaluacion-<SC>.json` en disco), no solo que el informe esté
+    guardado -- mismo criterio textual ("Finalizá el informe primero.")
+    que ya usan los otros dos endpoints de este bloque.
+    """
+    session = LAB.load_session()
+    if not ticket.report_unlocked(session):
+        return {"ok": False, "error":
+                "El informe completo se habilita después de declarar el "
+                "ticket como Verdadero Positivo."}
+
+    _, json_path = _evaluation_paths()
+    report = LAB.report_path()
+    if not json_path.exists() or not report.exists():
+        return {"ok": False, "error":
+                "Finalizá el informe antes de exportar."}
+
+    sc = LAB.scenario
+    rubric_text = (ROOT / "rubrics" / "L2.yaml").read_text(encoding="utf-8")
+    evaluator_instructions = (ROOT / "agents" / "evaluator.md").read_text(
+        encoding="utf-8")
+    answer_key_text = (LAB.scenario_dir() / "answer-key.yaml").read_text(
+        encoding="utf-8")
+    report_text = report.read_text(encoding="utf-8")
+
+    bundle = evaluator_export.build_export_bundle(
+        {"id": sc["id"], "title": sc["title"]},
+        rubric_text, evaluator_instructions, answer_key_text, report_text)
+    return {"ok": True, "bundle": bundle}
 
 
 # ── Pestaña Matriz de acción (§11, Fase 9) ─────────────────────────────
@@ -2116,6 +2174,10 @@ ROUTES = {
     # 2026-11-05-evaluador-l2-automatico.md, Task 4)
     "/api/report/finalize": api_report_finalize,
     "/api/report/evaluation-narrative": api_report_narrative_refine,
+    # v2.32 — "Exportar para evaluación" (Task 6 del mismo plan). NO va en
+    # READ_ONLY: a diferencia de un GET cómodo para curl, esto SÍ lee
+    # `answer-key.yaml` real (gateado) y no tiene sentido cachear por URL.
+    "/api/report/export-evaluation": api_report_export_evaluation,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.

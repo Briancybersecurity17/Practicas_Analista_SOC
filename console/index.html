@@ -985,6 +985,7 @@
           Evaluación
           <span class="right">
             <button class="small primary" id="btn-report-finalize">Finalizar y evaluar</button>
+            <button class="small" id="btn-report-export" disabled>Exportar para evaluación</button>
           </span>
         </div>
         <div class="block-b">
@@ -996,7 +997,10 @@
             informe y pedile a Claude <code>cerrá SC-001 y evaluame</code> (el
             subagente evaluador, con contexto limpio — recibe tu informe, la
             clave y la rúbrica; Claude nunca ve la clave fuera de eso,
-            §4.2.5, y esta consola tampoco).
+            §4.2.5, y esta consola tampoco). O descargá el paquete completo
+            con "Exportar para evaluación" (se habilita después de
+            finalizar) y pegalo en una conversación nueva del chat web
+            gratis de <strong>claude.ai</strong> — sin API, sin Claude Code.
           </p>
           <div id="eval-result" hidden>
             <p class="prog-section-title">Por dimensión</p>

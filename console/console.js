@@ -236,8 +236,11 @@ function renderReportLock() {
           "Verdadero Positivo, en la pestaña Caso.";
     // Si se reabre el ticket, la evaluación mostrada queda vieja -- se
     // oculta para no mostrar una nota de un informe que puede cambiar;
-    // re-finalizar la recalcula de nuevo cuando corresponda.
+    // re-finalizar la recalcula de nuevo cuando corresponda. El botón de
+    // export vuelve a deshabilitarse por el mismo motivo: exportar un
+    // bundle de una evaluación vieja sería engañoso.
     $("#eval-result").hidden = true;
+    $("#btn-report-export").disabled = true;
   }
 }
 
@@ -749,6 +752,9 @@ async function finalizeEvaluation() {
       "Evaluación automática por reglas determinísticas, guardada. " +
       "Buscando una IA gratuita para mejorar la prosa del feedback…";
     $("#eval-result").hidden = false;
+    // Se habilita recién acá, no antes -- mismo gate que el endpoint
+    // (`evaluacion-<SC>.json` tiene que existir ya en disco).
+    $("#btn-report-export").disabled = false;
     toast("Evaluación automática guardada.");
 
     // Fire-and-forget, mismo guard de reentrada que TEACHER.noticePending
@@ -771,6 +777,36 @@ async function finalizeEvaluation() {
     }
   } finally {
     EVAL.finalizing = false;
+    btn.disabled = false;
+  }
+}
+
+/* ── "Exportar para evaluación" (Task 6 del mismo plan) ──────────────────
+ * Arma el mismo paquete (informe + clave del caso + rúbrica + instrucciones
+ * del evaluador) que ya resuelve `agents/evaluator.md` a mano, pero
+ * descargable como .md para pegar en el chat web gratis de claude.ai --
+ * sin API, sin Claude Code. Habilitado solo después de "Finalizar y
+ * evaluar" (mismo gate que el endpoint: la evaluación automática ya
+ * corrió). */
+async function exportEvaluation() {
+  const btn = $("#btn-report-export");
+  btn.disabled = true;
+  try {
+    const r = await api("/api/report/export-evaluation", {});
+    if (!r.ok) { toast(r.error, true); return; }
+
+    const sid = (S.state && S.state.scenario && S.state.scenario.id) || "caso";
+    const blob = new Blob([r.bundle], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = el("a");
+    a.href = url;
+    a.download = `evaluacion-${sid}-para-claude.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("Paquete descargado -- pegalo en una conversación nueva de claude.ai.");
+  } finally {
     btn.disabled = false;
   }
 }
@@ -1235,6 +1271,7 @@ function wire() {
 
   $("#btn-report-save").addEventListener("click", saveReport);
   $("#btn-report-finalize").addEventListener("click", finalizeEvaluation);
+  $("#btn-report-export").addEventListener("click", exportEvaluation);
 
   $("#btn-report-publish").addEventListener("click", async () => {
     await saveReport();
