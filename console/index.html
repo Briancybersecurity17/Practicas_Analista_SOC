@@ -981,13 +981,29 @@
       </div>
 
       <div class="block" id="report-unlocked-block-3">
-        <div class="block-h">Evaluación</div>
-        <div class="block-b prose">
-          Guardá el informe y pedile a Claude: <code>cerrá SC-001 y evaluame</code>.
-          <br><br>
-          El Evaluador corre como subagente con contexto limpio: recibe tu
-          informe, la clave y la rúbrica. Claude nunca ve la clave (§4.2.5), y
-          esta consola tampoco — los eventos no salen del proceso de Python.
+        <div class="block-h">
+          Evaluación
+          <span class="right">
+            <button class="small primary" id="btn-report-finalize">Finalizar y evaluar</button>
+          </span>
+        </div>
+        <div class="block-b">
+          <p class="prose" style="margin-top:0">
+            Calcula las 8 dimensiones de la rúbrica L2 al instante, con reglas
+            determinísticas (sin IA) — después intenta mejorar la prosa del
+            feedback con una IA gratuita, sin tocar ningún número. También
+            podés seguir pidiendo la evaluación manual aparte: guardá el
+            informe y pedile a Claude <code>cerrá SC-001 y evaluame</code> (el
+            subagente evaluador, con contexto limpio — recibe tu informe, la
+            clave y la rúbrica; Claude nunca ve la clave fuera de eso,
+            §4.2.5, y esta consola tampoco).
+          </p>
+          <div id="eval-result" hidden>
+            <p class="prog-section-title">Por dimensión</p>
+            <div class="prog-dims" id="eval-dims"></div>
+            <p class="prose" id="eval-summary" style="margin-top:0"></p>
+            <p class="prose" id="eval-narrative-status" style="color:var(--fg-faint)"></p>
+          </div>
         </div>
       </div>
     </section>

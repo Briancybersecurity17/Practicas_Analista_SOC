@@ -234,6 +234,10 @@ function renderReportLock() {
           "pestaña Caso ya es el cierre completo — no hace falta el informe L2."
         : "El informe completo se habilita al declarar el ticket como " +
           "Verdadero Positivo, en la pestaña Caso.";
+    // Si se reabre el ticket, la evaluación mostrada queda vieja -- se
+    // oculta para no mostrar una nota de un informe que puede cambiar;
+    // re-finalizar la recalcula de nuevo cuando corresponda.
+    $("#eval-result").hidden = true;
   }
 }
 
@@ -663,6 +667,105 @@ async function saveReport() {
     $("#report-meta").textContent = r.path;
   } else {
     toast(r.error, true);
+  }
+}
+
+/* ── Evaluación automática L2 ("Finalizar y evaluar") ────────────────────
+ * Task 5 del plan 2026-11-05-evaluador-l2-automatico.md. Las dos llamadas
+ * que arma son síncronas-en-apariencia pero asimétricas:
+ *   - /api/report/finalize: reglas determinísticas, instantáneo, trae las
+ *     8 dimensiones + total + banda -- eso ya es "feedback completo" sin
+ *     ningún LLM (Review Focus del plan: los 3 proveedores pueden fallar
+ *     y el alumno igual recibe una nota completa).
+ *   - /api/report/evaluation-narrative: opcional, fire-and-forget, mismo
+ *     patrón de guard de reentrada que TEACHER.noticePending en
+ *     shell.js:openTeacherChat -- solo mejora la PROSA guardada en disco
+ *     (evaluacion-<SC>.md), nunca los números ya mostrados. El endpoint
+ *     no devuelve el texto nuevo (solo {ok, updated}), así que lo que se
+ *     actualiza acá es el estado de esa mejora, no una prosa que el
+ *     cliente no tiene -- la prosa completa queda en el archivo.
+ *
+ * Nombres/pesos: los 8 públicos de rubrics/L2.yaml (nunca un campo de
+ * answer-key.yaml) -- se hardcodean porque no cambian sin tocar la
+ * rúbrica misma, y evitan una ida y vuelta al server solo por etiquetas. */
+const EVAL_DIMENSIONS = [
+  ["chain_completeness", "Completitud de la cadena"],
+  ["real_scope", "Alcance real"],
+  ["investigation_quality", "Calidad de la investigación"],
+  ["decision_escalation", "Decisión y escalado"],
+  ["false_negatives", "Falsos negativos"],
+  ["documentation", "Documentación"],
+  ["epistemic_rigor", "Rigor epistémico"],
+  ["process_fidelity", "Fidelidad de proceso"],
+];
+
+const EVAL = { finalizing: false, narrativePending: false };
+
+function _evalLevel(pct) {
+  if (pct >= 70) return "alta";
+  if (pct >= 40) return "media";
+  return "baja";
+}
+
+function renderEvalDims(scores) {
+  const host = $("#eval-dims");
+  host.textContent = "";
+  for (const [dimId, name] of EVAL_DIMENSIONS) {
+    const pair = scores[dimId];
+    if (!pair) continue;
+    const [score, weight] = pair;
+    const pct = weight > 0 ? Math.round((score / weight) * 100) : 0;
+
+    const row = el("div", "prog-dim-row");
+    row.append(el("span", "prog-dim-name", name));
+    const track = el("span", "prog-bar");
+    const fill = el("span", "prog-bar-fill");
+    fill.style.width = `${pct}%`;
+    fill.dataset.level = _evalLevel(pct);
+    track.append(fill);
+    row.append(track);
+    const pctEl = el("span", "prog-dim-pct", `${pct}%`);
+    pctEl.title = `${score}/${weight}`;
+    row.append(pctEl);
+    host.append(row);
+  }
+}
+
+async function finalizeEvaluation() {
+  if (EVAL.finalizing) return;
+  EVAL.finalizing = true;
+  const btn = $("#btn-report-finalize");
+  btn.disabled = true;
+  try {
+    const r = await api("/api/report/finalize", {});
+    if (!r.ok) { toast(r.error, true); return; }
+
+    renderEvalDims(r.scores);
+    $("#eval-summary").textContent = `Total: ${r.total}/100 — ${r.band}`;
+    $("#eval-narrative-status").textContent =
+      "Evaluación automática por reglas determinísticas, guardada. " +
+      "Buscando una IA gratuita para mejorar la prosa del feedback…";
+    $("#eval-result").hidden = false;
+    toast("Evaluación automática guardada.");
+
+    // Fire-and-forget, mismo guard de reentrada que TEACHER.noticePending
+    // -- si se clickea "Finalizar y evaluar" de nuevo mientras esta sigue
+    // en vuelo, no dispara una segunda llamada al LLM en paralelo.
+    if (!EVAL.narrativePending) {
+      EVAL.narrativePending = true;
+      api("/api/report/evaluation-narrative", {}).then((nr) => {
+        EVAL.narrativePending = false;
+        if (!nr.ok) return;
+        $("#eval-narrative-status").textContent = nr.updated
+          ? "Prosa del feedback enriquecida con una IA gratuita (guardada " +
+            "en tu evaluación)."
+          : "Feedback por reglas determinísticas (sin IA gratuita " +
+            "disponible ahora) -- la nota ya es completa.";
+      });
+    }
+  } finally {
+    EVAL.finalizing = false;
+    btn.disabled = false;
   }
 }
 
@@ -1125,6 +1228,7 @@ function wire() {
   $("#btn-ticket-reopen").addEventListener("click", reopenTicket);
 
   $("#btn-report-save").addEventListener("click", saveReport);
+  $("#btn-report-finalize").addEventListener("click", finalizeEvaluation);
 
   $("#btn-report-publish").addEventListener("click", async () => {
     await saveReport();
