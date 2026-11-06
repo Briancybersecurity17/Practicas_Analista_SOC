@@ -712,6 +712,11 @@ def api_report_finalize(_payload):
     `agents/evaluator.md`), esto rechaza SIN tocar ningún archivo.
     Re-finalizar cuando `source` SÍ es `"automatico"` es idempotente: se
     recalcula y se sobreescribe la propia evaluación automática anterior.
+
+    La respuesta agrega `"markdown"` con la misma prosa ya escrita en
+    `evaluacion-<SC>.md` (`narrative_out["markdown"]`, sin releer el
+    archivo ni recalcular nada) -- antes de esto la consola calculaba las
+    8 barras pero nunca mostraba ningún texto de feedback.
     """
     session = LAB.load_session()
     if not ticket.report_unlocked(session):
@@ -733,7 +738,7 @@ def api_report_finalize(_payload):
     narrative_out = evaluator_narrative.fallback_narrative(scored)
     _write_evaluation(md_path, json_path, narrative_out)
     return {"ok": True, "scores": scored["scores"], "total": scored["total"],
-            "band": scored["band"]}
+            "band": scored["band"], "markdown": narrative_out["markdown"]}
 
 
 def api_report_narrative_refine(_payload):
@@ -750,6 +755,12 @@ def api_report_narrative_refine(_payload):
     rechaza sin tocarla -- sin esto, un LLM que sí devuelve prosa válida
     sobrescribiría en silencio una evaluación manual que nunca pasó por
     el automático.
+
+    La respuesta agrega `"markdown"` con la prosa vigente
+    (`out["markdown"]`, sin releer el archivo): el texto refinado por el
+    LLM cuando `updated` es `True`, o el mismo fallback por reglas de
+    siempre cuando es `False` -- `refine_with_llm` garantiza que esa
+    clave está presente en los dos casos (ver su docstring).
     """
     session = LAB.load_session()
     if not ticket.report_unlocked(session):
@@ -776,7 +787,8 @@ def api_report_narrative_refine(_payload):
     if out.get("updated"):
         _write_evaluation(md_path, json_path,
                            {"markdown": out["markdown"], "json": out["json"]})
-    return {"ok": True, "updated": bool(out.get("updated"))}
+    return {"ok": True, "updated": bool(out.get("updated")),
+            "markdown": out["markdown"]}
 
 
 # ── Pestaña Matriz de acción (§11, Fase 9) ─────────────────────────────

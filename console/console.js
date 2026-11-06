@@ -680,10 +680,10 @@ async function saveReport() {
  *   - /api/report/evaluation-narrative: opcional, fire-and-forget, mismo
  *     patrón de guard de reentrada que TEACHER.noticePending en
  *     shell.js:openTeacherChat -- solo mejora la PROSA guardada en disco
- *     (evaluacion-<SC>.md), nunca los números ya mostrados. El endpoint
- *     no devuelve el texto nuevo (solo {ok, updated}), así que lo que se
- *     actualiza acá es el estado de esa mejora, no una prosa que el
- *     cliente no tiene -- la prosa completa queda en el archivo.
+ *     (evaluacion-<SC>.md), nunca los números ya mostrados. Devuelve esa
+ *     prosa en `markdown` (igual que /api/report/finalize) -- cuando
+ *     `updated` es true se reemplaza el texto ya mostrado por el
+ *     refinado, nunca antes.
  *
  * Nombres/pesos: los 8 públicos de rubrics/L2.yaml (nunca un campo de
  * answer-key.yaml) -- se hardcodean porque no cambian sin tocar la
@@ -742,6 +742,9 @@ async function finalizeEvaluation() {
 
     renderEvalDims(r.scores);
     $("#eval-summary").textContent = `Total: ${r.total}/100 — ${r.band}`;
+    const feedbackEl = $("#eval-feedback-text");
+    feedbackEl.style.whiteSpace = "pre-wrap";
+    feedbackEl.textContent = r.markdown || "";
     $("#eval-narrative-status").textContent =
       "Evaluación automática por reglas determinísticas, guardada. " +
       "Buscando una IA gratuita para mejorar la prosa del feedback…";
@@ -756,6 +759,9 @@ async function finalizeEvaluation() {
       api("/api/report/evaluation-narrative", {}).then((nr) => {
         EVAL.narrativePending = false;
         if (!nr.ok) return;
+        if (nr.updated && nr.markdown) {
+          feedbackEl.textContent = nr.markdown;
+        }
         $("#eval-narrative-status").textContent = nr.updated
           ? "Prosa del feedback enriquecida con una IA gratuita (guardada " +
             "en tu evaluación)."
