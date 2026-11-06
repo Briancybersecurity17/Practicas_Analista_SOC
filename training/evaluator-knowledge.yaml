@@ -1,0 +1,1082 @@
+# Corpus de conocimiento del RAG del evaluador L2 automático (Task 2 del
+# plan docs/superpowers/plans/2026-11-05-evaluador-l2-automatico.md).
+#
+# QUÉ ES Y PARA QUÉ SIRVE
+# ────────────────────────
+# `engine/evaluator/scoring.py` (Task 1, ya cerrada) calcula las 8
+# dimensiones de `rubrics/L2.yaml` con reglas de código, sin ningún LLM:
+# cuenta eventos citados, compara contra `scope`/`chain`/`attck_coverage`
+# de la clave, etc. Ese módulo devuelve NÚMEROS y HECHOS estructurados
+# (`facts`), nunca prosa. `narrative.py` (Task 3) es quien redacta el
+# feedback en español que de verdad lee Brian — y este archivo es lo que
+# le da a esa redacción el criterio de un evaluador L2 real en vez de una
+# plantilla genérica tipo "7/10, revisá el alcance" (eso es exactamente lo
+# que `rubrics/L2.yaml#feedback_must_teach` prohíbe).
+#
+# No es el corpus del PROFESOR de IA (`training/teacher-knowledge.yaml`,
+# que enseña TTPs/KQL/SPL para investigar). Este enseña a EVALUAR una
+# investigación ya cerrada: cómo distinguir evidencia de inferencia, cómo
+# juzgar cobertura MITRE, criterios de escalado, errores típicos de quien
+# evalúa. Dos corpus separados porque responden preguntas distintas.
+#
+# AISLAMIENTO (SPEC §4.2)
+# ────────────────────────
+# Ningún documento nombra un host, cuenta, evt-id, técnica MITRE atada a
+# un caso real, ni línea de comandos de SC-001/002/003/004. Todo es
+# genérico y deriva de archivos públicos: `rubrics/L2.yaml`,
+# `rubrics/closing-checklist.yaml`, `rubrics/escalation.yaml` y
+# `agents/evaluator.md` (las reglas del evaluador humano/subagente, que
+# este RAG traduce a un formato consultable). Verificado por
+# `training/test_evaluator_knowledge_no_scenarios.py` (deriva valores
+# reales de los 4 escenarios vía el motor, nunca hardcodeados — mismo
+# mecanismo que `test_teacher_knowledge_no_scenarios.py`).
+#
+# Formato: lista de documentos {id, category, title, body, tags}.
+# category ∈ {evidence_vs_inference, mitre_attribution, chain_reconstruction,
+# scope_assessment, investigation_method, escalation_calibration,
+# false_negative_discipline, documentation_and_handoff, process_fidelity,
+# feedback_craft}.
+#
+# Los `tags` de cada documento incluyen, cuando aplica, el id de la
+# dimensión de `rubrics/L2.yaml` que trata (`chain_completeness`,
+# `real_scope`, `investigation_quality`, `decision_escalation`,
+# `false_negatives`, `documentation`, `epistemic_rigor`,
+# `process_fidelity`) — el mismo vocabulario que usan
+# `engine/evaluator/scoring.py:DIMENSION_IDS` y
+# `engine/progress/tracker.py:DIMENSIONS`, para que `narrative.py` pueda
+# filtrar conocimiento por dimensión sin adivinar sinónimos.
+
+# ════════════════════════════════════════════════════════════════════
+# 1. evidence_vs_inference — 4 documentos (dimensión 7, rigor epistémico)
+# ════════════════════════════════════════════════════════════════════
+
+- id: EVID-001
+  category: evidence_vs_inference
+  title: "La frontera entre evidencia e inferencia es la cita, no el tono"
+  body: |
+    La regla operativa de `rubrics/L2.yaml#cite_or_infer` es mecánica, no
+    de estilo: toda afirmación factual SIN un `evt-id` detrás se trata
+    como inferencia, sin importar cuán convencido suene quien la escribió.
+    "Es evidente que..." no convierte una inferencia en evidencia; un
+    `evt-id` real citado al final de la frase sí.
+
+    Por eso lo primero que hace un evaluador — automático o humano — es
+    recorrer el informe marcando cada afirmación como una de dos cosas:
+    CON cita (se verifica contra la clave, cuenta como evidencia) o SIN
+    cita (es inferencia; lo que importa entonces es si está REDACTADA
+    como inferencia).
+
+    Ejemplo de lo que resta: "El atacante obtuvo credenciales de la
+    cuenta de servicio" sin ningún evento de robo de credenciales citado.
+    Puede ser una inferencia razonable dado el resto de la cadena, pero
+    así redactada, IR la va a leer como un hecho confirmado.
+
+    Ejemplo de lo que suma lo mismo que el anterior, con una frase apenas
+    distinta: "Logon de la cuenta de servicio desde el host comprometido
+    (evt-id citado). Inferencia: credenciales comprometidas; no se
+    observó el evento de robo — posible dump de credenciales sin
+    telemetría en ese host (gap)." La diferencia no es la extensión, es que la segunda
+    versión separa lo que se vio de lo que se dedujo y nombra el hueco de
+    telemetría que explica por qué no hay evento directo.
+
+    Al redactar feedback sobre esto: nombrá la frase exacta del informe
+    que mezcla evidencia e inferencia, no "tu informe no distingue
+    evidencia de inferencia" en abstracto — lo genérico no se puede
+    corregir la próxima vez.
+  tags: ["epistemic_rigor", "evidencia", "inferencia", "evt-id", "redaccion"]
+
+- id: EVID-002
+  category: evidence_vs_inference
+  title: "Una consulta sin resultados no es lo mismo que 'descartado'"
+  body: |
+    Este es el error más común de un hunter junior, y `agents/
+    evaluator.md` lo nombra explícitamente: tratar "mi query no encontró
+    nada" como prueba de que algo no pasó. Una query sin resultados prueba
+    exactamente una cosa — que ESA fuente, en ESA ventana, con ESE filtro,
+    no tiene esa evidencia. No prueba que el evento no ocurrió: puede
+    faltar telemetría en ese host, el dato puede vivir en otra tabla, o
+    puede haber pasado fuera de la ventana consultada.
+
+    Ejemplo de lo que penaliza: "Busqué persistencia por tarea programada
+    en el host y no encontré nada — descartado." Esto asume que la
+    ausencia de resultados es prueba negativa, sin considerar que el
+    sensor podría no estar capturando ese tipo de evento en ese host
+    específico.
+
+    Ejemplo de lo que premia, con la MISMA query y el MISMO resultado
+    vacío: "No se encontraron tareas programadas sospechosas (consulta
+    sobre el evento de creación de tarea programada, últimos 30 días) —
+    limitación: si la persistencia usa otro mecanismo no cubierto por
+    esta consulta, o si el sensor no registra ese tipo de evento en este
+    host, no quedaría visible acá." Nada cambió en lo que se investigó;
+    cambió lo que el informe AFIRMA que esa investigación probó.
+
+    Para el feedback: si el informe declaró "descartado" sobre una query
+    con cero resultados, nombralo como el mismo tipo de error que un
+    falso negativo redactado con más cuidado — confundir "no lo encontré"
+    con "no pasó" tiene la misma consecuencia práctica: IR asume
+    cobertura que no existe.
+  tags: ["epistemic_rigor", "consulta-vacia", "descarte", "telemetria", "gap"]
+
+- id: EVID-003
+  category: evidence_vs_inference
+  title: "Graduar la certeza no es lo mismo que no comprometerse"
+  body: |
+    Un error de sobrecorrección común, sobre todo en quien recién aprendió
+    la regla "no afirmes sin evidencia", es escribir todo en condicional y
+    nunca tomar una posición: un informe donde cada frase dice "podría
+    ser" sin nunca llegar a una conclusión no es riguroso, es inútil para
+    IR — que necesita saber qué es razonablemente cierto para decidir,
+    no una lista de posibilidades sin peso relativo.
+
+    El rigor epistémico que pide `rubrics/L2.yaml#epistemic_rigor` no es
+    "nunca concluyas", es "etiquetá correctamente el tipo de afirmación
+    que estás haciendo, y dale a cada una el peso que corresponde". Una
+    cadena bien reconstruida con eventos citados en cada paso SÍ es una
+    conclusión firme — decirla con la confianza que merece ayuda a IR,
+    no la perjudica.
+
+    La prueba práctica para distinguir "graduar bien la certeza" de
+    "sobrecorrección vacía": ¿el informe, al final, permite a alguien que
+    no investigó decidir algo concreto (contener, escalar, cerrar)? Si la
+    respuesta es "no, porque todo está matizado y nada queda firme", el
+    problema no es falta de evidencia — es que la calibración entre lo
+    confirmado y lo hipotético nunca se hizo explícita.
+
+    Al evaluar esto: no confundas "tiene muchas frases en condicional" con
+    "es riguroso". Preguntá si las afirmaciones CON evidencia están dichas
+    con la firmeza que la evidencia sostiene, y si las SIN evidencia están
+    marcadas como tales — ambas cosas, no solo la segunda.
+  tags: ["epistemic_rigor", "certeza", "calibracion", "conclusion"]
+
+- id: EVID-004
+  category: evidence_vs_inference
+  title: "El informe tiene que decir explícitamente qué NO se investigó"
+  body: |
+    `rubrics/L2.yaml#epistemic_rigor` pesa igual la ausencia total de una
+    mención de límites que una inferencia redactada como hecho — son el
+    mismo tipo de falla epistémica con forma distinta. Un informe que no
+    dice en ningún lado "esto no lo investigué" o "esto no lo pude
+    confirmar" no es un informe completo por omisión: es un informe que le
+    oculta a IR el mapa real de lo que se sabe versus lo que se asume.
+
+    `rubrics/closing-checklist.yaml#confidence_gaps` lo nombra como "el
+    fallo más caro": omitir la sección de gaps hace que IR asuma cobertura
+    que no existe. La consecuencia no es abstracta — si el informe no dice
+    "no se revisó el log de autenticación de los últimos 7 días por
+    límite de retención", IR puede dar por sentado que esa ventana ya se
+    cubrió, cuando en realidad nunca se miró.
+
+    Para evaluar esta dimensión del informe, buscar es más simple que
+    inferir: ¿hay AL MENOS una mención explícita de algo no investigado o
+    no confirmado, en cualquier parte del texto? Si hay cero menciones en
+    todo el informe, es `poor` en esta sub-dimensión sin necesidad de más
+    análisis — la ausencia total es la señal, no un matiz.
+
+    En el feedback: si existe al menos una mención de límite pero es
+    genérica ("quedan cosas por revisar"), señalá que una limitación útil
+    nombra QUÉ no se revisó y POR QUÉ (retención, cobertura de sensor,
+    ventana de tiempo) — sin eso, la mención cumple la letra de la regla
+    pero no el propósito.
+  tags: ["epistemic_rigor", "gaps", "limitaciones", "checklist"]
+
+# ════════════════════════════════════════════════════════════════════
+# 2. mitre_attribution — 3 documentos (dimensión 7, cobertura MITRE)
+# ════════════════════════════════════════════════════════════════════
+
+- id: MITREVAL-001
+  category: mitre_attribution
+  title: "MITRE sin evento es decoración, y decorar resta en vez de sumar"
+  body: |
+    `rubrics/L2.yaml#evidenced_mitre_only` es categórico: la cobertura
+    MITRE cuenta SOLO lo evidenciado, y etiquetar una técnica que ningún
+    evento sostiene resta puntos, no suma — al revés del reflejo natural
+    de "cuantas más técnicas mencione, mejor se ve el informe". Mapear
+    MITRE es comunicación de precisión, no vocabulario decorativo.
+
+    El criterio concreto contra la clave (`agents/evaluator.md`): una
+    técnica declarada por el alumno puede caer en dos grupos. Si está en
+    la lista de técnicas evidenciadas del escenario Y el alumno cita un
+    evento válido que la sostiene, suma. Si está en la lista de técnicas
+    NO evidenciadas del escenario (la clave sabe que ocurrió pero no deja
+    rastro verificable en los datos del caso) y el alumno la declara como
+    HECHO confirmado, resta — porque afirmó más de lo que la telemetría
+    permite probar. Si esa misma técnica se declara como HIPÓTESIS en vez
+    de hecho, es neutro: reconoció el límite de lo que puede probar.
+
+    Ejemplo de lo que resta: "T1003.001 (OS Credential Dumping) — el
+    atacante volcó LSASS" sin ningún evento de acceso a proceso citado,
+    cuando la clave del caso marca esa técnica como NO evidenciada (por
+    ejemplo, porque ese host no tenía el sensor que la habría capturado).
+
+    Ejemplo de lo mismo redactado de forma que no resta: "Hipótesis:
+    T1003.001, dado que la cuenta reapareció con privilegios elevados en
+    otro host poco después — no hay evento directo de acceso a LSASS en
+    este entorno, posible hueco de sensor." Mismo técnica, misma sospecha,
+    tratamiento epistémico correcto.
+  tags: ["epistemic_rigor", "mitre", "attck_coverage", "attck_not_evidenced"]
+
+- id: MITREVAL-002
+  category: mitre_attribution
+  title: "La técnica correcta con el evento equivocado también es un problema"
+  body: |
+    No alcanza con que el ID de técnica sea plausible para el tipo de
+    ataque — tiene que estar sostenida por EL evento que realmente la
+    prueba, no por cualquier evento cercano en el tiempo. Citar un
+    `evt-id` que en la clave corresponde a otro paso de la cadena (por
+    ejemplo, un evento de creación de proceso normal) como "evidencia" de
+    una técnica de persistencia es una cita que no sostiene lo que dice
+    sostener, aunque formalmente el informe "tenga una cita".
+
+    Esto es distinto del caso de MITREVAL-001 (sin cita alguna): acá hay
+    una cita, pero mal aplicada. El efecto sobre la confianza del informe
+    es parecido — quien lo lea confía en que esa técnica está probada por
+    ese evento puntual, y al verificar contra la clave no lo está.
+
+    Al evaluar, no alcanza con comprobar "¿hay un `evt-id` cerca de la
+    mención de la técnica?" — hay que confirmar que ESE evento específico
+    es el que la clave asocia a ese paso de la cadena. Esta es una
+    verificación que una regla de código puede automatizar solo
+    parcialmente (comparar contra la evidencia esperada del paso), y
+    donde la revisión de prosa (humana o de un LLM con el contexto
+    completo) sigue aportando algo que el conteo mecánico no cubre.
+
+    Para el feedback: si pasa esto, nombralo distinto de "sin evidencia" —
+    es "evidencia mal aplicada", y la corrección que enseña es distinta:
+    no es "citá más", es "verificá que lo que citás prueba lo que decís".
+  tags: ["epistemic_rigor", "mitre", "evt-id", "evidencia-mal-aplicada"]
+
+- id: MITREVAL-003
+  category: mitre_attribution
+  title: "Omitir una técnica evidenciada también es una falla, no solo inventar una"
+  body: |
+    La conversación sobre cobertura MITRE suele enfocarse en "no declares
+    de más" (MITREVAL-001), pero la dimensión 1 (completitud de la
+    cadena) castiga el espejo exacto: no reconocer una técnica que SÍ
+    está evidenciada en los datos y que el alumno tuvo a la vista. Si la
+    clave marca una técnica como evidenciada y el informe no la menciona
+    en absoluto, no es neutro — es un eslabón de la cadena que falta, con
+    el mismo efecto que no haber reconstruido ese paso.
+
+    La diferencia entre esto y "no vio ese dato en absoluto" (que es un
+    problema de alcance, dimensión 2) es la de observación: si el informe
+    cita el `evt-id` que correspondía a esa técnica pero nunca la nombra
+    por su categoría MITRE, el alumno vio la evidencia pero no la
+    clasificó — eso es un hueco de nomenclatura/entrenamiento más que de
+    investigación, y vale la pena distinguirlo en el feedback: "viste el
+    evento pero no lo nombraste como la técnica que es" es una corrección
+    más específica y más fácil de aplicar la próxima vez que "te faltó
+    cobertura MITRE".
+
+    Esta distinción importa para no sobre-penalizar: alguien que
+    reconstruyó la cadena completa con evidencia sólida pero usó menos
+    vocabulario MITRE formal del esperado no cometió el mismo error que
+    alguien que inventó una técnica sin respaldo (MITREVAL-001) — son
+    errores de naturaleza distinta aunque terminen en la misma frase de
+    "cobertura MITRE incompleta".
+  tags: ["epistemic_rigor", "chain_completeness", "mitre", "nomenclatura"]
+
+# ════════════════════════════════════════════════════════════════════
+# 3. chain_reconstruction — 3 documentos (dimensión 1)
+# ════════════════════════════════════════════════════════════════════
+
+- id: CHAIN-001
+  category: chain_reconstruction
+  title: "El evento de la alerta es un punto de la cadena, no la cadena entera"
+  body: |
+    `rubrics/L2.yaml#chain_completeness` pide reconstruir acceso inicial →
+    ejecución → persistencia → objetivo, y el nivel `poor` de esa
+    dimensión describe exactamente el error más común: "se quedó en el
+    evento de la alerta sin reconstruir qué pasó antes ni después". La
+    alerta avisa de UN paso — casi nunca el primero, casi nunca el
+    último.
+
+    La consecuencia práctica de quedarse en la alerta: un informe que
+    describe solo el paso detectado no le dice a IR si hay persistencia
+    que sobrevive la contención del host alertado, ni si hubo acceso
+    inicial por otra vía que sigue abierta. Contener el único host
+    mencionado en la alerta, sin saber qué pasó antes o después, puede
+    dejar el acceso inicial intacto para un segundo intento.
+
+    Ejemplo de informe que se queda en la alerta: "El EDR marcó un proceso
+    sospechoso en el host X a las 14:03. Se contuvo el host." — no dice
+    cómo llegó ese proceso, ni qué hizo antes de disparar la alerta, ni
+    qué pasó después hasta la contención.
+
+    Ejemplo de la misma alerta reconstruida como cadena: "Acceso inicial
+    por [vector] a las 13:40 (evt-A) → ejecución del proceso que disparó
+    la alerta a las 14:03 (evt-B, el mismo evento de la alerta) →
+    persistencia confirmada a las 14:05 (evt-C) → sin evidencia de
+    exfiltración hasta la contención a las 14:20." Nota que el evento de
+    la alerta SIGUE estando — ahora tiene contexto antes y después.
+  tags: ["chain_completeness", "cadena-de-ataque", "alerta", "contexto"]
+
+- id: CHAIN-002
+  category: chain_reconstruction
+  title: "Un eslabón menor perdido no es lo mismo que un hueco estructural"
+  body: |
+    No toda cadena incompleta pesa igual. `rubrics/L2.yaml#chain_completeness`
+    distingue explícitamente `good` ("cadena casi completa; falta un
+    eslabón menor") de `fair` ("identificó el ataque pero la cadena tiene
+    huecos grandes") — la diferencia no es cuántos pasos faltan en
+    número absoluto, es si el hueco rompe la narrativa causal o no.
+
+    Un eslabón menor perdido típico: se reconstruyó acceso inicial →
+    ejecución → objetivo, pero no se nombró explícitamente el mecanismo
+    de persistencia, aunque el resto de la cadena deja claro que el
+    atacante mantuvo acceso por un tiempo. El informe sigue siendo
+    accionable — falta un detalle, no la historia.
+
+    Un hueco grande típico: se identificó correctamente que hubo un
+    ataque y se nombró la técnica de acceso inicial, pero no hay ningún
+    rastro de qué pasó entre ese acceso inicial y el objetivo final — el
+    informe no puede decir CÓMO el atacante llegó de un punto al otro, lo
+    cual importa porque ese "cómo" es exactamente lo que una regla de
+    detección futura necesitaría para cortar la cadena antes.
+
+    Al puntuar: contá cuántos de los pasos de la clave tienen evidencia
+    citada en el informe (eso ya lo hace `scoring.py` de forma mecánica,
+    vía `missing_steps`), pero al redactar el feedback, prioridad al paso
+    que rompe la narrativa causal sobre el que simplemente falta — no son
+    intercambiables aunque numéricamente cuenten igual.
+  tags: ["chain_completeness", "narrativa-causal", "eslabon"]
+
+- id: CHAIN-003
+  category: chain_reconstruction
+  title: "Nombrar lo que falta con la query que lo habría encontrado, no con el resultado"
+  body: |
+    `rubrics/L2.yaml#feedback_must_teach` es explícito: "7/10, revisá el
+    alcance" no enseña nada. Aplicado a un eslabón de la cadena que
+    faltó, la regla se traduce en dar SIEMPRE tres cosas juntas: qué
+    faltó, el evento que lo probaba, y la QUERY que lo habría encontrado
+    — nunca solo el resultado ("faltaba el paso de persistencia") sin el
+    camino para llegar a él.
+
+    Esto es particularmente importante en un evaluador automático: es
+    tentador que la prosa generada diga "no identificaste la
+    persistencia" y se detenga ahí, porque es verdadero y es corto. Pero
+    sin la query concreta que habría mostrado ese eslabón, el feedback no
+    es distinto de la plantilla que la rúbrica prohíbe — solo es más
+    verboso al decir lo mismo.
+
+    Una query útil en el feedback no necesita ser la ÚNICA forma de
+    encontrar ese eslabón (eso contradiría `rubrics/L2.yaml#paths_not_prescribed`
+    — no hay un único camino correcto), pero sí tiene que ser una forma
+    REAL de haberlo encontrado con las fuentes disponibles en ese caso:
+    un filtro por el tipo de evento correspondiente, acotado a la ventana
+    de tiempo relevante, es casi siempre suficiente para ilustrar el
+    camino sin dictar la única sintaxis válida.
+
+    Esto conecta con PEDA-001 (por qué cada punto perdido necesita su
+    query) — es la misma regla aplicada específicamente a huecos de
+    cadena, porque es donde más se tienta la respuesta corta.
+  tags: ["chain_completeness", "feedback_must_teach", "query-de-ejemplo"]
+
+# ════════════════════════════════════════════════════════════════════
+# 4. scope_assessment — 3 documentos (dimensión 2, alcance real)
+# ════════════════════════════════════════════════════════════════════
+
+- id: SCOPE-001
+  category: scope_assessment
+  title: "El alcance incompleto es la causa número uno de re-compromiso"
+  body: |
+    `rubrics/L2.yaml#real_scope` lo dice en su propio `why_it_matters`:
+    "contener el host de la alerta y cerrar deja al adversario adentro"
+    si hubo otros hosts o cuentas tocados que el informe no identificó.
+    No es un matiz académico — es la forma más común en que un incidente
+    "cerrado" vuelve a aparecer dos semanas después, porque el adversario
+    nunca se fue de verdad, solo perdió un punto de apoyo.
+
+    El nivel `poor` de esta dimensión es "solo el host de la alerta" — y
+    vale la pena notar que esto puede pasar incluso cuando el resto del
+    informe es técnicamente sólido: una cadena bien reconstruida PERO
+    limitada a un solo host, cuando la clave muestra movimiento a un
+    segundo host, sigue siendo `poor` en esta dimensión específica, sin
+    importar cuán bien escrita esté la parte que sí cubrió.
+
+    El criterio de verificación es directo: ¿todos los hosts y cuentas
+    que la clave marca como comprometidos aparecen mencionados en el
+    informe, con evidencia? No alcanza con "este host también se vio
+    raro" sin evento — mencionar sin evidenciar es la misma falla que
+    EVID-001 aplicada específicamente al alcance.
+
+    Para el feedback: cuando el alcance quedó incompleto, nombrá
+    específicamente qué host o cuenta faltó y qué evidencia de la
+    investigación (visible en el propio dataset del caso) la habría
+    mostrado — no "ampliá el alcance" en abstracto.
+  tags: ["real_scope", "alcance", "re-compromiso", "hosts", "cuentas"]
+
+- id: SCOPE-002
+  category: scope_assessment
+  title: "Mencionar un host no es lo mismo que haberlo investigado"
+  body: |
+    Un patrón que puede confundir a un evaluador mecánico (y que una
+    regla de código simple, buscando el nombre del host en el texto, no
+    distingue bien): un informe puede nombrar un segundo host de pasada
+    ("también vimos algo en el host Y") sin nunca haber corrido una query
+    contra ese host ni citado un evento suyo. Eso NO es alcance
+    investigado — es alcance mencionado, que vale mucho menos.
+
+    La diferencia importa porque el objetivo de la dimensión 2 no es que
+    el informe "toque" todos los hosts afectados en el texto, es que el
+    alumno haya CONFIRMADO con evidencia qué pasó en cada uno. Un host
+    mencionado sin evento citado cerca es indistinguible, para IR, de una
+    suposición — y las suposiciones sin marcar como tales son
+    exactamente el problema que cubre EVID-001.
+
+    Al redactar feedback automático sobre esta dimensión, conviene
+    verificar no solo "¿el nombre del host aparece en el texto?" sino
+    "¿aparece acompañado de al menos una cita de evento en esa misma
+    sección?" — la ausencia de esa cita, aun con el nombre presente, es
+    una señal de que el alcance fue intuido, no confirmado, y el feedback
+    debería decir eso explícitamente en vez de dar crédito completo por
+    la sola mención.
+  tags: ["real_scope", "evidencia", "alcance-mencionado-vs-investigado"]
+
+- id: SCOPE-003
+  category: scope_assessment
+  title: "El alcance se mide en lo que la credencial toca, no solo en hosts"
+  body: |
+    `rubrics/L2.yaml#real_scope` pregunta por hosts Y cuentas — las dos
+    cosas, no solo la primera, porque son dimensiones de alcance
+    distintas. Un host comprometido tiene un límite físico claro (se
+    aísla, se reinstala). Una cuenta comprometida no tiene ese límite: su
+    alcance real es todo lo que esa identidad puede tocar en el entorno,
+    que puede ser mucho más grande que cualquier host individual.
+
+    Esto es la razón por la que `rubrics/escalation.yaml#privileged_credentials`
+    es un disparador de escalado DISTINTO al de "host comprometido": "el
+    alcance potencial deja de ser un host y pasa a ser todo lo que esa
+    cuenta toca. Un endpoint se aísla; unas credenciales viajan." Un
+    informe que identificó correctamente los hosts afectados pero no
+    evaluó qué otros recursos la cuenta comprometida podía alcanzar
+    (otros sistemas, otros privilegios) dejó la mitad del alcance real
+    sin medir.
+
+    Al evaluar: si la clave marca una cuenta como comprometida, el
+    informe no solo tiene que nombrarla — tiene que razonar sobre su
+    ALCANCE de privilegios (¿es una cuenta de servicio con acceso amplio?
+    ¿una cuenta de usuario estándar?), no tratarla como un dato más de
+    la lista. Un informe que solo lista "cuenta X comprometida" sin ese
+    razonamiento cumple la letra de "identificó la cuenta" pero no el
+    propósito de la dimensión.
+  tags: ["real_scope", "decision_escalation", "credenciales", "privilegios"]
+
+# ════════════════════════════════════════════════════════════════════
+# 5. investigation_method — 3 documentos (dimensión 3)
+# ════════════════════════════════════════════════════════════════════
+
+- id: METHOD-001
+  category: investigation_method
+  title: "Una secuencia que acota progresivamente muestra la hipótesis; los intentos sueltos no"
+  body: |
+    `rubrics/L2.yaml#investigation_quality` separa `excellent`/`good`
+    ("secuencia dirigida", "investigación sólida con algún rodeo") de
+    `fair`/`poor` ("llegó al resultado por acumulación, sin método
+    visible", "queries sueltas sin dirección") — la señal no es si llegó
+    al resultado correcto, es si el CAMINO muestra una hipótesis que se
+    fue afinando.
+
+    Una secuencia que acota progresivamente se ve así: una query amplia
+    inicial (¿qué pasó en este host en la ventana de la alerta?), seguida
+    de queries cada vez más específicas a medida que algo llama la
+    atención (¿qué proceso fue ese? ¿quién lo lanzó? ¿se repitió en otro
+    host?) — cada query responde a lo que la anterior mostró.
+
+    Intentos sueltos se ven distinto: queries que no se relacionan entre
+    sí, repeticiones de la misma pregunta con sintaxis levemente distinta
+    sin que el resultado cambie la siguiente pregunta, o un salto directo
+    a una conclusión sin las queries intermedias que la sostendrían.
+
+    `agents/evaluator.md` agrega un matiz importante para no confundir
+    diagnóstico con mérito: errores de sintaxis repetidos en las queries
+    son diagnóstico de dónde se traba el alumno, NO penalización — lo que
+    se evalúa es la dirección del razonamiento, no la fluidez técnica de
+    la sintaxis. Un alumno que tipea mal el mismo operador tres veces
+    pero mantiene una hipótesis clara sigue mostrando buen método.
+  tags: ["investigation_quality", "hipotesis", "secuencia", "sintaxis"]
+
+- id: METHOD-002
+  category: investigation_method
+  title: "El andamiaje usado y las pistas pedidas no restan — es una regla, no una excepción"
+  body: |
+    `rubrics/L2.yaml#help_is_free` es explícita: "las pistas pedidas y los
+    niveles de andamiaje usados se registran pero NO afectan la nota.
+    Penalizar pedir ayuda enseña a no pedirla." Esta es una de las pocas
+    reglas de la rúbrica que un evaluador (automático o humano) puede
+    violar por accidente simplemente al fijarse en la cantidad de ayuda
+    como si fuera una señal negativa — no lo es, por diseño.
+
+    La razón de fondo: si pedir ayuda costara puntos, el incentivo
+    correcto (aprender rápido pidiendo una pista cuando hace falta) se
+    reemplaza por el incentivo perverso (trabarse en silencio para no
+    "perder puntos"), que es exactamente lo contrario de lo que un SOC
+    real necesita de un analista junior — alguien que pide ayuda a tiempo
+    en vez de quemar horas solo.
+
+    Esto no significa que el nivel de andamiaje sea irrelevante para TODO
+    el sistema: `engine/progress/tracker.py` sí lo registra como señal de
+    progreso a lo largo del tiempo (si cada vez necesita menos ayuda para
+    el mismo tipo de pivote, eso es una tendencia real de aprendizaje).
+    Lo que la rúbrica protege es específicamente la NOTA de un caso
+    puntual — esa nunca debe bajar por haber pedido ayuda.
+
+    Al redactar feedback: si el informe usó varias pistas, mencionarlo
+    como contexto está bien ("llegaste al pivote con ayuda del nivel
+    S2"), pero nunca como motivo de descuento explícito o implícito en el
+    tono del feedback.
+  tags: ["investigation_quality", "help_is_free", "andamiaje", "pistas"]
+
+- id: METHOD-003
+  category: investigation_method
+  title: "Pivotear entre fuentes es el umbral real entre L1 y L2, no un extra"
+  body: |
+    Filtrar bien una sola fuente (un `where` bien dirigido, aunque sea
+    sofisticado) es una habilidad de L1. Lo que distingue a alguien que
+    ya está operando como L2 es `join` + agregación por ventana de
+    tiempo (`bin`/`timechart`) — cruzar dos fuentes para confirmar que el
+    mismo hecho aparece en ambas, o agrupar por ventanas para encontrar
+    una ráfaga que un conteo global esconde.
+
+    `engine/evaluator/scoring.py` ya codifica este criterio de forma
+    determinística: si la sesión muestra un pivote sin ayuda (`join`,
+    `bin`, `dcount` usados por iniciativa propia, no copiados de una
+    pista), el piso de esta dimensión sube a un mínimo garantizado,
+    independientemente de cuántos otros operadores usó — reconoce que
+    pivotear bien, aunque sea una sola vez, es más valioso que usar
+    muchos operadores simples repetidamente.
+
+    Al redactar feedback para alguien que NO pivoteó: la corrección útil
+    no es "usá más operadores" — es nombrar la pregunta concreta de la
+    investigación que un `join` o un `bin` habría respondido mejor que
+    los filtros sueltos que usó. Por ejemplo, si investigó un host y por
+    separado investigó una cuenta sin nunca cruzarlas, la pregunta que
+    faltó responder con un pivote fue "¿esta cuenta actuó TAMBIÉN en otro
+    host, en la misma ventana de tiempo?" — eso es lo que el feedback
+    debería nombrar, no el nombre abstracto del operador.
+  tags: ["investigation_quality", "pivoteo", "join", "bin", "nivel-l2"]
+
+# ════════════════════════════════════════════════════════════════════
+# 6. escalation_calibration — 5 documentos (dimensión 4 + rubrics/escalation.yaml)
+# ════════════════════════════════════════════════════════════════════
+
+- id: ESCAL-001
+  category: escalation_calibration
+  title: "Acertar el sí/no de escalado sin justificar fue suerte, no criterio"
+  body: |
+    `rubrics/escalation.yaml#decision.justification` pesa más que
+    `correct_call` (25 contra 15 de los 40 puntos de la decisión) por una
+    razón explícita: "acertar sin justificar fue suerte; podés acertar la
+    próxima por la razón equivocada". Un informe que dice "escalo a IR:
+    sí" y acierta porque el caso de verdad lo requería, pero no dice
+    POR QUÉ contra ningún criterio concreto, no demostró que sepa escalar
+    — demostró que esta vez el instinto coincidió con el criterio.
+
+    La forma de verificarlo no es binaria (¿escaló o no?) sino de
+    contenido: ¿el informe nombra un trigger concreto de
+    `rubrics/escalation.yaml#triggers` (múltiples hosts, credenciales
+    privilegiadas, persistencia en activo crítico, exfiltración,
+    ransomware, autoridad excedida, adversario activo)? Decir "es grave"
+    o "parece serio" no es una justificación — es exactamente lo que
+    `rubrics/escalation.yaml#penalties.vague_justification` penaliza.
+
+    Ejemplo de justificación que no enseña nada reutilizable: "Escalo
+    porque la situación es crítica." Ejemplo de la misma decisión
+    justificada de forma transferible: "Escalo: credenciales de una
+    cuenta de servicio comprometidas (trigger `privileged_credentials`) —
+    el alcance ya no es un host, es todo lo que esa cuenta puede tocar en
+    el dominio." La segunda versión le enseña a quien la lea CUÁNDO
+    aplicaría el mismo criterio en otro caso; la primera no.
+  tags: ["decision_escalation", "justificacion", "triggers", "criterio"]
+
+- id: ESCAL-002
+  category: escalation_calibration
+  title: "Escalar de más también tiene costo — no es la opción 'segura'"
+  body: |
+    Un reflejo común de quien recién aprende a escalar es pensar "si no
+    estoy seguro, mejor escalo, así no me equivoco" — y `rubrics/
+    escalation.yaml` está diseñada específicamente para desarmar ese
+    reflejo: el umbral importa EN LAS DOS DIRECCIONES, y escalar de más
+    "quema al equipo de IR. Al tercer falso escalado dejan de atenderte
+    rápido, y eso te cuesta el escalado que sí importaba."
+
+    Esto convierte "no estoy seguro de si es malicioso" en lo OPUESTO de
+    un criterio de escalado válido — `rubrics/escalation.yaml#not_sufficient
+    .uncertainty` lo dice explícito: "seguí investigando o dejalo en
+    MONITOR. Escalar la incertidumbre le pasa tu trabajo a IR." La
+    incertidumbre es información para seguir trabajando el caso, no un
+    trigger.
+
+    Al evaluar un escalado sin ningún trigger cumplido de los siete
+    listados en `rubrics/escalation.yaml#triggers`, la pregunta correcta
+    no es "¿tenía razón en preocuparse?" (casi siempre, algo preocupante
+    pasó, si no no habría caso) sino "¿lo que encontró cruzaba alguno de
+    los siete umbrales concretos, o era preocupación sin un disparador
+    nombrable?". Si es lo segundo, es un escalado sin trigger — penalidad
+    de severidad alta según `rubrics/escalation.yaml#penalties
+    .escalated_without_trigger`, no un error menor de cautela excesiva.
+
+    Para el feedback: si escaló sin trigger, nombrá explícitamente CUÁL
+    de los cinco motivos de `not_sufficient` describe mejor lo que pasó
+    (host contenido sin más, severidad del EDR, malware desconocido,
+    volumen de alertas, o incertidumbre pura) — ayuda más que decir
+    genéricamente "no hacía falta escalar".
+  tags: ["decision_escalation", "escalado-de-mas", "credibilidad", "not_sufficient"]
+
+- id: ESCAL-003
+  category: escalation_calibration
+  title: "No escalar habiendo un trigger cumplido penaliza desproporcionadamente"
+  body: |
+    El espejo de ESCAL-002: `rubrics/escalation.yaml#penalties.missed_trigger`
+    tiene severidad `disproportionate`, igual que la dimensión 5 completa
+    (falsos negativos) de `rubrics/L2.yaml` — y la razón es la misma en
+    los dos casos: "deja un incidente corriendo". Un caso que cumplía un
+    trigger objetivo (múltiples hosts, credenciales privilegiadas,
+    persistencia en un activo crítico, exfiltración, ransomware, algo que
+    excede la autoridad de un L2, o un adversario activo) y se cerró sin
+    escalar sigue corriendo sin que nadie con la autoridad correcta lo
+    sepa.
+
+    La penalización desproporcionada no es un capricho de diseño — un
+    trigger cumplido y no escalado suele venir acompañado de alcance
+    incompleto (dimensión 2) o de un falso negativo (dimensión 5): si no
+    se reconoció que las credenciales comprometidas abrían un alcance más
+    grande que un host, es probable que tampoco se haya investigado ese
+    alcance completo. Los tres problemas suelen aparecer juntos, no por
+    casualidad.
+
+    Al evaluar: cuando el informe no escaló y la clave esperaba que sí,
+    nombrá EL trigger específico que se cumplía (no "deberías haber
+    escalado" en abstracto) y qué sigue corriendo como consecuencia
+    directa de no haberlo hecho — por ejemplo, "el adversario sigue activo
+    con esa cuenta después del cierre del caso", no "alcance incompleto"
+    como frase abstracta.
+  tags: ["decision_escalation", "false_negatives", "trigger-incumplido", "penalizacion"]
+
+- id: ESCAL-004
+  category: escalation_calibration
+  title: "Entrenar el 'no' de escalado importa tanto como entrenar el 'sí'"
+  body: |
+    `rubrics/escalation.yaml#not_sufficient` lista cinco motivos que NO
+    justifican escalar por sí solos: un solo host ya contenido sin
+    credenciales comprometidas, la severidad que puso el EDR a la alerta,
+    no conocer la familia de malware, un volumen alto de alertas del
+    mismo tipo, y la incertidumbre propia sobre si algo es malicioso. Cada
+    uno tiene su "instead" — qué hacer en vez de escalar.
+
+    Lo valioso de entrenar específicamente estos "no" es que cada uno
+    corresponde a un reflejo intuitivo distinto que parece razonable en
+    el momento: "la herramienta lo marcó como crítico, mejor lo escalo"
+    (la severidad de la herramienta es una sugerencia, no un veredicto);
+    "nunca vi esta familia de malware, mejor que lo vea alguien con más
+    experiencia" (desconocimiento propio no es criterio de escalado — si
+    lo fuera, nunca se aprendería); "hay demasiadas alertas iguales hoy,
+    algo grave debe estar pasando" (volumen no es gravedad, puede ser una
+    regla de detección mal calibrada, que se arregla con ingeniería de
+    detección, no escalando cada instancia).
+
+    Al evaluar un caso donde el alumno NO escaló correctamente a pesar de
+    uno de estos cinco factores presentes, el feedback positivo útil es
+    nombrar explícitamente que reconoció el "no" — por ejemplo: "cerraste
+    el caso en vez de escalar solo por la severidad crítica del EDR, y
+    verificaste con tu propia investigación — ese es exactamente el
+    criterio correcto, no una casualidad." Reconocer el "no" bien hecho
+    tiene el mismo valor pedagógico que señalar un "sí" bien justificado.
+  tags: ["decision_escalation", "not_sufficient", "criterio-de-no-escalar"]
+
+- id: ESCAL-005
+  category: escalation_calibration
+  title: "El handoff se evalúa con una sola pregunta: ¿IR arranca sin preguntar nada?"
+  body: |
+    `rubrics/escalation.yaml#handoff.success_criterion` reduce todo el
+    paquete de escalado a un criterio único y verificable: "IR puede
+    arrancar sin re-investigar lo que ya hiciste y sin preguntarte nada.
+    Cada pregunta que tendría que hacerte es un punto menos." Esto
+    convierte una evaluación que podría ser subjetiva ("¿está bien
+    redactado el handoff?") en un ejercicio concreto: leer el handoff
+    poniéndose en el lugar de IR y contar cuántas preguntas surgen.
+
+    De las seis secciones requeridas (`why_escalates`, `current_state`,
+    `already_done`, `not_done`, `access`, `contact`), `rubrics/
+    escalation.yaml#handoff.required_sections.not_done.weight_note`
+    señala una en particular como la que más distingue un buen handoff:
+    la de "no hecho / gaps", y específicamente CON el porqué de cada
+    omisión. El ejemplo que da la propia rúbrica: "la cuenta de servicio
+    NO se deshabilitó — rompería backups, requiere decisión de IR" — eso
+    le ahorra a IR quince minutos y una decisión a ciegas, mientras que
+    "no se deshabilitó la cuenta" sin el porqué deja a IR sin saber si fue
+    un olvido o una decisión deliberada.
+
+    Al evaluar un handoff: por cada sección ausente o vaga, formulá
+    mentalmente la pregunta concreta que IR tendría que hacer para
+    completar esa falta, y poné esa pregunta en el feedback — es más
+    útil que decir "la sección de no-hecho está incompleta".
+  tags: ["decision_escalation", "handoff", "not_done", "ir"]
+
+# ════════════════════════════════════════════════════════════════════
+# 7. false_negative_discipline — 3 documentos (dimensión 5)
+# ════════════════════════════════════════════════════════════════════
+
+- id: FN-001
+  category: false_negative_discipline
+  title: "Marcar un señuelo como malicioso y declarar benigno algo real no son el mismo error"
+  body: |
+    `rubrics/L2.yaml#false_negatives` y `agents/evaluator.md#4` distinguen
+    dos direcciones del mismo tipo de error, con peso muy distinto. Si el
+    alumno marca un señuelo del corpus de ruido (`decoys` de la clave)
+    como malicioso, es un **falso positivo** — cuesta tiempo de
+    investigación de más, es un error menor, y de hecho la propia rúbrica
+    nota que un corpus bien diseñado necesita señuelos que SE PAREZCAN a
+    la técnica real para que el ejercicio tenga sentido (si nadie
+    pudiera confundirlos, la regla de detección de referencia con 0 FP no
+    probaría nada).
+
+    Si el alumno declara benigno un eslabón real de la cadena de ataque,
+    es un **falso negativo** — y acá la rúbrica es categórica:
+    `why_it_matters` dice "es el error que mata a un SOC. Un FP cuesta
+    tiempo; un FN cuesta el incidente entero." La penalización es
+    desproporcionada por diseño, no un error de calibración a corregir
+    con el tiempo.
+
+    Al evaluar, la pregunta que separa ambos casos es siempre la misma:
+    ¿el elemento que el alumno trató como benigno pertenece a `chain` (el
+    ataque real) o a `decoys` (el ruido legítimo con señuelo) de la
+    clave? Para `chain`, cualquier declaración de "benigno"/"descartado"/
+    "falso positivo" sobre un evento que SÍ es parte del ataque hunde la
+    dimensión entera. Para `decoys`, declarar "malicioso"/"sospechoso"
+    resta proporcionalmente, nunca todo el peso.
+  tags: ["false_negatives", "decoys", "señuelo", "falso-positivo-vs-falso-negativo"]
+
+- id: FN-002
+  category: false_negative_discipline
+  title: "Por qué el falso negativo penaliza desproporcionadamente y no solo 'más'"
+  body: |
+    La palabra clave de `rubrics/L2.yaml#false_negatives` es
+    `disproportionate` — no es que un falso negativo valga el doble de
+    puntos que otro error, es que un solo falso negativo real puede llevar
+    la dimensión entera a cero, sin promedio con lo que sí se hizo bien
+    en esa misma dimensión. La razón: un informe que declara benigna una
+    parte del ataque no es "parcialmente correcto" — es un informe que le
+    dice a IR, con la autoridad de una investigación completada, que algo
+    peligroso es seguro. Esa afirmación errónea vale más que cualquier
+    acierto en paralelo, porque el daño de actuar sobre ella (cerrar el
+    caso, no contener) es real y específico.
+
+    Este es el motivo por el que la rúbrica no pondera falsos negativos
+    como "20% del puntaje de esta dimensión por cada uno de varios
+    posibles" — un solo evento de la cadena real declarado benigno
+    descalifica la dimensión completa, sin importar cuántos otros eventos
+    de la misma cadena sí se identificaron correctamente como
+    maliciosos.
+
+    Al redactar feedback sobre un falso negativo real: no lo suavices
+    mezclándolo con lo que sí hizo bien en la misma sección ("identificó
+    bien la mayoría de la cadena, pero declaró benigno un evento") — la
+    estructura correcta es separar completamente los dos mensajes: el
+    reconocimiento de lo que hizo bien va en otra dimensión o en la
+    sección de "lo que hiciste bien", y el falso negativo se nombra solo,
+    con la consecuencia concreta de lo que queda corriendo en el entorno
+    por esa declaración errónea.
+  tags: ["false_negatives", "penalizacion-desproporcionada", "consecuencia"]
+
+- id: FN-003
+  category: false_negative_discipline
+  title: "Cerrar el caso entero como falso positivo es el falso negativo más caro"
+  body: |
+    Hay una forma de falso negativo que es categóricamente peor que
+    declarar benigno un evento puntual de la cadena: cerrar el CASO
+    ENTERO con un veredicto de falso positivo cuando la clave dice que es
+    un verdadero positivo. En ese escenario, ningún eslabón de la cadena
+    recibió investigación real — no hubo contención, no hubo escalado, no
+    hubo documentación de lo que pasó, porque desde la conclusión del
+    alumno nunca pasó nada que mereciera esas acciones.
+
+    Esto justifica tratarlo como el piso absoluto de la dimensión (cero
+    en vez de una penalización proporcional): no es "faltó ver una parte
+    del ataque", es "no se vio NADA del ataque como ataque". Las otras
+    dimensiones de la rúbrica (alcance, escalado, documentación) dependen
+    todas de haber reconocido primero que había algo que investigar — si
+    esa base falla, no hay forma de que el resto del informe compense.
+
+    Al evaluar esto: verificá primero el veredicto declarado contra el
+    veredicto real de la clave ANTES de entrar al detalle de las otras
+    siete dimensiones — si el caso era un verdadero positivo y se cerró
+    como falso positivo, el feedback tiene que empezar por ahí, con la
+    gravedad que corresponde, y no enterrar esa conclusión entre
+    observaciones menores de estilo o documentación. Es el único tipo de
+    hallazgo en toda la rúbrica donde el ORDEN en que se presenta el
+    feedback también importa.
+  tags: ["false_negatives", "veredicto", "falso-positivo-del-caso-entero"]
+
+# ════════════════════════════════════════════════════════════════════
+# 8. documentation_and_handoff — 3 documentos (dimensión 6)
+# ════════════════════════════════════════════════════════════════════
+
+- id: DOC-001
+  category: documentation_and_handoff
+  title: "El criterio de documentación es reproducibilidad, no extensión"
+  body: |
+    `rubrics/L2.yaml#documentation` lo nombra directo: `excellent` es
+    "reproducible — otro analista rehace la investigación con esto",
+    `poor` es "imposible de seguir sin preguntarte". El ejemplo que la
+    propia rúbrica da compara dos mensajes de longitud similar: "Encontré
+    algo raro en PowerShell. Parece malo." (débil) contra "Durante la
+    investigación de los últimos 7 días identificamos una ejecución de
+    PowerShell con argumentos codificados, proceso padre adicional que
+    requiere validación." (útil) — la diferencia no es la extensión, es
+    que el segundo nombra la ventana temporal, la técnica específica
+    (argumentos codificados), el hallazgo secundario (proceso padre) y
+    qué falta validar.
+
+    Esto importa para un evaluador automático porque la tentación de
+    medir "calidad de documentación" por longitud de texto o cantidad de
+    secciones con encabezado es real y engañosa: un informe largo puede
+    seguir siendo "imposible de seguir sin preguntar" si describe sin
+    nombrar datos concretos (fechas, eventos, nombres de proceso), y un
+    informe corto puede ser perfectamente reproducible si cada frase
+    aporta un dato verificable.
+
+    El chequeo operativo más confiable no es contar palabras: es
+    preguntar, por cada afirmación central del informe, "¿esto le permite
+    a otra persona encontrar lo mismo que yo encontré sin preguntarme
+    nada más?" — si la respuesta es sí para la mayoría de las
+    afirmaciones, la documentación cumple su propósito.
+  tags: ["documentation", "reproducibilidad", "ejemplo"]
+
+- id: DOC-002
+  category: documentation_and_handoff
+  title: "La sección de gaps vacía es más cara que una sección de hallazgos incompleta"
+  body: |
+    `rubrics/closing-checklist.yaml#confidence_gaps` lo marca como "el
+    fallo más caro": "omitirla hace que IR asuma cobertura que no
+    existe". Esto significa que, al evaluar documentación, el peso de
+    verificar que exista una sección (o al menos una mención explícita)
+    de límites/gaps es más alto que verificar que la sección de
+    hallazgos esté perfectamente redactada — un informe con hallazgos
+    algo desprolijos pero con gaps honestos es más seguro de operar sobre
+    que uno con hallazgos impecables y ninguna mención de qué falta.
+
+    La razón estructural: el riesgo de un hallazgo mal redactado es que
+    alguien tenga que volver a preguntar algo que ya estaba ahí, perdiendo
+    tiempo. El riesgo de una sección de gaps ausente es que alguien actúe
+    con la confianza de que la investigación cubrió todo, cuando en
+    realidad hay zonas sin mirar — y esa falsa confianza puede llevar a
+    cerrar un caso que seguía activo, o a no re-abrir una investigación
+    que debería re-abrirse ante una señal nueva.
+
+    Para el feedback: si un informe no tiene ninguna sección ni mención
+    de límites, nómbralo con prioridad alta aunque el resto del informe
+    sea técnicamente fuerte — no es "podrías agregar una sección de
+    gaps", es "esta ausencia es, por sí sola, uno de los errores más
+    costosos posibles en un informe de SOC, independientemente de qué
+    tan bien esté escrito el resto".
+  tags: ["documentation", "gaps", "closing-checklist", "confianza-falsa"]
+
+- id: DOC-003
+  category: documentation_and_handoff
+  title: "Reconocer lo que salió bien en la documentación también enseña"
+  body: |
+    `agents/evaluator.md` incluye una regla de redacción que aplica a
+    toda la evaluación pero pesa particularmente en documentación:
+    "Reconocé explícitamente lo que hizo bien. Un informe que solo lista
+    fallas no se lee dos veces." Esto no es cortesía — es una condición
+    para que el feedback cumpla su función, porque un feedback que un
+    alumno deja de leer a mitad de camino (por desmoralización, o porque
+    ya anticipa que todo lo que sigue es negativo) no enseña nada, por
+    más correcto que sea su contenido.
+
+    En documentación específicamente, hay patrones concretos que vale la
+    pena nombrar cuando aparecen, en vez de asumirlos como el piso
+    esperado: usar una tabla o timeline explícito con horas, citar el
+    `evt-id` de cada afirmación central, estructurar el informe en
+    secciones reconocibles (hallazgos, alcance, gaps, decisión), o
+    nombrar explícitamente qué se validó y qué no. Cada uno de estos es
+    una habilidad que se construyó, no un default — merece ser nombrado
+    como tal cuando está presente, con la misma especificidad que un
+    punto perdido.
+
+    Esto no significa inflar elogios genéricos ("¡buen trabajo!") — el
+    mismo estándar de especificidad que aplica a las fallas
+    (`feedback_must_teach`) aplica a los aciertos: nombrar QUÉ se hizo
+    bien y por qué funciona, no solo que "estuvo bien".
+  tags: ["documentation", "feedback_craft", "reconocimiento"]
+
+# ════════════════════════════════════════════════════════════════════
+# 9. process_fidelity — 2 documentos (dimensión 8)
+# ════════════════════════════════════════════════════════════════════
+
+- id: PROC-001
+  category: process_fidelity
+  title: "El triage decide si investigar, no corre en paralelo con la investigación"
+  body: |
+    `rubrics/L2.yaml#process_fidelity` mide una sola cosa binaria: ¿el
+    playbook de triage se completó ANTES de la primera query de
+    investigación, o se empezó a investigar sin completarlo? El
+    `why_it_matters` explica el motivo real detrás de esta dimensión de
+    peso menor pero presente: "un SOC real no corre en paralelo el triage
+    inicial y la investigación profunda — el triage decide si investigar
+    siquiera hace falta. Saltarlo es un hábito que cuesta tiempo real
+    cuando el volumen de alertas es alto."
+
+    La razón operativa es de escala: un SOC con decenas o cientos de
+    alertas por turno no puede investigar en profundidad cada una. El
+    triage (clasificar, contextualizar, decidir prioridad) es lo que
+    permite decidir en segundos cuáles merecen una investigación completa
+    y cuáles se cierran o postergan — saltarlo para "ir directo a lo
+    interesante" funciona en un entorno de entrenamiento con un caso a la
+    vez, pero es exactamente el hábito que no escala en un turno real.
+
+    `agents/evaluator.md` aclara un matiz importante al evaluar esto:
+    nunca se evalúa QUÉ respondió el alumno en el playbook — es un árbol
+    de navegación sin respuesta correcta, no un cuestionario. Lo único
+    que mide esta dimensión es el ORDEN: ¿el triage terminó antes de la
+    primera query? El contenido de las respuestas del playbook es
+    irrelevante para esta nota.
+  tags: ["process_fidelity", "triage", "playbook", "orden"]
+
+- id: PROC-002
+  category: process_fidelity
+  title: "Un playbook nunca abierto es una señal de sistema, no solo de alumno"
+  body: |
+    `agents/evaluator.md` nombra un caso especial dentro de la dimensión
+    de fidelidad de proceso: si el resultado es `False` (no completado
+    antes de investigar) Y el progreso del playbook está completamente
+    vacío (nunca se abrió en absoluto), eso "significa que nunca lo abrió,
+    caso que no debería poder ocurrir porque [la cola de alertas] es la
+    única puerta de entrada a un caso — si aparece, es una señal de que
+    algo falló en el flujo".
+
+    La instrucción explícita para este caso es "nómbralo en el feedback
+    en vez de solo restar puntos" — es decir, un playbook completamente
+    vacío no se trata igual que un playbook que se completó a medias
+    después de haber investigado: el primero es información sobre el
+    SISTEMA (¿se pudo entrar al caso por otra vía que saltea la cola de
+    alertas? ¿hay un bug?), no solo sobre la disciplina del alumno.
+
+    Para un evaluador automático, esto es un recordatorio de que no toda
+    puntuación baja en una dimensión se explica mejor con "el alumno no
+    cumplió el criterio" — a veces la explicación correcta es técnica, y
+    nombrarla como tal (en vez de redactarla como una falla de
+    disciplina del alumno que no fue) evita dar feedback que culpa a la
+    persona por algo que puede no haber sido su decisión.
+  tags: ["process_fidelity", "playbook-vacio", "señal-de-sistema"]
+
+# ════════════════════════════════════════════════════════════════════
+# 10. feedback_craft — 4 documentos (meta: cómo redactar feedback que enseña)
+# ════════════════════════════════════════════════════════════════════
+
+- id: PEDA-001
+  category: feedback_craft
+  title: "Cada punto perdido necesita su query, su evidencia y su consecuencia real"
+  body: |
+    `rubrics/L2.yaml#feedback_must_teach` define la estructura mínima de
+    cualquier feedback sobre un punto perdido, y `agents/evaluator.md`
+    la repite en su formato de salida: qué faltó, el evento que lo
+    probaba (`evt-id`), la query que lo habría encontrado, y la
+    consecuencia REAL de no haberlo visto — no el error abstracto.
+
+    El ejemplo de `agents/evaluator.md` sobre cómo nombrar la consecuencia
+    es específico a propósito: no "alcance incompleto" sino "el
+    adversario siguió activo con [la cuenta] después de tu contención".
+    La diferencia entre ambas frases no es de tono — la primera es una
+    categoría de error que no le dice a quien lee NADA sobre qué pasó en
+    el mundo real por ese error; la segunda sí, y por eso es más fácil
+    recordarla la próxima vez.
+
+    Para un evaluador automático que genera prosa a partir de `facts`
+    estructurados (los que produce `engine/evaluator/scoring.py`), esto
+    se traduce en una regla de generación concreta: nunca redactar un
+    punto perdido solo con el NOMBRE de la dimensión o el número que bajó
+    ("perdiste puntos en alcance real") — siempre completar las cuatro
+    partes, aunque signifique un párrafo más largo que un resumen
+    numérico. Un feedback que no puede completar las cuatro partes para
+    un punto perdido específico probablemente está generalizando más de
+    lo que los `facts` concretos sostienen, y vale la pena revisar si ese
+    punto debería mencionarse con esa firmeza.
+  tags: ["feedback_craft", "feedback_must_teach", "consecuencia", "query-de-ejemplo"]
+
+- id: PEDA-002
+  category: feedback_craft
+  title: "El feedback genérico no es un atajo aceptable, es la falla que la rúbrica prohíbe"
+  body: |
+    "7/10, revisá el alcance" — la propia `rubrics/L2.yaml#feedback_must_teach`
+    usa esta frase como ejemplo explícito de lo que NO enseña nada. Vale
+    la pena entender por qué una frase técnicamente correcta (si de
+    verdad el alcance tuvo un problema) sigue siendo inútil: no dice QUÉ
+    parte del alcance faltó, no dice CÓMO se habría encontrado, y no dice
+    QUÉ pasa en la práctica por no haberlo encontrado. El alumno queda
+    con la misma pregunta que tenía antes de leer el feedback: "¿y
+    entonces qué hago distinto la próxima vez?"
+
+    El riesgo específico de un evaluador automático con un LLM detrás es
+    producir exactamente este tipo de frase genérica pero MÁS LARGA — un
+    párrafo elocuente que en el fondo solo repite el número y la etiqueta
+    de la dimensión con sinónimos, sin agregar ningún dato nuevo del caso
+    concreto. La elocuencia no es la métrica; la especificidad sí.
+
+    Una forma práctica de auto-chequear esto al redactar: ¿esta frase de
+    feedback podría copiarse textualmente a la evaluación de OTRO caso,
+    de otro escenario, sin cambiar nada? Si la respuesta es sí, es
+    genérica — todavía no menciona un dato específico de ESTE informe
+    (un evento, un host, una frase exacta del alumno, una query concreta)
+    que la ancle a este caso en particular.
+  tags: ["feedback_craft", "feedback_must_teach", "generico", "especificidad"]
+
+- id: PEDA-003
+  category: feedback_craft
+  title: "Reconocer lo que salió bien no es cortesía, es lo que hace que se lea dos veces"
+  body: |
+    `agents/evaluator.md#reglas_de_redaccion` lo dice sin rodeos: "Un
+    informe que solo lista fallas no se lee dos veces." Esto tiene una
+    consecuencia práctica directa sobre el diseño del feedback: si la
+    única sección que un alumno vuelve a abrir es la de "lo que hiciste
+    bien" porque el resto es desalentador de leer, esa sección necesita
+    ser tan específica como la de fallas — no un párrafo de cortesía al
+    principio ("buen trabajo en general") seguido de la lista real de
+    problemas.
+
+    El mismo estándar de `feedback_must_teach` (nombrar qué, con qué
+    evidencia, y por qué funciona) aplica a lo positivo: no "identificaste
+    bien el alcance" sino, por ejemplo, "identificaste los dos hosts
+    afectados con evidencia citada en ambos, incluyendo el segundo host
+    que no estaba en la alerta original — eso es exactamente lo que
+    evita el re-compromiso que menciona la dimensión de alcance real".
+
+    Para un evaluador automático, esto significa que la generación de
+    feedback no debería estructurarse como "primero lo malo, al final un
+    resumen positivo genérico" — conviene intercalar los aciertos
+    específicos en el mismo nivel de detalle que las fallas, dimensión
+    por dimensión, para que el conjunto se lea como una evaluación
+    completa y no como una lista de errores con una introducción amable.
+  tags: ["feedback_craft", "reconocimiento", "legibilidad"]
+
+- id: PEDA-004
+  category: feedback_craft
+  title: "Se evalúa el razonamiento, no la coincidencia con la ruta de referencia"
+  body: |
+    `rubrics/L2.yaml#paths_not_prescribed` y `agents/evaluator.md#regla_que_
+    gobierna_todo` convergen en el mismo principio, repetido porque es el
+    más fácil de violar por accidente: "si llegó al mismo alcance por otro
+    camino, con evidencia sólida, puntúa igual. La clave es la verdad del
+    escenario, no la única ruta válida." La pregunta que debe guiar toda
+    la evaluación es "¿esta persona razonó como un L2?", no "¿hizo lo que
+    yo habría hecho?".
+
+    El riesgo concreto para un evaluador que compara contra una
+    `reference_rule` o una secuencia de queries "esperada": penalizar
+    implícitamente a alguien que usó una query distinta pero igualmente
+    válida para llegar al mismo dato, solo porque no coincide
+    sintácticamente con la query de referencia. Dos queries con sintaxis
+    completamente distinta pueden filtrar exactamente el mismo conjunto
+    de eventos — lo que importa es si el RESULTADO (el dato encontrado, la
+    evidencia citada) sostiene la conclusión, no el camino sintáctico
+    específico.
+
+    Esto también aplica al orden de investigación: la rúbrica no exige
+    que el alumno investigue los pasos de la cadena en el mismo orden en
+    que ocurrieron cronológicamente — alguien puede notar la persistencia
+    primero y reconstruir el acceso inicial después, y llegar igual a una
+    cadena completa y bien evidenciada. El criterio de evaluación es el
+    resultado final (¿la cadena quedó completa, con evidencia?), no la
+    secuencia en que se llegó a ella.
+  tags: ["feedback_craft", "paths_not_prescribed", "razonamiento", "coherencia"]
