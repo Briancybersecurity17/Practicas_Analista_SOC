@@ -683,6 +683,25 @@ def _existing_evaluation_json(json_path):
         return None
 
 
+def _manual_evaluation_exists(md_path, json_path):
+    """
+    True si hay una evaluación MANUAL (del subagente de
+    `agents/evaluator.md`) que el automático no debe pisar en silencio.
+
+    El flujo automático SIEMPRE escribe `.md` y `.json` JUNTOS (ver
+    `_write_evaluation`) -- así que un `.md` sin su `.json` al lado es,
+    por definición, una evaluación manual: ese flujo nunca generó ningún
+    `.json` (es el caso real de `progress/brian/evaluacion-SC-001.md`,
+    escrito antes de que el automático existiera). Si el `.json` SÍ
+    existe, confiar en su `"source"`: ausente o distinto de
+    `"automatico"` también es manual.
+    """
+    existing = _existing_evaluation_json(json_path)
+    if existing is not None:
+        return existing.get("source") != "automatico"
+    return md_path.exists()
+
+
 def _write_atomic(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_name(path.name + ".tmp")
@@ -720,11 +739,13 @@ def api_report_finalize(_payload):
     `/api/report/evaluation-narrative`, un paso aparte y opcional).
 
     Anti-goal (nunca pisar en silencio una evaluación manual): si ya
-    existe `evaluacion-<SC>.json` y su `"source"` no es exactamente
-    `"automatico"` (ausente = evaluación manual del subagente de
-    `agents/evaluator.md`), esto rechaza SIN tocar ningún archivo.
-    Re-finalizar cuando `source` SÍ es `"automatico"` es idempotente: se
-    recalcula y se sobreescribe la propia evaluación automática anterior.
+    existe una evaluación manual del subagente de `agents/evaluator.md`
+    -- `evaluacion-<SC>.json` con `"source"` distinto de `"automatico"`,
+    O `evaluacion-<SC>.md` SIN su `.json` al lado (el caso real: ese
+    flujo nunca generó ningún `.json`) -- esto rechaza SIN tocar ningún
+    archivo. Ver `_manual_evaluation_exists`. Re-finalizar cuando
+    `source` SÍ es `"automatico"` es idempotente: se recalcula y se
+    sobreescribe la propia evaluación automática anterior.
 
     La respuesta agrega `"markdown"` con la misma prosa ya escrita en
     `evaluacion-<SC>.md` (`narrative_out["markdown"]`, sin releer el
@@ -738,8 +759,7 @@ def api_report_finalize(_payload):
                 "ticket como Verdadero Positivo."}
 
     md_path, json_path = _evaluation_paths()
-    existing = _existing_evaluation_json(json_path)
-    if existing is not None and existing.get("source") != "automatico":
+    if _manual_evaluation_exists(md_path, json_path):
         return {"ok": False, "error":
                 "Ya existe una evaluación de este caso (no generada por "
                 "el automático) -- no se sobreescribe."}
@@ -763,11 +783,12 @@ def api_report_narrative_refine(_payload):
     resultado es `{"ok": True, "updated": False}` -- nunca un error HTTP
     (mismo contrato que `evaluator_narrative.refine_with_llm`).
 
-    Mismo guard anti-pisado que `api_report_finalize`: si la evaluación
-    en disco no es `"automatico"` (una manual, sin pasar por finalize),
-    rechaza sin tocarla -- sin esto, un LLM que sí devuelve prosa válida
-    sobrescribiría en silencio una evaluación manual que nunca pasó por
-    el automático.
+    Mismo guard anti-pisado que `api_report_finalize` -- `_manual_
+    evaluation_exists`: una `evaluacion-<SC>.json` con `"source"` distinto
+    de `"automatico"`, O un `evaluacion-<SC>.md` SIN su `.json` al lado
+    (el caso real del subagente de `agents/evaluator.md`), rechaza sin
+    tocar nada -- sin esto, un LLM que sí devuelve prosa válida
+    sobrescribiría en silencio esa evaluación manual.
 
     La respuesta agrega `"markdown"` con la prosa vigente
     (`out["markdown"]`, sin releer el archivo): el texto refinado por el
@@ -782,10 +803,7 @@ def api_report_narrative_refine(_payload):
                 "ticket como Verdadero Positivo."}
 
     md_path, json_path = _evaluation_paths()
-    existing = _existing_evaluation_json(json_path)
-    if existing is None:
-        return {"ok": False, "error": "Finalizá el informe primero."}
-    if existing.get("source") != "automatico":
+    if _manual_evaluation_exists(md_path, json_path):
         return {"ok": False, "error":
                 "Ya existe una evaluación de este caso (no generada por "
                 "el automático) -- no se sobreescribe."}
