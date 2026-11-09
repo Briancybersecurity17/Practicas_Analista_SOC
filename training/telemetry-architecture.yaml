@@ -191,8 +191,8 @@ reference:
         - ref: event-ids.yaml
           why: >
             Ningún Event ID de endpoint ve tráfico de red directamente
-            (los C2 beacons de SC-001 se ven por el PROCESO que llama, no
-            por el contenido de la conexión). Un sensor de red vería el
+            (un beacon de C2 se ve por el PROCESO que llama, no por el
+            contenido de la conexión). Un sensor de red vería el
             mismo beacon desde el lado de la red, incluso si el endpoint
             estuviera comprometido al punto de falsificar sus propios
             logs.

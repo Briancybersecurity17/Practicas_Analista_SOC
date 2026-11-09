@@ -89,7 +89,7 @@ reference:
           why: Desde qué IP. Vacío o ::1 en logons locales.
       detail: |
         El evento se genera en la máquina **destino**: si alguien entra por RDP
-        a SRV-DC-01, el 4624 queda en SRV-DC-01, no en el equipo de origen.
+        a DC01, el 4624 queda en DC01, no en el equipo de origen.
 
         El `LogonType` es lo que hay que leer. Los tres que más vas a ver:
 
@@ -178,8 +178,8 @@ reference:
         `RUNAS`.
 
         Por qué le interesa a un analista: es la huella que deja el movimiento
-        lateral con credenciales robadas. Si `j.morales` inicia un logon con
-        las credenciales de `svc_backup` contra un servidor, el 4648 lo
+        lateral con credenciales robadas. Si `p.ramirez` inicia un logon con
+        las credenciales de `svc_helpdesk` contra un servidor, el 4648 lo
         registra con las dos cuentas en el mismo evento.
       trap: |
         **Es también un evento rutinario.** Microsoft: "It is also a routine
@@ -345,8 +345,9 @@ reference:
         especialmente en equipos críticos, porque es un mecanismo habitual de
         malware para sobrevivir al reinicio.
 
-        Es exactamente la persistencia de la cadena IcedID→Nokoyawa del
-        escenario SC-001 de este simulador.
+        Es una alternativa directa a la Run key (ver T1547.001 en
+        atomic-tests.yaml): mismo objetivo — persistencia — con otro
+        mecanismo.
 
         El `Task Content` trae el XML completo, así que el comando que la
         tarea ejecutaría está **dentro de este evento**: eso ahorra un
@@ -424,8 +425,9 @@ reference:
           why: Quién hizo el cambio.
       detail: |
         El 4698 (creada) ya tiene su propia ficha arriba, porque es el más
-        importante — es la persistencia de SC-001. Estos cuatro son el resto
-        del ciclo de vida, todos bajo el mismo subcategory de auditoría:
+        importante para detectar persistencia nueva. Estos cuatro son el
+        resto del ciclo de vida, todos bajo el mismo subcategory de
+        auditoría:
 
         | ID | Qué pasó |
         |---|---|

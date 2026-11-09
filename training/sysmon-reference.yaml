@@ -37,8 +37,8 @@ reference:
     Ya usamos Sysmon como referencia cruzada en varias fichas — "esto es lo
     que Sysmon vería" — sin explicar nunca qué ES Sysmon. Acá está completo:
     su filosofía, el catálogo de los 29 Event IDs que puede generar, y en
-    profundidad los que conectan con algo que ya investigaste en SC-001 o
-    que ya está en el repertorio de ACME-INTRUDER-01.
+    profundidad los que conectan con algo que ya está en el repertorio de
+    ACME-INTRUDER-01.
 
     La idea de diseño que vale la pena quedarse: Sysmon **loguea
     comportamiento**, no lo juzga. El mismo Event ID 10 (ProcessAccess) se
@@ -128,12 +128,13 @@ reference:
             pero no el momento en que comsvcs.dll se CARGA dentro de
             rundll32 — eso es exactamente lo que el ID 7 vería, y es la
             pieza que faltaba en esa ficha.
-        - ref: event-ids.yaml#SC-001
+        - ref: event-ids.yaml#4688
           why: >
-            La cadena de SC-001 tiene rundll32 cargando la DLL maliciosa
-            desde Temp (evt-0046, luego evt-0048). El ID 7 vería esa carga
-            específica, con el hash de la DLL — complementario al FileCreate
-            (ID 11) que ve la escritura del archivo en disco.
+            Un caso típico: rundll32 carga una DLL recién escrita en una
+            carpeta de usuario (ej. Temp o AppData) en vez de System32. El
+            ID 7 vería esa carga específica, con el hash de la DLL —
+            complementario al FileCreate (ID 11) que ve la escritura del
+            archivo en disco.
       trap: >
         Habilitarlo sin filtro es ahogar el log: cada proceso carga decenas
         de DLLs legítimas del sistema al arrancar. La señal útil casi
@@ -152,13 +153,12 @@ reference:
         la resolución DNS de un proceso es invisible para el SIEM de
         endpoint.
       connects_to:
-        - ref: event-ids.yaml#SC-001
+        - ref: event-ids.yaml#4688
           why: >
-            SC-001 tiene exactamente este evento en la cadena (evt-0050,
-            `type: dns_query`, el C2 resolviendo su dominio). El Sysmon 22
-            es la fuente real detrás de ese dato neutral del escenario —
-            sin él habilitado, ese paso de la cadena no deja ningún rastro
-            de endpoint.
+            Un malware con beaconing necesita resolver el dominio de su C2
+            antes de conectarse. El Sysmon 22 es la fuente real detrás de
+            ese paso — sin él habilitado, la resolución DNS de un proceso
+            sospechoso no deja ningún rastro de endpoint.
         - ref: telemetry-architecture.yaml#network-sensors
           why: >
             Zeek también vería esta resolución, pero desde la red. Sysmon

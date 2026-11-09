@@ -50,12 +50,13 @@ reference:
       technique: "T1218.011 — System Binary Proxy Execution: Rundll32"
       name: Dump de LSASS con comsvcs.dll (variante del atomic #2 de T1003.001)
       connects_to:
-        scenario: SC-001
+        adversary: ACME-INTRUDER-01
         describe: >
-          Es la MISMA familia de abuso que la cadena de SC-001 (rundll32
-          cargando una DLL del sistema con un export específico) — ahí era
-          DllRegisterServer sobre una DLL en Temp; acá es MiniDump sobre
-          comsvcs.dll.
+          Es la MISMA familia de abuso que un rundll32 cargando una DLL del
+          sistema con un export específico para disparar su comportamiento
+          — acá es MiniDump sobre comsvcs.dll; el mismo principio aplica a
+          cualquier LOLBin que acepte un export arbitrario desde la línea
+          de comandos.
       atomic_command: |
         C:\Windows\System32\rundll32.exe C:\windows\System32\comsvcs.dll, MiniDump (Get-Process lsass).id $env:TEMP\lsass-comsvcs.dmp full
       what_it_does: >
@@ -80,8 +81,9 @@ reference:
         el hash que sea sospechoso: el binario es el mismo que usa medio
         Windows para tareas normales. Lo que es anómalo es el EXPORT
         (`MiniDump`) combinado con el PROCESO OBJETIVO (lsass.exe) — exacto
-        mismo patrón que SC-001 con `DllRegisterServer`: el comportamiento
-        delata, no el archivo.
+        mismo patrón que cualquier LOLBin invocado con un export que no es
+        el uso esperado (ej. `DllRegisterServer` fuera de un instalador):
+        el comportamiento delata, no el archivo.
       distinguishing_fields:
         - CommandLine|contains ",MiniDump" junto con "comsvcs.dll"
         - ProcessAccess (Sysmon 10) con TargetImage = lsass.exe
@@ -164,12 +166,12 @@ reference:
       technique: "T1036.005 — Masquerading: Match Legitimate Name or Location"
       name: Masquerade as a built-in system executable
       connects_to:
-        scenario: SC-001
+        adversary: ACME-INTRUDER-01
         describe: >
-          SC-001 enseña esta técnica aplicada al NOMBRE de la DLL
-          (`hardening_lesson`: una regla que matchea el nombre de archivo
-          muere con un rename). El atomic real de Red Canary la aplica al
-          nombre de un EJECUTABLE — mismo principio, otro objeto.
+          Mismo principio aplicado al nombre de una DLL en vez de un
+          ejecutable: una regla que matchea el NOMBRE de archivo muere con
+          un simple rename. El atomic real de Red Canary lo aplica a un
+          EJECUTABLE — mismo principio, otro objeto.
       atomic_command: |
         Add-Type -TypeDefinition @'
         public class Test {
