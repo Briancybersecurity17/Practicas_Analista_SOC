@@ -790,6 +790,13 @@ def api_report_narrative_refine(_payload):
     tocar nada -- sin esto, un LLM que sí devuelve prosa válida
     sobrescribiría en silencio esa evaluación manual.
 
+    Exige además que `/api/report/finalize` ya haya corrido para este
+    caso (`_existing_evaluation_json` no `None`): sin este chequeo, este
+    endpoint podía actuar como un finalize encubierto -- calcular la nota
+    y escribir `evaluacion-<SC>.md`/`.json` por primera vez él mismo, si
+    el LLM devolvía prosa válida antes de que el alumno finalizara (Minor
+    parqueado de la revisión final del plan sellado).
+
     La respuesta agrega `"markdown"` con la prosa vigente
     (`out["markdown"]`, sin releer el archivo): el texto refinado por el
     LLM cuando `updated` es `True`, o el mismo fallback por reglas de
@@ -807,6 +814,10 @@ def api_report_narrative_refine(_payload):
         return {"ok": False, "error":
                 "Ya existe una evaluación de este caso (no generada por "
                 "el automático) -- no se sobreescribe."}
+    if _existing_evaluation_json(json_path) is None:
+        return {"ok": False, "error":
+                "Finalizá el informe con 'Finalizar y evaluar' antes de "
+                "refinar la prosa."}
 
     scored = _score_current_report()
     if scored is None:
