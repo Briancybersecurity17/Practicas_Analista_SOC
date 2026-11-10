@@ -1,5 +1,6 @@
 """
-Demo del motor: la investigación de SC-001 tal como la verías.
+Demo del motor: una investigación de ejemplo con datos de prueba (fixture
+ficticia, ver fixtures.py — no es un escenario real del proyecto).
 
     python engine/query/demo.py          # KQL
     python engine/query/demo.py spl      # SPL
@@ -31,7 +32,7 @@ QUERIES = {
          "| summarize Conexiones = count(), Primera = min(Timestamp), "
          "Ultima = max(Timestamp) by RemoteIP, RemoteUrl"),
         ("¿Hay patrón de beaconing?",
-         'DeviceNetworkEvents\n| where RemoteIP == "185.220.101.44"\n'
+         'DeviceNetworkEvents\n| where RemoteIP == "203.0.113.77"\n'
          "| where RemotePort == 443\n| summarize count() by bin(Timestamp, 1m)"),
         ("¿Dejó persistencia?",
          'DeviceRegistryEvents\n| where RegistryKey contains "CurrentVersion\\\\Run"\n'
@@ -45,7 +46,7 @@ QUERIES = {
          'index=endpoint sourcetype="Sysmon:NetworkConnect" Image="*rundll32.exe"\n'
          "| stats count, min(_time), max(_time) by DestinationIp, DestinationHostname"),
         ("¿Hay patrón de beaconing?",
-         'index=endpoint sourcetype="Sysmon:NetworkConnect" DestinationIp="185.220.101.44"\n'
+         'index=endpoint sourcetype="Sysmon:NetworkConnect" DestinationIp="203.0.113.77"\n'
          "| timechart span=1m count"),
         ("¿Dejó persistencia?",
          'index=endpoint sourcetype="Sysmon:RegistryEvent" TargetObject="*CurrentVersion*"\n'
@@ -54,7 +55,7 @@ QUERIES = {
 }
 
 print(f"\n{'=' * 72}")
-print(f"  Investigación de SC-001 — stack: {stack.upper()}")
+print(f"  Investigación de un caso de ejemplo (fixture de prueba) — stack: {stack.upper()}")
 print(f"{'=' * 72}")
 
 for title, query in QUERIES[stack]:
