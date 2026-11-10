@@ -421,7 +421,7 @@ async function refreshMenu() {
     item.dataset.locked = "1";
     aMeta.dataset.locked = "1";
     aMeta.textContent =
-      `Se abre al completar ${t.gate.blocks.join(" y ")} `
+      `Se abre al completar ${t.gate.titles.join(" y ")} `
       + `(${t.gate.done}/${t.gate.required} pasos)`;
   }
 }

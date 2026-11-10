@@ -54,10 +54,14 @@ KINDS = ("card", "exercise", "drill", "escalation", "simulation")
 #
 # POR QUÉ B0 Y B1 Y NO MÁS: es la misma regla que ya aplicaba `progress_track`
 # con T0+T1 — "nadie debería ver una alerta antes de poder responderla" —
-# traducida a bloques. B2 (agregar) y B3 (pivotear) se practican, pero no hacen
-# falta para empezar a investigar un caso: pivotear es el umbral de L2, no el
-# de entrada.
-GATE_BLOCKS = ("B0", "B1")
+# traducida a bloques. Subido de (B0, B1) a (B0..B3) el 2026-11-09: una
+# auditoría pedagógica (soc-mentor) encontró que el umbral viejo dejaba
+# entrar a un caso real sin haber tocado nunca agregación ni pivoteo, pese a
+# que este mismo archivo los llama "el umbral de L2" -- el alumno llegaba a
+# una alerta que exige `join`/`summarize` de entrada sin haberlos practicado
+# en un entorno de bajo riesgo. B4/B5 (criterio, TP/FP/escalado) siguen
+# opcionales: esa decisión se practica en vivo, con el ticket del caso real.
+GATE_BLOCKS = ("B0", "B1", "B2", "B3")
 
 
 # ── Carga ──────────────────────────────────────────────────────────────
@@ -348,6 +352,7 @@ def gate(mapped):
         "required": required,
         "done": required - len(missing),
         "blocks": list(GATE_BLOCKS),
+        "titles": titles,
         "why": (
             "Nadie debería ver una alerta antes de poder responderla. "
             f"Completá {' y '.join(titles)} y se abre el modo análisis."
