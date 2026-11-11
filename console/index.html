@@ -108,7 +108,10 @@
   <div class="sub-wrap">
     <header class="sub-head">
       <button class="small ghost" data-go="menu">◂ Menú</button>
-      <h2>Opciones</h2>
+      <!-- Badge chaflanado con rombo: mismo molde que .iv-crumb de
+           Entrevista y .ref-crumb de Referencias (rediseño 2026-11-11). -->
+      <h2 class="opt-crumb">Opciones</h2>
+      <span class="opt-hint">Esc para volver</span>
     </header>
 
     <div class="opt-grid">
@@ -284,7 +287,10 @@
   <div class="sub-wrap iv-wrap">
     <header class="sub-head">
       <button class="small ghost" data-go="menu">◂ Menú</button>
-      <h2>Entrevista técnica</h2>
+      <!-- Badge chaflanado con rombo: mismo molde que .ref-crumb del
+           overlay de Referencias (rediseño 2026-11-11). Un solo título. -->
+      <h2 class="iv-crumb">Entrevista técnica</h2>
+      <span class="iv-hint">Esc para volver</span>
     </header>
 
     <nav class="iv-nav" id="iv-nav" aria-label="Modos de la entrevista">
@@ -295,38 +301,54 @@
     </nav>
 
     <section class="iv-section" data-iv-section="single">
+      <!-- Dos columnas: los controles a la izquierda, panel de contexto a
+           la derecha (rediseño 2026-11-11). Antes el estado inicial dejaba
+           medio pantallón vacío abajo. El panel se oculta junto con
+           .iv-start cuando empieza la ronda: durante la respuesta manda la
+           tarjeta, a ancho de lectura. -->
       <div class="iv-start">
-        <p class="iv-lead">Una pregunta al azar. Respondé de una sola pasada:
-          al enviar, el texto se congela y recién ahí ves la respuesta modelo.</p>
-        <label class="iv-field">
-          <span>Tipo</span>
-          <select class="iv-kind">
-            <option value="">Cualquiera</option>
-            <option value="concepto">Concepto</option>
-            <option value="situacional">Situacional</option>
-            <option value="trampa">Trampa</option>
-          </select>
-        </label>
-        <button class="primary iv-begin">Nueva pregunta</button>
+        <div class="iv-main">
+          <p class="iv-lead">Una pregunta al azar. Respondé de una sola
+            pasada: al enviar, el texto se congela y recién ahí ves la
+            respuesta modelo.</p>
+          <label class="iv-field">
+            <span>Tipo</span>
+            <span class="iv-select">
+              <select class="iv-kind">
+                <option value="">Cualquiera</option>
+                <option value="concepto">Concepto</option>
+                <option value="situacional">Situacional</option>
+                <option value="trampa">Trampa</option>
+              </select>
+            </span>
+          </label>
+          <button class="primary iv-begin">Nueva pregunta</button>
+        </div>
+        <aside class="iv-side" hidden></aside>
       </div>
       <div class="iv-run" hidden></div>
     </section>
 
     <section class="iv-section" data-iv-section="full" hidden>
       <div class="iv-start">
-        <p class="iv-lead">Hasta cinco preguntas, hasta 2 por tipo (menos si
-          elegís un solo tipo), como en una entrevista real. Al final, el
-          patrón de tu auto-chequeo.</p>
-        <label class="iv-field">
-          <span>Tipo</span>
-          <select class="iv-kind">
-            <option value="">Mezclados</option>
-            <option value="concepto">Concepto</option>
-            <option value="situacional">Situacional</option>
-            <option value="trampa">Trampa</option>
-          </select>
-        </label>
-        <button class="primary iv-begin">Empezar ronda</button>
+        <div class="iv-main">
+          <p class="iv-lead">Hasta cinco preguntas, hasta 2 por tipo (menos si
+            elegís un solo tipo), como en una entrevista real. Al final, el
+            patrón de tu auto-chequeo.</p>
+          <label class="iv-field">
+            <span>Tipo</span>
+            <span class="iv-select">
+              <select class="iv-kind">
+                <option value="">Mezclados</option>
+                <option value="concepto">Concepto</option>
+                <option value="situacional">Situacional</option>
+                <option value="trampa">Trampa</option>
+              </select>
+            </span>
+          </label>
+          <button class="primary iv-begin">Empezar ronda</button>
+        </div>
+        <aside class="iv-side" hidden></aside>
       </div>
       <div class="iv-run" hidden></div>
     </section>

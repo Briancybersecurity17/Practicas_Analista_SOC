@@ -4436,6 +4436,54 @@ async function ivLoadRubric() {
   return IV.rubric;
 }
 
+/* Panel de contexto del estado inicial (columna derecha de .iv-start).
+ * Muestra datos reales: los criterios de la rúbrica con su peso y el
+ * historial del propio alumno. Si no hay nada que mostrar, los paneles
+ * se quedan ocultos — un hueco honesto antes que un relleno inventado.
+ * Se llena una sola vez: la rúbrica es estable y el historial solo
+ * cambia al responder, momento en que .iv-start ya está oculto. */
+async function ivFillSide() {
+  const panes = qq(".iv-side");
+  if (!panes.length || IV.sideDone) return;
+  const [rubric, hist] = await Promise.all([
+    ivLoadRubric(), api("/api/interview/history", {})]);
+  IV.sideDone = true;
+
+  const rounds = hist.ok ? hist.rounds || [] : [];
+  const answers = rounds.reduce((n, r) => n + (r.answers || []).length, 0);
+  const last = rounds.length
+    ? String(rounds[rounds.length - 1].started || "").slice(0, 10) : "";
+  const haveHist = answers > 0;
+
+  for (const pane of panes) {
+    pane.replaceChildren();
+    if (rubric.length) {
+      pane.append(node("p", "iv-side-h", "Qué se evalúa"));
+      const rows = node("div", "iv-side-rows");
+      for (const c of rubric) {
+        const row = node("div", "iv-side-row");
+        row.append(node("span", "iv-side-w", `${c.weight}%`),
+                   node("span", "iv-side-ask", c.asks));
+        rows.append(row);
+      }
+      pane.append(rows);
+    }
+    if (haveHist) {
+      const stat = node("p", "iv-side-stat");
+      stat.append(node("b", null, `${answers}`),
+                  document.createTextNode(
+                    answers === 1 ? " respuesta en " : " respuestas en "),
+                  node("b", null, `${rounds.length}`),
+                  document.createTextNode(
+                    rounds.length === 1 ? " ronda" : " rondas"));
+      if (last) stat.append(document.createTextNode(` · última ${last}`));
+      pane.append(node("p", "iv-side-h", "Tu historial"), stat);
+    }
+    // Ni rúbrica ni historial: sin panel, en vez de un recuadro vacío.
+    pane.hidden = !pane.children.length;
+  }
+}
+
 async function ivBegin(mode) {
   const sec = ivSection(mode);
   const kind = sec.querySelector(".iv-kind").value;
@@ -4776,6 +4824,8 @@ async function openInterview() {
   const target = active ? active.dataset.iv : "single";
   if (target === "review") await ivRenderReview();
   if (target === "rubric") await ivRenderRubric();
+  // Panel de contexto: sin await, que el historial no demore la pantalla.
+  ivFillSide();
 }
 
 function wireInterview() {

@@ -385,6 +385,44 @@
 
 /* ── OPCIONES ────────────────────────────────────────────────────────── */
 
+/* Badge del header: mismo molde que .iv-crumb (Entrevista) y .ref-crumb
+   (Referencias) — rombo + acento + glow, un solo título por pantalla. */
+.sub-head h2.opt-crumb {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 12px;
+  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
+              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+}
+.opt-crumb::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  transform: rotate(45deg);
+}
+.opt-hint {
+  margin-left: auto;
+  font: 400 10.5px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+
 .opt-grid {
   display: grid;
   gap: 16px;
@@ -392,18 +430,50 @@
 }
 
 .opt {
+  position: relative;
   padding: 16px 18px;
   background: var(--bg-panel, #141a22);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   clip-path: var(--chamfer-sm, none);
+  transition: border-color .16s, box-shadow .16s;
+}
+/* Cinta de acento arriba, al modo de .ref-head: le da identidad a la
+   tarjeta sin gastar un borde entero de cian en las seis. */
+.opt::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 70%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 8%, transparent) 70%,
+    transparent);
+  pointer-events: none;
+}
+.opt:hover {
+  border-color: color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent, #4da3ff) 12%, transparent);
 }
 .opt h3 {
   margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
   font: 700 12px/1 var(--mono, monospace);
   letter-spacing: .16em;
   text-transform: uppercase;
   color: var(--accent, #4da3ff);
+}
+/* Rombo marcador: el mismo ::before de .iv-side-h / .crumb. */
+.opt h3::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  transform: rotate(45deg);
 }
 .opt-why {
   margin: 0 0 14px;
@@ -419,21 +489,32 @@
   cursor: pointer;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
-  transition: all .14s;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
+  transition: color .14s, background .14s, border-color .14s, box-shadow .14s;
 }
-.opt-btn:hover { color: var(--fg, #d6dde6); border-color: var(--accent-dim, #2a4866); }
+.opt-btn:hover {
+  color: var(--fg, #d6dde6);
+  border-color: color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 22%, transparent);
+}
 .opt-btn[aria-pressed="true"] {
   color: var(--bg, #0d1117);
   background: var(--accent, #4da3ff);
   border-color: var(--accent, #4da3ff);
   font-weight: 700;
+  box-shadow: 0 0 13px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, .25);
+  text-shadow: none;
 }
+.opt-btn:focus-visible { outline: 2px solid var(--accent, #4da3ff); outline-offset: 2px; }
 
+/* `--fg-faint` daba 3.6:1 (barrido de contraste 2026-11-11): era el
+   texto de menor contraste de la pantalla. */
 .opt-note {
   margin: 20px 0 0;
-  font: 400 11px/1.6 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  font: 400 11.5px/1.6 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
 }
 
 .opt-wide { grid-column: 1 / -1; }
@@ -446,16 +527,47 @@
   gap: 10px;
 }
 .cred-label { font: 500 12px/1.4 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
+/* Chaflanado como todo lo demás: antes tenía border-radius:3px y
+   clip-path:none, el único rincón redondeado de la pantalla. */
 .cred-input {
-  padding: 8px 10px;
+  padding: 8px 11px;
   font: 400 13px/1.4 var(--mono, monospace);
   background: var(--bg-input, #0a0e14);
   color: var(--fg, #d7dde6);
-  border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r-sm, 3px);
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
+  transition: border-color .16s, box-shadow .16s;
+}
+.cred-input::placeholder { color: var(--fg-dim, #8b97a6); }
+.cred-input:focus {
+  outline: none;
+  border-color: var(--accent, #4da3ff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 30%, transparent);
+}
+/* Guardar una API key no es una acción secundaria: el botón ghost
+   anterior era casi invisible. Borde de acento + chaflán.
+   `button.cred-save` (y no `.cred-save`): button.small/button.ghost de
+   hud.css tienen especificidad (0,1,1) y le ganaban a la clase sola —
+   el botón volvía a 9px con borde transparente. */
+button.cred-save {
+  padding: 8px 15px;
+  font: 700 11px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
+  transition: background .14s, box-shadow .14s;
+}
+button.cred-save:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #4da3ff) 20%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
 }
 .cred-status {
-  font: 400 11px/1.4 var(--mono, monospace);
+  font: 400 11.5px/1.4 var(--mono, monospace);
   color: var(--fg-dim, #8b97a6);
 }
 
@@ -476,11 +588,14 @@
   font: 400 12px/1.4 var(--mono, monospace);
 }
 .prog-dim-name { color: var(--fg-dim, #8b97a6); }
+/* Chaflanada como todo lo demás: antes era el único borde redondeado
+   de la pantalla (border-radius: 3px). */
 .prog-bar {
   height: 8px;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line-soft, #1d242e);
-  border-radius: var(--r-sm, 3px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
   overflow: hidden;
 }
 .prog-bar-fill { display: block; height: 100%; background: var(--accent, #4da3ff); }
@@ -504,11 +619,12 @@
   height: 7px;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line-soft, #1d242e);
-  border-radius: var(--r-sm, 3px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
   overflow: hidden;
 }
 .prog-topic-fill { display: block; height: 100%; background: var(--accent, #4da3ff); }
-.prog-topic-n { text-align: right; color: var(--fg-faint, #5d6876); }
+.prog-topic-n { text-align: right; color: var(--fg-dim, #8b97a6); }
 .prog-section-title {
   font: 500 11px/1.4 var(--sans, sans-serif);
   text-transform: uppercase;
@@ -2885,59 +3001,276 @@
    un ancho de lectura (~80ch) y el cromo se queda en los bordes de la
    tarjeta. Sin animación: el reloj es un texto que cambia, nada pulsa.
    Sí/No del auto-chequeo usan --ok / --media, no el cyan de la interfaz
-   ni la paleta de severidad: no son alertas. */
-.iv-wrap { max-width: 980px; }
-.iv-nav { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 0 12px; border-bottom: 1px solid var(--line, #262e3a); margin-bottom: 16px; }
+   ni la paleta de severidad: no son alertas.
+
+   Rediseño 2026-11-11: el lenguaje HUD del overlay de Referencias
+   (badge chaflanado, pestañas con chaflán, panel de contexto) baja a
+   esta pantalla, que era la más plana de la app. El comportamiento no
+   cambia: una sola pasada, readonly tras enviar, Ctrl+Enter. */
+.iv-wrap { max-width: 1080px; }
+
+/* Badge del header: mismo molde que .ref-crumb (rombo + acento + glow).
+   El hint va a la derecha como .ref-hint. */
+.sub-head h2.iv-crumb {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 12px;
+  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
+              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+}
+.iv-crumb::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  transform: rotate(45deg);
+}
+.iv-hint {
+  margin-left: auto;
+  font: 400 10.5px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+
+.iv-nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 0;
+  border-bottom: 1px solid var(--line, #262e3a);
+  margin-bottom: 18px;
+}
+/* Pestañas con chaflán, al modo de .ref-tab: sin borde lateral ni
+   redondeo, el estado activo se marca con una línea de acento inferior
+   que se funde en el borde de la barra. */
 .iv-nav-item {
-  padding: 6px 12px;
-  font: 700 11px/1.3 var(--mono, monospace);
+  padding: 11px 17px 10px;
+  margin-bottom: -1px;
+  font: 700 11px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
   color: var(--fg-dim, #8b97a6);
   background: transparent;
-  border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 3px);
+  border: none;
+  border-bottom: 2px solid transparent;
+  clip-path: var(--chamfer-sm, none);
   cursor: pointer;
+  transition: color .16s, background .16s, border-color .16s;
 }
-.iv-nav-item:hover { color: var(--fg, #d7dde6); border-color: var(--fg-dim, #8b97a6); }
+.iv-nav-item:hover {
+  color: var(--fg, #d7dde6);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 9%, transparent);
+}
 /* Por presencia del atributo, no ="true" (trampa #20, toggleAttribute). */
-.iv-nav-item[aria-current] { color: var(--accent, #4da3ff); border-color: var(--accent, #4da3ff); }
+.iv-nav-item[aria-current] {
+  color: var(--accent, #4da3ff);
+  border-bottom-color: var(--accent, #4da3ff);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 12%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 40%, transparent);
+}
 .iv-nav-item:focus-visible, .iv-yn:focus-visible { outline: 2px solid var(--accent, #4da3ff); outline-offset: 2px; }
 
 .iv-lead, .iv-note, .iv-rule {
   margin: 0 0 12px;
   max-width: 80ch;
-  font: 400 12px/1.5 var(--sans, sans-serif);
+  font: 400 12.5px/1.55 var(--sans, sans-serif);
   color: var(--fg-dim, #8b97a6);
 }
-.iv-start { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-/* display:flex le gana a [hidden] (misma clase de bug que shell.css:746). */
-.iv-start[hidden] { display: none; }
-.iv-field { display: flex; align-items: center; gap: 8px; font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
 
-.iv-card {
-  padding: 14px 18px 16px;
-  background: var(--bg-panel, #141a22);
-  border: 1px solid var(--line, #262e3a);
-  border-left: 2px solid var(--accent-dim, #2a4866);
-  border-radius: var(--r, 4px);
+/* Estado inicial a dos columnas: controles a la izquierda, panel de
+   contexto a la derecha. Antes era una columna apilada y dejaba el
+   fondo desnudo hasta el pie de pantalla. */
+.iv-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 26px;
+  align-items: start;
+}
+/* display:grid le gana a [hidden] (misma clase de bug que shell.css:746). */
+.iv-start[hidden] { display: none; }
+.iv-main { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+
+.iv-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 10.5px/1.4 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+/* <select> nativo envuelto: el span pinta el marco chaflanado y la
+   flecha, el select queda transparente por encima para conservar el
+   comportamiento del sistema (teclado, pantalla, lista nativa). */
+.iv-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
   clip-path: var(--chamfer-sm, none);
 }
-.iv-card-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.iv-qid { font: 700 12px/1 var(--display, var(--mono, monospace)); letter-spacing: .06em; color: var(--accent, #4da3ff); }
-.iv-tag, .iv-count { font: 400 11px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); text-transform: uppercase; }
-.iv-clock { margin-left: auto; font: 400 12px/1 var(--mono, monospace); color: var(--fg-faint, #5d6876); font-variant-numeric: tabular-nums; }
-.iv-question p { margin: 0 0 8px; max-width: 80ch; font: 500 15px/1.5 var(--sans, sans-serif); color: var(--fg, #d7dde6); }
+.iv-select::after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--accent, #4da3ff);
+}
+.iv-select:focus-within {
+  border-color: var(--accent, #4da3ff);
+  box-shadow: 0 0 11px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+}
+.iv-kind {
+  appearance: none;
+  -webkit-appearance: none;
+  width: auto;
+  min-width: 148px;
+  padding: 9px 30px 9px 11px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  font: 400 12.5px/1.4 var(--mono, monospace);
+  color: var(--fg, #d7dde6);
+  cursor: pointer;
+}
+.iv-kind:focus { outline: none; }
+
+/* ── Panel de contexto (columna derecha del estado inicial) ─────────────
+   Datos reales, no adorno: los criterios de la rúbrica con su peso y el
+   historial del alumno. Si no hay nada que mostrar (sin rubro cargado y
+   sin rondas), el panel se oculta entero — ver ivFillSide() en shell.js:
+   preferible un hueco honesto que un relleno inventado. */
+.iv-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 15px 17px 17px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg-panel, #141a22) 92%, var(--accent, #4da3ff)),
+    var(--bg-panel, #141a22));
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 30%, transparent);
+  clip-path: var(--chamfer-sm, none);
+}
+.iv-side[hidden] { display: none; }
+.iv-side-h {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 10px/1.3 var(--mono, monospace);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.iv-side-h::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  transform: rotate(45deg);
+}
+.iv-side-h + * { margin-top: -6px; }
+.iv-side-rows { display: flex; flex-direction: column; gap: 9px; margin: 0; }
+.iv-side-row { display: flex; align-items: baseline; gap: 10px; }
+.iv-side-w {
+  flex: 0 0 auto;
+  min-width: 4ch;
+  text-align: right;
+  font: 700 13px/1 var(--display, var(--mono, monospace));
+  color: var(--accent, #4da3ff);
+  font-variant-numeric: tabular-nums;
+}
+.iv-side-ask { font: 400 12px/1.45 var(--sans, sans-serif); color: var(--fg, #d7dde6); }
+.iv-side-stat {
+  margin: 0;
+  font: 400 11.5px/1.6 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+}
+.iv-side-stat b { font-weight: 700; color: var(--fg, #d7dde6); }
+
+.iv-card {
+  padding: 16px 20px 18px;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-left: 2px solid var(--accent, #4da3ff);
+  clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent, #4da3ff) 8%, transparent);
+}
+.iv-card-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+/* El ID de la pregunta manda: es el equivalente al 4624 del detalle de
+   Referencias — un número grande con glow que ancla la tarjeta. */
+.iv-qid {
+  font: 700 26px/1 var(--display, var(--mono, monospace));
+  letter-spacing: .04em;
+  color: var(--accent, #4da3ff);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+}
+.iv-tag, .iv-count { font: 400 11px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); text-transform: uppercase; letter-spacing: .1em; }
+/* Reloj del ejercicio: contador tabular al estilo HUD, no un texto gris. */
+.iv-clock {
+  margin-left: auto;
+  font: 500 13px/1 var(--mono, monospace);
+  letter-spacing: .06em;
+  color: var(--fg, #d7dde6);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 9px color-mix(in srgb, var(--fg, #d7dde6) 25%, transparent);
+}
+.iv-question p { margin: 0 0 8px; max-width: 80ch; font: 500 15px/1.55 var(--sans, sans-serif); color: var(--fg, #d7dde6); }
 .iv-answer {
   display: block;
   width: 100%;
   box-sizing: border-box;
   min-height: 150px;
   resize: vertical;
-  font: 400 13px/1.55 var(--mono, monospace);
+  padding: 11px 13px;
+  font: 400 13px/1.6 var(--mono, monospace);
+  background: var(--bg-input, #0a0e14);
+  color: var(--fg, #d7dde6);
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
+  transition: border-color .16s, box-shadow .16s;
+}
+.iv-answer:focus {
+  outline: none;
+  border-color: var(--accent, #4da3ff);
+  box-shadow: 0 0 13px color-mix(in srgb, var(--accent, #4da3ff) 28%, transparent),
+              inset 0 0 20px color-mix(in srgb, var(--accent, #4da3ff) 6%, transparent);
 }
 /* Congelada: se sigue leyendo bien, pero se ve que ya no se escribe. */
-.iv-answer[readonly] { opacity: .8; border-style: dashed; cursor: default; }
-.iv-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
-.iv-keyhint { font: 400 11px/1 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
+.iv-answer[readonly] {
+  opacity: .75;
+  border-style: dashed;
+  border-color: var(--line, #262e3a);
+  box-shadow: none;
+  text-shadow: none;
+  cursor: default;
+}
+.iv-answer[readonly]:focus { box-shadow: none; }
+.iv-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.iv-keyhint { font: 400 11px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); }
 
 .iv-model { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line, #262e3a); }
 .iv-h {
@@ -2953,7 +3286,7 @@
 .iv-points li { margin: 0 0 4px; font: 400 13px/1.5 var(--sans, sans-serif); }
 .iv-prose p { margin: 0 0 8px; max-width: 80ch; font: 400 13px/1.55 var(--sans, sans-serif); }
 .iv-strong { padding-left: 12px; border-left: 2px solid var(--line, #262e3a); }
-.iv-ref { margin: 8px 0 0; font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
+.iv-ref { margin: 8px 0 0; font: 400 11.5px/1.4 var(--mono, monospace); color: var(--fg-dim, #8b97a6); }
 
 .iv-checks { display: flex; flex-direction: column; gap: 4px; }
 .iv-check {
@@ -2975,16 +3308,16 @@
 .iv-tally-row { display: flex; gap: 12px; align-items: baseline; font: 400 12px/1.6 var(--mono, monospace); }
 .iv-tally-rate { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--ok, #3fb950); }
 .iv-tally-row[data-weak] .iv-tally-rate { color: var(--media, #d29922); }
-.iv-tally-date { color: var(--fg-faint, #5d6876); }
+.iv-tally-date { color: var(--fg-dim, #8b97a6); }
 .iv-weak { margin: 0 0 10px; }
 .iv-weak-q { margin: 0 0 4px; font: 600 13px/1.4 var(--sans, sans-serif); }
 
-.iv-empty { color: var(--fg-faint, #5d6876); }
+.iv-empty { color: var(--fg-dim, #8b97a6); }
 .iv-round { margin-bottom: 18px; }
 .iv-past { padding: 8px 0; border-bottom: 1px solid var(--line, #262e3a); }
 .iv-past-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .iv-past-q { flex: 1; font: 500 13px/1.4 var(--sans, sans-serif); }
-.iv-past-meta { font: 400 11px/1 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
+.iv-past-meta { font: 400 11.5px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); }
 .iv-past-answer { margin: 6px 0; max-width: 80ch; white-space: pre-wrap; font: 400 12px/1.5 var(--mono, monospace); color: var(--fg, #d7dde6); }
 .iv-past-marks { display: flex; gap: 10px; flex-wrap: wrap; }
 .iv-mark { font: 400 11px/1.4 var(--mono, monospace); color: var(--ok, #3fb950); }
@@ -2999,3 +3332,8 @@
 .iv-crit-label { display: block; margin-bottom: 4px; font: 700 10px/1 var(--mono, monospace); text-transform: uppercase; color: var(--ok, #3fb950); }
 .iv-crit-col[data-v="bad"] .iv-crit-label { color: var(--media, #d29922); }
 @media (max-width: 720px) { .iv-crit-cols { grid-template-columns: 1fr; } }
+/* Las dos columnas del estado inicial se apilan en pantallas angostas:
+   el panel de contexto pasa debajo de los controles, nunca al lado. */
+@media (max-width: 860px) {
+  .iv-start { grid-template-columns: minmax(0, 1fr); }
+}
