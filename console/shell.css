@@ -2612,38 +2612,112 @@ button.cred-save:hover:not(:disabled) {
 .org-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
 
 /* Monitoring + Case Management + Playbook (2026-10-14) — mismo patrón
-   visual que .org-wrap/.org-nav/.org-nav-item/.org-body. */
+   visual que .org-wrap/.org-nav/.org-nav-item/.org-body.
+
+   Badge del header (rediseño 2026-11-11): mismo molde que .ref-crumb
+   (Referencias), .iv-crumb (Entrevista), .opt-crumb (Opciones) y
+   .tr-crumb (Entrenamiento) — rombo + acento + glow, un solo título por
+   pantalla. Vale para Monitoring y para su drill-down Incident Details. */
+.sub-head h2.mon-crumb {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 12px;
+  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
+              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+}
+.mon-crumb::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  transform: rotate(45deg);
+}
+.mon-hint {
+  margin-left: auto;
+  font: 400 10.5px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+
 .mon-wrap { display: flex; flex-direction: column; height: 100%; }
 .mon-nav { display: flex; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--line, #262e3a); }
+/* Pestañas con chaflán, al modo de .iv-nav-item: sin redondeo, el estado
+   activo se marca con línea de acento inferior + glow. El selector es por
+   PRESENCIA de aria-current, no ="true" (trampa #20, toggleAttribute). */
 .mon-nav-item {
   padding: 6px 12px;
   font: 700 11px/1.3 var(--mono, monospace);
   color: var(--fg-dim, #8b97a6);
   background: transparent;
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r-sm, 3px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
   cursor: pointer;
+  transition: color .16s, background .16s, border-color .16s;
 }
-.mon-nav-item[aria-current="true"] { color: var(--accent, #4da3ff); border-color: var(--accent, #4da3ff); }
+.mon-nav-item:hover {
+  color: var(--fg, #d7dde6);
+  border-color: var(--accent-dim, #2a4866);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 9%, transparent);
+}
+.mon-nav-item[aria-current] {
+  color: var(--accent, #4da3ff);
+  border-color: var(--accent, #4da3ff);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 12%, transparent);
+  box-shadow: inset 0 -2px 0 var(--accent, #4da3ff),
+              0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 40%, transparent);
+}
 .mon-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
 .mon-section[hidden] { display: none; }
 
 .mon-list { display: flex; flex-direction: column; gap: 10px; }
-.mon-empty { color: var(--fg-faint, #5d6876); font: 400 12px/1.5 var(--sans, sans-serif); }
+/* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): este texto
+   solo se ve con la lista vacía, pero es texto al fin. */
+.mon-empty { color: var(--fg-dim, #8b97a6); font: 400 12px/1.5 var(--sans, sans-serif); }
 
+/* Tarjetas de alerta: chaflanadas como el resto de los paneles del
+   rediseño 2026-11-11 (border-radius: var(--r,4px) era el rincón
+   redondeado principal de la pantalla). La cinta de severidad del borde
+   izquierdo se mantiene: es el indicador rápido de gravedad. */
 .mon-row {
   padding: 12px 14px;
   background: var(--bg-panel, #141a22);
   border: 1px solid var(--line, #262e3a);
   border-left: 3px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
 }
 .mon-row[data-severity="alta"] { border-left-color: var(--alta, #fb8500); }
 .mon-row[data-severity="crítica"], .mon-row[data-severity="critica"] { border-left-color: var(--crit, #f85149); }
 .mon-row[data-severity="media"] { border-left-color: var(--media, #e3b341); }
 .mon-row[data-severity="baja"] { border-left-color: var(--baja, #6e9fd8); }
+/* La severidad también en el CHIP, no solo en la cinta de 3px del borde:
+   la regla se lee en dos lugares. Paleta oficial de severidad
+   (SPEC §7.2.3) — --magenta no está en ella. Contraste medido sobre
+   --bg-panel: alta 6.9:1, crítica 5.0:1, media 9.0:1, baja 6.3:1. */
+.mon-row[data-severity="alta"] .mon-sev    { color: var(--alta, #fb8500); }
+.mon-row[data-severity="crítica"] .mon-sev,
+.mon-row[data-severity="critica"] .mon-sev { color: var(--crit, #f85149); }
+.mon-row[data-severity="media"] .mon-sev   { color: var(--media, #e3b341); }
+.mon-row[data-severity="baja"] .mon-sev    { color: var(--baja, #6e9fd8); }
 .mon-row-clickable { cursor: pointer; }
-.mon-row-clickable:hover { border-color: var(--accent-dim, #2a4866); }
+.mon-row-clickable:hover { border-color: var(--accent-dim, #2a4866); background: color-mix(in srgb, var(--accent, #4da3ff) 5%, var(--bg-panel, #141a22)); }
 
 .mon-row-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .mon-sev {
@@ -2653,7 +2727,9 @@ button.cred-save:hover:not(:disabled) {
   color: var(--fg-dim, #8b97a6);
 }
 .mon-rule { font: 700 13px/1.3 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
-.mon-type { margin-left: auto; font: 400 11px/1 var(--mono, monospace); color: var(--fg-faint, #5d6876); }
+/* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): el único
+   texto bajo el umbral de la pantalla, en las 30 alertas de la lista. */
+.mon-type { margin-left: auto; font: 400 11px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); }
 .mon-summary { margin: 0 0 8px; font: 400 12px/1.5 var(--sans, sans-serif); color: var(--fg-dim, #8b97a6); }
 .mon-mitre { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 

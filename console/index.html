@@ -370,7 +370,13 @@
   <div class="mon-wrap">
     <header class="sub-head">
       <button class="small ghost" data-go="menu">◂ Menú</button>
-      <h2>Monitoring</h2>
+      <!-- Badge chaflanado con rombo: mismo molde que .ref-crumb,
+           .iv-crumb, .opt-crumb y .tr-crumb (rediseño 2026-11-11). -->
+      <h2 class="mon-crumb">Monitoring</h2>
+      <!-- Al final del header: con margin-left:auto lo empuja al borde
+           derecho de su fila (molde .tr-hint). Esc ya vuelve al menú —
+           handler global de navegación. -->
+      <span class="mon-hint">Esc para volver</span>
     </header>
 
     <nav class="mon-nav" id="mon-nav">
@@ -400,7 +406,9 @@
   <div class="mon-wrap">
     <header class="sub-head">
       <button class="small ghost" data-go="monitoring">◂ Monitoring</button>
-      <h2>Incident Details</h2>
+      <!-- Mismo badge que Monitoring: es su drill-down, misma familia. -->
+      <h2 class="mon-crumb">Incident Details</h2>
+      <span class="mon-hint">Esc para volver</span>
     </header>
 
     <div class="mon-case-detail" id="mon-case-detail"></div>
