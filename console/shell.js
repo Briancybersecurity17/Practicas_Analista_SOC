@@ -824,12 +824,14 @@ function stepButton(it, block) {
   }
 
   // El tooltip dice de qué tipo es. El tipo también está en la marca y en
-  // la etiqueta: nunca solo en el color. `teaches` solo entra una vez
-  // resuelto — antes de eso, para ejercicios con trampa (ej. T0-2), es la
-  // respuesta completa servida en un hover antes de intentarlo siquiera.
+  // la etiqueta: nunca solo en el color. `teaches` NO entra acá ni
+  // siquiera resuelto: `it.done` es estado histórico, y el mapa nunca
+  // imprime el "por qué" en pantalla en ningún momento (a diferencia del
+  // header del ejercicio, que sí lo hace tras responder/revelar) — no hay
+  // ningún lugar "ya visible" que justifique mostrarlo acá. Para un
+  // ejercicio con trampa (ej. T0-2), `teaches` ES la respuesta completa.
   b.title = `${meta.label} · ${it.id}`
     + (it.level ? ` · ${it.level}` : "")
-    + (it.done && it.teaches ? `\nEnseña: ${it.teaches}` : "")
     + `\n${it.title}`;
 
   b.append(node("span", "tr-item-mark", it.done ? "✓" : meta.mark));
@@ -1501,10 +1503,16 @@ function renderExercise() {
   const teaches = (ex.teaches || "").trim().split("\n")[0];
   const t = q("#tr-teaches");
   t.textContent = teaches ? "enseña: " + teaches : "";
-  // El tooltip con el texto completo solo se habilita ya resuelto — antes,
-  // para un ejercicio con trampa (ej. T0-2), `teaches` ES la respuesta: un
-  // hover sobre el badge la serviría entera antes de intentarlo.
-  t.title = (st.solved || st.revealed) ? (ex.teaches || "").trim() : "";
+  // El tooltip con el texto completo NUNCA se arma acá a partir de
+  // `st.solved`/`st.revealed` — ese estado es histórico (persiste de una
+  // sesión anterior) y, al re-abrir el ejercicio, `#tr-feedback` se vacía
+  // igual (ver más abajo), así que el "por qué" no está visible en
+  // pantalla todavía. Un ejercicio con trampa (T0-2) ya mostró esto: un
+  // hover acá serviría la respuesta entera antes de responder/revelar DE
+  // NUEVO en esta vista. `answerChoice()`/`revealAnswer()` habilitan el
+  // tooltip ellos mismos, recién cuando el mismo texto ya está impreso en
+  // la pantalla.
+  t.title = "";
 
   // El nivel (T0/T1/T2) sigue siendo la dificultad del ejercicio y se muestra
   // como tal — pero ya no es lo que se navega.
@@ -1606,6 +1614,9 @@ async function answerChoice(index) {
     body.innerHTML = mdLite(r.result.explain);
     why.append(body);
     fb.append(why);
+    // Recién acá el tooltip del header es seguro: el mismo texto ya está
+    // impreso arriba, en el "por qué" que se acaba de appendear.
+    q("#tr-teaches").title = r.result.explain;
   }
 
   afterAnswer(r);
@@ -1781,6 +1792,9 @@ async function revealAnswer() {
     const why = node("div", "tr-reveal-why");
     why.innerHTML = mdLite(rv.explain);
     box.append(why);
+    // Mismo criterio que `answerChoice()`: recién acá es seguro, con el
+    // mismo texto ya impreso en pantalla.
+    q("#tr-teaches").title = rv.explain;
   }
   fb.append(box);
 
