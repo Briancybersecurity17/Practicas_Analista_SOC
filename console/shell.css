@@ -62,7 +62,7 @@
      el paso que se desplaza al pasar el mouse son movimiento igual. Nada se
      pierde sin ellas — el estado final es el mismo. */
   .tr-bar-mini-fill, .tr-item, .tr-trig, .tr-block { transition: none !important; }
-  .menu-scene img, .menu-scene-scan { animation: none !important; }
+  .menu-scene img, .menu-scene-scan, .tr-scene img { animation: none !important; }
   /* Grilla de Event IDs: entrada escalonada de las tarjetas, transición
      grilla↔detalle. Sin esto, la vista es instantánea — nada se pierde. */
   .ref-card, .ref-detail, .ref-view-leave { animation: none !important; }
@@ -306,18 +306,20 @@
   padding: 22px 24px 40px;
 }
 
-/* Fondo de Entrenamiento: lluvia de caracteres estilo Matrix, no una
-   imagen. `.screen` es `overflow:auto` — un fondo `absolute` dentro de una
-   pantalla con scroll infla el área scrolleable con su propio alto (acá el
-   camino tiene decenas de pasos) y termina tapando contenido. `fixed` lo
-   ancla al viewport sin participar del scroll, sea cual sea el alto del
-   contenido. El canvas lo dibuja shell.js, arrancando solo mientras esta
-   pantalla está activa (ver startCodeScene/stopCodeScene). */
-.code-scene {
+/* Fondo de Entrenamiento: imagen de un analista estudiando en el SOC,
+   no una lluvia de caracteres. `position: fixed` (igual que el canvas
+   que reemplaza): `.screen` es `overflow:auto` — un fondo `absolute`
+   dentro de una pantalla con scroll infla el área scrolleable con su
+   propio alto (acá el camino tiene decenas de pasos) y termina tapando
+   contenido. `fixed` lo ancla al viewport sin participar del scroll,
+   sea cual sea el alto del contenido.
+   El tratamiento (drift + viñeta + barrido) es el mismo que
+   .menu-scene, para que las dos pantallas se lean como la misma app. */
+.tr-scene {
   position: fixed;
   /* Deja los 11px de la scrollbar de .screen (ver hud.css
      ::-webkit-scrollbar) libres a la derecha: inset:0 ocupaba ese carril y
-     la tapaba con el canvas, aunque seguía funcional al click/rueda. */
+     lo tapaba, aunque seguía funcional al click/rueda. */
   inset: 0 11px 0 0;
   overflow: hidden;
   z-index: 0;
@@ -325,12 +327,32 @@
   background: var(--bg, #0d1117);
 }
 
-#code-scene-canvas {
+.tr-scene img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: .5;
+  object-fit: cover;
+  /* La escena es más angosta que el menú (1fr + mapa): encuadrar en el
+     centro recortaría al analista. Se ancla a la izquierda, que es donde
+     está el sujeto, y la derecha —oscura, casi vacía— queda detrás del
+     contenido. */
+  object-position: left center;
+  filter: saturate(1.05) contrast(1.02);
+  animation: menu-scene-drift 32s ease-in-out infinite alternate;
+}
+
+/* Viñeta: oscurece bordes y pareja el contraste para que el texto del
+   camino (encima, z-index 1) siga siendo legible sobre cualquier zona
+   de la imagen. Más densa que la del menú: acá hay 100 nodos de texto
+   encima, no una lista de 5. */
+.tr-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 8, 22, .62), rgba(0, 5, 17, .78));
+  box-shadow: inset 0 0 150px 45px rgba(0, 0, 8, .55);
 }
 
 .sub-head {
@@ -369,18 +391,46 @@
      en una línea y el banner no se parte. */
   gap: 10px;
 }
-/* Filo de acento a la izquierda del título: lo que hace que la barra se lea
-   como un banner con identidad y no como un recuadro genérico. */
-#screen-training .sub-head h2 { position: relative; padding-left: 13px; }
-#screen-training .sub-head h2::before {
+/* Badge del header: mismo molde que .ref-crumb (Referencias), .iv-crumb
+   (Entrevista) y .opt-crumb (Opciones) — rombo + acento + glow, un solo
+   título por pantalla. Antes llevaba un filo de acento de 3px en
+   `h2::before`; el badge trae su propio rombo, así que ese filo se fue
+   (con ambos presentes, la especificidad de `#screen-training .sub-head
+   h2::before` le ganaba al rombo y lo reemplazaba). */
+.sub-head h2.tr-crumb {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 12px;
+  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
+              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+}
+.tr-crumb::before {
   content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 15px;
-  background: var(--accent, #4da3ff);
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  transform: rotate(45deg);
+}
+.tr-hint {
+  margin-left: auto;
+  font: 400 10.5px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
 }
 
 /* ── OPCIONES ────────────────────────────────────────────────────────── */
@@ -730,11 +780,14 @@ button.cred-save:hover:not(:disabled) {
 
 .tr-map { display: grid; gap: 14px; }
 
+/* Chaflanado como el resto de los paneles del rediseño 2026-11-11:
+   border-radius: var(--r,4px) era uno de los últimos rincones
+   redondeados de la pantalla. */
 .tr-block {
   padding: 13px 15px;
   background: var(--bg-panel, #141a22);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   clip-path: var(--chamfer-sm, none);
 }
 /* El encabezado del bloque es un <button>: es lo que lo vuelve acordeón. Se
@@ -792,9 +845,13 @@ button.cred-save:hover:not(:disabled) {
   transition: width .3s ease;
 }
 .tr-block[data-complete] .tr-bar-mini-fill { background: var(--ok, #3fb950); }
+/* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): era uno de
+   los dos textos bajo el umbral de la pantalla. El hover ya usaba
+   --fg-dim, así que ahora el reposo y el hover se leen igual — el estado
+   de completo sigue marcándose con --ok. */
 .tr-block-n {
   font: 500 10px/1 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
   white-space: nowrap;
 }
 .tr-block[data-complete] .tr-block-n { color: var(--ok, #3fb950); }
@@ -930,13 +987,16 @@ button.cred-save:hover:not(:disabled) {
 .tr-item-kind[data-kind="drill"]      { color: var(--magenta, var(--fg-dim, #8b97a6)); }
 .tr-item-kind[data-kind="escalation"] { color: var(--media, #e3b341); }
 
+/* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): el otro
+   texto bajo el umbral. El hover ya subía a --fg-dim, así que ahora no
+   hay salto al pasar el mouse. */
 .tr-item-sum {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
 }
-.tr-item:hover .tr-item-sum { color: var(--fg-dim, #8b97a6); }
+.tr-item:hover .tr-item-sum { color: var(--fg, #d6dde6); }
 
 /* El ejercicio -------------------------------------------------------- */
 
@@ -950,7 +1010,7 @@ button.cred-save:hover:not(:disabled) {
   text-align: center;
   background: var(--bg-panel, #141a22);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   clip-path: var(--chamfer-sm, none);
 }
 /* `display: grid` de arriba le gana a la regla `[hidden] { display: none }`
@@ -966,9 +1026,12 @@ button.cred-save:hover:not(:disabled) {
 }
 
 .tr-empty p { margin: 0; color: var(--fg-dim, #8b97a6); }
+/* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): era el
+   tercer —y último— texto bajo el umbral de la pantalla. El `!important`
+   se mantiene: pisa a `.tr-empty p` del bloque anterior. */
 .tr-empty-k {
-  font: 400 11px/1.4 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876) !important;
+  font: 400 11.5px/1.4 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6) !important;
 }
 
 .tr-card,

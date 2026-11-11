@@ -428,14 +428,23 @@
 
 <!-- ══ ENTRENAMIENTO ════════════════════════════════════════════════════ -->
 <div class="screen sub" id="screen-training" hidden>
-  <div class="code-scene" aria-hidden="true">
-    <canvas id="code-scene-canvas"></canvas>
+  <!-- Fondo: imagen de un analista estudiando en el SOC (rediseño
+       2026-11-11). Antes era un canvas con lluvia de caracteres estilo
+       Matrix: un requestAnimationFrame continuo por segundo para un
+       adorno. El mismo tratamiento que .menu-scene —drift lento, viñeta
+       y barrido de escaneo— pero con position:fixed, porque .screen es
+       overflow:auto y un fondo absolute infla el área scrolleable con su
+       propio alto (el camino tiene decenas de pasos). -->
+  <div class="tr-scene" aria-hidden="true">
+    <img src="img/Soc_training_menu.png" alt="">
     <div class="menu-scene-scan"></div>
   </div>
   <div class="tr-wrap">
     <header class="sub-head">
       <button class="small ghost" data-go="menu">◂ Menú</button>
-      <h2>Entrenamiento</h2>
+      <!-- Badge chaflanado con rombo: mismo molde que .iv-crumb,
+           .opt-crumb y .ref-crumb (rediseño 2026-11-11). Un solo título. -->
+      <h2 class="tr-crumb">Entrenamiento</h2>
       <span class="tr-progress" id="tr-progress"></span>
       <!-- "Seguir" vive en el encabezado y no solo en el estado vacío: al
            volver al entrenamiento queda abierto el paso donde estabas —no se
@@ -444,6 +453,11 @@
       <button class="small" id="btn-tr-resume-top">Seguir ▸</button>
       <button class="small ghost" data-ref-open
               title="Referencias — se abre con click, se cierra con Esc">◆ Referencias</button>
+      <!-- Al final del header y no después del título: con `margin-left:auto`
+           esto lo empuja al borde derecho de SU fila. Antes iba junto al
+           badge y, como el header tiene 6 ítems, terminaba en el medio de la
+           primera fila y forzaba a "◆ Referencias" a caer a una segunda. -->
+      <span class="tr-hint">Esc para volver</span>
     </header>
 
     <div class="tr-body">

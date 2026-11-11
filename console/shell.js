@@ -176,7 +176,6 @@ const SH = {
   ref: null,        // la referencia de Event IDs, cacheada
   refBack: null,    // a qué elemento devolver el foco al cerrarla
   sel: 0,           // ítem seleccionado del menú, para las flechas
-  codeSceneFrame: null, // rAF id del fondo "Matrix" de Entrenamiento
   // Acordeón del mapa de Entrenamiento: qué bloque está abierto. null = aún no
   // decidido (renderPath calcula el primero); "" = el usuario lo cerró a
   // propósito y no hay que reabrirlo; "B0".."B5" = ese bloque expandido.
@@ -210,109 +209,6 @@ const SCREENS = {
   analyze:     "#app",
 };
 
-/* ── Fondo "Matrix" de Entrenamiento ────────────────────────────────────
- * Un rAF corriendo en una pantalla que nadie mira es trabajo tirado: por
- * eso arranca al entrar a "training" y se corta al salir (ver go()), no
- * al cargar la página. */
-
-function startCodeScene() {
-  if (SH.codeSceneFrame) return; // ya corriendo
-  const canvas = q("#code-scene-canvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-
-  const glyphs = "アイウエオカキクケコサシスセソ0123456789";
-  const fontSize = 15;
-  // Velocidad por columna en FILAS por frame. Redibujamos en cada rAF (60fps)
-  // y la estela la hace un fade barato (ver draw), no una cola redibujada: es
-  // la única forma de que el movimiento se sienta continuo sin multiplicar los
-  // fillText. Antes el throttle a 10 pasos/s era lo que se veía entrecortado.
-  const SPEED_MIN = 0.35, SPEED_MAX = 1.15;
-
-  // Alpha del velo que apaga lo anterior frame a frame. Chico = estela larga
-  // y suave (~25 frames de rastro). Es el MISMO color de fondo del clear
-  // (#020610 = rgb 2,6,16) para que el fade converja ahí y no acumule residuo.
-  const FADE = 0.055;
-
-  // Margen en filas bajo el lienzo antes de resetear la gota: da tiempo a que
-  // la estela inferior se desvanezca mientras la nueva cabeza nace arriba.
-  const RESET_MARGIN = 24;
-
-  let cols, drops, speeds, dpr;
-
-  const rand = (min, max) => min + Math.random() * (max - min);
-
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cols = Math.floor(w / fontSize);
-    const rowsVisible = Math.ceil(h / fontSize);
-    // Las gotas arrancan repartidas por el alto visible (no todas sobre la
-    // pantalla): al entrar ya hay lluvia en distintas alturas en vez de un
-    // vacío que después inunda de golpe. Y da un frame estático decente
-    // para prefers-reduced-motion.
-    drops  = Array.from({ length: cols }, () => rand(0, rowsVisible + RESET_MARGIN));
-    speeds = Array.from({ length: cols }, () => rand(SPEED_MIN, SPEED_MAX));
-  }
-
-  // La fuente mono se resuelve una vez: getComputedStyle en cada frame es
-  // trabajo repetido por algo que no cambia mientras la pantalla está activa.
-  const MONO = (getComputedStyle(document.documentElement)
-    .getPropertyValue("--mono") || "monospace").trim();
-
-  function draw() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    // Un velo semitransparente por frame apaga lo ya dibujado y deja la
-    // estela: cuesta un solo fillRect, no una cola de fillText. Es lo que
-    // hace que a 60fps salga fluido y barato a la vez.
-    ctx.fillStyle = "rgba(2, 6, 16," + FADE + ")";
-    ctx.fillRect(0, 0, w, h);
-    ctx.font = fontSize + "px " + MONO;
-    ctx.textBaseline = "top"; // y = borde superior de la celda: la grilla cierra exacta
-    ctx.fillStyle = "#d7f3ff"; // cabeza casi blanca con tinte cian; el fade la va bajando a azul
-    for (let i = 0; i < cols; i++) {
-      const y = Math.floor(drops[i]) * fontSize;
-      if (y >= 0 && y < h) {
-        ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * fontSize, y);
-      }
-      drops[i] += speeds[i];
-      if (y >= h + RESET_MARGIN * fontSize) {
-        drops[i] = -Math.random() * 20;
-        speeds[i] = rand(SPEED_MIN, SPEED_MAX);
-      }
-    }
-    SH.codeSceneFrame = requestAnimationFrame(draw);
-  }
-
-  const reduceMotion = window.matchMedia
-    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  resize();
-  window.addEventListener("resize", resize);
-  canvas._resize = resize; // para poder sacar el listener al parar
-
-  if (reduceMotion) {
-    // Un frame estático: dibuja una sola pasada (las gotas sembradas) y
-    // cancela el rAF que draw() encola, dejando ambiente visual sin el
-    // movimiento que puede marear a quien pidió menos animación.
-    draw();
-    cancelAnimationFrame(SH.codeSceneFrame);
-    SH.codeSceneFrame = null;
-    return;
-  }
-  SH.codeSceneFrame = requestAnimationFrame(draw);
-}
-
-function stopCodeScene() {
-  if (SH.codeSceneFrame) cancelAnimationFrame(SH.codeSceneFrame);
-  SH.codeSceneFrame = null;
-  const canvas = q("#code-scene-canvas");
-  if (canvas && canvas._resize) window.removeEventListener("resize", canvas._resize);
-}
-
 /* ── Navegación ──────────────────────────────────────────────────────── */
 
 async function go(name) {
@@ -344,12 +240,6 @@ async function go(name) {
       el.hidden = true;
     }
   }
-
-  // El canvas del fondo solo corre mientras training está en pantalla, y
-  // recién después de que `hidden` se quitó: antes de eso el canvas mide
-  // 0×0 y el primer resize() calcularía cero columnas. Un rAF de una
-  // pantalla que nadie mira es costo sin motivo, así que se corta al salir.
-  if (name === "training") startCodeScene(); else stopCodeScene();
 
   SH.screen = name;
   document.body.dataset.screen = name;

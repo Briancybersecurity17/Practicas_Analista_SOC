@@ -2267,6 +2267,9 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/vendor/addons/shaders/OutputShader.js":
               "vendor/addons/shaders/OutputShader.js",
           "/img/Soc_Menu.png": "img/Soc_Menu.png",
+          # Fondo de Entrenamiento (rediseño 2026-11-11): reemplaza al
+          # canvas de la lluvia Matrix. Mismo permitido que Soc_Menu.png.
+          "/img/Soc_training_menu.png": "img/Soc_training_menu.png",
           # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
           # antes de la grilla) — las imágenes originales de Brian viven en
           # la raíz del proyecto, copiadas (no movidas) acá.
