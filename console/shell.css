@@ -63,6 +63,13 @@
      pierde sin ellas — el estado final es el mismo. */
   .tr-bar-mini-fill, .tr-item, .tr-trig, .tr-block { transition: none !important; }
   .menu-scene img, .menu-scene-scan { animation: none !important; }
+  /* Grilla de Event IDs: entrada escalonada de las tarjetas, transición
+     grilla↔detalle. Sin esto, la vista es instantánea — nada se pierde. */
+  .ref-card, .ref-detail, .ref-view-leave { animation: none !important; }
+  /* Carrusel de Referencias: rotación de tarjetas (desplazamiento+escala)
+     y el "click" de las flechas. Sin esto, cambiar de ítem es instantáneo
+     — la selección sigue siendo clara por `.is-center`, nada se pierde. */
+  .ref-carousel-card, .ref-carousel-arrow { transition: none !important; }
 }
 
 /* ── SPLASH ──────────────────────────────────────────────────────────── */
@@ -1688,6 +1695,301 @@
 .ref-intro p:last-child { margin-bottom: 0; }
 .ref-intro strong { color: var(--fg, #d6dde6); }
 
+/* ── Carrusel de Referencias (2 niveles) ─────────────────────────────────
+   Reemplaza al picker diagonal de 2 opciones (split por `clip-path`) que
+   había antes. Brian vio ese boceto, le gustó la idea pero pidió un
+   carrusel de verdad ("como una pantalla de selección de personaje"), con
+   flechas que rotan y un título propio — y de paso notó que el overlay
+   tiene 7 secciones, no 2, así que el carrusel cubre eso con 2 niveles:
+   nivel 1 (Windows/Linux/Atomic Red Team/Telemetría/Triage forense) y,
+   solo dentro de Windows, un sub-carrusel de 3 (Event IDs/Sysmon/
+   PowerShell). Mismo componente (`buildCarousel` en shell.js) para los
+   dos niveles — esto es solo su CSS.
+
+   Ítem central grande con glow fuerte; vecinos a los costados más chicos
+   y tenues (insinúan que hay más para rotar) vía las clases
+   `.is-center`/`.is-near`/`.is-far`/`.is-hidden` que pone el JS según la
+   distancia (con wrap-around) al índice actual — `--d` es esa distancia
+   con signo, puesta inline por tarjeta. */
+
+.ref-carousel {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin: 6px auto 22px;
+}
+.ref-carousel[hidden] { display: none; }
+
+.ref-carousel-head { display: flex; justify-content: center; }
+.ref-carousel-title {
+  margin: 0;
+  font: 700 17px/1 var(--display, var(--mono, monospace));
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+}
+
+.ref-carousel-stage {
+  position: relative;
+  width: min(600px, 100%);
+  height: 232px;
+  outline: none;
+  border-radius: var(--r, 4px);
+  /* Las tarjetas vecinas se asoman a los costados a propósito (parte del
+     efecto "selección de personaje") — una máscara las desvanece contra
+     el borde del stage en vez de cortarlas en seco. */
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
+}
+.ref-carousel-stage:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 4px;
+}
+
+.ref-carousel-track { position: absolute; inset: 0; }
+
+.ref-carousel-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150px;
+  margin: 0;
+  padding: 18px 12px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+  color: var(--fg, #d6dde6);
+  font: inherit;
+  cursor: pointer;
+  --d: 0;
+  --s: .4;
+  --o: 0;
+  --z: 0;
+  /* La distancia `--d` (con signo, wrap-around) la pone el JS por
+     tarjeta; acá solo se traduce a desplazamiento horizontal. */
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * 164px)) scale(var(--s));
+  opacity: var(--o);
+  z-index: var(--z);
+  transition: transform .32s cubic-bezier(.22, .85, .3, 1), opacity .32s ease,
+    border-color .18s, box-shadow .18s;
+}
+.ref-carousel-card.is-hidden { pointer-events: none; }
+.ref-carousel-card.is-far { --s: .62; --o: .28; --z: 1; }
+.ref-carousel-card.is-near { --s: .82; --o: .58; --z: 2; }
+.ref-carousel-card.is-center {
+  --s: 1;
+  --o: 1;
+  --z: 3;
+  border-color: var(--accent, #4da3ff);
+  box-shadow:
+    0 0 0 1px var(--accent, #4da3ff),
+    0 0 26px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+}
+.ref-carousel-card:hover { border-color: var(--accent, #4da3ff); }
+.ref-carousel-card:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 2px;
+}
+
+.ref-carousel-img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent));
+}
+.ref-carousel-card.is-center .ref-carousel-img { width: 72px; height: 72px; }
+
+/* Placa para los 3 ítems del sub-carrusel de Windows (Event IDs/Sysmon/
+   PowerShell) — no tienen PNG propio, así que el "retrato" es tipográfico
+   en vez de una imagen. */
+.ref-carousel-badge {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  font: 700 22px/1 var(--display, var(--mono, monospace));
+  letter-spacing: .02em;
+  color: var(--accent, #4da3ff);
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--accent-dim, #2a4866);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+}
+.ref-carousel-card.is-center .ref-carousel-badge { width: 72px; height: 72px; font-size: 26px; }
+
+.ref-carousel-label {
+  font: 700 11.5px/1.25 var(--display, var(--mono, monospace));
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--fg, #d6dde6);
+}
+
+.ref-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--accent-dim, #2a4866);
+  border-radius: 50%;
+  color: var(--accent, #4da3ff);
+  font: 700 19px/1 var(--mono, monospace);
+  cursor: pointer;
+  transition: background .14s, border-color .14s, transform .14s;
+}
+.ref-carousel-arrow-prev { left: 2px; }
+.ref-carousel-arrow-next { right: 2px; }
+.ref-carousel-arrow:hover,
+.ref-carousel-arrow:focus-visible {
+  background: color-mix(in srgb, var(--accent, #4da3ff) 18%, transparent);
+  border-color: var(--accent, #4da3ff);
+}
+.ref-carousel-arrow:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 2px;
+}
+.ref-carousel-arrow:active { transform: translateY(-50%) scale(.9); }
+
+/* Vista de UN sistema operativo (grilla+detalle, con su botón de volver
+   al picker) — contenedor simple, sin `display` propio, así `[hidden]`
+   de la hoja de estilos del navegador alcanza sin reglas extra. */
+.ref-os-view > h3 {
+  margin: 0 0 8px;
+  font: 700 13px/1.3 var(--display, var(--mono, monospace));
+  color: var(--accent, #4da3ff);
+  letter-spacing: .04em;
+}
+
+/* ── Grilla + detalle de Event IDs ───────────────────────────────────────
+   Pedido de Brian: la sección era un monolito de 8 fichas apiladas, scroll
+   infinito. Grilla de tarjetas SIEMPRE colapsadas (nunca un acordeón que
+   crece y empuja a las demás) + un panel de detalle que REEMPLAZA la
+   grilla, nunca convive con ella — mismo patrón que
+   RiskClassification.tsx del otro proyecto de Brian, adaptado a CSS/DOM
+   vanilla (sin React ni framer-motion). Linux usa el mismo patrón
+   (`buildLinuxSection` en shell.js), detrás del picker de arriba. El
+   resto de las secciones hermanas (Atomic Red Team, Telemetría, Triage
+   forense...) siguen usando `.ref-ev` apiladas tal cual — fuera de
+   alcance de este cambio. */
+
+.ref-events { display: grid; gap: 4px; }
+
+.ref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+.ref-grid[hidden] { display: none; }
+
+@keyframes ref-card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ref-card {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  width: 100%;
+  padding: 13px 14px;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  font: inherit;
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer-sm, none);
+  cursor: pointer;
+  transition: background .14s, border-color .14s, transform .14s;
+  /* Alternar `hidden` en `.ref-grid` (volver de un detalle) reinicia esta
+     animación sola, sin JS: display:none → block reinicia cualquier
+     animación CSS del subárbol. Es la "entrada escalonada" al re-entrar. */
+  animation: ref-card-in .22s ease-out both;
+}
+.ref-grid .ref-card:nth-child(1) { animation-delay: 0s; }
+.ref-grid .ref-card:nth-child(2) { animation-delay: .025s; }
+.ref-grid .ref-card:nth-child(3) { animation-delay: .05s; }
+.ref-grid .ref-card:nth-child(4) { animation-delay: .075s; }
+.ref-grid .ref-card:nth-child(5) { animation-delay: .1s; }
+.ref-grid .ref-card:nth-child(6) { animation-delay: .125s; }
+.ref-grid .ref-card:nth-child(7) { animation-delay: .15s; }
+.ref-grid .ref-card:nth-child(8) { animation-delay: .175s; }
+
+/* El foco del teclado y el hover del mouse muestran lo mismo (Tab navega
+   la grilla de forma nativa, no hace falta `[data-sel]` acá). */
+.ref-card:hover {
+  background: var(--bg-hover, #1b222c);
+  border-color: var(--accent, #4da3ff);
+  transform: translateY(-2px);
+}
+.ref-card:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 2px;
+}
+
+.ref-card-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ref-card-id {
+  font: 700 17px/1 var(--display, var(--mono, monospace));
+  color: var(--accent, #4da3ff);
+}
+.ref-card-n {
+  font: 600 12px/1.25 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+/* La pregunta recortada a 2 líneas: es el gancho para abrir la tarjeta, no
+   el contenido completo — eso vive en el detalle. */
+.ref-card-q {
+  margin: 0;
+  font: 400 11.5px/1.5 var(--sans, sans-serif);
+  font-style: italic;
+  color: var(--fg-dim, #8b97a6);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ref-detail[hidden] { display: none; }
+@keyframes ref-detail-in {
+  from { opacity: 0; transform: translateY(10px) scale(.99); }
+  to   { opacity: 1; transform: none; }
+}
+.ref-detail {
+  animation: ref-detail-in .22s ease-out both;
+}
+
+.ref-detail-back { margin-bottom: 14px; }
+
+/* Vista saliente (grilla→detalle o detalle→grilla): se agrega por JS antes
+   de ocultar, para no pisar alturas entre las dos vistas (el equivalente
+   vanilla de `AnimatePresence mode="wait"`). `!important` porque pisa el
+   `animation` de entrada que la misma vista puede tener (`.ref-detail`). */
+@keyframes ref-view-out {
+  to { opacity: 0; transform: scale(.98); }
+}
+.ref-view-leave {
+  animation: ref-view-out .16s ease-in both !important;
+}
+
 .ref-ev {
   padding: 15px 0 17px;
   border-bottom: 1px solid var(--line-soft, #1d242e);
@@ -1837,16 +2139,6 @@
   margin: 6px 0 0;
   font: 400 11px/1.5 var(--sans, sans-serif);
   color: var(--fg-faint, #5d6876);
-}
-
-/* Linux Ubuntu (What2Log, 2026-10-12). Mismo lenguaje visual que Windows,
-   con su propio encabezado de sección. */
-.ref-linux { margin-top: 20px; border-top: 1px solid var(--line, #262e3a); padding-top: 14px; }
-.ref-linux > h3 {
-  margin: 0 0 8px;
-  font: 700 13px/1.3 var(--display, var(--mono, monospace));
-  color: var(--accent, #4da3ff);
-  letter-spacing: .04em;
 }
 
 /* Atomic Red Team: de la técnica al comando real (2026-10-12). Sección

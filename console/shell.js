@@ -823,11 +823,13 @@ function stepButton(it, block) {
     b.setAttribute("aria-current", "true");
   }
 
-  // El tooltip dice de qué tipo es y qué enseña. El tipo también está en la
-  // marca y en la etiqueta: nunca solo en el color.
+  // El tooltip dice de qué tipo es. El tipo también está en la marca y en
+  // la etiqueta: nunca solo en el color. `teaches` solo entra una vez
+  // resuelto — antes de eso, para ejercicios con trampa (ej. T0-2), es la
+  // respuesta completa servida en un hover antes de intentarlo siquiera.
   b.title = `${meta.label} · ${it.id}`
     + (it.level ? ` · ${it.level}` : "")
-    + (it.teaches ? `\nEnseña: ${it.teaches}` : "")
+    + (it.done && it.teaches ? `\nEnseña: ${it.teaches}` : "")
     + `\n${it.title}`;
 
   b.append(node("span", "tr-item-mark", it.done ? "✓" : meta.mark));
@@ -1495,12 +1497,14 @@ function renderExercise() {
   q("#tr-id").textContent = ex.id;
   // Solo la primera línea del `teaches`. Varios ejercicios traen un párrafo
   // entero ahí, y en versalitas ocupaba tres renglones del encabezado y
-  // empujaba el badge fuera de la fila. El texto completo sigue disponible en
-  // el tooltip del paso en el mapa, que es donde se lee antes de abrirlo.
+  // empujaba el badge fuera de la fila.
   const teaches = (ex.teaches || "").trim().split("\n")[0];
   const t = q("#tr-teaches");
   t.textContent = teaches ? "enseña: " + teaches : "";
-  t.title = (ex.teaches || "").trim();
+  // El tooltip con el texto completo solo se habilita ya resuelto — antes,
+  // para un ejercicio con trampa (ej. T0-2), `teaches` ES la respuesta: un
+  // hover sobre el badge la serviría entera antes de intentarlo.
+  t.title = (st.solved || st.revealed) ? (ex.teaches || "").trim() : "";
 
   // El nivel (T0/T1/T2) sigue siendo la dificultad del ejercicio y se muestra
   // como tal — pero ya no es lo que se navega.
@@ -1851,6 +1855,20 @@ function wireTraining() {
  * `trap` es lo más valioso de cada ficha —es lo que hace que el dato no se
  * aplique mal— así que va destacado, no al final en letra chica. */
 
+/* La sección "Event IDs de Windows" vive en dos vistas dentro del mismo
+ * overlay: grilla de tarjetas colapsadas (default) y detalle de UNA tarjeta
+ * a pantalla completa (reemplaza la grilla, no la tapa). `REF_EVENTS.back`
+ * es la función que vuelve a la grilla desde el detalle actual, o `null` si
+ * ya se está en la grilla — así el handler de Esc de `wireReference` sabe
+ * si debe volver un nivel o cerrar el overlay entero (dos niveles de Esc,
+ * igual que RiskClassification.tsx del otro proyecto de Brian). */
+const REF_EVENTS = { back: null };
+
+function prefersReducedMotion() {
+  return !!(window.matchMedia
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
 async function openReference() {
   if (!SH.ref || !SH.atomics || !SH.telemetry || !SH.forensics || !SH.sysmon || !SH.powershell) {
     const [r, ra, rt, rf, rs, rp] = await Promise.all([
@@ -1871,17 +1889,28 @@ async function openReference() {
     SH.forensics = rf.ok ? rf.reference : null;
     SH.sysmon = rs.ok ? rs.reference : null;
     SH.powershell = rp.ok ? rp.reference : null;
-    renderReference();
   }
+  // `renderReference()` SIEMPRE (no solo cuando recién se fetchea): el
+  // picker Windows/Linux tiene que aparecer en CADA apertura, nunca
+  // recordar la elección anterior (pedido de Brian). Reconstruir el DOM
+  // desde los datos ya cacheados en `SH.*` es barato y, de paso, resetea
+  // cualquier tarjeta que hubiera quedado en detalle de una apertura
+  // previa — exactamente lo que el comentario de `buildEventsSection` ya
+  // asumía que pasaba.
+  const l1 = renderReference();
   SH.refBack = document.activeElement;
   q("#ref-overlay").hidden = false;
-  q("#btn-ref-close").focus({ preventScroll: true });
+  l1.focus();
 }
 
 function closeReference() {
   q("#ref-overlay").hidden = true;
   if (SH.refBack && SH.refBack.focus) SH.refBack.focus({ preventScroll: true });
   SH.refBack = null;
+  // El botón "✕" y el atajo `?` cierran el overlay ENTERO sin importar si
+  // había una tarjeta de Event ID en detalle — limpiar el estado acá evita
+  // que la próxima apertura herede un "volver" de una sesión anterior.
+  REF_EVENTS.back = null;
 }
 
 function refOpen() { return !q("#ref-overlay").hidden; }
@@ -2020,18 +2049,42 @@ function wireTeacherChat() {
   }, true);
 }
 
-function renderReference() {
-  const ref = SH.ref;
-  q("#ref-title").textContent = ref.title;
+/* La sección "Event IDs de Windows" (y su hermana Linux, más abajo) como
+ * grilla de tarjetas colapsadas + detalle a pantalla completa (pedido de
+ * Brian, inspirado en RiskClassification.tsx de su otro proyecto: grilla
+ * SIEMPRE colapsada — nunca un acordeón que crece y empuja a las demás— y
+ * un panel de detalle que REEMPLAZA la grilla, nunca convive con ella).
+ *
+ * Dato-driven: no asume ningún número de eventos (hoy son 13, el código no
+ * lo sabe). Cada apertura de `renderReference()` reconstruye grilla y
+ * detalle desde cero, así que el estado siempre arranca en la grilla.
+ *
+ * Animación: "salir antes de entrar" como `AnimatePresence mode="wait"` del
+ * ejemplo, pero sin esa librería — `.ref-view-leave` se agrega a la vista
+ * saliente, un `setTimeout` (0 si `prefers-reduced-motion`) espera a que
+ * termine antes de ocultarla y mostrar la otra. La entrada de la grilla no
+ * necesita clase propia: alternar `hidden` reinicia la animación por
+ * tarjeta (`.ref-card`) sola, porque `display:none → block` reinicia
+ * cualquier animación CSS del subárbol.
+ *
+ * `onBackToPicker`: tercer nivel nuevo (picker Windows/Linux → grilla →
+ * detalle). Cuando la grilla vuelve a mostrarse (desde el detalle, o al
+ * entrar por primera vez desde el picker) `REF_EVENTS.back` pasa a ser
+ * ESTA función — así Esc en la grilla vuelve al picker en vez de cerrar
+ * el overlay entero. `null` (sin picker) preserva el comportamiento viejo
+ * para quien llame a esto sin ese tercer nivel. */
+function buildEventsSection(events, onBackToPicker) {
+  const wrap = node("div", "ref-events");
+  const grid = node("div", "ref-grid");
+  const detail = node("div", "ref-detail");
+  detail.hidden = true;
 
-  const body = q("#ref-body");
-  body.replaceChildren();
+  function renderDetailContent(ev) {
+    const back = node("button", "ref-detail-back small ghost");
+    back.type = "button";
+    back.textContent = `← Volver a los ${events.length} Event IDs`;
+    back.addEventListener("click", () => { if (REF_EVENTS.back) REF_EVENTS.back(); });
 
-  const intro = node("div", "ref-intro prose");
-  intro.innerHTML = mdBlock(ref.intro);
-  body.append(intro);
-
-  for (const ev of ref.events) {
     const card = node("article", "ref-ev");
 
     const head = node("header", "ref-ev-h");
@@ -2110,35 +2163,91 @@ function renderReference() {
       card.append(a);
     }
 
-    body.append(card);
+    detail.replaceChildren(back, card);
   }
 
-  // Linux Ubuntu (What2Log, 2026-10-12). Forma distinta a Windows a
-  // propósito: no hay Event ID, hay un patrón de texto en un archivo plano.
-  if (ref.linux && ref.linux.logs && ref.linux.logs.length) {
-    const lx = node("div", "ref-linux");
-    lx.append(node("h3", null, `Linux ${ref.linux.distro || ""}`.trim()));
-    if (ref.linux.note) {
-      const note = node("div", "ref-intro prose");
-      note.innerHTML = mdBlock(ref.linux.note);
-      lx.append(note);
-    }
+  function showDetail(ev, cardEl) {
+    REF_EVENTS.back = () => showGrid(cardEl);
+    const delay = prefersReducedMotion() ? 0 : 160;
+    grid.classList.add("ref-view-leave");
+    setTimeout(() => {
+      grid.hidden = true;
+      grid.classList.remove("ref-view-leave");
+      renderDetailContent(ev);
+      detail.hidden = false;
+      const back = detail.querySelector(".ref-detail-back");
+      if (back) back.focus({ preventScroll: true });
+    }, delay);
+  }
 
-    for (const l of ref.linux.logs) {
-      const card = node("article", "ref-ev");
-      const head = node("header", "ref-ev-h");
-      head.append(node("span", "ref-ev-id", l.log_file || ""));
-      head.append(node("span", "ref-ev-n", l.name));
-      card.append(head);
-      card.append(node("p", "ref-ev-q", l.question));
+  function showGrid(focusEl) {
+    // Antes del picker esto cerraba el overlay (Esc en la grilla = tope).
+    // Ahora la grilla es un nivel intermedio: Esc vuelve al picker.
+    REF_EVENTS.back = onBackToPicker || null;
+    const delay = prefersReducedMotion() ? 0 : 160;
+    detail.classList.add("ref-view-leave");
+    setTimeout(() => {
+      detail.hidden = true;
+      detail.classList.remove("ref-view-leave");
+      detail.replaceChildren();
+      grid.hidden = false;
+      const target = focusEl || grid.querySelector(".ref-card");
+      if (target && target.focus) target.focus({ preventScroll: true });
+    }, delay);
+  }
 
+  for (const ev of events) {
+    const cardBtn = node("button", "ref-card");
+    cardBtn.type = "button";
+    const head = node("div", "ref-card-h");
+    head.append(node("span", "ref-card-id", String(ev.id)));
+    head.append(node("span", "ref-card-n", ev.name));
+    cardBtn.append(head);
+    if (ev.question) cardBtn.append(node("p", "ref-card-q", ev.question));
+    cardBtn.addEventListener("click", () => showDetail(ev, cardBtn));
+    grid.append(cardBtn);
+  }
+
+  wrap.append(grid, detail);
+  return wrap;
+}
+
+/* Hermana de `buildEventsSection`, para los logs de Linux (What2Log,
+ * 2026-10-12 — ver comentario de `renderReference`). Mismo patrón
+ * grilla+detalle y mismas clases CSS (`.ref-grid`/`.ref-card`/
+ * `.ref-detail`/`.ref-ev`/...), adaptado a los campos de Linux: no hay
+ * Event ID numérico (`log_file` en vez de `id`), y `grep` puede ser un
+ * string o un objeto con variantes (login/grupo con varios patrones).
+ * Dato-driven: no asume 7 logs, usa `logs.length`. */
+function buildLinuxSection(logs, onBackToPicker) {
+  const wrap = node("div", "ref-events");
+  const grid = node("div", "ref-grid");
+  const detail = node("div", "ref-detail");
+  detail.hidden = true;
+
+  function renderDetailContent(l) {
+    const back = node("button", "ref-detail-back small ghost");
+    back.type = "button";
+    back.textContent = `← Volver a los ${logs.length} logs`;
+    back.addEventListener("click", () => { if (REF_EVENTS.back) REF_EVENTS.back(); });
+
+    const card = node("article", "ref-ev");
+
+    const head = node("header", "ref-ev-h");
+    head.append(node("span", "ref-ev-id", l.log_file || ""));
+    head.append(node("span", "ref-ev-n", l.name));
+    card.append(head);
+
+    card.append(node("p", "ref-ev-q", l.question));
+
+    if (l.grep) {
       const cmds = node("div", "ref-fields");
       if (typeof l.grep === "string") {
         const row = node("div", "ref-field");
         row.append(node("code", "ref-field-n", "grep"));
         row.append(node("code", "ref-cmd", l.grep));
         cmds.append(row);
-      } else if (l.grep && typeof l.grep === "object") {
+      } else if (typeof l.grep === "object") {
         // Varias variantes (ej. grupo creado / miembro agregado / ...).
         for (const [label, cmd] of Object.entries(l.grep)) {
           const row = node("div", "ref-field");
@@ -2148,23 +2257,352 @@ function renderReference() {
         }
       }
       card.append(cmds);
-
-      if (l.detail) {
-        const d = node("div", "ref-ev-d prose");
-        d.innerHTML = mdBlock(l.detail);
-        card.append(d);
-      }
-      if (l.trap) {
-        const trap = node("div", "ref-trap");
-        trap.append(node("span", "ref-trap-k", "la trampa"));
-        const t = node("div", "ref-trap-v");
-        t.innerHTML = mdBlock(l.trap);
-        trap.append(t);
-        card.append(trap);
-      }
-      lx.append(card);
     }
-    body.append(lx);
+
+    if (l.detail) {
+      const d = node("div", "ref-ev-d prose");
+      d.innerHTML = mdBlock(l.detail);
+      card.append(d);
+    }
+
+    if (l.trap) {
+      const trap = node("div", "ref-trap");
+      trap.append(node("span", "ref-trap-k", "la trampa"));
+      const t = node("div", "ref-trap-v");
+      t.innerHTML = mdBlock(l.trap);
+      trap.append(t);
+      card.append(trap);
+    }
+
+    detail.replaceChildren(back, card);
+  }
+
+  function showDetail(l, cardEl) {
+    REF_EVENTS.back = () => showGrid(cardEl);
+    const delay = prefersReducedMotion() ? 0 : 160;
+    grid.classList.add("ref-view-leave");
+    setTimeout(() => {
+      grid.hidden = true;
+      grid.classList.remove("ref-view-leave");
+      renderDetailContent(l);
+      detail.hidden = false;
+      const back = detail.querySelector(".ref-detail-back");
+      if (back) back.focus({ preventScroll: true });
+    }, delay);
+  }
+
+  function showGrid(focusEl) {
+    REF_EVENTS.back = onBackToPicker || null;
+    const delay = prefersReducedMotion() ? 0 : 160;
+    detail.classList.add("ref-view-leave");
+    setTimeout(() => {
+      detail.hidden = true;
+      detail.classList.remove("ref-view-leave");
+      detail.replaceChildren();
+      grid.hidden = false;
+      const target = focusEl || grid.querySelector(".ref-card");
+      if (target && target.focus) target.focus({ preventScroll: true });
+    }, delay);
+  }
+
+  for (const l of logs) {
+    const cardBtn = node("button", "ref-card");
+    cardBtn.type = "button";
+    const head = node("div", "ref-card-h");
+    // El path completo ("/var/log/auth.log") desborda una tarjeta chica
+    // dos logs lo comparten (auth.log) así que el nombre completo se ve
+    // igual en el detalle, donde sí hay lugar. En la tarjeta alcanza el
+    // nombre de archivo.
+    const shortFile = (l.log_file || "").split("/").filter(Boolean).pop() || l.log_file || "";
+    head.append(node("span", "ref-card-id", shortFile));
+    head.append(node("span", "ref-card-n", l.name));
+    cardBtn.append(head);
+    if (l.question) cardBtn.append(node("p", "ref-card-q", l.question));
+    cardBtn.addEventListener("click", () => showDetail(l, cardBtn));
+    grid.append(cardBtn);
+  }
+
+  wrap.append(grid, detail);
+  return wrap;
+}
+
+/* Carrusel navegable estilo "selección de personaje" (pedido de Brian:
+ * "quiero un buen diseño... nada de cosas simples y planas"). Reusado para
+ * las dos listas de Referencias: el nivel 1 (5 secciones) y el sub-nivel de
+ * Windows (3 telemetrías) — misma lógica de rotación/teclado/click, solo
+ * cambia la lista de ítems.
+ *
+ * items: [{ img?, badge?, label, labelInImage?, onSelect }]
+ *   - img: ruta del ícono/portada. Si falta, se muestra `badge` (texto
+ *     corto) en una placa chaflanada en su lugar — el sub-nivel de Windows
+ *     no tiene PNG propio para sus 3 opciones.
+ *   - labelInImage: true cuando el PNG ya trae el nombre escrito adentro
+ *     (las 3 fichas nuevas: Atomic Red Team, Telemetría, Triage forense) —
+ *     evita un <span> de label aparte que duplicaría el texto. En falso
+ *     (Windows/Linux, cuyos íconos son solo el símbolo) sí se agrega.
+ *
+ * Teclado (foco en el carrusel): ←/→ rota con wrap-around (de la última
+ * vuelve a la primera y viceversa); Enter/Space confirma el ítem CENTRAL.
+ * Click: cada tarjeta es su propio <button> con su propio handler — un
+ * click en CUALQUIER tarjeta visible (central o lateral, aunque esté más
+ * chica/tenue) selecciona Y confirma de una, sin pasar primero por el
+ * centro con las flechas.
+ *
+ * Devuelve { el, focus() }: `el` es lo que hay que appendear al DOM,
+ * `focus()` pone el foco en el carrusel (mismo uso que `target.focus()` en
+ * `showGrid`/`showDetail` de `buildEventsSection`, más abajo). */
+function buildCarousel(items, title) {
+  const wrap = node("div", "ref-carousel");
+
+  const head = node("div", "ref-carousel-head");
+  head.append(node("h3", "ref-carousel-title", title));
+  wrap.append(head);
+
+  const stage = node("div", "ref-carousel-stage");
+  stage.tabIndex = 0;
+  stage.setAttribute("role", "listbox");
+  stage.setAttribute("aria-label", title);
+
+  const prevBtn = node("button", "ref-carousel-arrow ref-carousel-arrow-prev", "‹");
+  prevBtn.type = "button";
+  prevBtn.setAttribute("aria-label", "Anterior");
+
+  const nextBtn = node("button", "ref-carousel-arrow ref-carousel-arrow-next", "›");
+  nextBtn.type = "button";
+  nextBtn.setAttribute("aria-label", "Siguiente");
+
+  const track = node("div", "ref-carousel-track");
+
+  const n = items.length;
+  let current = 0;
+
+  const cards = items.map((it) => {
+    const card = node("button", "ref-carousel-card");
+    card.type = "button";
+    // La navegación de teclado vive en `stage` (las flechas rotan, Enter/
+    // Space confirma el centro) — sacar las tarjetas del tab order evita
+    // 3-5 paradas de Tab para llegar a donde ya llegan las flechas. El
+    // click sigue andando: no depende del foco.
+    card.tabIndex = -1;
+    card.setAttribute("role", "option");
+
+    if (it.img) {
+      const img = node("img", "ref-carousel-img");
+      img.src = it.img;
+      img.alt = it.labelInImage ? (it.label || "") : "";
+      card.append(img);
+    } else if (it.badge) {
+      card.append(node("span", "ref-carousel-badge", it.badge));
+    }
+
+    if (it.label && !it.labelInImage) {
+      card.append(node("span", "ref-carousel-label", it.label));
+    }
+
+    card.addEventListener("click", () => select(items.indexOf(it), true));
+    track.append(card);
+    return card;
+  });
+
+  function render() {
+    cards.forEach((card, i) => {
+      let d = i - current;
+      if (d > n / 2) d -= n;
+      if (d < -n / 2) d += n;
+      card.style.setProperty("--d", String(d));
+      card.classList.remove("is-center", "is-near", "is-far", "is-hidden");
+      if (d === 0) card.classList.add("is-center");
+      else if (Math.abs(d) === 1) card.classList.add("is-near");
+      else if (Math.abs(d) === 2) card.classList.add("is-far");
+      else card.classList.add("is-hidden");
+      card.setAttribute("aria-selected", d === 0 ? "true" : "false");
+    });
+  }
+
+  function select(i, confirmToo) {
+    current = ((i % n) + n) % n;
+    render();
+    if (confirmToo) confirm();
+  }
+
+  function confirm() {
+    const it = items[current];
+    if (it && typeof it.onSelect === "function") it.onSelect();
+  }
+
+  prevBtn.addEventListener("click", () => select(current - 1));
+  nextBtn.addEventListener("click", () => select(current + 1));
+
+  stage.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft") { ev.preventDefault(); select(current - 1); }
+    else if (ev.key === "ArrowRight") { ev.preventDefault(); select(current + 1); }
+    else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); confirm(); }
+  });
+
+  stage.append(prevBtn, track, nextBtn);
+  wrap.append(stage);
+  render();
+
+  return {
+    el: wrap,
+    focus() { stage.focus({ preventScroll: true }); },
+  };
+}
+
+/* ── Referencias — carrusel de 2 niveles ─────────────────────────────────
+ * Reemplaza al picker diagonal de 2 opciones (split por `clip-path`) que
+ * había antes: Brian lo vio, le gustó la idea pero pidió un carrusel de
+ * verdad ("como una pantalla de selección de personaje"), y de paso notó
+ * que el overlay tiene 7 secciones, no 2.
+ *
+ * Nivel 1 (5 opciones): Windows, Linux, Atomic Red Team, Telemetría,
+ * Triage forense. Nivel 2, SOLO dentro de Windows (3 opciones): Event
+ * IDs, Sysmon, PowerShell — decisión de Brian: Sysmon/PowerShell son
+ * telemetría específica de Windows, no secciones hermanas de nivel 1.
+ * Mismo `buildCarousel` para los dos niveles, dos listas de ítems.
+ *
+ * Se muestra SIEMPRE al abrir el overlay — no se recuerda la elección
+ * entre aperturas (igual que el picker viejo).
+ *
+ * Esc sube un nivel por vez (mecanismo sin cambios, `REF_EVENTS.back`):
+ * detalle → grilla (dentro de Event IDs) → sub-carrusel de Windows (si se
+ * entró por ahí) → carrusel de nivel 1 → overlay entero. */
+function renderReference() {
+  const ref = SH.ref;
+  q("#ref-title").textContent = ref.title;
+
+  const body = q("#ref-body");
+  body.replaceChildren();
+  REF_EVENTS.back = null;
+
+  const hasWindowsEvents = !!(ref.events && ref.events.length);
+  const hasLinux = !!(ref.linux && ref.linux.logs && ref.linux.logs.length);
+  // Sysmon/PowerShell viven en bloques más abajo en este archivo (sin
+  // cambios de contenido), pero hace falta saber de antemano si alguno de
+  // los 3 existe para decidir si Windows aparece en el carrusel de nivel 1.
+  const sysmon = SH.sysmon;
+  const pwsh = SH.powershell;
+  const hasSysmon = !!(sysmon && sysmon.full_catalog);
+  const hasPwsh = !!(pwsh && (pwsh.triage_cmdlets || pwsh.obfuscation));
+  const hasWindows = hasWindowsEvents || hasSysmon || hasPwsh;
+
+  // Transición compartida entre vistas top-level y entre las 3 del
+  // sub-carrusel de Windows — mismo "salida, esperar, entrada" que el
+  // picker viejo tenía hardcodeado dos veces (`showPicker`/`showView`).
+  function switchView(fromEl, toEl, focusFn) {
+    if (!fromEl || fromEl === toEl) {
+      if (toEl) toEl.hidden = false;
+      if (focusFn) focusFn();
+      return;
+    }
+    const delay = prefersReducedMotion() ? 0 : 160;
+    fromEl.classList.add("ref-view-leave");
+    setTimeout(() => {
+      fromEl.hidden = true;
+      fromEl.classList.remove("ref-view-leave");
+      if (toEl) toEl.hidden = false;
+      if (focusFn) focusFn();
+    }, delay);
+  }
+
+  function focusFirstIn(view) {
+    const target = view.querySelector(".ref-card") || view.querySelector(".ref-detail-back") || view;
+    if (target && target.focus) target.focus({ preventScroll: true });
+  }
+
+  const l1Items = [];
+  let activeTop = null; // pasa a ser `l1Node` una vez armado el carrusel
+
+  function showLevel1() {
+    REF_EVENTS.back = null;
+    switchView(activeTop, l1Node, () => l1.focus());
+    activeTop = l1Node;
+  }
+  function goTop(view, focusFn) {
+    REF_EVENTS.back = showLevel1;
+    switchView(activeTop, view, focusFn);
+    activeTop = view;
+  }
+
+  // Sub-carrusel de Windows: declarado ACÁ (no dentro de un solo `if`)
+  // porque Sysmon y PowerShell son bloques que están físicamente más abajo
+  // en este archivo — necesitan poder sumarse a `winItems` sin que todo
+  // ese código tenga que mudarse de lugar.
+  const winArea = node("div", "ref-win-area");
+  const winItems = [];
+  let activeWin = null;
+  let winNode = null;
+  let winCarousel = null;
+
+  function showWinCarousel() {
+    REF_EVENTS.back = showLevel1;
+    switchView(activeWin, winNode, () => winCarousel.focus());
+    activeWin = winNode;
+  }
+  function goWin(view, focusFn) {
+    REF_EVENTS.back = showWinCarousel;
+    switchView(activeWin, view, focusFn);
+    activeWin = view;
+  }
+
+  let windowsView = null;
+  if (hasWindows) {
+    windowsView = node("div", "ref-os-view");
+    windowsView.hidden = true;
+    const topBack = node("button", "ref-detail-back small ghost", "← Referencias");
+    topBack.type = "button";
+    topBack.addEventListener("click", showLevel1);
+    windowsView.append(topBack, winArea);
+  }
+
+  if (hasWindowsEvents) {
+    const eventsSubview = node("div", "ref-os-view");
+    eventsSubview.hidden = true;
+    const back = node("button", "ref-detail-back small ghost", "← Windows");
+    back.type = "button";
+    back.addEventListener("click", showWinCarousel);
+    eventsSubview.append(back);
+
+    const intro = node("div", "ref-intro prose");
+    intro.innerHTML = mdBlock(ref.intro);
+    eventsSubview.append(intro);
+    eventsSubview.append(buildEventsSection(ref.events, showWinCarousel));
+    winArea.append(eventsSubview);
+
+    winItems.push({
+      badge: "IDs",
+      label: "Event IDs",
+      onSelect: () => goWin(eventsSubview, () => focusFirstIn(eventsSubview)),
+    });
+  }
+
+  // Linux Ubuntu (What2Log, 2026-10-12). Mismo tratamiento grilla+detalle
+  // que Windows, ahora elegido desde el carrusel de nivel 1 en vez del
+  // picker — forma distinta de dato (no hay Event ID, hay un patrón de
+  // texto en un archivo plano), misma experiencia de consulta.
+  if (hasLinux) {
+    const linuxView = node("div", "ref-os-view");
+    linuxView.hidden = true;
+    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    back.type = "button";
+    back.addEventListener("click", showLevel1);
+    linuxView.append(back);
+
+    linuxView.append(node("h3", null, `Linux ${ref.linux.distro || ""}`.trim()));
+    if (ref.linux.note) {
+      const note = node("div", "ref-intro prose");
+      note.innerHTML = mdBlock(ref.linux.note);
+      linuxView.append(note);
+    }
+    linuxView.append(buildLinuxSection(ref.linux.logs, showLevel1));
+    body.append(linuxView);
+
+    const distroLabel = ref.linux.distro ? `Linux (${ref.linux.distro})` : "Linux";
+    l1Items.push({
+      img: "img/os-linux.png",
+      label: distroLabel,
+      onSelect: () => goTop(linuxView, () => focusFirstIn(linuxView)),
+    });
   }
 
   // Atomic Red Team: de la técnica al comando real (2026-10-12). Sección
@@ -2261,12 +2699,25 @@ function renderReference() {
       }
     }
 
-    body.append(ax);
+    const atomicsView = node("div", "ref-os-view");
+    atomicsView.hidden = true;
+    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    back.type = "button";
+    back.addEventListener("click", showLevel1);
+    atomicsView.append(back, ax);
+    body.append(atomicsView);
+
+    l1Items.push({
+      img: "img/ref-atomic.png",
+      label: atomics.title || "Atomic Red Team",
+      labelInImage: true,
+      onSelect: () => goTop(atomicsView, () => focusFirstIn(atomicsView)),
+    });
   }
 
-  // DetectionLab: de dónde sale cada log (2026-10-12). Tercera sección
-  // hermana — Windows, Linux, Atomic Red Team, y ahora la arquitectura de
-  // dónde sale cada fuente de telemetría.
+  // DetectionLab: de dónde sale cada log (2026-10-12). Hermana de nivel 1
+  // del carrusel de Referencias — antes sección siempre visible debajo del
+  // picker, ahora detrás de su propia tarjeta.
   const telemetry = SH.telemetry;
   if (telemetry && telemetry.sources && telemetry.sources.length) {
     const tx = node("div", "ref-atomics");
@@ -2338,12 +2789,23 @@ function renderReference() {
       }
     }
 
-    body.append(tx);
+    const telemetryView = node("div", "ref-os-view");
+    telemetryView.hidden = true;
+    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    back.type = "button";
+    back.addEventListener("click", showLevel1);
+    telemetryView.append(back, tx);
+    body.append(telemetryView);
+
+    l1Items.push({
+      img: "img/ref-telemetry.png",
+      label: telemetry.title || "Arquitectura de telemetría",
+      labelInImage: true,
+      onSelect: () => goTop(telemetryView, () => focusFirstIn(telemetryView)),
+    });
   }
 
-  // Velociraptor: cuando el log no alcanza (2026-10-12). Cuarta sección
-  // hermana — Windows, Linux, Atomic Red Team, telemetría, y ahora triage
-  // forense en vivo.
+  // Velociraptor: cuando el log no alcanza (2026-10-12). Hermana de nivel 1.
   const forensics = SH.forensics;
   if (forensics && forensics.artifacts && forensics.artifacts.length) {
     const fx = node("div", "ref-atomics");
@@ -2422,13 +2884,28 @@ function renderReference() {
       }
     }
 
-    body.append(fx);
+    const forensicsView = node("div", "ref-os-view");
+    forensicsView.hidden = true;
+    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    back.type = "button";
+    back.addEventListener("click", showLevel1);
+    forensicsView.append(back, fx);
+    body.append(forensicsView);
+
+    l1Items.push({
+      img: "img/ref-forensics.png",
+      label: forensics.title || "Triage forense",
+      labelInImage: true,
+      onSelect: () => goTop(forensicsView, () => focusFirstIn(forensicsView)),
+    });
   }
 
-  // Sysmon explicado en sí mismo (2026-10-12). Quinta sección hermana:
-  // catálogo completo (compacto) + filosofía de diseño + fichas en
-  // profundidad para los IDs que conectan con contenido existente.
-  const sysmon = SH.sysmon;
+  // Sysmon explicado en sí mismo (2026-10-12). Ahora vive DENTRO de
+  // Windows (decisión de Brian: es telemetría específica de Windows, no
+  // una sección hermana de nivel 1) — catálogo completo (compacto) +
+  // filosofía de diseño + fichas en profundidad, sin cambios de contenido.
+  // `sysmon` ya está declarado arriba (hace falta desde el principio de
+  // la función para decidir si Windows aparece en el carrusel).
   if (sysmon && sysmon.full_catalog) {
     const sx = node("div", "ref-atomics");
     sx.append(node("h3", null, sysmon.title || "Sysmon"));
@@ -2521,12 +2998,24 @@ function renderReference() {
       }
     }
 
-    body.append(sx);
+    const sysmonSubview = node("div", "ref-os-view");
+    sysmonSubview.hidden = true;
+    const back = node("button", "ref-detail-back small ghost", "← Windows");
+    back.type = "button";
+    back.addEventListener("click", showWinCarousel);
+    sysmonSubview.append(back, sx);
+    winArea.append(sysmonSubview);
+
+    winItems.push({
+      badge: "SYS",
+      label: "Sysmon",
+      onSelect: () => goWin(sysmonSubview, () => focusFirstIn(sysmonSubview)),
+    });
   }
 
-  // PowerShell para SOC (2026-10-12). Sexta sección hermana: cmdlets de
-  // triage + cómo leer -enc ofuscado.
-  const pwsh = SH.powershell;
+  // PowerShell para SOC (2026-10-12). Mismo motivo que Sysmon: telemetría
+  // de Windows, ahora adentro. `pwsh` ya está declarado arriba (mismo
+  // motivo que `sysmon`).
   if (pwsh && (pwsh.triage_cmdlets || pwsh.obfuscation)) {
     const px = node("div", "ref-atomics");
     px.append(node("h3", null, pwsh.title || "PowerShell"));
@@ -2610,33 +3099,83 @@ function renderReference() {
       }
     }
 
-    body.append(px);
+    const pwshSubview = node("div", "ref-os-view");
+    pwshSubview.hidden = true;
+    const back = node("button", "ref-detail-back small ghost", "← Windows");
+    back.type = "button";
+    back.addEventListener("click", showWinCarousel);
+    pwshSubview.append(back, px);
+    winArea.append(pwshSubview);
+
+    winItems.push({
+      badge: "PS",
+      label: "PowerShell",
+      onSelect: () => goWin(pwshSubview, () => focusFirstIn(pwshSubview)),
+    });
   }
 
-  if (ref.further_reading && ref.further_reading.length) {
-    const more = node("div", "ref-more");
-    more.append(node("h3", null, "Para seguir leyendo"));
-    for (const l of ref.further_reading) {
-      const row = node("div", "ref-more-row");
-      const a = node("a", "ref-more-l", l.label);
-      a.href = l.url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      row.append(a);
-      if (l.note) row.append(node("p", "ref-more-n", l.note));
-      more.append(row);
+  // Con los 3 ítems del sub-carrusel de Windows ya completos (Event IDs
+  // puede faltar, Sysmon/PowerShell también — lo que sí haya), se arma el
+  // sub-carrusel y se cierra la tarjeta "Windows" del nivel 1.
+  if (windowsView) {
+    winCarousel = buildCarousel(winItems, "Windows");
+    winNode = winCarousel.el;
+    winArea.prepend(winNode);
+    activeWin = winNode;
+
+    // Lecturas de ampliación del propio `ref` (event-ids.yaml): son
+    // específicas de Windows (Microsoft Learn / Ultimate Windows Security),
+    // así que viven DENTRO de windowsView, no sueltas en el carrusel de
+    // nivel 1 — antes del carrusel este bloque se veía siempre al pie de
+    // la página; con el carrusel gateando el contenido, dejarlo fuera de
+    // windowsView lo mostraba en la pantalla de elección, antes de elegir
+    // nada (hallazgo propio, 2026-11-10, mientras verificaba el carrusel).
+    if (ref.further_reading && ref.further_reading.length) {
+      const more = node("div", "ref-more");
+      more.append(node("h3", null, "Para seguir leyendo"));
+      for (const l of ref.further_reading) {
+        const row = node("div", "ref-more-row");
+        const a = node("a", "ref-more-l", l.label);
+        a.href = l.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        row.append(a);
+        if (l.note) row.append(node("p", "ref-more-n", l.note));
+        more.append(row);
+      }
+      windowsView.append(more);
     }
-    body.append(more);
+
+    body.append(windowsView);
+
+    l1Items.push({
+      img: "img/os-windows.png",
+      label: "Windows",
+      onSelect: () => goTop(windowsView, () => {
+        if (activeWin === winNode) winCarousel.focus();
+        else focusFirstIn(activeWin);
+      }),
+    });
   }
+
+
+  // El carrusel de nivel 1 se arma AL FINAL (con `l1Items` ya completo,
+  // incluida la tarjeta de Windows recién agregada arriba) y se antepone
+  // al resto del contenido del overlay — es lo primero que se ve.
+  const l1 = buildCarousel(l1Items, "Referencias");
+  const l1Node = l1.el;
+  body.prepend(l1Node);
+  activeTop = l1Node;
+  // Se devuelve para que `openReference()` le dé foco DESPUÉS de sacar
+  // `hidden` del overlay — acá todavía está oculto, y un elemento dentro
+  // de un ancestro `hidden` no es focusable (hallazgo propio, 2026-11-10,
+  // verificando el carrusel recién construido: sin esto, las flechas no
+  // hacían nada hasta que el usuario tabulara o clickeara algo primero).
+  return l1;
 }
 
 function wireReference() {
   q("#btn-ref-close").addEventListener("click", closeReference);
-
-  // Clic en el fondo cierra; clic en la hoja, no.
-  q("#ref-overlay").addEventListener("click", (ev) => {
-    if (ev.target === q("#ref-overlay")) closeReference();
-  });
 
   document.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-ref-open]")) openReference();
@@ -2648,9 +3187,15 @@ function wireReference() {
       // listener del menú escucha en burbuja, así que hay que cortarle el
       // evento acá. Sin esto, consultar un Event ID y cerrarlo te saca del
       // paso en el que estabas.
+      //
+      // Hasta 4 niveles (carrusel de Referencias → sub-carrusel de
+      // Windows → grilla → detalle): mientras `REF_EVENTS.back` tenga una
+      // función, Esc sube un nivel. Solo cierra el overlay entero cuando
+      // ya se está en el carrusel de nivel 1 (`REF_EVENTS.back === null`).
       if (ev.key === "Escape") {
         ev.preventDefault();
         ev.stopImmediatePropagation();
+        if (REF_EVENTS.back) { REF_EVENTS.back(); return; }
         closeReference();
       }
       return;

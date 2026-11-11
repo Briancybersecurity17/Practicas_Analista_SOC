@@ -2266,7 +2266,17 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
               "vendor/addons/shaders/LuminosityHighPassShader.js",
           "/vendor/addons/shaders/OutputShader.js":
               "vendor/addons/shaders/OutputShader.js",
-          "/img/Soc_Menu.png": "img/Soc_Menu.png"}
+          "/img/Soc_Menu.png": "img/Soc_Menu.png",
+          # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
+          # antes de la grilla) — las imágenes originales de Brian viven en
+          # la raíz del proyecto, copiadas (no movidas) acá.
+          "/img/os-windows.png": "img/os-windows.png",
+          "/img/os-linux.png": "img/os-linux.png",
+          # Carrusel de 5 secciones de la referencia (`?`) — mismas 3
+          # imágenes de Brian, copiadas (no movidas) de la raíz del proyecto.
+          "/img/ref-atomic.png": "img/ref-atomic.png",
+          "/img/ref-telemetry.png": "img/ref-telemetry.png",
+          "/img/ref-forensics.png": "img/ref-forensics.png"}
 
 
 class Handler(BaseHTTPRequestHandler):

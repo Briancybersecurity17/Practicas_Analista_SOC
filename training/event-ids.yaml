@@ -58,9 +58,9 @@
 version: 1.0
 
 reference:
-  title: Event IDs de Windows — los 8 que importan
+  title: Event IDs de Windows — los que importan
   intro: |
-    Un SIEM te muestra el evento; el Event ID te dice **qué pasó**. Estos 8
+    Un SIEM te muestra el evento; el Event ID te dice **qué pasó**. Estos
     cubren la mayor parte de lo que vas a ver en L1/L2: inicio de sesión,
     ejecución de procesos, persistencia y antiforense.
 
