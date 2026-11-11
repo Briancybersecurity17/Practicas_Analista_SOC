@@ -98,8 +98,7 @@
     </nav>
 
     <p class="menu-foot">
-      ↑↓ para moverte · Enter para entrar · Esc para volver ·
-      <kbd>?</kbd> referencia de Event IDs
+      ↑↓ para moverte · Enter para entrar · Esc para volver
     </p>
   </div>
 </div>
@@ -422,7 +421,7 @@
            alcanza. Donde quedaste tiene que estar siempre a un clic. -->
       <button class="small" id="btn-tr-resume-top">Seguir ▸</button>
       <button class="small ghost" data-ref-open
-              title="Referencia de Event IDs (?)">? Event IDs</button>
+              title="Referencias — se abre con click, se cierra con Esc">◆ Referencias</button>
     </header>
 
     <div class="tr-body">
@@ -435,7 +434,7 @@
         <div class="tr-empty" id="tr-empty">
           <p>Elegí un paso del camino, o seguí por donde quedaste.</p>
           <button class="primary" id="btn-tr-resume">Continuar</button>
-          <p class="tr-empty-k">? abre la referencia de Event IDs</p>
+          <p class="tr-empty-k">◆ Referencias abre la consulta de Event IDs</p>
         </div>
 
         <!-- FICHA DE LECTURA (kind: card) ───────────────────────────────
@@ -1016,15 +1015,19 @@
   </main>
 </div>
 
-<!-- ══ REFERENCIA DE EVENT IDs (SPEC-v2 §3.5) ═══════════════════════════
-     Vive FUERA de las pantallas, no dentro de ninguna: se abre con `?`
-     desde cualquiera de ellas y se cierra con Esc, sin perder el paso en
-     el que estabas. Es material de consulta, no un paso del camino. -->
+<!-- ══ REFERENCIAS (SPEC-v2 §3.5) ════════════════════════════════════════
+     Vive FUERA de las pantallas, no dentro de ninguna: se abre con click en
+     el botón "◆ Referencias" (rediseño 2026-11-11 — antes era el atajo `?`)
+     y se cierra con Esc, sin perder el paso en el que estabas. Es material
+     de consulta, no un paso del camino. -->
 <div class="ref-overlay" id="ref-overlay" hidden role="dialog" aria-modal="true"
      aria-labelledby="ref-title">
   <div class="ref-sheet" id="ref-sheet">
     <header class="ref-head">
-      <h2 id="ref-title">Event IDs</h2>
+      <!-- Breadcrumb: el ÚNICO título de la hoja. Lo reescribe
+           renderReference() en cada salto de nivel
+           (REFERENCIAS → / WINDOWS → / EVENT IDS). -->
+      <h2 id="ref-title" class="ref-crumb">Referencias</h2>
       <span class="ref-hint">Esc para cerrar</span>
       <button class="small ghost" id="btn-ref-close" aria-label="Cerrar referencia">✕</button>
     </header>

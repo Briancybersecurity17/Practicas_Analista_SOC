@@ -362,6 +362,12 @@
   border: 1px solid var(--line, #262e3a);
   border-radius: var(--r, 4px);
   clip-path: var(--chamfer-sm, none);
+  /* Gap más corto que el de las demás `.sub-head`: con los 5 ítems
+     (Menú, título, progreso, Seguir, ◆ Referencias) los 14px del
+     default suman 687px y a 800px de ventana el último botón se caía a
+     una segunda fila sola (medido, 2026-11-11). Con 10px entran todos
+     en una línea y el banner no se parte. */
+  gap: 10px;
 }
 /* Filo de acento a la izquierda del título: lo que hace que la barra se lea
    como un banner con identidad y no como un recuadro genérico. */
@@ -1505,10 +1511,11 @@
 .tr-mod-why p { margin: 0 0 6px; }
 .tr-mod-why p:last-child { margin-bottom: 0; }
 
-/* ── REFERENCIA DE EVENT IDs (§3.5) ──────────────────────────────────────
-   Se abre con `?` desde cualquier pantalla. Es una capa sobre lo que estabas
-   haciendo, no otra pantalla: cerrarla te devuelve exactamente donde estabas,
-   y por eso el fondo se oscurece pero no desaparece. */
+/* ── REFERENCIAS (§3.5) ───────────────────────────────────────────────────
+   Se abre con click en el botón "◆ Referencias" (rediseño 2026-11-11 —
+   antes era el atajo `?`). Es una capa sobre lo que estabas haciendo, no
+   otra pantalla: cerrarla te devuelve exactamente donde estabas, y por eso
+   el fondo se oscurece pero no desaparece. */
 
 .ref-overlay[hidden] { display: none !important; }
 
@@ -1529,15 +1536,40 @@
 }
 
 .ref-sheet {
-  width: min(880px, 100%);
+  position: relative;
+  width: min(940px, 100%);
   /* El aire vertical que antes daba el padding del overlay. Como es margin del
      sheet (contenido), no desplaza el scrollport y no empuja el header sticky. */
   margin: 4vh 0;
-  background: var(--bg-panel, #141a22);
-  border: 1px solid var(--accent-dim, #2a4866);
+  /* PRIMITIVA DE PLACA del HUD (rediseño 2026-11-11): el fondo del sheet es
+     el rim neón de 2px y el contenido vive sobre una capa interior oscura
+     (`.ref-sheet::before`). Antes era un recuadro de 1px — "lo plano" que
+     Brian señaló. `--hud-rim` y `--chamfer-in` solo existen en hud.css: en
+     el tema sobrio caen al borde y al clip de siempre. El glow va en
+     box-shadow porque el clip-path recortaría un borde interior. */
+  padding: 2px;
+  background: var(--hud-rim, var(--accent-dim, #2a4866));
   border-radius: var(--r, 4px);
   clip-path: var(--chamfer, none);
+  box-shadow:
+    0 26px 46px -20px rgba(0, 0, 0, .85),
+    0 0 22px color-mix(in srgb, var(--accent, #4da3ff) 30%, transparent);
 }
+.ref-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg-panel, #141a22) 88%, var(--accent, #4da3ff)),
+    var(--bg-panel, #141a22) 42%);
+  box-shadow: inset 0 18px 30px -18px rgba(0, 0, 0, .9),
+              inset 0 0 26px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
+  clip-path: var(--chamfer-in, none);
+}
+.ref-sheet > .ref-head,
+.ref-sheet > .ref-body { position: relative; z-index: 1; }
 
 .ref-head {
   position: sticky;
@@ -1551,26 +1583,67 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 16px 20px 13px;
-  background: var(--bg-panel, #141a22);
+  padding: 14px 20px 13px;
+  /* Un degradado con tinte de acento arriba, a la manera del encabezado
+     del boceto — opaco, para que el contenido scrollee por debajo. */
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg-panel, #141a22) 82%, var(--accent, #4da3ff)),
+    var(--bg-panel, #141a22));
   border-bottom: 1px solid var(--line, #262e3a);
 }
-.ref-head h2 {
+
+/* Breadcrumb: chip chaflanado con rombo al frente. Es el ÚNICO título de
+   la hoja desde el rediseño 2026-11-11 — el h3 gigante "REFERENCIAS" del
+   carrusel se eliminó porque competía con el título de la vista. Los
+   tramos los escribe `setCrumb()` en `renderReference()`. */
+.ref-head h2.ref-crumb {
   margin: 0;
-  font: 700 15px/1 var(--display, var(--sans, sans-serif));
-  letter-spacing: .06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 12px;
+  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
+  letter-spacing: .16em;
   text-transform: uppercase;
   color: var(--accent, #4da3ff);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
+              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+}
+.ref-crumb::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  transform: rotate(45deg);
+}
+.ref-crumb-sep {
+  color: var(--accent-dim, #2a4866);
+  opacity: .8;
+  text-shadow: none;
+}
+.ref-crumb-here {
+  color: var(--fg, #d6dde6);
+  text-shadow: none;
 }
 .ref-hint {
   margin-left: auto;
   font: 400 10.5px/1 var(--mono, monospace);
   letter-spacing: .1em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  /* `--fg-faint` daba 3.7:1 (barrido de contraste 2026-11-11): el aviso
+     "Esc para cerrar" era el que menos se leía de todo el header. */
+  color: var(--fg-dim, #8b97a6);
 }
 
-.ref-body { padding: 18px 20px 24px; }
+.ref-body { padding: 20px 22px 26px; }
 
 /* ── Profesor de IA (overlay) — mismo molde que .ref-overlay/.ref-sheet/
    .ref-head (docs/superpowers/plans/2026-11-04-profesor-ia-chat-en-vivo-
@@ -1695,53 +1768,54 @@
 .ref-intro p:last-child { margin-bottom: 0; }
 .ref-intro strong { color: var(--fg, #d6dde6); }
 
-/* ── Carrusel de Referencias (2 niveles) ─────────────────────────────────
+/* ── Carrusel de Referencias (nivel 1) ────────────────────────────────────
    Reemplaza al picker diagonal de 2 opciones (split por `clip-path`) que
    había antes. Brian vio ese boceto, le gustó la idea pero pidió un
    carrusel de verdad ("como una pantalla de selección de personaje"), con
-   flechas que rotan y un título propio — y de paso notó que el overlay
-   tiene 7 secciones, no 2, así que el carrusel cubre eso con 2 niveles:
-   nivel 1 (Windows/Linux/Atomic Red Team/Telemetría/Triage forense) y,
-   solo dentro de Windows, un sub-carrusel de 3 (Event IDs/Sysmon/
-   PowerShell). Mismo componente (`buildCarousel` en shell.js) para los
-   dos niveles — esto es solo su CSS.
+   flechas que rotan — y de paso notó que el overlay tiene 7 secciones, no
+   2, así que el carrusel cubre las 5 de nivel 1 y Windows lleva sus 3
+   contenidos en pestañas (rediseño 2026-11-11: 4 niveles → 3). Sin título
+   propio — el breadcrumb del header es el único título de la hoja.
 
-   Ítem central grande con glow fuerte; vecinos a los costados más chicos
-   y tenues (insinúan que hay más para rotar) vía las clases
+   Tarjeta central grande con glow fuerte; las vecinas se achican y
+   atenúan (insinúan que hay más para rotar) vía las clases
    `.is-center`/`.is-near`/`.is-far`/`.is-hidden` que pone el JS según la
-   distancia (con wrap-around) al índice actual — `--d` es esa distancia
-   con signo, puesta inline por tarjeta. */
+   distancia (con wrap-around) al índice actual. `--d` es esa distancia con
+   signo y `--mag` la magnitud en píxeles de cada estado: el desplazamiento
+   es el producto `--d * --mag`.
+
+   El retrato NO va en un recuadro: los PNG tienen fondo transparente y
+   flotan sobre la tarjeta, con solo un halo de acento atrás (pedido de
+   Brian, 2026-11-11). */
 
 .ref-carousel {
   display: grid;
   justify-items: center;
-  gap: 14px;
+  gap: 16px;
   margin: 6px auto 22px;
 }
 .ref-carousel[hidden] { display: none; }
 
-.ref-carousel-head { display: flex; justify-content: center; }
-.ref-carousel-title {
-  margin: 0;
-  font: 700 17px/1 var(--display, var(--mono, monospace));
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--accent, #4da3ff);
-  text-shadow: 0 0 16px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+/* El rail lleva las flechas FUERA del stage: el stage tiene la máscara de
+   desvanecido en los bordes y las dejaba fantasma. */
+.ref-carousel-rail {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(980px, 100%);
 }
 
 .ref-carousel-stage {
   position: relative;
-  width: min(600px, 100%);
-  height: 232px;
+  flex: 1;
+  height: 336px;
   outline: none;
-  border-radius: var(--r, 4px);
   /* Las tarjetas vecinas se asoman a los costados a propósito (parte del
      efecto "selección de personaje") — una máscara las desvanece contra
      el borde del stage en vez de cortarlas en seco. */
   overflow: hidden;
-  mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
 }
 .ref-carousel-stage:focus-visible {
   outline: 2px solid var(--accent, #4da3ff);
@@ -1754,14 +1828,14 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 150px;
+  width: 256px;
+  height: 300px;
   margin: 0;
-  padding: 18px 12px 15px;
+  padding: 22px 16px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  gap: 6px;
   text-align: center;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
@@ -1771,28 +1845,35 @@
   font: inherit;
   cursor: pointer;
   --d: 0;
+  --mag: 620;
   --s: .4;
   --o: 0;
   --z: 0;
   /* La distancia `--d` (con signo, wrap-around) la pone el JS por
-     tarjeta; acá solo se traduce a desplazamiento horizontal. */
-  transform: translate(-50%, -50%) translateX(calc(var(--d) * 164px)) scale(var(--s));
+     tarjeta; `--mag` la da cada estado. Acá solo se traducen a
+     desplazamiento horizontal. */
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--mag) * 1px)) scale(var(--s));
   opacity: var(--o);
   z-index: var(--z);
   transition: transform .32s cubic-bezier(.22, .85, .3, 1), opacity .32s ease,
     border-color .18s, box-shadow .18s;
 }
 .ref-carousel-card.is-hidden { pointer-events: none; }
-.ref-carousel-card.is-far { --s: .62; --o: .28; --z: 1; }
-.ref-carousel-card.is-near { --s: .82; --o: .58; --z: 2; }
+.ref-carousel-card.is-far    { --mag: 420; --s: .56; --o: .34; --z: 1; }
+.ref-carousel-card.is-near   { --mag: 235; --s: .78; --o: .7;  --z: 2; }
 .ref-carousel-card.is-center {
+  --mag: 0;
   --s: 1;
   --o: 1;
   --z: 3;
   border-color: var(--accent, #4da3ff);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg-input, #0a0e14) 76%, var(--accent, #4da3ff)),
+    var(--bg-input, #0a0e14) 58%);
   box-shadow:
     0 0 0 1px var(--accent, #4da3ff),
-    0 0 26px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+    0 0 34px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent),
+    0 0 64px color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent);
 }
 .ref-carousel-card:hover { border-color: var(--accent, #4da3ff); }
 .ref-carousel-card:focus-visible {
@@ -1800,71 +1881,183 @@
   outline-offset: 2px;
 }
 
+/* RETRATO SIN CUADRO: la imagen tiene fondo transparente, así que flota
+   sobre la tarjeta — solo un halo de acento atrás (drop-shadow doble: uno
+   de brillo y uno de profundidad para que se despegue del panel). */
 .ref-carousel-img {
-  width: 60px;
-  height: 60px;
+  width: 116px;
+  height: 116px;
+  flex: 0 0 auto;
   object-fit: contain;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent));
+  filter:
+    drop-shadow(0 0 16px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent))
+    drop-shadow(0 4px 10px rgba(0, 0, 0, .55));
 }
-.ref-carousel-card.is-center .ref-carousel-img { width: 72px; height: 72px; }
-
-/* Placa para los 3 ítems del sub-carrusel de Windows (Event IDs/Sysmon/
-   PowerShell) — no tienen PNG propio, así que el "retrato" es tipográfico
-   en vez de una imagen. */
-.ref-carousel-badge {
-  width: 60px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-  font: 700 22px/1 var(--display, var(--mono, monospace));
-  letter-spacing: .02em;
-  color: var(--accent, #4da3ff);
-  background: var(--bg-panel, #141a22);
-  border: 1px solid var(--accent-dim, #2a4866);
-  border-radius: var(--r, 4px);
-  clip-path: var(--chamfer-sm, none);
-  text-shadow: 0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
-}
-.ref-carousel-card.is-center .ref-carousel-badge { width: 72px; height: 72px; font-size: 26px; }
+.ref-carousel-card.is-center .ref-carousel-img { width: 132px; height: 132px; }
 
 .ref-carousel-label {
-  font: 700 11.5px/1.25 var(--display, var(--mono, monospace));
-  letter-spacing: .05em;
+  margin-top: 6px;
+  font: 700 14px/1.25 var(--display, var(--mono, monospace));
+  letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--fg, #d6dde6);
 }
+.ref-carousel-card.is-center .ref-carousel-label { font-size: 16px; }
 
-.ref-carousel-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 5;
+/* Descripción: solo en la tarjeta central — en las vecinas no hay lugar
+   y distrae del nombre. Es contenido, no cromo: a `--fg-faint` daba
+   3.7:1 (barrido de contraste 2026-11-11), así que va en `--fg-dim`
+   (~5.2:1) — un escalón por debajo del nombre, que manda. */
+.ref-carousel-desc {
+  display: none;
+  font: 400 11.5px/1.55 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+  max-width: 216px;
+}
+.ref-carousel-card.is-center .ref-carousel-desc { display: block; }
+
+/* "Entrar": un cuadradito chaflanado con ↵ (pedido de Brian, 2026-11-11 —
+   antes era el texto "Entrar" con la tecla al lado). Es un <span>, no un
+   <button>: la tarjeta ya es un botón. Solo se muestra en la central. */
+.ref-go {
+  display: none;
+  margin-top: auto;
   width: 38px;
   height: 38px;
+  place-items: center;
+  clip-path: var(--chamfer-sm, none);
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 60%, transparent);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 22%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 5%, transparent));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent),
+              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent);
+  color: var(--accent, #4da3ff);
+  font: 700 17px/1 var(--mono, monospace);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+}
+.ref-carousel-card.is-center .ref-go { display: grid; }
+
+.ref-carousel-arrow {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
   margin: 0;
   padding: 0;
-  background: var(--bg-panel, #141a22);
+  background: var(--bg-input, #0a0e14);
   border: 1px solid var(--accent-dim, #2a4866);
-  border-radius: 50%;
+  clip-path: var(--chamfer-sm, none);
   color: var(--accent, #4da3ff);
-  font: 700 19px/1 var(--mono, monospace);
+  font: 700 18px/1 var(--mono, monospace);
   cursor: pointer;
-  transition: background .14s, border-color .14s, transform .14s;
+  transition: background .14s, border-color .14s, box-shadow .14s, transform .14s;
 }
-.ref-carousel-arrow-prev { left: 2px; }
-.ref-carousel-arrow-next { right: 2px; }
 .ref-carousel-arrow:hover,
 .ref-carousel-arrow:focus-visible {
   background: color-mix(in srgb, var(--accent, #4da3ff) 18%, transparent);
   border-color: var(--accent, #4da3ff);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent, #4da3ff) 40%, transparent);
 }
 .ref-carousel-arrow:focus-visible {
   outline: 2px solid var(--accent, #4da3ff);
   outline-offset: 2px;
 }
-.ref-carousel-arrow:active { transform: translateY(-50%) scale(.9); }
+.ref-carousel-arrow:active { transform: scale(.92); }
+
+/* Pie del carrusel: contador "01 / 05" + puntos romboidales (una
+   posición por tarjeta) + pista de teclado. */
+.ref-carousel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.ref-counter {
+  font: 700 12px/1 var(--display, var(--mono, monospace));
+  letter-spacing: .2em;
+  color: var(--accent, #4da3ff);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+}
+/* El "/ 05" total del contador: a `--fg-faint` era 3.7:1 y a 12px se
+   perdía junto al número en acento (barrido 2026-11-11). */
+.ref-counter em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--fg-dim, #8b97a6);
+  text-shadow: none;
+}
+.ref-dots { display: flex; gap: 9px; }
+.ref-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--line, #262e3a);
+  transform: rotate(45deg);
+  transition: background .2s, box-shadow .2s;
+}
+.ref-dot.is-on {
+  background: var(--accent, #4da3ff);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 70%, transparent);
+}
+/* Pista de teclado: 10px con `--fg-faint` era el texto de menor contraste
+   de toda la pantalla (3.7:1, barrido 2026-11-11). Sube a `--fg-dim`
+   (~5.2:1) y a 10.5px — sigue siendo la nota al pie, pero se lee. */
+.ref-carousel-kbd {
+  text-align: center;
+  font: 400 10.5px/1.5 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+
+/* ── Pestañas de Windows (rediseño 2026-11-11) ─────────────────────────────
+   Reemplazan al sub-carrusel de 3 opciones (4 niveles → 3): al entrar a
+   Windows ya se ve todo lo que hay adentro. La barra vive siempre arriba
+   del panel activo y el conteo ("Event IDs 13") viaja en la propia
+   pestaña. El DOM lo arma `buildTabs` en shell.js. */
+.ref-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 18px;
+  border-bottom: 1px solid var(--line, #262e3a);
+}
+/* Pestaña inactiva. `--fg-faint` daba 3.7:1 (barrido 2026-11-11): las
+   pestañas Sysmon/PowerShell apenas se distinguían del fondo. Con
+   `--fg-dim` (~5.2:1) siguen un escalón por debajo de la activa, que va
+   en acento — la jerarquía se mantiene, pero las tres se leen. */
+.ref-tab {
+  font: 700 11px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  padding: 11px 17px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--fg-dim, #8b97a6);
+  cursor: pointer;
+  clip-path: var(--chamfer-sm, none);
+  transition: color .16s, background .16s, border-color .16s;
+}
+.ref-tab:hover {
+  color: var(--fg-dim, #8b97a6);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 7%, transparent);
+}
+.ref-tab:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: -2px;
+}
+.ref-tab.is-on {
+  color: var(--accent, #4da3ff);
+  border-bottom-color: var(--accent, #4da3ff);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 2%, transparent));
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 40%, transparent);
+}
+.ref-tab-n { opacity: .55; font-weight: 500; margin-left: 6px; }
+.ref-tab-panel[hidden] { display: none; }
 
 /* Vista de UN sistema operativo (grilla+detalle, con su botón de volver
    al picker) — contenedor simple, sin `display` propio, así `[hidden]`
@@ -1939,6 +2132,7 @@
   background: var(--bg-hover, #1b222c);
   border-color: var(--accent, #4da3ff);
   transform: translateY(-2px);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent, #4da3ff) 22%, transparent);
 }
 .ref-card:focus-visible {
   outline: 2px solid var(--accent, #4da3ff);
@@ -1978,6 +2172,19 @@
 }
 
 .ref-detail-back { margin-bottom: 14px; }
+
+/* En el detalle, el ID pasa a ser el protagonista (boceto v3: 44px en
+   Orbitron con glow) — es lo que el ojo busca al entrar a la ficha. */
+.ref-detail .ref-ev-id {
+  font-size: 44px;
+  letter-spacing: .03em;
+  text-shadow: 0 0 20px color-mix(in srgb, var(--accent, #4da3ff) 50%, transparent);
+}
+.ref-detail .ref-ev-n {
+  font: 700 14px/1.3 var(--display, var(--mono, monospace));
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
 
 /* Vista saliente (grilla→detalle o detalle→grilla): se agrega por JS antes
    de ocultar, para no pisar alturas entre las dos vistas (el equivalente
@@ -2059,21 +2266,31 @@
 
 /* LA TRAMPA es lo más valioso de cada ficha: es lo que evita aplicar el dato
    mal. Va destacada, no al final en letra chica — un 4624 mal interpretado es
-   peor que no conocerlo. */
+   peor que no conocerlo. Caja cerrada en magenta (boceto v3), no una simple
+   barra lateral: es el único bloque de color saturado de la ficha. `--magenta`
+   solo existe en hud.css; en el tema sobrio cae a `--fg-dim` (mismo patrón
+   que los items drill) — NUNCA a la paleta de severidad, que es de las
+   alertas, no del cromo (SPEC-v2 §7.2.3). Antes la trampa era amarilla
+   (`--media`) directamente: en HUD eso competía con el ámbar de "media". */
 .ref-trap {
   display: grid;
   gap: 6px;
-  margin: 12px 0 10px;
-  padding: 12px 14px;
-  background: color-mix(in srgb, var(--media, #e3b341) 9%, var(--bg-input, #0a0e14));
-  border-left: 3px solid var(--media, #e3b341);
-  border-radius: var(--r, 4px);
+  margin: 16px 0 12px;
+  padding: 13px 15px;
+  clip-path: var(--chamfer-sm, none);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--magenta, var(--fg-dim, #8b97a6)) 14%, var(--bg-input, #0a0e14)),
+    color-mix(in srgb, var(--magenta, var(--fg-dim, #8b97a6)) 5%, var(--bg-input, #0a0e14)));
+  border: 1px solid color-mix(in srgb, var(--magenta, var(--fg-dim, #8b97a6)) 50%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--magenta, var(--fg-dim, #8b97a6)) 18%, transparent),
+              inset 0 0 18px color-mix(in srgb, var(--magenta, var(--fg-dim, #8b97a6)) 10%, transparent);
 }
 .ref-trap-k {
   font: 700 10px/1 var(--mono, monospace);
   letter-spacing: .14em;
   text-transform: uppercase;
-  color: var(--media, #e3b341);
+  color: var(--magenta, var(--fg-dim, #8b97a6));
+  text-shadow: 0 0 9px color-mix(in srgb, var(--magenta, var(--fg-dim, #8b97a6)) 45%, transparent);
 }
 .ref-trap-v {
   font: 400 12.5px/1.6 var(--sans, sans-serif);
@@ -2084,18 +2301,29 @@
 .ref-trap-v code {
   padding: 1px 5px;
   font-family: var(--mono, monospace);
-  color: var(--media, #e3b341);
+  color: var(--magenta, var(--fg-dim, #8b97a6));
   background: var(--bg-input, #0a0e14);
 }
 
+/* "fuente: Microsoft Learn" al pie de cada ficha. Era `--fg-faint` a
+   10.5px: 3.3:1 sobre el panel, por debajo del mínimo de 4.5:1 (mismo
+   hallazgo que `.ref-more-n`, 2026-11-11). Ahora `--fg-dim` (~5.2:1) y
+   11.5px — sigue siendo un pie de página, un escalón por debajo del
+   cuerpo, pero se lee sin esfuerzo. El borde inferior punteado también
+   era `--line`, que sobre este fondo casi no existía: pasa a una línea
+   de acento al 35%, que además marca "esto es un enlace". */
 .ref-src {
   display: inline-block;
-  font: 400 10.5px/1.5 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  font: 400 11.5px/1.5 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
   text-decoration: none;
-  border-bottom: 1px dotted var(--line, #262e3a);
+  border-bottom: 1px dotted color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
 }
-.ref-src:hover { color: var(--accent, #4da3ff); border-bottom-color: currentColor; }
+.ref-src:hover {
+  color: var(--accent, #4da3ff);
+  border-bottom-color: currentColor;
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 40%, transparent);
+}
 
 .ref-more {
   margin-top: 20px;
@@ -2110,17 +2338,32 @@
   color: var(--accent, #4da3ff);
 }
 .ref-more-row { margin-bottom: 12px; }
+/* El enlace es el protagonista de la fila: en acento pleno y con subrayado
+   fino permanente — sin él, un <a> en medio de texto corrido no se
+   distingue como enlace (y antes de 2026-11-11 estos `<a>` ni siquiera
+   tenían esta clase: heredaban el azul por defecto del navegador,
+   rgb(0,0,238), con un contraste de ~2:1 sobre este fondo — ilegible). */
 .ref-more-l {
-  font: 500 12.5px/1.5 var(--sans, sans-serif);
+  font: 500 13px/1.5 var(--sans, sans-serif);
   color: var(--accent, #4da3ff);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+  border-bottom: none;
 }
-.ref-more-l:hover { border-bottom-color: currentColor; }
+.ref-more-l:hover {
+  text-decoration-color: currentColor;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+}
+/* La nota de cada enlace era `--fg-faint` (#3f6b88 en HUD): ~3.2:1 sobre
+   el fondo del panel, por debajo del mínimo de 4.5:1 para texto de 11px
+   (Brian, 2026-11-11: "apenas se lee"). `--fg-dim` (#5c8bad) da ~5:1 y
+   sigue siendo un escalón por debajo del enlace, que es lo que manda. */
 .ref-more-n {
-  margin: 4px 0 0;
-  font: 400 11px/1.55 var(--sans, sans-serif);
-  color: var(--fg-faint, #5d6876);
+  margin: 5px 0 0;
+  font: 400 11.5px/1.55 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
 }
 
 /* Comandos reales para habilitar/ver un log (What2Log, 2026-10-12). */
