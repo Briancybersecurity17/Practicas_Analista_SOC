@@ -174,7 +174,13 @@
   <div class="org-wrap">
     <header class="sub-head">
       <button class="small ghost" data-go="menu">◂ Menú</button>
-      <h2>Organización ACME</h2>
+      <!-- Badge chaflanado con rombo: mismo molde que .ref-crumb,
+           .iv-crumb, .opt-crumb, .tr-crumb y .mon-crumb (2026-11-11). -->
+      <h2 class="org-crumb">Organización ACME</h2>
+      <!-- Al final del header: margin-left:auto lo empuja al borde
+           derecho de su fila. Esc ya vuelve al menú — handler global
+           de navegación. -->
+      <span class="org-hint">Esc para volver</span>
     </header>
 
     <nav class="org-nav" id="org-nav" aria-label="Secciones de la organización">
