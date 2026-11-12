@@ -2783,52 +2783,134 @@ button.cred-save:hover:not(:disabled) {
 .mon-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
 .mon-section[hidden] { display: none; }
 
-.mon-list { display: flex; flex-direction: column; gap: 10px; }
 /* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): este texto
    solo se ve con la lista vacía, pero es texto al fin. */
 .mon-empty { color: var(--fg-dim, #8b97a6); font: 400 12px/1.5 var(--sans, sans-serif); }
+.mon-table .mon-empty { padding: 16px 10px; }
 
-/* Tarjetas de alerta: chaflanadas como el resto de los paneles del
-   rediseño 2026-11-11 (border-radius: var(--r,4px) era el rincón
-   redondeado principal de la pantalla). La cinta de severidad del borde
-   izquierdo se mantiene: es el indicador rápido de gravedad. */
-.mon-row {
-  padding: 12px 14px;
-  background: var(--bg-panel, #141a22);
-  border: 1px solid var(--line, #262e3a);
-  border-left: 3px solid var(--line, #262e3a);
+/* ── Tabla SOC (rework 2026-11-12, opción A aprobada) ───────────────────
+   Cada canal es una tabla densa con fila expandible — el layout de un
+   SIEM real. table/th/td base viven en hud.css (oscuro) y console.css
+   (claro); acá van las reglas propias de Monitoring, con vars + fallback
+   para servir a los dos temas desde shell.css. */
+
+/* El scroll lo maneja .mon-body: sin el max-height del .table-wrap
+   genérico, que cortaría la tabla a media pantalla. */
+.mon-section .table-wrap { max-height: none; }
+
+/* El zebra y el hover genéricos de hud.css/console.css no calzan con un
+   par fila+detalle: base transparente y hover propio solo en filas. */
+.mon-table tbody tr { background: transparent; }
+.mon-table tbody td { vertical-align: middle; }
+tr.mon-row {
   border-radius: 0;
-  clip-path: var(--chamfer-sm, none);
+  cursor: pointer;
 }
-.mon-row[data-severity="alta"] { border-left-color: var(--alta, #fb8500); }
-.mon-row[data-severity="crítica"], .mon-row[data-severity="critica"] { border-left-color: var(--crit, #f85149); }
-.mon-row[data-severity="media"] { border-left-color: var(--media, #e3b341); }
-.mon-row[data-severity="baja"] { border-left-color: var(--baja, #6e9fd8); }
-/* La severidad también en el CHIP, no solo en la cinta de 3px del borde:
-   la regla se lee en dos lugares. Paleta oficial de severidad
-   (SPEC §7.2.3) — --magenta no está en ella. Contraste medido sobre
-   --bg-panel: alta 6.9:1, crítica 5.0:1, media 9.0:1, baja 6.3:1. */
+.mon-table tbody tr.mon-row:hover {
+  background: color-mix(in srgb, var(--accent, #4da3ff) 6%, transparent);
+}
+.mon-table tbody tr.mon-row.open {
+  background: color-mix(in srgb, var(--accent, #4da3ff) 9%, transparent);
+}
+
+/* La cinta de severidad de 3px, ahora en la celda Severity (antes era
+   el borde izquierdo de la card). */
+.mon-row td.mon-cell-sev { border-left: 3px solid var(--line, #262e3a); }
+.mon-row[data-severity="alta"] td.mon-cell-sev { border-left-color: var(--alta, #fb8500); }
+.mon-row[data-severity="crítica"] td.mon-cell-sev,
+.mon-row[data-severity="critica"] td.mon-cell-sev { border-left-color: var(--crit, #f85149); }
+.mon-row[data-severity="media"] td.mon-cell-sev { border-left-color: var(--media, #e3b341); }
+.mon-row[data-severity="baja"] td.mon-cell-sev { border-left-color: var(--baja, #6e9fd8); }
+/* La severidad también en el CHIP, no solo en la cinta de 3px: la regla
+   se lee en dos lugares. Paleta oficial de severidad (SPEC §7.2.3) —
+   --magenta no está en ella. Contraste medido sobre --bg-panel: alta
+   6.9:1, crítica 5.0:1, media 9.0:1, baja 6.3:1. */
 .mon-row[data-severity="alta"] .mon-sev    { color: var(--alta, #fb8500); }
 .mon-row[data-severity="crítica"] .mon-sev,
 .mon-row[data-severity="critica"] .mon-sev { color: var(--crit, #f85149); }
 .mon-row[data-severity="media"] .mon-sev   { color: var(--media, #e3b341); }
 .mon-row[data-severity="baja"] .mon-sev    { color: var(--baja, #6e9fd8); }
-.mon-row-clickable { cursor: pointer; }
-.mon-row-clickable:hover { border-color: var(--accent-dim, #2a4866); background: color-mix(in srgb, var(--accent, #4da3ff) 5%, var(--bg-panel, #141a22)); }
 
-.mon-row-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+/* Columnas */
+.mon-th-chev, .mon-chev { width: 26px; text-align: center; }
+.mon-chev { color: var(--fg-dim, #8b97a6); transition: color .16s; }
+.mon-row.open .mon-chev { color: var(--accent, #4da3ff); }
+.mon-cell-sev { white-space: nowrap; }
 .mon-sev {
   font: 700 10px/1 var(--mono, monospace);
   text-transform: uppercase;
   letter-spacing: .08em;
   color: var(--fg-dim, #8b97a6);
 }
-.mon-rule { font: 700 13px/1.3 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
+.mon-cell-rule { min-width: 260px; }
+.mon-rule { display: block; font: 700 12px/1.35 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
+/* Línea de meta bajo la regla: id de la alerta + badge CASO cuando
+   tiene escenario. El badge va en acento, fuera de la paleta de
+   severidad — el violeta de Baja se leería como un nivel más. */
+.mon-id {
+  display: block;
+  font: 400 9.5px/1.6 var(--mono, monospace);
+  letter-spacing: .08em;
+  color: var(--fg-dim, #8b97a6);
+}
+.mon-caso {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 5px;
+  font: 700 9px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  color: var(--accent, #4da3ff);
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 12%, transparent);
+  vertical-align: 1px;
+}
 /* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): el único
    texto bajo el umbral de la pantalla, en las 30 alertas de la lista. */
-.mon-type { margin-left: auto; font: 400 11px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); }
-.mon-summary { margin: 0 0 8px; font: 400 12px/1.5 var(--sans, sans-serif); color: var(--fg-dim, #8b97a6); }
-.mon-mitre { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.mon-type { font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-dim, #8b97a6); white-space: nowrap; }
+.mon-target { white-space: nowrap; color: var(--fg-dim, #8b97a6); }
+.mon-target b { font-weight: 500; color: var(--fg, #d6dde6); }
+.mon-mitre-cell { white-space: nowrap; }
+.mon-none { color: var(--fg-dim, #8b97a6); }
+.mon-th-act, .mon-act { text-align: right; white-space: nowrap; }
+
+/* Detalle expandible bajo la fila: QUÉ PASÓ → grid label:value →
+   MITRE + acción. Un solo detalle abierto a la vez (toggleMonDetail). */
+tr.mon-detail[hidden] { display: none; }
+tr.mon-detail > td {
+  padding: 0;
+  background: var(--bg-panel, #141a22);
+  border-bottom: 2px solid var(--accent-dim, #2a4866);
+}
+.mon-dt { padding: 14px 16px 16px 42px; }
+.mon-dt-summary {
+  margin: 0 0 13px;
+  padding: 9px 12px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 3px solid var(--accent, #4da3ff);
+  font: 400 12.5px/1.55 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+  clip-path: var(--chamfer-sm, none);
+}
+.mon-dt-summary::before {
+  content: "QUÉ PASÓ";
+  display: block;
+  margin-bottom: 6px;
+  font: 700 8.5px/1 var(--mono, monospace);
+  letter-spacing: .16em;
+  color: var(--accent, #4da3ff);
+}
+.mon-dt-grid {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 4px 14px;
+  margin-bottom: 13px;
+  font-size: 11.5px;
+}
+.mon-dt-k { font-weight: 700; text-align: right; color: var(--fg-dim, #8b97a6); }
+.mon-dt-v { font: 400 11.5px/1.5 var(--mono, monospace); color: var(--fg, #d6dde6); word-break: break-all; }
+.mon-dt-foot { display: flex; gap: 10px 12px; align-items: center; flex-wrap: wrap; }
+.mon-dt-lbl { font: 700 9px/1 var(--mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-dim, #8b97a6); }
+.mon-dt-acts { display: flex; gap: 10px; margin-left: auto; }
 
 /* Case Management */
 .mon-case-detail { padding: 16px 20px; }

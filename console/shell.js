@@ -3549,69 +3549,161 @@ function renderMonitoringLists() {
   for (const [status, list] of Object.entries(byStatus)) {
     const host = q(`#mon-list-${status}`);
     host.replaceChildren();
-    for (const a of list) host.append(monitoringRow(a, status));
+    for (const a of list) host.append(...monitoringRow(a, status));
     if (!list.length) {
-      host.append(node("p", "mon-empty", "Nada acá por ahora."));
+      // Un <td> con colspan, no un <p>: adentro de <tbody> el HTML sería
+      // inválido y el navegador lo levantaría fuera de la tabla.
+      const tr = node("tr");
+      const td = node("td", "mon-empty", "Nada acá por ahora.");
+      td.colSpan = 7;
+      tr.append(td);
+      host.append(tr);
     }
   }
 }
 
+/* Fila de la tabla SOC (rework 2026-11-12, opción A aprobada): devuelve
+ * [fila, detalle] — la fila es clicable y alterna su <tr class="mon-detail">
+ * de al lado; las acciones van con TEXTO en la celda Action (un icono suelto
+ * no le dice nada a quien está aprendiendo). */
 function monitoringRow(alert, status) {
-  const row = node("div", "mon-row");
+  const row = node("tr", "mon-row");
   row.dataset.severity = alert.severity.toLowerCase();
 
-  const head = node("div", "mon-row-h");
-  head.append(node("span", "mon-sev", alert.severity));
-  head.append(node("span", "mon-rule", alert.rule));
-  head.append(node("span", "mon-type", alert.alert_type));
-  row.append(head);
+  row.append(node("td", "mon-chev", "▸"));
 
-  row.append(node("p", "mon-summary", alert.summary));
+  const sevTd = node("td", "mon-cell-sev");
+  sevTd.append(node("span", "mon-sev", alert.severity));
+  row.append(sevTd);
 
-  if (alert.mitre && alert.mitre.length) {
-    const tags = node("div", "mon-mitre");
-    for (const t of alert.mitre) tags.append(node("span", "chip", t));
-    row.append(tags);
+  // Regla + línea de meta: id de la alerta y badge CASO si tiene escenario.
+  const ruleTd = node("td", "mon-cell-rule");
+  ruleTd.append(node("span", "mon-rule", alert.rule));
+  const meta = node("span", "mon-id", alert.id);
+  if (alert.is_case) meta.append(node("span", "mon-caso", "CASO"));
+  ruleTd.append(meta);
+  row.append(ruleTd);
+
+  row.append(node("td", "mon-type", alert.alert_type));
+
+  const target = node("td", "mon-target");
+  const primary = alert.hostname || alert.user || alert.service_account
+    || alert.source_ip || "";
+  if (primary) {
+    target.append(node("b", "", primary));
+    const secondary = alert.hostname
+      ? (alert.user || alert.service_account || "") : "";
+    if (secondary) target.append(document.createTextNode(` · ${secondary}`));
+  } else {
+    target.textContent = "—";
   }
+  row.append(target);
 
+  const mitreTd = node("td", "mon-mitre-cell");
+  if (alert.mitre && alert.mitre.length) {
+    for (const t of alert.mitre) mitreTd.append(node("span", "chip", t));
+  } else {
+    mitreTd.append(node("span", "mon-none", "—"));
+  }
+  row.append(mitreTd);
+
+  const actTd = node("td", "mon-act");
+  for (const btn of monitoringActions(alert, status)) actTd.append(btn);
+  row.append(actTd);
+
+  const detail = monitoringDetail(alert, status);
+  row.addEventListener("click", (ev) => {
+    if (ev.target.closest("button")) return;
+    toggleMonDetail(row, detail);
+  });
+
+  return [row, detail];
+}
+
+/* Solo una fila expandida a la vez (como en un SIEM): abrir una cierra
+ * la anterior, sin importar en qué canal esté. */
+function toggleMonDetail(row, detail) {
+  const willOpen = detail.hidden;
+  for (const open of document.querySelectorAll("tr.mon-detail:not([hidden])")) {
+    open.hidden = true;
+    const prev = open.previousElementSibling;
+    if (prev) {
+      prev.classList.remove("open");
+      const chev = prev.querySelector(".mon-chev");
+      if (chev) chev.textContent = "▸";
+    }
+  }
+  detail.hidden = !willOpen;
+  row.classList.toggle("open", willOpen);
+  const chev = row.querySelector(".mon-chev");
+  if (chev) chev.textContent = willOpen ? "▾" : "▸";
+}
+
+/* Detalle expandible bajo la fila: QUÉ PASÓ (summary) → grid label:value
+ * con los campos libres → MITRE + acción. */
+function monitoringDetail(alert, status) {
+  const tr = node("tr", "mon-detail");
+  tr.hidden = true;
+  const td = node("td");
+  td.colSpan = 7;
+
+  const dt = node("div", "mon-dt");
+  dt.append(node("p", "mon-dt-summary", alert.summary));
+
+  const LABELS = {
+    hostname: "Hostname", source_ip: "Source IP",
+    destination_ip: "Dest IP", requested_url: "Requested URL",
+    user: "User", service_account: "Service Account",
+  };
+  const grid = node("div", "mon-dt-grid");
+  for (const [k, label] of Object.entries(LABELS)) {
+    const v = alert[k];
+    if (v === undefined || v === null || v === "") continue;
+    grid.append(node("span", "mon-dt-k", label));
+    grid.append(node("span", "mon-dt-v", String(v)));
+  }
+  if (grid.childElementCount) dt.append(grid);
+
+  const foot = node("div", "mon-dt-foot");
+  if (alert.mitre && alert.mitre.length) {
+    foot.append(node("span", "mon-dt-lbl", "MITRE ATT&CK"));
+    for (const t of alert.mitre) foot.append(node("span", "chip", t));
+  }
+  const acts = node("div", "mon-dt-acts");
+  for (const btn of monitoringActions(alert, status)) acts.append(btn);
+  foot.append(acts);
+  dt.append(foot);
+
+  td.append(dt);
+  tr.append(td);
+  return tr;
+}
+
+/* Acción por canal, siempre con texto: Main crea ticket; Investigation
+ * abre el caso; Closed reabri. "Abrir consola" solo para is_case (la
+ * entrada directa a #app sin rehacer el playbook). */
+function monitoringActions(alert, status) {
+  const out = [];
   if (status === "main") {
     const btn = node("button", "small primary", "Create Ticket");
     btn.type = "button";
-    btn.addEventListener("click", () => confirmCreateTicket(alert));
-    row.append(btn);
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      confirmCreateTicket(alert);
+    });
+    out.push(btn);
   } else if (status === "investigation") {
-    row.classList.add("mon-row-clickable");
-    row.addEventListener("click", () => openCaseManagement(alert.id));
-    // Un caso real ya tomado no tiene por qué rehacer el playbook cada
-    // vez que se vuelve — ir directo a la consola (hallazgo de la
-    // revisión final: sin esto, la única entrada a #app era terminar el
-    // wizard de nuevo, y eso reescribía playbook_progress en cada visita).
-    if (alert.is_case) {
-      const open = node("button", "small ghost", "Abrir consola");
-      open.type = "button";
-      open.addEventListener("click", async (ev) => {
-        ev.stopPropagation();
-        CASE.alert = alert;
-        const ok = await window.SOCConsole.boot();
-        if (!ok) return;
-        go("analyze");
-      });
-      row.append(open);
-    }
+    const btn = node("button", "small", "Abrir caso →");
+    btn.type = "button";
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openCaseManagement(alert.id);
+    });
+    out.push(btn);
+    if (alert.is_case) out.push(monConsoleBtn(alert));
   } else if (status === "closed") {
-    if (alert.is_case) {
-      const open = node("button", "small ghost", "Abrir consola");
-      open.type = "button";
-      open.addEventListener("click", async (ev) => {
-        ev.stopPropagation();
-        CASE.alert = alert;
-        const ok = await window.SOCConsole.boot();
-        if (!ok) return;
-        go("analyze");
-      });
-      row.append(open);
-    }
-    const btn = node("button", "small ghost", "Reabrir");
+    if (alert.is_case) out.push(monConsoleBtn(alert));
+    const btn = node("button", "small ghost", "Reabrir ↻");
     btn.type = "button";
     btn.addEventListener("click", async (ev) => {
       ev.stopPropagation();
@@ -3619,10 +3711,26 @@ function monitoringRow(alert, status) {
       if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
       openMonitoring();
     });
-    row.append(btn);
+    out.push(btn);
   }
+  return out;
+}
 
-  return row;
+function monConsoleBtn(alert) {
+  // Un caso real ya tomado no tiene por qué rehacer el playbook cada
+  // vez que se vuelve — ir directo a la consola (hallazgo de la
+  // revisión final: sin esto, la única entrada a #app era terminar el
+  // wizard de nuevo, y eso reescribía playbook_progress en cada visita).
+  const open = node("button", "small ghost", "Abrir consola");
+  open.type = "button";
+  open.addEventListener("click", async (ev) => {
+    ev.stopPropagation();
+    CASE.alert = alert;
+    const ok = await window.SOCConsole.boot();
+    if (!ok) return;
+    go("analyze");
+  });
+  return open;
 }
 
 function confirmCreateTicket(alert) {
