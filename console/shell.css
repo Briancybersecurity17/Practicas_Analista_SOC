@@ -418,7 +418,7 @@
   padding: 12px 16px;
   background: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   clip-path: var(--chamfer-sm, none);
   /* Gap más corto que el de las demás `.sub-head`: con los 5 ítems
      (Menú, título, progreso, Seguir, ◆ Referencias) los 14px del
@@ -734,6 +734,12 @@ button.cred-save:hover:not(:disabled) {
 
 .tr-sim-col .tr-label { margin-bottom: 6px; }
 
+/* Barrido de chaflán Training (2026-11-12): los 22 border-radius
+   redondeados que quedaban en la pantalla pasan a 0. Con clip-path
+   chaflanado donde la pieza mide ≥20px (pool, chips, slots, tags,
+   cajas); cuadrado SIN clip-path en textareas (9px se comería el
+   resize handle), miniaturas (<20px) y botones (hud.css ya pone
+   clip-path global en todo <button>). Fijado en test_shell.py §7ter. */
 .tr-sim-pool {
   display: flex;
   flex-wrap: wrap;
@@ -741,13 +747,15 @@ button.cred-save:hover:not(:disabled) {
   min-height: 48px;
   padding: 8px;
   border: 1px dashed var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
 }
 
 .tr-sim-chip {
   padding: 6px 10px;
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
   background: var(--bg-raised, #1b222c);
   color: var(--fg, #d6dde6);
   font: 500 12px/1.3 var(--sans, sans-serif);
@@ -772,14 +780,20 @@ button.cred-save:hover:not(:disabled) {
   align-items: center;
   padding: 4px 8px;
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
   background: var(--bg, #0d1117);
 }
 .tr-sim-slot[data-filled="1"] { border-style: solid; }
 .tr-sim-slot:not([data-filled="1"]) { border-style: dashed; }
 
+/* Barrido de contraste Training (2026-11-12): 16 usos de --fg-faint
+   (3.45:1 oscuro / 2.74:1 light) pasaron a --fg-dim — incluido el
+   chevron del acordeón (color de borde: componente de UI, pide 3:1).
+   Barrido en vivo tras el cambio: 0 fallas, mín. 5.17 oscuro / 4.87
+   light. */
 .tr-sim-slot-hint {
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
   font: 700 11px/1 var(--mono, monospace);
 }
 
@@ -851,7 +865,7 @@ button.cred-save:hover:not(:disabled) {
 .tr-block-h:focus-visible {
   outline: 2px solid var(--accent, #4da3ff);
   outline-offset: 2px;
-  border-radius: var(--r, 4px);
+  border-radius: 0;
 }
 .tr-block-k {
   font: 700 13px/1 var(--display, var(--mono, monospace));
@@ -901,7 +915,7 @@ button.cred-save:hover:not(:disabled) {
   margin-left: 2px;
   border-top: 4px solid transparent;
   border-bottom: 4px solid transparent;
-  border-left: 5px solid var(--fg-faint, #5d6876);
+  border-left: 5px solid var(--fg-dim, #8b97a6);
   transition: transform .15s ease;
 }
 .tr-block[data-open] .tr-block-chev { transform: rotate(90deg); }
@@ -919,7 +933,7 @@ button.cred-save:hover:not(:disabled) {
   margin: 10px 0 0;
   padding-top: 9px;
   font: 400 10.5px/1.5 var(--sans, sans-serif);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
   border-top: 1px dashed var(--line-soft, #1d242e);
 }
 .tr-block-note p { margin: 0 0 6px; }
@@ -934,7 +948,7 @@ button.cred-save:hover:not(:disabled) {
   border-style: dashed;
 }
 .tr-block[data-pending] .tr-block-k,
-.tr-block[data-pending] .tr-block-t { color: var(--fg-faint, #5d6876); }
+.tr-block[data-pending] .tr-block-t { color: var(--fg-dim, #8b97a6); }
 .tr-block[data-pending]:hover { opacity: .85; }
 
 /* Barra de avance: vive en el encabezado del bloque (ver .tr-bar-mini arriba)
@@ -966,7 +980,7 @@ button.cred-save:hover:not(:disabled) {
   background: transparent;
   border: 1px solid transparent;
   border-left: 2px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   transition: background .12s, color .12s, border-color .12s;
 }
 .tr-item:hover,
@@ -1012,10 +1026,10 @@ button.cred-save:hover:not(:disabled) {
   font: 700 9px/1.3 var(--mono, monospace);
   letter-spacing: .04em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line-soft, #1d242e);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   white-space: nowrap;
 }
 .tr-item-kind[data-kind="card"]       { color: var(--fg-dim, #8b97a6); }
@@ -1076,7 +1090,7 @@ button.cred-save:hover:not(:disabled) {
   padding: 20px 22px;
   background: var(--bg-panel, #141a22);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   clip-path: var(--chamfer, none);
 }
 
@@ -1087,10 +1101,11 @@ button.cred-save:hover:not(:disabled) {
   font: 700 10px/1 var(--mono, monospace);
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
 }
 .tr-kind[data-kind="card"]       { color: var(--fg-dim, #8b97a6); }
 .tr-kind[data-kind="exercise"]   { color: var(--accent, #4da3ff);
@@ -1125,7 +1140,7 @@ button.cred-save:hover:not(:disabled) {
   font: 400 11px/1.4 var(--mono, monospace);
   letter-spacing: .1em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
 }
 .tr-badge {
   margin-left: auto;
@@ -1134,11 +1149,12 @@ button.cred-save:hover:not(:disabled) {
   letter-spacing: .12em;
   text-transform: uppercase;
   border: 1px solid currentColor;
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
 }
 .tr-badge[data-state="solved"]   { color: var(--ok, #3fb950); }
 .tr-badge[data-state="revealed"] { color: var(--media, #e3b341); }
-.tr-badge[data-state="new"]      { color: var(--fg-faint, #5d6876); }
+.tr-badge[data-state="new"]      { color: var(--fg-dim, #8b97a6); }
 
 .tr-task {
   font: 400 14px/1.6 var(--sans, sans-serif);
@@ -1164,7 +1180,7 @@ button.cred-save:hover:not(:disabled) {
 .tr-expect-k {
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
 }
 .tr-expect-v {
   padding: 3px 8px;
@@ -1187,7 +1203,7 @@ button.cred-save:hover:not(:disabled) {
   cursor: pointer;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   transition: all .14s;
 }
 .tr-choice:hover {
@@ -1197,7 +1213,7 @@ button.cred-save:hover:not(:disabled) {
 .tr-choice-k {
   font-weight: 700;
   text-align: center;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
 }
 .tr-choice:hover .tr-choice-k { color: var(--accent, #4da3ff); }
 .tr-choice[data-pick="right"] {
@@ -1220,7 +1236,7 @@ button.cred-save:hover:not(:disabled) {
 }
 .tr-scaffold-tag {
   font: 400 11px/1 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
 }
 
 #tr-query {
@@ -1231,7 +1247,7 @@ button.cred-save:hover:not(:disabled) {
   resize: vertical;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
 }
 #tr-query:focus {
   outline: none;
@@ -1273,7 +1289,8 @@ button.cred-save:hover:not(:disabled) {
   color: var(--fg, #d6dde6);
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
 }
 
 .tr-problems { margin: 0 0 12px; padding-left: 20px; }
@@ -1289,7 +1306,8 @@ button.cred-save:hover:not(:disabled) {
   margin-bottom: 12px;
   background: var(--bg-raised, #1b222c);
   border: 1px solid var(--media, #e3b341);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
 }
 .tr-reveal-h {
   margin: 0 0 10px;
@@ -1346,7 +1364,7 @@ button.cred-save:hover:not(:disabled) {
 .tr-table-meta {
   padding: 6px 10px;
   font: 400 11px/1.4 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
   background: var(--bg-raised, #1b222c);
 }
 
@@ -1380,7 +1398,8 @@ button.cred-save:hover:not(:disabled) {
   margin-top: 20px;
   background: var(--bg-panel, #141a22);
   border: 1px solid var(--media, #e3b341);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
 }
 .gate-note h3 {
   margin: 0 0 8px;
@@ -1468,7 +1487,7 @@ button.cred-save:hover:not(:disabled) {
   font: 400 12.5px/1 var(--mono, monospace);
   color: var(--accent, #4da3ff);
   background: var(--bg-input, #0a0e14);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
 }
 
 /* Lo que hay que llevarse de la ficha, destacado. Si solo se lee esto, la
@@ -1480,7 +1499,8 @@ button.cred-save:hover:not(:disabled) {
   padding: 13px 15px;
   background: var(--bg-raised, #1b222c);
   border-left: 3px solid var(--accent, #4da3ff);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
 }
 .tr-takeaway-k {
   font: 700 10px/1 var(--mono, monospace);
@@ -1515,7 +1535,7 @@ button.cred-save:hover:not(:disabled) {
   text-transform: uppercase;
   color: var(--accent, #4da3ff);
 }
-.tr-signal[data-sub] .tr-signal-k { color: var(--fg-faint, #5d6876); }
+.tr-signal[data-sub] .tr-signal-k { color: var(--fg-dim, #8b97a6); }
 .tr-signal-v {
   margin: 0;
   font: 400 13px/1.6 var(--mono, monospace);
@@ -1563,7 +1583,7 @@ button.cred-save:hover:not(:disabled) {
   color: var(--media, #e3b341);
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
 }
 .tr-req[data-ok="true"] { color: var(--ok, #3fb950); }
 
@@ -1575,7 +1595,7 @@ button.cred-save:hover:not(:disabled) {
   resize: vertical;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
 }
 #tr-d-cost:focus { outline: none; border-color: var(--accent, #4da3ff); }
 
@@ -1603,7 +1623,7 @@ button.cred-save:hover:not(:disabled) {
   cursor: pointer;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
   transition: all .12s;
 }
 .tr-trig:hover {
@@ -1623,10 +1643,10 @@ button.cred-save:hover:not(:disabled) {
 .tr-trig-box {
   text-align: center;
   font: 700 13px/1 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
   border: 1px solid var(--line, #262e3a);
   padding: 2px 0;
-  border-radius: var(--r, 4px);
+  border-radius: 0;
 }
 .tr-trig[aria-pressed="true"] .tr-trig-box {
   color: var(--accent, #4da3ff);
@@ -1644,7 +1664,7 @@ button.cred-save:hover:not(:disabled) {
   padding: 10px 12px;
   background: var(--bg-input, #0a0e14);
   border-left: 3px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
+  border-radius: 0;
 }
 .tr-note-row[data-verdict="ok"]      { border-left-color: var(--ok, #3fb950); }
 .tr-note-row[data-verdict="partial"] { border-left-color: var(--media, #e3b341); }
@@ -1654,7 +1674,7 @@ button.cred-save:hover:not(:disabled) {
   font: 700 10px/1.5 var(--mono, monospace);
   letter-spacing: .1em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
   word-break: break-word;
 }
 .tr-note-row[data-verdict="ok"] .tr-note-area      { color: var(--ok, #3fb950); }
@@ -1696,7 +1716,7 @@ button.cred-save:hover:not(:disabled) {
   font: 700 10px/1.6 var(--mono, monospace);
   letter-spacing: .1em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
 }
 .tr-key-v {
   font: 700 12px/1.6 var(--mono, monospace);
