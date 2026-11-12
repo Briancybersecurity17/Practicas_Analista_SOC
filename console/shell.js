@@ -4033,7 +4033,11 @@ function wireLogMgmt() {
  */
 
 function openThreatIntel() {
-  q("#ti-result").replaceChildren();
+  // Estado vacío inicial (2026-11-12): antes la sección abría con el
+  // contenedor de resultados en blanco, sin decir qué hacer.
+  q("#ti-result").replaceChildren(
+    node("p", "org-empty", "Ingresá un indicador para consultar la lista curada.")
+  );
 }
 
 function renderTIResult(resp) {
@@ -4112,6 +4116,9 @@ function renderEmailList() {
   for (const e of EMAIL.emails) {
     const row = node("button", "email-row", null);
     row.dataset.emailId = e.id;
+    // Marca la fila del correo abierto en el detalle (2026-11-12):
+    // data-selected por presencia, mismo criterio que aria-current.
+    row.toggleAttribute("data-selected", e.id === EMAIL.selectedId);
     row.append(node("span", "email-row-subject", e.subject));
     row.append(node("span", "email-row-meta", `${e.from} → ${e.to}`));
     list.append(row);
@@ -4164,6 +4171,7 @@ async function runEmailFilter() {
 
 function openEmailDetail(id) {
   EMAIL.selectedId = id;
+  renderEmailList(); // re-pinta la marca data-selected de la fila
   renderEmailDetail();
 }
 

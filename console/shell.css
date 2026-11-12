@@ -2957,8 +2957,25 @@ button.cred-save:hover:not(:disabled) {
   font-style: italic;
 }
 
+/* Eyebrow de campo (rediseño 2026-11-12): label mono 10px MAYÚSCULAS
+   con tracking — lenguaje HUD de las pantallas rediseñadas. Va SOLO en
+   el <span>, nunca en el contenedor: el <select> heredaría
+   text-transform y mostraría DeviceProcessEvents en mayúsculas. */
+.lm-field > span,
+.ti-field > span,
+.email-field > span,
+.news-field > span {
+  font: 700 10px/1.4 var(--mono, monospace);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+
 /* Log Management: filtros point-and-click (SPEC-v2.5-EDR.md §3). */
 .lm-controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+/* El button estira (stretch) y su texto centrado parecía el "+ agregar
+   filtro" flotando en el medio: anclado a la izquierda con el resto. */
+.lm-controls > .small { align-self: flex-start; }
 .lm-field { display: flex; flex-direction: column; gap: 4px; font: 400 11px/1.4 var(--sans, sans-serif); color: var(--fg-dim, #8b97a6); }
 .lm-field select {
   padding: 6px 10px;
@@ -2971,7 +2988,16 @@ button.cred-save:hover:not(:disabled) {
   border-radius: 0;
 }
 .lm-filters { display: flex; flex-direction: column; gap: 6px; }
-.lm-filter-row { display: flex; gap: 6px; align-items: center; }
+/* campo | op | valor | × en columnas: el valor se estira y la × es
+   columna fija. Con flex, los selects comían el ancho intrínseco y el
+   input del valor quedaba un cuadrito angosto y vacío (captura del
+   rediseño 2026-11-12). */
+.lm-filter-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(80px, 130px) minmax(160px, 2fr) 30px;
+  gap: 6px;
+  align-items: center;
+}
 .lm-filter-field, .lm-filter-op {
   padding: 5px 8px;
   font: 400 12px/1.4 var(--mono, monospace);
@@ -2995,11 +3021,24 @@ button.cred-save:hover:not(:disabled) {
   font: 400 11px/1.5 var(--mono, monospace);
   /* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11). */
   color: var(--fg-dim, #8b97a6);
-  background: var(--bg-panel, #141a22);
+  background: var(--bg-input, #0c1118);
   border: 1px solid var(--line, #262e3a);
+  /* Barra de query estilo terminal: filo accent a la izquierda (2026-11-12). */
+  border-left: 3px solid var(--accent, #4da3ff);
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
   word-break: break-all;
+}
+/* Tag KQL decorativo vía content: no toca el HTML ni el JS. */
+.lm-preview::before {
+  content: "KQL";
+  display: inline-block;
+  margin-right: 8px;
+  padding-right: 8px;
+  border-right: 1px solid var(--line, #262e3a);
+  font: 700 9px/1.5 var(--mono, monospace);
+  letter-spacing: 0.12em;
+  color: var(--accent, #4da3ff);
 }
 .lm-results { margin-top: 12px; }
 
@@ -3114,6 +3153,13 @@ button.cred-save:hover:not(:disabled) {
   color: inherit;
 }
 .email-row-subject { font-weight: 600; }
+/* Fila del correo abierto en el detalle (rediseño 2026-11-12): antes no
+   había indicador visual de cuál se estaba leyendo. data-selected por
+   presencia, mismo criterio que aria-current (bug #20). */
+.email-row[data-selected] {
+  border-color: var(--accent, #4da3ff);
+  background: var(--bg-input, #0a0e14);
+}
 .email-row-meta {
   font: 400 11px/1.4 var(--mono, monospace);
   /* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11). */
@@ -3127,6 +3173,13 @@ button.cred-save:hover:not(:disabled) {
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
   min-height: 160px;
+}
+/* El h4 venía con el default del browser (heredaba el sans del body
+   pero sin tamaño/acento propios): título con voz propia 2026-11-12. */
+.email-detail h4 {
+  font: 700 14px/1.35 var(--sans, sans-serif);
+  color: var(--fg, #d7dde6);
+  margin-bottom: 4px;
 }
 .email-detail-meta {
   font: 400 11px/1.4 var(--mono, monospace);
@@ -3252,6 +3305,11 @@ button.cred-save:hover:not(:disabled) {
   white-space: pre-wrap;
   font: 400 13px/1.5 var(--mono, monospace);
   padding: 0 10px 10px;
+}
+/* Cuerpo desplegado: filo superior para separarlo del head (2026-11-12). */
+.news-card-body:not([hidden]) {
+  border-top: 1px solid var(--line, #262e3a);
+  padding-top: 10px;
 }
 /* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11). */
 .news-empty { color: var(--fg-dim, #8b97a6); }
