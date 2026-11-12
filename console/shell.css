@@ -2697,7 +2697,16 @@ button.cred-save:hover:not(:disabled) {
               0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent);
   text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 40%, transparent);
 }
-.org-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+/* padding-top 0, no 16px: el th sticky (top:0) se ancla al borde de
+   CONTENIDO del scroll-container, así que el padding-top le abría una
+   franja de 16px por ENCIMA por donde las filas se cuelan al scrollear
+   (medido en vivo: elementFromPoint sobre el th devolvía un TD — "los
+   elementos lo atraviesan"). Mismo bug que corrigió .ref-sheet (ver nota
+   en línea 1743). El aire vertical de reposo vive ahora en .org-section:
+   scrollea con el contenido y desaparece bajo la cabecera. Medido: en
+   reposo el contenido queda en y=138 con y sin el cambio. */
+.org-body { flex: 1; overflow-y: auto; padding: 0 20px 16px; }
+.org-section { padding-top: 16px; }
 
 /* Monitoring + Case Management + Playbook (2026-10-14) — mismo patrón
    visual que .org-wrap/.org-nav/.org-nav-item/.org-body.
