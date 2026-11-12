@@ -47,6 +47,16 @@ const SCREEN_OFF = new THREE.Color(0x000000);
 // pantalla" (e0 > 0) descansa APAGADO; el resto, con su color original.
 const eOff = (m) => (m.userData.e0.r + m.userData.e0.g + m.userData.e0.b > 0)
   ? SCREEN_OFF : m.userData.e0;
+// Reposo CON selección (2026-11-12, "si hago click en uno no queda
+// encendido su color como indicando que está elegido"): si el material
+// pertenece al equipo con la ficha abierta, su pantalla descansa
+// ENCENDIDA con el color natural (e0) — el indicador de "este es el
+// elegido". Prioridad completa: hover > contención > selección > apagado
+// (la contención la decide el caller; acá solo selecciona e0 vs eOff).
+const eRest = (m, hostname) =>
+  (hostname === selectedDev
+   && m.userData.e0.r + m.userData.e0.g + m.userData.e0.b > 0)
+    ? m.userData.e0 : eOff(m);
 // Hover: intensidad al encender la pantalla — ×2.2 cruza el umbral de
 // bloom (.85) con margen en TODOS los deptos (luminancias: cian IT .81,
 // naranja FIN .57, rosa RRHH .44, azul SRV .66). Sin esto solo el cian
@@ -77,6 +87,7 @@ const pickables = [];     // hitboxes + losas (clic para entrar a planta)
 const devicePickables = []; // meshes de slots con hostname (clic = ficha)
 const glowMats = [];        // neones de losa y barras de racks (respiración)
 let selected = null;      // floor.id en vista interior | null
+let selectedDev = null;      // hostname con la ficha abierta (monitor encendido)
 let lastHovered = null;      // hostname resaltado en el frame anterior
 const calloutGroup = new THREE.Group(); // carteles HUD por planta (ocultos en interior)
 const callouts = [];                    // {line, halo, sprite, a} por planta
@@ -751,7 +762,7 @@ export function updateContainment(hostname, contained) {
     // contención es reversible sin conocer el material del modelo.
     for (const m of ref.tint) {
       m.color.set(contained ? ISOLATED : m.userData.c0);
-      if (m.emissive) m.emissive.set(contained ? CONTAINED_E : eOff(m));
+      if (m.emissive) m.emissive.set(contained ? CONTAINED_E : eRest(m, hostname));
     }
   }
   if (ref && ref.label) { // el LED de la placa pasa a rojo sin reconstruir
@@ -848,9 +859,12 @@ function updateCallouts(t) {
 
 // Hover de equipo (inversión pedida 2026-10-18): ENCENDER = devolver
 // e0 (el color natural de la pantalla — antes el tinte gris HOVER_E se
-// leía como apagarla); REPOSO = apagada (eOff). Los materiales sin
-// glow propio siguen con HOVER_E como feedback, y el tinte de
-// contención manda al salir.
+// leía como apagarla); REPOSO = eRest (apagada, salvo que el equipo
+// esté SELECCIONADO con la ficha abierta — 2026-11-12: queda con el
+// monitor encendido como indicador de "este es el elegido"). Los
+// materiales sin glow propio siguen con HOVER_E como feedback, y el
+// tinte de contención manda al salir (prioridad: hover > contención >
+// selección > apagado).
 function setHoverGlow(hostname, on) {
   const ref = deviceGroups[hostname];
   if (!ref) return;
@@ -861,10 +875,23 @@ function setHoverGlow(hostname, on) {
       const scr = e0.r + e0.g + e0.b > 0; // material con glow "de pantalla"
       m.emissive.copy(on
         ? (scr ? e0 : HOVER_E)
-        : (ref.contained ? CONTAINED_E : eOff(m)));
+        : (ref.contained ? CONTAINED_E : eRest(m, hostname)));
       if (scr) m.emissiveIntensity = on ? m.userData.ei0 * HOVER_EI : m.userData.ei0;
     }
   }
+}
+
+// Selección persistente (shell.js la llama al abrir/cerrar la ficha de
+// un equipo): repinta el anterior (vuelve a su reposo) y enciende el
+// nuevo con su color natural — sin reconstruir la escena. El hover del
+// frame siguiente le sigue ganando en brillo (×2.2) y la contención,
+// en color.
+export function setDeviceSelection(hostname) {
+  if (hostname === selectedDev) return;
+  const prev = selectedDev;
+  selectedDev = hostname || null;
+  if (prev && prev !== selectedDev) setHoverGlow(prev, false);
+  if (selectedDev) setHoverGlow(selectedDev, false); // false → rama eRest (selección)
 }
 
 // Aplica el tamaño del stage a renderer/composer/cámara una sola vez por

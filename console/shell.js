@@ -3292,6 +3292,8 @@ async function openOrg() {
 function showBuildingView() {
   q("#org-edr-detail").hidden = true;
   q("#org-edr-3d").hidden = false;
+  if (ORG.building) ORG.building.setDeviceSelection(null); // monitor del elegido → apagado
+  ORG.selected = null;
 }
 
 async function openDeviceDetail(hostname) {
@@ -3302,6 +3304,9 @@ async function openDeviceDetail(hostname) {
   }
   ORG.selected = r.device;
   renderDeviceDetail();
+  // Monitor del equipo elegido queda ENCENDIDO en la escena 3D (2026-11-12):
+  // el hover se apaga al mover el mouse y el "elegido" necesita estado propio.
+  if (ORG.building) ORG.building.setDeviceSelection(hostname);
 }
 
 function createEventTable(data, columns) {
