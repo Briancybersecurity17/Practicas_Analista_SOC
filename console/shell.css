@@ -168,7 +168,14 @@
 /* Fondo animado: imagen con zoom/drift lento, viñeta para legibilidad del
    texto encima, y un barrido de escaneo que atraviesa de arriba a abajo.
    Vive detrás de .menu-wrap (z-index 0 implícito, ver arriba). */
-.menu-scene { position: absolute; inset: -2%; overflow: hidden; z-index: 0; background: var(--bg, #0d1117); }
+/* position: fixed, no absolute: con scroll interno (zoom o ventana baja,
+   el contenido supera el viewport) la escena absolute se deslizaba con el
+   contenido y la mitad inferior quedaba sobre fondo liso con costura —
+   medido: al final del scroll la foto terminaba en y=160 y el pie quedaba
+   en y=626 fuera de ella. Fixed la ancla al viewport: cubre siempre y el
+   contenido corre por encima. inset -2% ahora es del viewport (igual
+   cobertura visual). Se oculta con su pantalla (hidden -> display:none). */
+.menu-scene { position: fixed; inset: -2%; overflow: hidden; z-index: 0; background: var(--bg, #0d1117); }
 
 .menu-scene img {
   position: absolute;
