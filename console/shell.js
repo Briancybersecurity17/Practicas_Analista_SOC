@@ -3827,7 +3827,7 @@ function wireHudConfirm() {
 }
 
 function confirmCreateTicket(alert) {
-  // Antes: window.confirm() nativo. Ahora el diálogo HUD con la
+  // Antes: confirm nativo del navegador. Ahora el diálogo HUD con la
   // consecuencia del flujo a la vista — para una plataforma que enseña,
   // confirmar deja de ser un "¿estás seguro?" vacío y pasa a explicar
   // qué desencadena (Investigation → Case Management → un ticket a la vez).
@@ -4392,9 +4392,22 @@ function openEmailDetail(id) {
 
 async function deleteCurrentEmail() {
   if (!EMAIL.selectedId) return;
-  if (!window.confirm("¿Eliminar este correo? Podés deshacerlo con \"Restaurar bandeja\".")) {
-    return;
-  }
+  // Mismo componente hudConfirm que Create Ticket (migración 2026-11-12):
+  // antes era window.confirm nativo (la cajita gris del navegador). La
+  // copia conserva el dato clave del mensaje viejo: se puede deshacer con
+  // "Restaurar bandeja".
+  const email = EMAIL.emails.find((e) => e.id === EMAIL.selectedId);
+  const ok = await hudConfirm({
+    eyebrow: "Confirmar acción",
+    title: "Eliminar correo",
+    subtitle: email ? email.subject : "",
+    message: "El correo sale de la bandeja. Podés deshacerlo con "
+      + "«Restaurar bandeja», que repone la bandeja completa.",
+    rows: email ? [["De", email.from], ["Para", email.to]] : [],
+    confirmLabel: "Eliminar",
+    cancelLabel: "Cancelar",
+  });
+  if (!ok) return;
   const r = await api("/api/email/delete", { id: EMAIL.selectedId });
   if (!r.ok) {
     window.SOCConsole.toast(r.error || "No se pudo eliminar el correo", true);
