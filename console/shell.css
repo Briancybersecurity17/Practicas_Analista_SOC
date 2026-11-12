@@ -104,7 +104,9 @@
   font: 500 11px/1 var(--mono, monospace);
   letter-spacing: .34em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  /* --fg-dim, no --fg-faint: 3.58:1 (oscuro) / 2.74:1 (light) no llegaban
+     a 4.5:1; con --fg-dim son 5.62 / 5.34. */
+  color: var(--fg-dim, #8b97a6);
 }
 
 .splash-title {
@@ -136,9 +138,11 @@
   opacity: .8;
 }
 
+/* Piso .65, no .22: a op .22 el texto llegaba a 1.69:1 (oscuro) y
+   1.55:1 (light). Con .65 el pulso sigue y baja a 7.07 / 4.79. */
 @keyframes press-blink {
   0%, 62%  { opacity: 1; }
-  63%, 99% { opacity: .22; }
+  63%, 99% { opacity: .65; }
 }
 
 .splash-press {
@@ -153,7 +157,7 @@
 .splash-foot {
   margin: 34px 0 0;
   font: 400 11px/1.6 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6); /* 3.58/2.74 con --fg-faint → 5.62/5.34 */
 }
 
 /* ── MENÚ ────────────────────────────────────────────────────────────── */
@@ -220,6 +224,17 @@
   flex-wrap: wrap;
 }
 
+/* El brand del menú pisa la foto de escena: en light el accent daba
+   3.37:1 sobre los píxeles oscuros de la imagen (necesita 4.5). Badge
+   con fondo opaco + chaflán, igual que los chips: 5.45+ en light y
+   10.19+ en oscuro, sobre fondo controlado en ambos temas. */
+.menu-head .brand {
+  padding: 5px 8px;
+  border: 1px solid var(--line, #262e3a);
+  background: var(--bg-input, #040f1f);
+  clip-path: var(--chamfer-sm, none);
+}
+
 .menu-list { display: grid; gap: 12px; }
 
 .menu-item {
@@ -256,7 +271,7 @@
 
 .menu-item-k {
   font: 700 20px/1 var(--display, var(--mono, monospace));
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6); /* 3.07–3.45 con --fg-faint → 4.81+ */
 }
 .menu-item:hover .menu-item-k,
 .menu-item[data-sel] .menu-item-k { color: var(--accent, #4da3ff); }
@@ -273,25 +288,39 @@
 }
 .menu-item-meta {
   font: 500 11px/1.4 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6); /* 3.07:1 (oscuro) / 2.43 (light) con faint */
 }
 .menu-item-meta[data-locked] { color: var(--media, #e3b341); }
 .menu-item-meta[data-done]   { color: var(--ok, #3fb950); }
 
-.menu-item-go { font-size: 16px; color: var(--fg-faint, #5d6876); }
+.menu-item-go { font-size: 16px; color: var(--fg-dim, #8b97a6); }
 .menu-item:hover .menu-item-go,
 .menu-item[data-sel] .menu-item-go { color: var(--accent, #4da3ff); }
 
 /* Un modo bloqueado NO se deshabilita: se puede entrar y ver qué falta.
    Un candado sin explicación es el mismo problema de onboarding con otra
-   cara (ver progress_track.Progress.gate). */
-.menu-item[data-locked] { opacity: .74; }
-.menu-item[data-locked]:hover { opacity: 1; }
+   cara (ver progress_track.Progress.gate).
+
+   La opacidad .74 va POR HIJO (k/t/d/go), nunca en el ítem entero: en el
+   ítem la arrastraba también el meta --media (4.04:1 en light). Los
+   colores se compensan para que .74 pase en ambos temas: k queda en
+   --fg-dim (3.41:1, grande ≥3) y d/go suben a --fg (8.84:1); el meta
+   queda FUERA de la opacidad (13.66 / 4.87). El hover devuelve op 1. */
+.menu-item[data-locked] .menu-item-k,
+.menu-item[data-locked] .menu-item-t,
+.menu-item[data-locked] .menu-item-d,
+.menu-item[data-locked] .menu-item-go { opacity: .74; }
+.menu-item[data-locked] .menu-item-d,
+.menu-item[data-locked] .menu-item-go { color: var(--fg, #d6dde6); }
+.menu-item[data-locked]:hover .menu-item-k,
+.menu-item[data-locked]:hover .menu-item-t,
+.menu-item[data-locked]:hover .menu-item-d,
+.menu-item[data-locked]:hover .menu-item-go { opacity: 1; }
 
 .menu-foot {
   margin: 26px 0 0;
   font: 400 11px/1.5 var(--mono, monospace);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6); /* 3.58/2.74 con faint → 5.62/5.34 */
   text-align: center;
 }
 
@@ -2582,15 +2611,6 @@ button.cred-save:hover:not(:disabled) {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-.menu-foot kbd {
-  padding: 1px 5px;
-  font: 700 10px/1.4 var(--mono, monospace);
-  color: var(--fg-dim, #8b97a6);
-  background: var(--bg-panel, #141a22);
-  border: 1px solid var(--line, #262e3a);
-  border-radius: var(--r, 4px);
 }
 
 /* Organización ACME: Endpoint Security (SPEC-v2.5-EDR.md §4). Layout
