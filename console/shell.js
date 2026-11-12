@@ -3733,13 +3733,120 @@ function monConsoleBtn(alert) {
   return open;
 }
 
+/* ── Confirmación HUD (2026-11-12) ──────────────────────────────────────
+ * Reemplaza al window.confirm nativo (la cajita gris del navegador,
+ * "127.0.0.1:8099 dice") que rompía la estética. Componente
+ * REUTILIZABLE: el mismo diálogo sirve para cualquier acción que pida
+ * confirmación (podrá reemplazar también el confirm nativo de
+ * "Eliminar correo").
+ *
+ * hudConfirm(opts) → Promise<bool>: se resuelve true con el botón
+ * primario; false con Cancelar, Esc o clic en el fondo.
+ */
+const HCONF = { open: false, resolve: null, prevFocus: null };
+
+function hudConfirm(opts) {
+  opts = opts || {};
+  if (HCONF.open) closeHudConfirm(false); // un diálogo a la vez
+
+  q("#hud-confirm-eyebrow").textContent = opts.eyebrow || "Confirmar acción";
+  q("#hud-confirm-title").textContent = opts.title || "Confirmar";
+
+  const sub = q("#hud-confirm-sub");
+  sub.textContent = opts.subtitle || "";
+  sub.hidden = !opts.subtitle;
+
+  const msg = q("#hud-confirm-msg");
+  msg.textContent = opts.message || "";
+  msg.hidden = !opts.message;
+
+  const grid = q("#hud-confirm-grid");
+  grid.replaceChildren();
+  for (const row of (opts.rows || [])) {
+    grid.append(node("span", "hud-confirm-k", row[0]));
+    const v = node("span", "hud-confirm-v", row[1]);
+    if (row[2]) v.dataset.sev = row[2];
+    grid.append(v);
+  }
+  grid.hidden = !grid.childElementCount;
+
+  q("#hud-confirm-ok").textContent = opts.confirmLabel || "Confirmar";
+  q("#hud-confirm-cancel").textContent = opts.cancelLabel || "Cancelar";
+
+  HCONF.prevFocus = document.activeElement;
+  HCONF.open = true;
+  q("#hud-confirm-overlay").hidden = false;
+  // Foco inicial en el primario: Enter confirma, como en el confirm
+  // nativo que reemplaza. Al cerrar vuelve al botón de origen.
+  q("#hud-confirm-ok").focus();
+
+  return new Promise((resolve) => { HCONF.resolve = resolve; });
+}
+
+function closeHudConfirm(result) {
+  if (!HCONF.open) return;
+  HCONF.open = false;
+  q("#hud-confirm-overlay").hidden = true;
+  const resolve = HCONF.resolve;
+  HCONF.resolve = null;
+  const prev = HCONF.prevFocus;
+  HCONF.prevFocus = null;
+  if (resolve) resolve(result);
+  if (prev && prev.isConnected && typeof prev.focus === "function") prev.focus();
+}
+
+function wireHudConfirm() {
+  const overlay = q("#hud-confirm-overlay");
+  q("#hud-confirm-ok").addEventListener("click", () => closeHudConfirm(true));
+  q("#hud-confirm-cancel").addEventListener("click", () => closeHudConfirm(false));
+  // Clic en el fondo (no en la placa) = cancelar.
+  overlay.addEventListener("click", (ev) => {
+    if (ev.target === overlay) closeHudConfirm(false);
+  });
+  // EN CAPTURA: el listener global de Esc (wireMenu) escucha en burbuja
+  // y navega al menú — cortar acá evita que se entere. Mismo criterio
+  // que wireReference/wireTeacherChat (ver comentario en bootShell).
+  document.addEventListener("keydown", (ev) => {
+    if (!HCONF.open) return;
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      closeHudConfirm(false);
+      return;
+    }
+    // aria-modal: el Tab queda atrapado en los dos botones del diálogo.
+    if (ev.key === "Tab") {
+      const cancel = q("#hud-confirm-cancel");
+      const ok = q("#hud-confirm-ok");
+      const at = document.activeElement;
+      if (ev.shiftKey && at === cancel) { ev.preventDefault(); ok.focus(); }
+      else if (!ev.shiftKey && at === ok) { ev.preventDefault(); cancel.focus(); }
+      else if (at !== cancel && at !== ok) { ev.preventDefault(); cancel.focus(); }
+    }
+  }, true);
+}
+
 function confirmCreateTicket(alert) {
-  // Mismo mecanismo que Email Security: window.confirm() nativo, no hay
-  // componente de modal reusable en el proyecto.
-  const ok = window.confirm(
-    `Create ticket for ${alert.id}: ${alert.rule}?`);
-  if (!ok) return;
-  createTicket(alert.id);
+  // Antes: window.confirm() nativo. Ahora el diálogo HUD con la
+  // consecuencia del flujo a la vista — para una plataforma que enseña,
+  // confirmar deja de ser un "¿estás seguro?" vacío y pasa a explicar
+  // qué desencadena (Investigation → Case Management → un ticket a la vez).
+  hudConfirm({
+    eyebrow: "Confirmar acción",
+    title: "Crear ticket",
+    subtitle: `${alert.id} · ${alert.rule}`,
+    message: "La alerta pasa a Investigation Channel y se abre Case "
+      + "Management con el playbook del caso. Recordá que solo puede "
+      + "haber un ticket activo a la vez.",
+    rows: [
+      ["Severidad", alert.severity, alert.severity.toLowerCase()],
+      ["Tipo", alert.alert_type],
+    ],
+    confirmLabel: "Crear ticket",
+    cancelLabel: "Cancelar",
+  }).then((ok) => {
+    if (ok) createTicket(alert.id);
+  });
 }
 
 async function createTicket(alertId) {
@@ -4902,6 +5009,7 @@ function bootShell() {
   wireNewsletter();
   wireMonitoring();
   wireCaseManagement();
+  wireHudConfirm();
   wireInterview();
 
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el

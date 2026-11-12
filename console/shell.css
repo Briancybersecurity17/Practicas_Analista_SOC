@@ -2966,6 +2966,138 @@ tr.mon-detail > td {
 .playbook-opt:hover { border-color: var(--accent, #4da3ff); color: var(--accent, #4da3ff); }
 .playbook-nav { display: flex; justify-content: flex-start; }
 
+/* ── Confirmación HUD (2026-11-12) ──────────────────────────────────────
+   Reemplaza al window.confirm nativo (la cajita gris del navegador, que
+   rompía la estética). Misma primitiva de placa que .ref-sheet: el
+   fondo de la hoja es el rim neón de 2px, el contenido vive sobre una
+   capa interior (`.hud-confirm-sheet::before`) y el chaflán va en los
+   dos. Componente reutilizable vía hudConfirm() — vars + fallback para
+   servir a ambos temas desde shell.css. */
+.hud-confirm-overlay[hidden] { display: none !important; }
+.hud-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  /* El diálogo se ve SOBRE la tabla: fondo translúcido + blur, no un
+     muro opaco (rediseño 2026-11-12, mejora pedida). El analista sigue
+     viendo la fila que disparó el confirm, desenfocada detrás de la
+     placa. El texto dentro de la placa no se afecta: el ::before es
+     opaco. */
+  background: color-mix(in srgb, var(--bg, #0d1117) 55%, transparent);
+  -webkit-backdrop-filter: blur(7px) saturate(.85);
+  backdrop-filter: blur(7px) saturate(.85);
+}
+.hud-confirm-sheet {
+  position: relative;
+  width: min(470px, 100%);
+  padding: 2px;
+  background: var(--hud-rim, var(--accent-dim, #2a4866));
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer, none);
+  /* El glow va en box-shadow: el clip-path recortaría un borde interior. */
+  box-shadow:
+    0 26px 46px -20px rgba(0, 0, 0, .85),
+    0 0 26px color-mix(in srgb, var(--accent, #4da3ff) 38%, transparent);
+}
+.hud-confirm-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg-panel, #141a22) 88%, var(--accent, #4da3ff)),
+    var(--bg-panel, #141a22) 42%);
+  box-shadow: inset 0 18px 30px -18px rgba(0, 0, 0, .9),
+              inset 0 0 26px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
+  clip-path: var(--chamfer-in, none);
+}
+.hud-confirm-inner { position: relative; z-index: 1; padding: 16px 18px; }
+
+.hud-confirm-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.hud-confirm-eyebrow {
+  font: 700 9.5px/1 var(--mono, monospace);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.hud-confirm-eyebrow::before { content: "◆ "; }
+.hud-confirm-hint {
+  margin-left: auto;
+  font: 400 9.5px/1 var(--mono, monospace);
+  letter-spacing: .08em;
+  color: var(--fg-dim, #8b97a6);
+}
+.hud-confirm-title {
+  margin: 0 0 5px;
+  font: 900 17px/1.2 var(--display, var(--mono, monospace));
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--fg, #d6dde6);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+}
+/* Línea de identidad de lo que se confirma (id · regla): texto plano,
+   no HTML — la regla viene del YAML. */
+.hud-confirm-sub {
+  margin: 0 0 12px;
+  font: 400 11.5px/1.5 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+}
+.hud-confirm-msg {
+  margin: 0 0 13px;
+  padding: 9px 12px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 3px solid var(--accent, #4da3ff);
+  clip-path: var(--chamfer-sm, none);
+  font: 400 12.5px/1.6 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.hud-confirm-msg::before {
+  content: "QUÉ PASA SI CONFIRMÁS";
+  display: block;
+  margin-bottom: 6px;
+  font: 700 8.5px/1 var(--mono, monospace);
+  letter-spacing: .16em;
+  color: var(--accent, #4da3ff);
+}
+/* `[hidden]` tiene que ganarle a las reglas de display de arriba
+   (trampa clásica: un author rule pisa al [hidden] del UA). */
+.hud-confirm-sub[hidden],
+.hud-confirm-msg[hidden],
+.hud-confirm-grid[hidden] { display: none; }
+
+.hud-confirm-grid {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 4px 14px;
+  margin-bottom: 15px;
+  font-size: 11.5px;
+}
+.hud-confirm-k { font-weight: 700; text-align: right; color: var(--fg-dim, #8b97a6); }
+.hud-confirm-v { color: var(--fg, #d6dde6); font-family: var(--mono, monospace); }
+/* Severidad con la paleta oficial (SPEC §7.2.3) — --magenta no está. */
+.hud-confirm-v[data-sev="alta"] { color: var(--alta, #fb8500); }
+.hud-confirm-v[data-sev="crítica"],
+.hud-confirm-v[data-sev="critica"] { color: var(--crit, #f85149); }
+.hud-confirm-v[data-sev="media"] { color: var(--media, #e3b341); }
+.hud-confirm-v[data-sev="baja"] { color: var(--baja, #6e9fd8); }
+
+.hud-confirm-foot { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+.hud-confirm-kbd {
+  margin-right: auto;
+  font: 400 9.5px/1 var(--mono, monospace);
+  letter-spacing: .06em;
+  color: var(--fg-dim, #8b97a6);
+  /* A 470px de ancho el hint y los botones se partían en dos líneas:
+     el flex los estrujaba. Uno solo, siempre. */
+  white-space: nowrap;
+}
+.hud-confirm-foot button { white-space: nowrap; }
+.hud-confirm-kbd b { color: var(--accent, #4da3ff); font-weight: 700; }
+
 .org-dept { margin-bottom: 18px; }
 .org-dept-h {
   margin: 0 0 8px;

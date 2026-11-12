@@ -489,6 +489,35 @@
   </div>
 </div>
 
+<!-- CONFIRMACIÓN HUD (2026-11-12) — reemplaza al window.confirm nativo de
+     Chrome ("127.0.0.1:8099 dice") que rompía la estética. Componente
+     REUTILIZABLE: hudConfirm({eyebrow, title, subtitle, message, rows,
+     confirmLabel, cancelLabel}) → Promise<bool>. Misma primitiva de
+     placa que #ref-sheet (rim neón + interior + chaflán), centrado.
+     Esc y clic en el fondo cancelan; Enter confirma (foco inicial en el
+     botón primario); el foco vuelve al botón de origen al cerrar. -->
+<div class="hud-confirm-overlay" id="hud-confirm-overlay" hidden role="dialog"
+     aria-modal="true" aria-labelledby="hud-confirm-title"
+     aria-describedby="hud-confirm-msg">
+  <div class="hud-confirm-sheet">
+    <div class="hud-confirm-inner">
+      <div class="hud-confirm-head">
+        <span class="hud-confirm-eyebrow" id="hud-confirm-eyebrow">Confirmar acción</span>
+        <span class="hud-confirm-hint">Esc para cancelar</span>
+      </div>
+      <h3 class="hud-confirm-title" id="hud-confirm-title">Confirmar</h3>
+      <p class="hud-confirm-sub" id="hud-confirm-sub"></p>
+      <p class="hud-confirm-msg" id="hud-confirm-msg"></p>
+      <div class="hud-confirm-grid" id="hud-confirm-grid"></div>
+      <div class="hud-confirm-foot">
+        <span class="hud-confirm-kbd"><b>Enter</b> confirma · <b>Esc</b> cancela</span>
+        <button class="ghost" id="hud-confirm-cancel" type="button">Cancelar</button>
+        <button class="primary" id="hud-confirm-ok" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ══ ENTRENAMIENTO ════════════════════════════════════════════════════ -->
 <div class="screen sub" id="screen-training" hidden>
   <!-- Fondo: imagen de un analista estudiando en el SOC (rediseño
