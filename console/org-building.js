@@ -73,6 +73,9 @@ const ENDPOINTS = new Map(buildingManifest.endpoints.map((e) => [e.id, e]));
 let stage = null;
 let panel = null;
 let onDeviceOpen = null;
+// Navegación del panel/escena → shell cierra la ficha si está abierta
+// (reemplazo del botón "◂ Dispositivos", quitado 2026-11-12).
+let onNavigate = null;
 let renderer = null, scene = null, camera = null, controls = null;
 let composer = null;
 let sizedW = -1, sizedH = -1; // dirty-check de syncSize (renderer/composer)
@@ -949,6 +952,7 @@ function animateCamera(position, target) {
 }
 
 function enterDept(id) {
+  const cambia = selected !== id;
   selected = id;
   calloutGroup.visible = false; // sin carteles en interior
   const g = floorGroups[id];
@@ -958,6 +962,10 @@ function enterDept(id) {
     animateCamera([0,p.y+4.4,13.5],[0,p.y+1.5,0]); // frente al piso, encuadre completo
   }
   renderPanel();
+  // Cambiar de depto deja la ficha vieja (mostraba un equipo del piso
+  // anterior): cerrarla. Si el piso no cambia —clic en otro endpoint del
+  // mismo depto— la ficha la reemplaza onDeviceOpen, sin parpadeo.
+  if (cambia && onNavigate) onNavigate();
 }
 
 function overview() {
@@ -966,6 +974,9 @@ function overview() {
   calloutAnimStart = performance.now(); // (re)traza las líneas
   animateCamera([17,16,26],[0,8.4,1.5]);
   renderPanel();
+  // "Vista general" sale de TODO: además del panel, cierra la ficha si
+  // quedó abierta (showBuildingView es idempotente).
+  if (onNavigate) onNavigate();
 }
 
 // Hover: ilumina el cartel de la planta al pasar sobre él (la sala ya no
@@ -1135,6 +1146,7 @@ export function initBuilding(opts) {
   stage = opts.stage;
   panel = opts.panel;
   onDeviceOpen = opts.onDeviceOpen;
+  onNavigate = opts.onNavigate;
   floors = groupFloors(opts.devices || []);
 
   canvas = document.createElement("canvas");

@@ -3285,6 +3285,9 @@ async function openOrg() {
       panel: q("#org-3d-panel"),
       devices: ORG.devices,
       onDeviceOpen: (h) => openDeviceDetail(h),
+      // Navegar (depto u overview) deja la ficha vieja: cerrarla. Es el
+      // reemplazo del botón ◂ Dispositivos quitado el 2026-11-12.
+      onNavigate: () => showBuildingView(),
     });
   }
 }
@@ -3402,10 +3405,11 @@ function renderDeviceDetail() {
   detail.hidden = false;
   detail.replaceChildren();
 
+  // Sin botón de vuelta (2026-11-12, Brian: "ese retorno es inútil"):
+  // la lista de endpoints sigue viva arriba —display:grid le gana a
+  // [hidden]— y el clic en otra fila cambia de ficha directamente. La
+  // vuelta útil es "Vista general" (o Esc, jerárquico abajo en wireOrg).
   const head = node("header", "org-dev-head");
-  const back = node("button", "small ghost", "◂ Dispositivos");
-  back.dataset.orgBack = "1";
-  head.append(back);
   head.append(node("h3", null, d.hostname));
   head.append(node("span", "org-dev-dept", d.department));
   detail.append(head);
@@ -3468,6 +3472,24 @@ function wireOrg() {
   q("#screen-org .sub-head h2").textContent = "Organización " + ORG_NAME;
   document.querySelector('[data-go="org"] .menu-item-t').textContent = "Organización " + ORG_NAME;
 
+  // Esc jerárquico (2026-11-12, Brian): con la ficha de un equipo
+  // abierta, Esc la cierra y se queda en el depto — en vez de saltar
+  // directo a vista general/menú (el Esc de org-building mandaría a
+  // overview, y el del menú al menú). Va en CAPTURA y se registra en
+  // el boot, ANTES que el de org-building (initBuilding corre al
+  // primer ingreso a Org): en el mismo target y fase, el orden es el
+  // de registro, así que éste corta con stopImmediatePropagation y
+  // nunca llegan los otros. Sin ficha → no toca nada y deja correr la
+  // jerarquía depto → vista general → menú.
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || SH.screen !== "org") return;
+    const det = q("#org-edr-detail");
+    if (det.hidden || q("#org-edr").hidden) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    showBuildingView(); // cierra la ficha + apaga el monitor; sigue en el depto
+  }, true);
+
   q("#org-nav").addEventListener("click", (ev) => {
     const item = ev.target.closest(".org-nav-item");
     if (!item) return;
@@ -3485,10 +3507,6 @@ function wireOrg() {
   });
 
   q("#org-edr-detail").addEventListener("click", (ev) => {
-    if (ev.target.closest("[data-org-back]")) {
-      showBuildingView();
-      return;
-    }
     const toggle = ev.target.closest(".org-containment");
     if (toggle) {
       const nextState = toggle.dataset.contained !== "1";
