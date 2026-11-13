@@ -1063,15 +1063,19 @@ button.cred-save:hover:not(:disabled) {
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
 }
-/* `display: grid` de arriba le gana a la regla `[hidden] { display: none }`
-   del navegador, que es de la hoja del user-agent. Sin esto, ocultar el
-   estado vacío con `.hidden = true` no lo oculta: queda pintado ARRIBA del
-   paso que acabás de abrir. Pasó de verdad — la ficha y el "elegí un paso"
-   se mostraban juntos. La misma clase de bug que `.screen[hidden]` ya
-   resuelve al principio de esta hoja. */
+/* `display: grid`/`flex` de arriba le gana a la regla `[hidden] { display:
+   none }` del navegador, que es de la hoja del user-agent. Sin esto, ocultar
+   un elemento con `.hidden = true` no lo oculta: queda pintado. Pasó de
+   verdad — la ficha y el "elegí un paso" se mostraban juntos, y
+   `.tr-expect` dejaba una caja VACÍA de 479x20 entre la pregunta y las
+   opciones de todo ejercicio sin `expect` (T0 opción múltiple, desde el
+   baseline). Mismo caso `#tl-form` (form de timeline de #app): `display:
+   grid` en hud.css/console.css pisaba el `hidden` del HTML. La misma clase
+   de bug que `.screen[hidden]` ya resuelve al principio de esta hoja. */
 .tr-empty[hidden],
 .tr-doc[hidden], .tr-judge[hidden], .tr-card[hidden],
-.tr-form[hidden], .tr-takeaway[hidden], .tr-trigs[hidden] {
+.tr-form[hidden], .tr-takeaway[hidden], .tr-trigs[hidden],
+.tr-expect[hidden], .tl-form[hidden] {
   display: none !important;
 }
 
