@@ -296,14 +296,14 @@ body {
   color: var(--accent);
 }
 .alert-title { font-size: 12px; margin: 4px 0; color: var(--fg); line-height: 1.4; }
-.alert-meta { font: 9.5px/1.5 var(--mono); color: var(--fg-faint); letter-spacing: .04em; }
+.alert-meta { font: 9.5px/1.5 var(--mono); color: var(--fg-dim); letter-spacing: .04em; }
 
 .queue-note {
   margin: 2px 14px 14px;
   padding: 8px 10px;
   font-size: 10.5px;
   line-height: 1.5;
-  color: var(--fg-faint);
+  color: var(--fg-dim);
   background: var(--bg-input);
   border: 1px dashed var(--line);
 }
@@ -328,7 +328,7 @@ body {
 .asset:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 .asset .warn { color: var(--magenta); text-shadow: 0 0 8px var(--magenta); }
 .asset-kind {
-  color: var(--fg-faint);
+  color: var(--fg-dim);
   margin-left: auto;
   font-size: 9px;
   text-transform: uppercase;
@@ -468,7 +468,7 @@ option { background: var(--bg-panel); color: var(--fg); }
 
 .hint-text {
   font: 10px/1.5 var(--mono);
-  color: var(--fg-faint);
+  color: var(--fg-dim);
   margin-left: auto;
   letter-spacing: .05em;
   text-transform: uppercase;
@@ -572,7 +572,7 @@ td.pivotable:focus-visible { outline: 1px solid var(--accent); outline-offset: -
 .empty, .placeholder {
   padding: 26px 13px;
   text-align: center;
-  color: var(--fg-faint);
+  color: var(--fg-dim);
   font-size: 11.5px;
   line-height: 1.7;
 }
@@ -664,7 +664,7 @@ code.bridge-cmd {
 .bridge-note {
   font-size: 10.5px;
   line-height: 1.6;
-  color: var(--fg-faint);
+  color: var(--fg-dim);
   margin: 10px 0 0;
 }
 
@@ -688,7 +688,7 @@ code.bridge-cmd {
   text-transform: uppercase;
   min-width: 86px;
   flex-shrink: 0;
-  color: var(--fg-faint);
+  color: var(--fg-dim);
 }
 
 .drill-note.ok .drill-area          { color: var(--ok);     text-shadow: 0 0 8px rgba(73, 242, 176, .5); }
@@ -742,7 +742,7 @@ code.bridge-cmd {
   margin-top: 7px;
 }
 
-.tpfp-hint { font: 9.5px/1.6 var(--mono); color: var(--fg-faint); letter-spacing: .04em; }
+.tpfp-hint { font: 9.5px/1.6 var(--mono); color: var(--fg-dim); letter-spacing: .04em; }
 
 .verdict {
   font: 900 9px/1 var(--display);
@@ -793,7 +793,7 @@ pre.compiled {
 .tl-ev {
   font: 10/1.6 var(--mono);
   font-size: 10px;
-  color: var(--fg-faint);
+  color: var(--fg-dim);
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
@@ -836,7 +836,7 @@ label.field {
 }
 
 .hist-row:hover { background: rgba(31, 200, 255, .05); }
-.hist-n { color: var(--fg-faint); min-width: 26px; text-align: right; }
+.hist-n { color: var(--fg-dim); min-width: 26px; text-align: right; }
 .hist-rows { min-width: 76px; color: var(--ok); letter-spacing: .04em; }
 .hist-rows.err { color: var(--crit); }
 .hist-q { color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }

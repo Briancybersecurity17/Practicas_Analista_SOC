@@ -1929,7 +1929,7 @@ button.cred-save:hover:not(:disabled) {
   font: 400 10.5px/1 var(--mono, monospace);
   letter-spacing: .1em;
   text-transform: uppercase;
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
 }
 
 .teacher-messages {
@@ -2616,7 +2616,7 @@ button.cred-save:hover:not(:disabled) {
 .ref-enable-note {
   margin: 6px 0 0;
   font: 400 11px/1.5 var(--sans, sans-serif);
-  color: var(--fg-faint, #5d6876);
+  color: var(--fg-dim, #8b97a6);
 }
 
 /* Atomic Red Team: de la técnica al comando real (2026-10-12). Sección
