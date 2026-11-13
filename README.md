@@ -13,26 +13,28 @@ El diseño completo está en [SPEC.md](SPEC.md).
 
 ## Estado
 
-**El simulador ya se juega.** SC-001 es un incidente completo e investigable.
+**El simulador ya se juega.** Hay 4 escenarios completos e investigables
+(SC-001 a SC-004), además del camino de entrenamiento y la Organización
+ACME.
 
 | Fase | Entregable | Estado |
 |---|---|:---:|
-| 0 | Schema de eventos, mapeos KQL+SPL, config del lab, frontera de aislamiento | ✅ 27/27 |
-| 1 | Motor de queries (parser KQL/SPL) + filtro de salida | ✅ 50/50 |
-| 1.5 | Pista de herramientas T0/T1/T2 con andamiaje | ✅ 24/24 |
-| 2 | **SC-001 jugable end-to-end** | ✅ 28/28 |
-| 2.5 | Evaluador (subagente) + rúbrica L2 de 7 dimensiones | ✅ 46/46 |
+| 0 | Schema de eventos, mapeos KQL+SPL, config del lab, frontera de aislamiento | ✅ 51/51 |
+| 1 | Motor de queries (parser KQL/SPL) + filtro de salida | ✅ 100/100 |
+| 1.5 | Pista de herramientas T0/T1/T2 con andamiaje | ✅ 62/62 |
+| 2 | **SC-001 jugable end-to-end** (+ SC-002, SC-003, SC-004) | ✅ 199/199 |
+| 2.5 | Evaluador (subagente) + rúbrica L2 de 8 dimensiones | ✅ 52/52 |
 | 3.5 | Matriz de acción en modo drill | ✅ 40/40 |
 | 3.7 | Escalado a IR: decisión + paquete de handoff | ✅ 48/48 |
 | 4 | Modo campaña: lo que no contenés vuelve | ✅ 32/32 |
-| 5 | Corpus benigno + ciclo Sigma (escribir→probar→endurecer) | ✅ 53/53 |
-| 6+9 | **Consola SOC**: cola, editor, pivoteo, timeline, matriz, regla, informe | ✅ 141/141 |
-| 7 | Puente escenario↔herramienta: el error te manda al ejercicio | ✅ 75/75 |
-| 8 | Progreso, huecos recurrentes y sesgo de generación | ✅ 66/66 |
+| 5 | Corpus benigno + ciclo Sigma (escribir→probar→endurecer) | ✅ 56/56 |
+| 6+9 | **Consola SOC**: cola, editor, pivoteo, timeline, matriz, regla, informe | ✅ 161/161 |
+| 7 | Puente escenario↔herramienta: el error te manda al ejercicio | ✅ 90/90 |
+| 8 | Progreso, huecos recurrentes y sesgo de generación | ✅ 82/82 |
 | 10 | Tiempo real simulado + de CTI a control | ✅ 76/76 |
 | 11 | Simulacro de entrevista técnica | ✅ 62/62 |
 
-**El spec está completo: 840 verificaciones en 15 suites.**
+**El spec está completo: 3842 verificaciones en 80 suites.**
 
 ```bash
 python test_all.py
@@ -69,6 +71,10 @@ python close.py                             # auto-evaluación y cierre
 Las dos comparten la misma sesión: podés empezar en una y seguir en la otra.
 
 Y después le pedís a Claude: **"cerrá SC-001 y evaluame"**.
+
+Hay **cuatro escenarios jugables**: SC-001 (macro de Office a C2),
+SC-002 (web shell en Linux), SC-003 (Kerberoasting) y SC-004 (AiTM →
+BEC en M365). El primero:
 
 **SC-001 — Macro de Office a C2.** 1821 eventos, de los cuales el 3.2% son
 maliciosos. Cadena modelada sobre dos informes reales de
@@ -138,8 +144,8 @@ más. Es el requisito de [SPEC §15.3](SPEC.md): si la clave estuviera en el
 DOM, estaría filtrada. Verificado volcando las 4 tablas completas por HTTP
 —214 KB— y buscando los campos de la clave en la respuesta cruda: cero.
 
-Las pestañas *Matriz* y *Regla* están deshabilitadas a propósito hasta la
-Fase 9; por ahora esos dos ejercicios se juegan con `drill.py` y `detect.py`.
+Las cinco pestañas están habilitadas (Fase 9 completada): *Matriz* y
+*Regla* se juegan también en terminal con `drill.py` y `detect.py`.
 
 ---
 
@@ -148,7 +154,7 @@ Fase 9; por ahora esos dos ejercicios se juegan con `drill.py` y `detect.py`.
 No hace falta saber nada de SIEM para empezar.
 
 ```bash
-python training/practice.py              # ver los 16 ejercicios
+python training/practice.py              # ver los 40 ejercicios
 python training/practice.py T1-1 --s3    # query completa + explicación
 python training/practice.py T1-1 --s2    # plantilla con huecos
 python training/practice.py T1-1 --s1    # solo la intención
@@ -177,11 +183,11 @@ llegás por otro camino, vale igual.
 ## Verificar
 
 ```bash
-python test_all.py              # las 15 suites, 840 verificaciones
+python test_all.py              # las 80 suites, 3842 verificaciones
 python test_all.py --fast       # sin la consola (la más lenta)
 ```
 
-**840 verificaciones.** Los tests son parte del método, no un agregado:
+**3842 verificaciones.** Los tests son parte del método, no un agregado:
 encontraron errores míos en casi todas las fases — que Defender no tiene
 tabla DNS, dos ejercicios mal contados, la matriz de acción mal escalonada,
 el señuelo que faltaba en el corpus benigno, un adversario que usaba
@@ -505,13 +511,27 @@ Tres decisiones de diseño que importan:
 
 ## Cómo te evalúa
 
-Al cerrar, se lanza un **subagente evaluador con contexto limpio**. Es el
-único componente que puede leer `answer-key.yaml`: Claude no puede, porque
-leerlo lo contaminaría para el resto de la sesión ([SPEC §4.2.5](SPEC.md)).
+Hay **tres caminos de evaluación** que conviven sin pisarse:
 
-Siete dimensiones ([rubrics/L2.yaml](rubrics/L2.yaml)), versionadas y
-auditables — podés discutir la nota citando la rúbrica, y el debate vuelve al
-subagente.
+1. **Automático** — el botón *Finalizar y evaluar* de la consola:
+   `engine/evaluator/scoring.py` calcula las 8 dimensiones
+   determinísticamente contra `answer-key.yaml` (calibrado contra el caso
+   real de SC-001: 50 vs. 52/100 de la nota humana), y un LLM gratis
+   redacta solo la prosa, validada campo a campo — con fallback 100%
+   funcional sin red.
+2. **Subagente** — le pedís a Claude **"cerrá SC-001 y evaluame"**: se
+   lanza un **subagente evaluador con contexto limpio**, el único que
+   puede leer `answer-key.yaml` en una conversación con Claude —
+   leerlo él contaminaría el resto de la sesión
+   ([SPEC §4.2.5](SPEC.md)).
+3. **Exportar** — el botón *Exportar para evaluación* arma un paquete
+   (informe + clave + rúbrica + instrucciones) para pegar en claude.ai
+   gratis, sin Claude Code ni API. Es el único lugar donde la clave sale
+   a propósito, y está gateado por el informe ya finalizado.
+
+**Ocho dimensiones** ([rubrics/L2.yaml](rubrics/L2.yaml)), versionadas y
+auditables — podés discutir la nota citando la rúbrica, y el debate vuelve
+al evaluador.
 
 | Dimensión | Peso |
 |---|---:|
@@ -520,8 +540,9 @@ subagente.
 | Calidad de la investigación | 15% |
 | Decisión y escalado | 15% |
 | Falsos negativos *(penaliza desproporcionadamente)* | 15% |
-| Rigor epistémico *(evidencia vs. inferencia)* | 10% |
-| Documentación | 5% |
+| Rigor epistémico *(evidencia vs. inferencia)* | 8% |
+| Fidelidad de proceso *(siguió el playbook)* | 4% |
+| Documentación | 3% |
 
 Reglas que gobiernan la nota:
 
@@ -539,6 +560,33 @@ Antes de la evaluación te auto-evaluás contra el checklist de 8 ítems. **La
 brecha entre lo que creés que hiciste y lo que hiciste es el dato más
 valioso**: marcar "sí" en algo que no hiciste es sobre-confianza, y eso es
 peor que no haberlo hecho — porque no vas a volver a revisarlo.
+
+---
+
+## Tu profesor de IA
+
+El botón **Profesor** (arriba a la derecha, en la consola) abre un chat
+con un profesor que conoce el material del lab:
+
+- **RAG sobre el material**: 63 documentos en 6 categorías — MITRE
+  ATTCK, patrones KQL/SPL, errores típicos de analistas, ingeniería de
+  detección, escalado y referencia de telemetría
+  (`training/teacher-knowledge.yaml`).
+- **Tres proveedores gratis con fallback en cadena**: Groq (primario),
+  Gemini Flash (secundario), OpenRouter (colchón). Las keys se pegan en
+  *Opciones*, se guardan en tu `progress/` (gitignored, permisos
+  restringidos) y jamás se muestran completas.
+- **La clave de ningún escenario entra nunca en su contexto** — la
+  misma frontera de aislamiento del motor SIEM
+  ([SPEC §4.2](SPEC.md)), con el blindaje contra prompt injection como
+  segunda capa, no como defensa principal.
+
+**Enseña, no pone nota.** Evaluar es trabajo del evaluador (arriba);
+el profesor te explica, te sugiere qué practicar y cuando preguntás
+"cómo voy" usa tus señales de progreso — sin tocar tu nota. Después de
+cerrar un caso te avisa una sola vez si detectó algo para reforzar.
+
+---
 
 ## Ver el motor funcionando
 
@@ -617,10 +665,15 @@ engine/
   bridge/        puente escenario ↔ herramienta
   progress/      huecos, sesgo y andamiaje
   portfolio/     writeup y notebook publicables
+  evaluator/     scoring determinístico + prosa + export a claude.ai
+  teacher*.py    profesor de IA: cliente multi-proveedor + RAG + orquestación
 training/        KQL/SPL desde cero, drills, escalado, entrevista
 detection/       ejercicios Sigma y de CTI→control
 benign-corpus/   actividad normal, para medir falsos positivos
 rubrics/         criterios de evaluación versionados
+agents/          definición del subagente evaluador
+templates/       plantillas de informe e handoff
+docs/            BACKLOG, specs, planes y el detalle por fase
 portfolio/       artefactos publicables (se llenan al cerrar casos)
 progress/        tracking privado
 ```
@@ -644,7 +697,7 @@ python interview.py --full      # entrevista técnica
 
 python bridge.py --stuck        # en qué me trabé
 python progress.py              # mis huecos
-python test_all.py              # las 15 suites
+python test_all.py              # las 80 suites
 ```
 
 ---
