@@ -118,6 +118,213 @@ def load_simulations(path=None):
     return sim_engine.load_simulations()
 
 
+# ── Catálogo "Campos del lab" (◆ Referencias) ─────────────────────────
+#
+# Lo que el alumno mira ANTES de los ejercicios de B1: qué columna tiene
+# cada tabla, en KQL y SPL. Los nombres de columna son el conocimiento que
+# T1/T2 evalúan, así que no pueden vivir dentro del ejercicio — viven en
+# una referencia abrible desde cualquier pantalla.
+
+# Glosa de una línea por campo neutral: la columna "¿qué me responde?" del
+# catálogo ("cuándo pasó", "qué hizo exactamente"). `schema/event-types.yaml`
+# trae descripciones técnicas y por tipo ("El otro extremo cuando
+# direction=outbound…"); acá se necesita la respuesta corta que le sirve a
+# un alumno eligiendo columnas. El test `training/test_lab_fields.py`
+# exige glosa para TODA clave neutral de los mappings — y ninguna glosa
+# huérfana: si agregás un campo a kql.yaml/spl.yaml, agregá su glosa acá.
+NEUTRAL_GLOSSES = {
+    # comunes (mapping["common"])
+    "ts": "cuándo pasó",
+    "host": "en qué equipo",
+    "user": "con qué cuenta (DOMINIO\\usuario)",
+    # process_creation
+    "parent.image": "ruta completa del proceso padre",
+    "parent.name": "nombre del proceso padre",
+    "parent.pid": "PID del proceso padre",
+    "process.image": "ruta completa del ejecutable",
+    "process.name": "nombre del ejecutable",
+    "process.pid": "PID del proceso",
+    "process.cmdline": "qué hizo exactamente (línea de comandos)",
+    "integrity": "nivel de integridad del proceso (Low…System)",
+    "hashes.sha256": "hash SHA256 del ejecutable",
+    # network_connection
+    "dst.ip": "IP del otro extremo",
+    "dst.port": "puerto del otro extremo",
+    "dst.hostname": "dominio o host al que se conecta",
+    "protocol": "protocolo (tcp/udp)",
+    "direction": "si la conexión salió o entró",
+    # dns_query
+    "query": "dominio consultado",
+    "answer": "respuesta DNS (IP resuelta)",
+    "record_type": "tipo de registro DNS (A, AAAA, CNAME…)",
+    # file_create
+    "file.path": "ruta completa del archivo",
+    "file.name": "nombre del archivo",
+    # registry_set
+    "registry.key": "clave de registro escrita",
+    "registry.value": "nombre del valor escrito",
+    "registry.data": "contenido escrito en el valor",
+    # web_request
+    "method": "método HTTP (GET, POST…)",
+    "url": "URL pedida",
+    "status_code": "código de respuesta HTTP",
+    "user_agent": "cliente que hizo la acción (navegador, app…)",
+    "src.ip": "IP de origen",
+    "bytes": "tamaño de la respuesta en bytes",
+    "src.port": "puerto de origen (solo SPL en este lab)",
+    # kerberos (4768/4769)
+    "requester": "cuenta que pidió el ticket",
+    "service_account": "cuenta de servicio dueña del SPN",
+    "ticket_encryption_type": "tipo de cifrado del ticket (0x17=RC4, 0x12=AES256)",
+    "status": "resultado de la solicitud (0x0 = éxito)",
+    # cloud_signin (Entra ID)
+    "user_principal_name": "cuenta en la nube (UPN)",
+    "ip_address": "IP de origen del inicio de sesión",
+    "app_display_name": "aplicación a la que se inició sesión",
+    "result_type": "resultado del inicio de sesión (0 = éxito)",
+    "result_description": "detalle del resultado",
+    "client_app_used": "cliente usado (navegador, IMAP…)",
+    "session_id": "ID de sesión",
+    "unique_token_identifier": "ID único del token",
+    "is_interactive": "true = el usuario escribió credenciales",
+    "authentication_requirement": "qué exigía la autenticación",
+    "conditional_access_status": "estado de los controles condicionales",
+    "location_country": "país desde el que se conectó",
+    "autonomous_system_number": "AS de red de origen",
+    "risk_event_types_v2": "tipos de riesgo detectados",
+    "risk_level_during_signin": "nivel de riesgo durante el inicio de sesión",
+    # mailbox_audit (Exchange Online)
+    "operation": "operación ejecutada (New-InboxRule, Send…)",
+    "user_id": "cuenta que ejecutó la operación",
+    "client_ip": "IP del cliente",
+    "parameters": "parámetros de la operación (multivalor)",
+    "object_id": "objeto afectado (buzón, regla, mensaje)",
+    "client_info_string": "cliente de Outlook/EWS/IMAP que hizo la operación",
+    "mailbox_owner_upn": "dueño del buzón",
+    "app_access_context.aad_session_id": "session ID de Entra del token",
+    "item.subject": "asunto del mensaje",
+    # fila sintética: ver load_lab_fields()
+    "event_id": "qué tipo de evento es (4768, 4769, 1, 3…)",
+}
+
+
+def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
+    """
+    El catálogo "Campos del lab": una entrada por tabla KQL del lab, con
+    sus columnas en los dos stacks.
+
+    QUÉ DEVUELVE
+    ────────────
+    {"tables": [
+        {"kql": "DeviceProcessEvents",
+         "sources": [{"type": "process_creation",
+                      "spl": "index=endpoint sourcetype=\"Sysmon:ProcessCreate\"",
+                      # además, cuando aplica:
+                      "spl_event": "EventID=1", "kql_event": "EventID == 4769",
+                      "kql_filter": "ActionType == \"DnsQueryResponse\"",
+                      "os": {"linux": "sysmon:linux"}}],
+         "rows": [{"neutral": "ts", "kql": "Timestamp", "spl": "_time",
+                   "gloss": "cuándo pasó"}]}]}
+
+    En `rows`, `kql` o `spl` puede ser None cuando el otro stack no tiene
+    esa columna mapeada (la UI lo muestra como "—"). La fila `event_id` es
+    sintética: EventID/EventCode (o `category` en cloud) no es un campo de
+    `fields`, pero es la columna con la que se distinguen tipos que
+    comparten tabla — y los ejercicios de Kerberos la usan.
+
+    POR QUÉ SE DERIVA Y NO SE ESCRIBE A MANO
+    ────────────────────────────────────────
+    El catálogo es "lo que necesitás saber antes de los ejercicios": si
+    estuviera escrito aparte, la primera columna renombrada en kql.yaml lo
+    dejaría mintiendo. Una sola verdad: schema/mappings/*.yaml (SPEC §2).
+    """
+    def _read(path, default):
+        p = Path(path) if path else Path(default)
+        return yaml.safe_load(p.read_text(encoding="utf-8"))
+
+    kql = _read(kql_path, ROOT / "schema" / "mappings" / "kql.yaml")
+    spl = _read(spl_path, ROOT / "schema" / "mappings" / "spl.yaml")
+    etypes = _read(types_path, ROOT / "schema" / "event-types.yaml")
+
+    k_tables = kql.get("tables") or {}
+    s_tables = spl.get("tables") or {}
+    only_k = set(k_tables) - set(s_tables)
+    only_s = set(s_tables) - set(k_tables)
+    if only_k or only_s:
+        raise ValueError(
+            "kql.yaml y spl.yaml declaran tipos distintos: "
+            f"solo en KQL {sorted(only_k)}, solo en SPL {sorted(only_s)}")
+
+    tables, by_kql, seen = [], {}, {}
+    for etype, ks in k_tables.items():
+        ss = s_tables[etype]
+        name = ks["table"]
+        if name not in by_kql:
+            entry = {"kql": name, "sources": [], "rows": []}
+            by_kql[name] = entry
+            seen[name] = set()
+            tables.append(entry)
+        entry, mark = by_kql[name], seen[name]
+
+        # ── la base de búsqueda SPL de este tipo, y lo que la distingue
+        base = f'index={ss["index"]} sourcetype="{ss["sourcetype"]}"'
+        if ss.get("source"):
+            base += f' source="{ss["source"]}"'
+        src = {"type": etype, "spl": base}
+        if ss.get("event_id") is not None:
+            src["spl_event"] = (f'{ss.get("event_id_column", "EventID")}='
+                                f'{ss["event_id"]}')
+        if ks.get("event_id") is not None:
+            src["kql_event"] = f'EventID == {ks["event_id"]}'
+        if ks.get("filter"):
+            src["kql_filter"] = ks["filter"]
+        if ss.get("os_sourcetypes"):
+            src["os"] = dict(ss["os_sourcetypes"])
+        entry["sources"].append(src)
+
+        def add(neutral, kcol, scol):
+            key = (neutral, kcol, scol)
+            if key in mark:
+                return
+            mark.add(key)
+            entry["rows"].append({
+                "neutral": neutral, "kql": kcol, "spl": scol,
+                "gloss": NEUTRAL_GLOSSES.get(neutral, ""),
+            })
+
+        # ── columnas comunes (ts/host/user), con sus overrides
+        # host_required: false = los tipos cloud de SC-004: sin equipo ni
+        # cuenta DOMINIO\usuario — la identidad viaja en su propio campo
+        # (ver comentario de cloud_signin en kql.yaml).
+        tspec = (etypes.get("types") or {}).get(etype) or {}
+        hostless = tspec.get("host_required") is False
+        for neutral in kql.get("common") or {}:
+            if hostless and neutral in ("host", "user"):
+                continue
+            kcol = (ks.get("common_override") or {}).get(
+                neutral, (kql.get("common") or {})[neutral])
+            scol = (ss.get("common_override") or {}).get(
+                neutral, (spl.get("common") or {})[neutral])
+            add(neutral, kcol, scol)
+
+        # ── campos propios del tipo: unión de los dos mappings (SPL trae
+        # un par de columnas que KQL no mapea, ej. src.port)
+        k_fields = ks.get("fields") or {}
+        s_fields = ss.get("fields") or {}
+        for neutral in list(k_fields) + [n for n in s_fields
+                                         if n not in k_fields]:
+            add(neutral, k_fields.get(neutral), s_fields.get(neutral))
+
+        # ── la columna que distingue tipos que comparten tabla
+        if ks.get("event_id") is not None or ss.get("event_id") is not None:
+            add("event_id",
+                "EventID" if ks.get("event_id") is not None else None,
+                ss.get("event_id_column")
+                if ss.get("event_id") is not None else None)
+
+    return {"tables": tables}
+
+
 def cards_by_id(doc):
     return {c["id"]: c for c in doc.get("cards", [])}
 

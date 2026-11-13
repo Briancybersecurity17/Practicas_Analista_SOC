@@ -34,9 +34,11 @@ T0:
       spl: ["Sysmon:DnsQuery", "Sysmon:NetworkConnect", "Sysmon:ProcessCreate"]
     answer: 0
     teaches: |
-      Pregunta con trampa en KQL: **Defender no tiene tabla de DNS**. Las
-      consultas DNS están dentro de DeviceNetworkEvents, mezcladas con las
-      conexiones. En Splunk sí hay un sourcetype propio.
+      Cada stack resuelve el problema DNS a su manera — y ahí se juega la
+      diferencia entre KQL y Splunk. Pregunta con trampa en KQL: **Defender
+      no tiene tabla de DNS**. Las consultas DNS están dentro de
+      DeviceNetworkEvents, mezcladas con las conexiones. En Splunk sí hay un
+      sourcetype propio.
 
       Es la diferencia entre stacks que más errores de conteo causa.
 
@@ -58,8 +60,9 @@ T0:
       spl: [_time, Timestamp, EventTime]
     answer: 0
     teaches: |
-      KQL usa `Timestamp`, SPL usa `_time`. El mismo dato, distinto nombre:
-      es lo que más cuesta al cambiar de stack, más que la sintaxis.
+      Cambiar de stack cuesta más por los nombres de las columnas que por
+      la sintaxis: el mismo dato se llama distinto en cada uno. En KQL es
+      `Timestamp`; en SPL, `_time`.
 
 # ══════════════════════════════════════════════════════════════════════
 # T1 — Operadores base
@@ -67,6 +70,7 @@ T0:
 T1:
   - id: T1-1
     task: Traé todos los eventos de creación de proceso del host PC-VENTAS-01.
+    requires: where · ==
     teaches: where + igualdad
     expect: { rows: 4 }
     scaffold:
@@ -90,6 +94,7 @@ T1:
 
   - id: T1-2
     task: Mostrá solo la hora, el host y la línea de comandos de cada proceso.
+    requires: project / table
     teaches: project / table
     expect: { rows: 10, columns: 3 }
     scaffold:
@@ -116,6 +121,7 @@ T1:
 
   - id: T1-3
     task: Encontrá los procesos cuya línea de comandos menciona PowerShell.
+    requires: where · contains / wildcard
     teaches: contains / wildcards
     expect: { rows: 3 }
     scaffold:
@@ -245,6 +251,7 @@ T1:
 
   - id: T1-8
     task: Encontrá los procesos lanzados por una aplicación de Office.
+    requires: where · contains / wildcard
     teaches: where + endswith / wildcard
     expect: { rows: 2 }
     scaffold:
@@ -286,6 +293,7 @@ T1:
 
       Ojo con el orden: si filtrás por una columna, tiene que seguir
       estando ahí cuando filtrás.
+    requires: where · contains / wildcard · project / table
     teaches: el orden del pipeline
     expect: { rows: 2, columns: 3 }
     scaffold:
@@ -344,6 +352,7 @@ T1:
     task: |
       Un proceso del servidor web (php-fpm8.2) lanzó hijos directos.
       Listalos: hora, PID y línea de comandos.
+    requires: where · == · project / table
     teaches: where + igualdad (Linux)
     expect: { rows: 2, columns: 3 }
     dataset: toy-datasets/oficina-linux.yaml
@@ -383,6 +392,7 @@ T1:
     task: |
       Encontrá el proceso cuya línea de comandos decodifica algo en
       base64 (`base64 -d`).
+    requires: where · contains / wildcard
     teaches: contains / wildcards (Linux)
     expect: { rows: 1 }
     dataset: toy-datasets/oficina-linux.yaml
@@ -452,6 +462,7 @@ T1:
     task: |
       ¿Quién pidió el ticket de servicio de `svc_toy1`, y cuándo?
       Mostrá quién pidió, no de quién es la cuenta.
+    requires: where · == · project / table
     teaches: requester (TargetUserName) ≠ service_account (ServiceName)
     expect: { rows: 7, columns: 2 }
     dataset: toy-datasets/oficina-kerberos.yaml
@@ -560,6 +571,7 @@ T1:
     task: |
       ¿Cuántos intentos de inicio de sesión fallaron por credenciales
       inválidas (código "50126") en este dataset?
+    requires: where · == · project / table
     teaches: ResultType es un STRING, aunque el valor parezca un número
     expect: { rows: 4, columns: 2 }
     dataset: toy-datasets/oficina-m365.yaml
@@ -599,6 +611,7 @@ T1:
     task: |
       ¿Qué operaciones hizo sobre buzones la IP `203.0.113.77`, sin
       importar el puerto de origen?
+    requires: where · startswith / wildcard · project / table
     teaches: ClientIP trae el puerto pegado — usá startswith, no ==
     expect: { rows: 2, columns: 2 }
     dataset: toy-datasets/oficina-m365.yaml
@@ -634,6 +647,7 @@ T1:
       Encontrá la regla de buzón que reenvía correo a un dominio externo
       (`evil-example.net`), buscando dentro de los parámetros de la
       regla.
+    requires: where · contains / wildcard · project / table
     teaches: campo multivalor (Parameters{}.Value) — contains matchea cualquier posición
     expect: { rows: 1, columns: 2 }
     dataset: toy-datasets/oficina-m365.yaml

@@ -2490,6 +2490,43 @@ button.cred-save:hover:not(:disabled) {
   color: var(--fg-dim, #8b97a6);
 }
 
+/* ── "Campos del lab" (catálogo derivado de schema/mappings) ──────────
+   Cada tipo que vive en la tabla es una línea: su nombre, la base de
+   búsqueda SPL, y en amarillo lo que la distingue (event id, filtro KQL,
+   sourcetype Linux). La tabla de columnas reutiliza `.md-table`. */
+.lab-src {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 2px solid var(--accent, #4da3ff);
+}
+.lab-src-t {
+  font: 700 10px/1.4 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+.lab-src-base {
+  font: 700 11.5px/1.5 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+}
+.lab-src-k {
+  font: 400 11px/1.5 var(--mono, monospace);
+  color: var(--media, #ffd23b);
+}
+.lab-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+  font: 400 11px/1.6 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+}
+
 .ref-ev-d {
   font: 400 12.5px/1.65 var(--sans, sans-serif);
   color: var(--fg-dim, #8b97a6);

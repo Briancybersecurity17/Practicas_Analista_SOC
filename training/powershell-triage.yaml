@@ -211,7 +211,9 @@ exercises:
         - El error de decodificación significa que el log está corrupto
     answer: 0
     teaches: |
-      La combinación `-nop -w hidden -enc` es, en sí misma, una señal
+      Qué se puede decidir con una línea ofuscada a medio decodificar:
+      esa es la pregunta de éste ejercicio. La combinación
+      `-nop -w hidden -enc` es, en sí misma, una señal
       fuerte — ANTES de lograr decodificar nada. Ningún uso interactivo
       legítimo necesita las tres cosas juntas: evitar el perfil, esconder
       la ventana, Y codificar el comando. Un administrador corriendo un

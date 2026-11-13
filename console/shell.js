@@ -1382,17 +1382,51 @@ async function openExercise(id, scaffold, blockId) {
   q("#tr-ex").scrollIntoView({ block: "nearest" });
 }
 
+/* ── El slot del encabezado del ejercicio: "requiere" / "enseña" ────────
+ * Dos caras, el mismo lugar (diseño aprobado 2026-11-13, boceto B0→B1):
+ *
+ *   ANTES de responder → `requiere:` con los operadores que el ejercicio
+ *     necesita (campo `requires:` en exercises.yaml). Solo sintaxis —
+ *     NUNCA nombres de tabla ni de columna, que es lo que se evalúa.
+ *   DESPUÉS → `enseña:` con la primera oración del `teaches`; el texto
+ *     completo vive en el "por qué" de abajo (y en el tooltip, recién
+ *     cuando ya está impreso en pantalla).
+ *
+ * Los T0 (opción múltiple) no llevan `requires:`: muestran el framing de
+ * `enseña:` desde el inicio. `answered` se apoya en solved/revealed, el
+ * mismo estado que pinta el badge — abrir un ejercicio ya resuelto de una
+ * sesión anterior muestra `enseña:`, como corresponde. */
+function headerSlotText(ex, st) {
+  const answered = !!(st && (st.solved || st.revealed));
+  if (!answered && ex.requires) return "requiere: " + ex.requires;
+  const s = firstSentence(ex.teaches);
+  return s ? "enseña: " + s : "";
+}
+
+/* Primera ORACIÓN del `teaches`, no su primera línea física.
+ *
+ * El YAML está hard-wrappeado a ~78 caracteres: `split("\n")[0]` cortaba a
+ * mitad de frase ("…Antes de escribir una") y, en el T0-2, la primera
+ * línea contenía la trampa entera con `**` literales, visible ANTES de
+ * responder. Se colapsan los saltos, se corta en el primer cierre de
+ * oración y se limpia el marcado (`**`, backtick), porque el slot es
+ * textContent y lo pinta literal. Sin oración (labels cortos como
+ * "where + igualdad"), se vuelve a la primera línea. */
+function firstSentence(text) {
+  const t = (text || "").trim();
+  if (!t) return "";
+  const one = t.replace(/\s+/g, " ");
+  const m = one.match(/^[^.!?]*[.!?](?=\s|$)/);
+  const sentence = m ? m[0] : t.split("\n")[0];
+  return sentence.replace(/[`*]/g, "").trim();
+}
+
 function renderExercise() {
   const ex = SH.exercise;
   const st = ex.state || {};
 
   q("#tr-id").textContent = ex.id;
-  // Solo la primera línea del `teaches`. Varios ejercicios traen un párrafo
-  // entero ahí, y en versalitas ocupaba tres renglones del encabezado y
-  // empujaba el badge fuera de la fila.
-  const teaches = (ex.teaches || "").trim().split("\n")[0];
-  const t = q("#tr-teaches");
-  t.textContent = teaches ? "enseña: " + teaches : "";
+  q("#tr-teaches").textContent = headerSlotText(ex, st);
   // El tooltip con el texto completo NUNCA se arma acá a partir de
   // `st.solved`/`st.revealed` — ese estado es histórico (persiste de una
   // sesión anterior) y, al re-abrir el ejercicio, `#tr-feedback` se vacía
@@ -1402,7 +1436,7 @@ function renderExercise() {
   // NUEVO en esta vista. `answerChoice()`/`revealAnswer()` habilitan el
   // tooltip ellos mismos, recién cuando el mismo texto ya está impreso en
   // la pantalla.
-  t.title = "";
+  q("#tr-teaches").title = "";
 
   // El nivel (T0/T1/T2) sigue siendo la dificultad del ejercicio y se muestra
   // como tal — pero ya no es lo que se navega.
@@ -1486,6 +1520,9 @@ async function answerChoice(index) {
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
 
   ex.state = r.state;
+  // El slot cambia de cara recién acá: "requiere" → "enseña" (o sigue en
+  // "enseña:" si era un T0, que no tiene `requires`).
+  q("#tr-teaches").textContent = headerSlotText(ex, ex.state);
   renderChoices(r.result);
   q("#tr-badge").textContent = r.state.solved ? "resuelto" : `${r.state.attempts} intento(s)`;
   q("#tr-badge").dataset.state = r.state.solved ? "solved" : "new";
@@ -1519,6 +1556,9 @@ async function runExercise() {
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
 
   ex.state = r.state;
+  // "requiere" → "enseña" al resolver. Un intento fallido mantiene
+  // "requiere:": sigue necesitando los operadores para reintentar.
+  q("#tr-teaches").textContent = headerSlotText(ex, ex.state);
   const res = r.result;
   const fb = q("#tr-feedback");
   fb.replaceChildren();
@@ -1663,6 +1703,8 @@ async function revealAnswer() {
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
 
   ex.state = r.state;
+  // Ver la respuesta también cambia la cara del slot (st.revealed).
+  q("#tr-teaches").textContent = headerSlotText(ex, ex.state);
   const rv = r.reveal;
   const fb = q("#tr-feedback");
   fb.replaceChildren();
@@ -1774,14 +1816,16 @@ function prefersReducedMotion() {
 }
 
 async function openReference() {
-  if (!SH.ref || !SH.atomics || !SH.telemetry || !SH.forensics || !SH.sysmon || !SH.powershell) {
-    const [r, ra, rt, rf, rs, rp] = await Promise.all([
+  if (!SH.ref || !SH.atomics || !SH.telemetry || !SH.forensics || !SH.sysmon
+      || !SH.powershell || !SH.fields) {
+    const [r, ra, rt, rf, rs, rp, rfl] = await Promise.all([
       api("/api/training/reference", {}),
       api("/api/training/atomics", {}),
       api("/api/training/telemetry", {}),
       api("/api/training/forensics", {}),
       api("/api/training/sysmon", {}),
       api("/api/training/powershell", {}),
+      api("/api/training/fields", {}),
     ]);
     if (!r.ok) {
       window.SOCConsole.toast(r.error || "No se pudo cargar la referencia", true);
@@ -1793,6 +1837,10 @@ async function openReference() {
     SH.forensics = rf.ok ? rf.reference : null;
     SH.sysmon = rs.ok ? rs.reference : null;
     SH.powershell = rp.ok ? rp.reference : null;
+    // Catálogo "Campos del lab" (blocks.load_lab_fields). Si el endpoint
+    // fallara, la tarjeta no aparece en el carrusel — Referencias entera
+    // sigue andando.
+    SH.fields = rfl.ok ? rfl.fields : null;
   }
   // `renderReference()` SIEMPRE (no solo cuando recién se fetchea): el
   // picker Windows/Linux tiene que aparecer en CADA apertura, nunca
@@ -2484,6 +2532,94 @@ function buildTabs(items) {
     el: bar,
     focus() { tabs[current].focus({ preventScroll: true }); },
   };
+}
+
+/* ── "Campos del lab": catálogo de columnas por tabla ──────────────────
+ * Derivado en el servidor desde schema/mappings/*.yaml
+ * (blocks.load_lab_fields): una pestaña por tabla KQL y, en cada una, la
+ * base de búsqueda SPL, lo que distingue al tipo (event id / filtro KQL /
+ * sourcetype Linux) y las columnas en los dos stacks con su glosa.
+ *
+ * Es el "antes de los ejercicios" del camino B0→B1: los nombres de
+ * columna son el conocimiento que T1/T2 evalúan, así que no pueden vivir
+ * dentro del ejercicio — se publican acá, como referencia abrible desde
+ * cualquier pantalla. */
+function buildFieldsSection(doc) {
+  const wrap = node("div", "ref-fields-catalog");
+
+  const intro = node("div", "ref-intro prose");
+  intro.innerHTML = mdBlock(
+    "Las columnas de cada tabla del laboratorio, en los dos stacks. Sale "
+    + "de `schema/mappings/` — el mismo esquema que usa el motor para "
+    + "renderizar tus queries: lo que ves acá es lo que existe.");
+  wrap.append(intro);
+
+  const items = (doc.tables || []).map((t) => {
+    const panel = node("div", "ref-tab-panel");
+    panel.hidden = true;
+
+    // Una línea por tipo que vive en esta tabla: base SPL + lo que la
+    // distingue de las demás (event id, filtro KQL, sourcetype Linux).
+    for (const s of t.sources) {
+      const line = node("div", "lab-src");
+      line.append(node("span", "lab-src-t", s.type));
+      line.append(node("code", "lab-src-base", s.spl));
+      if (s.spl_event) {
+        line.append(node("code", "lab-src-k", "SPL · " + s.spl_event));
+      }
+      if (s.kql_event) {
+        line.append(node("code", "lab-src-k", "KQL · " + s.kql_event));
+      }
+      if (s.kql_filter) {
+        line.append(node("code", "lab-src-k", "KQL · " + s.kql_filter));
+      }
+      if (s.os && s.os.linux) {
+        line.append(node("code", "lab-src-k", "Linux · " + s.os.linux));
+      }
+      panel.append(line);
+    }
+
+    const tbl = node("table", "md-table lab-cols");
+    const hr = node("tr");
+    for (const h of ["Columna (KQL)", "SPL", "Qué responde"]) {
+      hr.append(node("th", null, h));
+    }
+    const head = node("thead");
+    head.append(hr);
+    tbl.append(head);
+
+    const body = node("tbody");
+    for (const r of t.rows) {
+      const tr = node("tr");
+      const k = node("td");
+      k.append(node("code", null, r.kql || "—"));
+      const s = node("td");
+      s.append(node("code", null, r.spl || "—"));
+      tr.append(k, s, node("td", null, r.gloss));
+      body.append(tr);
+    }
+    tbl.append(body);
+    panel.append(tbl);
+
+    return { label: t.kql, count: t.rows.length, panel };
+  });
+
+  // Los paneles se crean arriba pero hay que INSERTARLOS: `buildTabs`
+  // solo alterna `panel.hidden`, y un panel huérfano nunca aparece (bug
+  // visto en la verificación en browser 2026-11-13: las pestañas se
+  // pintaban con su conteo y el cuerpo quedaba vacío).
+  if (items.length) {
+    wrap.append(buildTabs(items).el);
+    for (const it of items) wrap.append(it.panel);
+  }
+
+  const legend = node("div", "lab-legend");
+  legend.append(node("span", null,
+    "▸ derivado de schema/mappings — el esquema que usa el motor"));
+  legend.append(node("span", null,
+    "▸ sin datos de escenarios: solo nombres de columna"));
+  wrap.append(legend);
+  return wrap;
 }
 
 /* ── Referencias — carrusel de nivel 1 + pestañas de Windows ──────────────
@@ -3205,6 +3341,29 @@ function renderReference() {
     });
   }
 
+  // ── Campos del lab (catálogo derivado de schema/mappings) ──────────
+  // Segunda tarjeta del carrusel (boceto aprobado 2026-11-13): después
+  // de Windows, antes de Linux. Sin catálogo no hay tarjeta: si el
+  // endpoint falló, Referencias entera sigue funcionando sin ella.
+  const fieldsDoc = SH.fields;
+  if (fieldsDoc && fieldsDoc.tables && fieldsDoc.tables.length) {
+    const fieldsView = node("div", "ref-os-view");
+    fieldsView.hidden = true;
+    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    back.type = "button";
+    back.addEventListener("click", showLevel1);
+    fieldsView.append(back);
+    fieldsView.append(buildFieldsSection(fieldsDoc));
+    body.append(fieldsView);
+
+    l1Items.splice(1, 0, {
+      img: "img/ref-fields.svg",
+      label: "Campos del lab",
+      desc: "Qué columna tiene cada tabla, en KQL y SPL.",
+      onSelect: () => goTop(fieldsView, () => focusFirstIn(fieldsView),
+                            ["Referencias", "Campos del lab"]),
+    });
+  }
 
   // El carrusel de nivel 1 se arma AL FINAL (con `l1Items` ya completo,
   // incluida la tarjeta de Windows recién agregada arriba) y se antepone

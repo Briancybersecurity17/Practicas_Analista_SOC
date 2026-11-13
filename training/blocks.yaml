@@ -67,6 +67,11 @@ blocks:
     teaches: |
       `where` para filtrar filas, `project`/`table` para elegir columnas, las
       comparaciones de texto, y el orden del pipeline.
+    note: |
+      Los nombres de columna de cada tabla —KQL y SPL— están en ◆
+      Referencias → Campos del lab. Cada ejercicio dice además qué
+      operadores necesita (`requiere:` en el encabezado); si te equivocás
+      en un campo, el motor te lista los disponibles.
     items:
       - { kind: exercise, id: T1-1 }
       - { kind: exercise, id: T1-2 }
@@ -223,8 +228,8 @@ cards:
   - id: C-tablas
     title: Las tablas de este laboratorio
     body: |
-      Este simulador tiene cinco tipos de evento. Cómo se llaman depende del
-      stack, y por eso los ejercicios existen en los dos:
+      Este simulador tiene cinco tipos de evento de endpoint. Cómo se llaman
+      depende del stack, y por eso los ejercicios existen en los dos:
 
       | Qué pasó | KQL (Defender) | SPL (Splunk) |
       |---|---|---|
@@ -239,6 +244,18 @@ cards:
       sourcetype propio. Es la diferencia entre stacks que más errores de
       conteo causa — y tiene su propio ejercicio al final del bloque.
 
+      Y tres tablas más que vas a ver en los ejercicios de Kerberos y M365,
+      del bloque 1 en adelante:
+
+      | Qué pasó | KQL (Defender) | SPL (Splunk) |
+      |---|---|---|
+      | Se pidió un ticket de Kerberos (4768/4769) | `SecurityEvent` | `XmlWinEventLog:Security` |
+      | Alguien inició sesión en Entra ID | `AADNonInteractiveUserSignInLogs` | `azure:monitor:aad` |
+      | Se hizo una operación de buzón (Exchange) | `OfficeActivity` | `o365:management:activity` |
+
+      Las columnas de todas —en KQL y en SPL— están en ◆ Referencias →
+      Campos del lab.
+
       Una aclaración sobre la columna de Splunk: acá cada tipo tiene su
       sourcetype porque el nombre dice qué contiene, que es cómodo para
       aprender. En un Splunk real con el add-on oficial de Sysmon, el
@@ -247,7 +264,7 @@ cards:
       evento se distingue por `EventCode` (1=proceso, 3=red, 11=archivo,
       13=registro, 22=DNS). Si alguna vez escribís SPL en un SOC, preguntá
       cómo está indexado Sysmon antes de asumir el nombre del sourcetype.
-    takeaway: Cinco tipos de evento, cuatro tablas en KQL. DNS no tiene tabla propia en Defender.
+    takeaway: Cinco tablas de endpoint y tres de identidad/cloud. DNS no tiene tabla propia en Defender; las columnas de todas, en ◆ Referencias → Campos del lab.
 
   - id: C-evento
     title: Anatomía de un evento
@@ -302,10 +319,10 @@ cards:
       y abrirla cuando haga falta.
 
       La ficha completa de cada evento —campos, códigos de error, y la trampa
-      que tiene— se abre con `?` desde cualquier pantalla. Tres de los ocho
-      engañan lo suficiente como para tener su propio ejercicio, al final de
-      este bloque.
-    takeaway: Ocho Event IDs cubren L1/L2. La referencia completa se abre con ?.
+      que tiene— se abre con el botón ◆ Referencias desde cualquier pantalla.
+      Tres de los ocho engañan lo suficiente como para tener su propio
+      ejercicio, al final de este bloque.
+    takeaway: Ocho Event IDs cubren L1/L2. La referencia completa se abre con ◆ Referencias.
 
   - id: C-evidencia
     title: Evidencia, inferencia y supuesto

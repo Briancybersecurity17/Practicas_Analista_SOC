@@ -1578,6 +1578,19 @@ def api_training_powershell(_payload):
     return {"ok": True, "reference": doc["reference"]}
 
 
+def api_training_fields(_payload):
+    """
+    Catálogo "Campos del lab": qué columna tiene cada tabla, en KQL y SPL.
+
+    Derivado de schema/mappings/*.yaml (blocks.load_lab_fields) — los
+    nombres de columna son documentación del esquema, lo contrario que la
+    respuesta de un ejercicio: verlos ANTES de escribir la query es el
+    punto del bloque 1, y por eso viven acá y no en el `requires:`. Sin
+    datos de escenarios: solo el esquema que ya usa el motor.
+    """
+    return {"ok": True, "fields": pathway.load_lab_fields()}
+
+
 # ── Organización ACME / Endpoint Security (SPEC-v2.5-EDR.md §4) ────────
 #
 # edr.py nunca lee events.yaml/noise.yaml directo — recibe el QueryEngine
@@ -2162,6 +2175,7 @@ ROUTES = {
     "/api/training/forensics": api_training_forensics,
     "/api/training/sysmon": api_training_sysmon,
     "/api/training/powershell": api_training_powershell,
+    "/api/training/fields": api_training_fields,
     # v2.5 — Organización ACME / Endpoint Security
     "/api/edr/devices": api_edr_devices,
     "/api/edr/device": api_edr_device,
@@ -2218,7 +2232,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/training/reference", "/api/alert/status",
              "/api/training/atomics", "/api/training/telemetry",
              "/api/training/forensics", "/api/training/sysmon",
-             "/api/training/powershell",
+             "/api/training/powershell", "/api/training/fields",
              "/api/edr/devices", "/api/edr/device",
              "/api/logmgmt/sources", "/api/logmgmt/fields",
              "/api/threat-intel/lookup",
@@ -2279,7 +2293,11 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # imágenes de Brian, copiadas (no movidas) de la raíz del proyecto.
           "/img/ref-atomic.png": "img/ref-atomic.png",
           "/img/ref-telemetry.png": "img/ref-telemetry.png",
-          "/img/ref-forensics.png": "img/ref-forensics.png"}
+          "/img/ref-forensics.png": "img/ref-forensics.png",
+          # Tarjeta "Campos del lab" (catálogo derivado de
+          # schema/mappings, boceto aprobado 2026-11-13) — SVG propio,
+          # no imagen de Brian.
+          "/img/ref-fields.svg": "img/ref-fields.svg"}
 
 
 class Handler(BaseHTTPRequestHandler):

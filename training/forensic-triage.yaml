@@ -185,18 +185,18 @@ exercises:
     options:
       kql:
         - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
-        - Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe
+        - "Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe"
         - Esperar a que Sysmon genere el evento retroactivamente
         - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
       spl:
         - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
-        - Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe
+        - "Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe"
         - Esperar a que Sysmon genere el evento retroactivamente
         - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
     answer: 0
     teaches: |
-      La falta de un log no es un callejón sin salida — es la señal de que
-      hay que cambiar de herramienta. Un log es un EVENTO que alguien
+      No toda pregunta se responde con el mismo tipo de evidencia — éste
+      ejercicio entrena elegir el tipo. Un log es un EVENTO que alguien
       capturó en el momento en que pasó; una consulta de Velociraptor
       (o cualquier herramienta de triage en vivo) pregunta por el ESTADO
       ACTUAL, que no depende de haber estado logueando en ese instante.

@@ -174,6 +174,10 @@ def public_view(level, item, stack, scaffold="S2"):
         "level": level,
         "stack": stack,
         "teaches": item.get("teaches", ""),
+        # Operadores que el ejercicio necesita (solo sintaxis, nunca tabla
+        # ni columna) — el encabezado lo muestra como "requiere:" ANTES de
+        # responder y recién después cambia a "enseña:". Vacío en los T0.
+        "requires": (item.get("requires") or "").strip(),
         "kind": "choice" if level == "T0" else "query",
         "scaffold": scaffold,
         "scaffold_help": SCAFFOLD_TEXT.get(scaffold, ""),
