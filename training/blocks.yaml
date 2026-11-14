@@ -73,6 +73,9 @@ blocks:
       operadores necesita (`requiere:` en el encabezado); si te equivocás
       en un campo, el motor te lista los disponibles.
     items:
+      - { kind: card,     id: C-query }
+      - { kind: card,     id: C-where }
+      - { kind: card,     id: C-project }
       - { kind: exercise, id: T1-1 }
       - { kind: exercise, id: T1-2 }
       - { kind: exercise, id: T1-3 }
@@ -432,3 +435,99 @@ cards:
       completar la cuarta, probablemente todavía no es un escalado — es una
       pregunta.
     takeaway: Escalás cuando la decisión no es tuya, no cuando el caso es difícil.
+
+# ── B1: la parte teórica ─────────────────────────────────────────────
+#
+# Tres fichas al arranque de "Primeras queries" (2026-11-14): B1 tenía
+# solo ejercicios y el alumno veía `where` por primera vez ya adentro de
+# un enunciado. Acá se enseña el pipeline, `where` y `project` con
+# ejemplos, y RECIÉN después vienen los 11 ejercicios (mismo formato que
+# B0: teoría primero, práctica después).
+#
+# REGLA ANTI-FUGA (la verifica test_blocks §7): los cuerpos enseñan
+# operadores — el encabezado ya los declara en `requiere:`, enseñarlos es
+# el punto de la ficha — pero no nombran ningún token que un ejercicio
+# esconde en su S2, ni pegan una solución S3 entera. Los nombres de
+# columna son conocimiento evaluado (blocks.py "Campos del lab"): por eso
+# los ejemplos escriben ⟨campo⟩ y el alumno lo mira en ◆ Referencias.
+# `takeaway` va en texto plano: se imprime con textContent, sin mdLite.
+  - id: C-query
+    title: Anatomía de una query
+    body: |
+      Una query es una pregunta con forma. Se lee de arriba para abajo, como
+      una receta: primero decís **a qué tabla le preguntás** y después,
+      separado por `|`, qué le querés hacer.
+
+      `DeviceProcessEvents`
+      `| where ⟨campo⟩ == "PC-VENTAS-01"`
+      `| project Timestamp, ⟨campo⟩, ProcessCommandLine`
+
+      Donde dice `⟨campo⟩` va el nombre de la columna: no lo adivinés, está
+      en ◆ Referencias → Campos del lab.
+
+      Cada línea después del `|` es un paso del **pipeline**: la fila entra
+      por arriba, el paso la transforma y la deja pasar abajo. **El orden
+      importa** — filtrá antes de elegir las columnas: al revés, puede que
+      descartes el campo con el que ibas a filtrar.
+
+      **En KQL** el `|` separa la tabla de los operadores. **En SPL** no hay
+      pipe al principio: el filtro va en la misma línea que la búsqueda
+      (`index=endpoint sourcetype="Sysmon:ProcessCreate" ⟨campo⟩="PC-VENTAS-01"`)
+      y los pasos siguientes sí se encadenan con `|`.
+
+      La primera línea es siempre la tabla. Preguntarle a la tabla equivocada
+      no es "no encontrar nada sospechoso": es mirar el lugar equivocado.
+    takeaway: Tabla → | → operadores, de arriba para abajo. Filtrá antes de elegir columnas; en SPL el filtro va en la búsqueda base.
+
+  - id: C-where
+    title: Filtrar filas con where
+    body: |
+      `where` deja pasar solo las filas que cumplen la condición. Es el
+      operador que más vas a usar en este camino.
+
+      | Qué querés | KQL | SPL |
+      |---|---|---|
+      | igualdad | `⟨campo⟩ == "valor"` | `⟨campo⟩="valor"` |
+      | contiene | `⟨campo⟩ contains "valor"` | `⟨campo⟩="*valor*"` |
+      | empieza por | `⟨campo⟩ startswith "valor"` | `⟨campo⟩="valor*"` |
+      | termina en | `⟨campo⟩ endswith "valor"` | `⟨campo⟩="*valor"` |
+
+      **En KQL** el filtro va después del `|`. **En SPL** va en la búsqueda
+      base, sin operador: `index=endpoint ⟨campo⟩="valor"`. Los wildcards
+      (`*`) hacen de `contains`.
+
+      Tres detalles que cuestan intentos:
+
+      - **La igualdad es `==`**, con dos signos. Con uno solo, no compila.
+      - **El texto va entre comillas**; los números, no.
+      - **`contains` no distingue mayúsculas**: `"PowerShell"` y
+        `"powershell"` encuentran lo mismo.
+
+      Si el motor te dice que la columna no existe, no la estás inventando:
+      mirá cuáles tiene esa tabla en ◆ Referencias → Campos del lab.
+    takeaway: == con dos signos, texto entre comillas, contains para buscar en cualquier lugar. Columna dudosa → Campos del lab.
+
+  - id: C-project
+    title: "Elegir columnas: project / table"
+    body: |
+      `project` se queda solo con las columnas que nombrás y descarta el
+      resto. Sin proyectar, una tabla real te devuelve todas sus columnas y
+      no se ve nada.
+
+      `DeviceProcessEvents`
+      `| project Timestamp, ⟨campo⟩, ProcessCommandLine`
+
+      **En SPL** el mismo paso se llama `table`:
+
+      `index=endpoint sourcetype="Sysmon:ProcessCreate"`
+      `| table _time, ⟨campo⟩, CommandLine`
+
+      Tres reglas:
+
+      - **Menos es más**: para responder "¿qué corrió y cuándo?" alcanzan
+        tres columnas. El resto es ruido para el que recibe tu respuesta.
+      - **El orden importa**: las columnas salen en el orden que escribís.
+      - **Los nombres tienen que existir** en esa tabla: si te equivocás, el
+        motor no se queda callado — te lista los disponibles. Están en ◆
+        Referencias → Campos del lab.
+    takeaway: Menos columnas = respuesta legible. project en KQL, table en SPL, en el orden que quieras. Los nombres, en Campos del lab.
