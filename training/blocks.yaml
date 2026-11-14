@@ -45,6 +45,12 @@ blocks:
     note: |
       Si ya trabajaste con un SIEM, las cuatro fichas te van a costar dos
       minutos. Saltealas: los ejercicios están al final del bloque.
+
+      ◆ Referencias (el botón de la barra superior) tiene seis ventanas:
+      Windows —con sus pestañas Event IDs, Sysmon y PowerShell—, Campos
+      del lab, Linux, Atomic Red Team, Arquitectura de telemetría y
+      Triage forense. Está para aprender más: abrila cuando un nombre,
+      un Event ID o una columna no te suene.
     items:
       - { kind: card,     id: C-siem }
       - { kind: card,     id: C-tablas }
@@ -72,6 +78,10 @@ blocks:
       Referencias → Campos del lab. Cada ejercicio dice además qué
       operadores necesita (`requiere:` en el encabezado); si te equivocás
       en un campo, el motor te lista los disponibles.
+
+      Los tres ejercicios de telemetría Linux (T1-10 a T1-12) se apoyan
+      en ◆ Referencias → Linux: logs de Ubuntu, búsqueda por patrón —
+      ahí no hay Event IDs.
     items:
       - { kind: card,     id: C-query }
       - { kind: card,     id: C-where }
@@ -275,6 +285,8 @@ cards:
       evento se distingue por `EventCode` (1=proceso, 3=red, 11=archivo,
       13=registro, 22=DNS). Si alguna vez escribís SPL en un SOC, preguntá
       cómo está indexado Sysmon antes de asumir el nombre del sourcetype.
+      El detalle de cada tipo Sysmon —qué campos trae y qué significa
+      cada uno— está en ◆ Referencias → Windows → Sysmon.
     takeaway: Cinco tablas de endpoint y tres de identidad/cloud. DNS no tiene tabla propia en Defender; las columnas de todas, en ◆ Referencias → Campos del lab.
 
   - id: C-evento
@@ -330,10 +342,11 @@ cards:
       y abrirla cuando haga falta.
 
       La ficha completa de cada evento —campos, códigos de error, y la trampa
-      que tiene— se abre con el botón ◆ Referencias desde cualquier pantalla.
+      que tiene— se abre con ◆ Referencias → Windows → Event IDs, desde
+      cualquier pantalla.
       Tres de los ocho engañan lo suficiente como para tener su propio
       ejercicio, al final de este bloque.
-    takeaway: Ocho Event IDs cubren L1/L2. La referencia completa se abre con ◆ Referencias.
+    takeaway: Ocho Event IDs cubren L1/L2. La referencia completa se abre con ◆ Referencias → Windows → Event IDs.
 
   - id: C-evidencia
     title: Evidencia, inferencia y supuesto
@@ -361,7 +374,9 @@ cards:
       se audita (la GPO que lo registra no está activada), o que el host
       dejó de reportar al SIEM. Las tres se escriben igual —"sin evidencia de
       ejecución"— y valen distinto. Antes de escribir eso, verificá que el
-      dato existiría si lo que buscás hubiera pasado de verdad.
+      dato existiría si lo que buscás hubiera pasado de verdad. ◆
+      Referencias → Arquitectura de telemetría muestra de dónde sale
+      cada log y por qué suele faltar.
     takeaway: Si no podés señalar la fila que lo prueba, no es evidencia. Escribilo como inferencia.
 
   - id: C-alcance
@@ -766,6 +781,10 @@ cards:
       - **Leé la situación entera antes de agarrar un chip**: cuántas
         alertas, qué impacto, dónde está el daño. El orden sale de
         ahí, no del primer chip que ves.
+      - **Si un término no te suene** —una extensión, un binario, un
+        servicio— no lo saltees: ◆ Referencias (Windows, Telemetría,
+        Triage) está para aprender más. Un informe se escribe con
+        palabras que otro entiende.
 
       Los pasos se mueven con click o arrastrándolos; el botón
       "Evaluar" se habilita cuando los cuatro casilleros están llenos.
