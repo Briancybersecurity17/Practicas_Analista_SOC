@@ -1070,12 +1070,16 @@ button.cred-save:hover:not(:disabled) {
    `.tr-expect` dejaba una caja VACÍA de 479x20 entre la pregunta y las
    opciones de todo ejercicio sin `expect` (T0 opción múltiple, desde el
    baseline). Mismo caso `#tl-form` (form de timeline de #app): `display:
-   grid` en hud.css/console.css pisaba el `hidden` del HTML. La misma clase
-   de bug que `.screen[hidden]` ya resuelve al principio de esta hoja. */
+   grid` en hud.css/console.css pisaba el `hidden` del HTML. Y
+   `.tr-choices` (2026-11-13): abrías T0-1 y, al pasar a T1-1, los botones
+   de opción múltiple seguían pintados debajo del enunciado de T1-1 — los
+   dos ejercicios a la vez; el JS ya ponía `hidden=true`, lo que faltaba
+   era esto. La misma clase de bug que `.screen[hidden]` ya resuelve al
+   principio de esta hoja. */
 .tr-empty[hidden],
 .tr-doc[hidden], .tr-judge[hidden], .tr-card[hidden],
 .tr-form[hidden], .tr-takeaway[hidden], .tr-trigs[hidden],
-.tr-expect[hidden], .tl-form[hidden] {
+.tr-expect[hidden], .tr-choices[hidden], .tl-form[hidden] {
   display: none !important;
 }
 
