@@ -270,6 +270,16 @@ reference:
         `WINWORD.EXE` lanzando `powershell.exe` es la firma de una macro
         maliciosa. El mismo `powershell.exe` lanzado por
         `services.exe` es otra historia.
+
+        Cuando el proceso padre es un binario poco común, sabé qué es antes
+        de opinar: **`.hta`** es un HTML Application — un documento HTML que
+        Windows corre como programa, no como página— y **`mshta.exe`** es el
+        binario que lo ejecuta. Hay una familia entera así: **`rundll32`**
+        invoca funciones de una DLL, **`certutil`** descarga y codifica
+        archivos. Los tres son binarios legítimos de Windows que los
+        atacantes abusan porque son normales en cualquier host — la
+        sospecha no es el binario solo, es qué hizo con él y desde dónde
+        vino.
       trap: |
         **El campo `Process Command Line` llega vacío por defecto.** Microsoft:
         "By default Process Command Line field is empty".
