@@ -150,7 +150,7 @@ T1:
           DeviceProcessEvents
           | where ProcessCommandLine ______ "powershell"
         spl: |
-          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="___powershell___"
+          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="______powershell______"
       S1: Buscá "powershell" en cualquier parte de la línea de comandos.
 
   - id: T1-4
@@ -286,7 +286,7 @@ T1:
           DeviceProcessEvents
           | where InitiatingProcessFolderPath ______ "Office16"
         spl: |
-          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="___Office16___"
+          index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="______Office16______"
       S1: Buscá procesos cuyo padre esté en la carpeta de Office.
 
   # ── T1-9: el orden del pipeline ────────────────────────────────────
@@ -426,7 +426,7 @@ T1:
           DeviceProcessEvents
           | where ProcessCommandLine ______ "base64 -d"
         spl: |
-          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="___base64 -d___"
+          index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="______base64 -d______"
       S1: Buscá "base64 -d" en la línea de comandos.
 
   - id: T1-12
@@ -584,8 +584,8 @@ T1:
   # SC-004.
   - id: T1-16
     task: |
-      ¿Cuántos intentos de inicio de sesión fallaron por credenciales
-      inválidas (código "50126") en este dataset?
+      Listá los intentos de inicio de sesión que fallaron por credenciales
+      inválidas (código "50126") en este dataset.
     requires: where · == · project / table
     teaches: ResultType es un STRING, aunque el valor parezca un número
     expect: { rows: 4, columns: 2 }

@@ -598,7 +598,11 @@ cards:
       Tres detalles que cuestan intentos:
 
       - **La igualdad es `==`**, con dos signos. Con uno solo, no compila.
-      - **El texto va entre comillas**; los números, no.
+      - **El texto va entre comillas**; los números, no. Ojo: no todo
+        valor con dígitos es un número — hay columnas de texto que
+        guardan códigos, y ahí el valor va entre comillas como cualquier
+        texto. Si dudás, seguí el formato que muestra la plantilla del
+        ejercicio.
       - **`contains` no distingue mayúsculas**: `"PowerShell"` y
         `"powershell"` encuentran lo mismo.
 
