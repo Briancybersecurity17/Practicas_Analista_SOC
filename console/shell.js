@@ -291,27 +291,42 @@ async function restoreNav() {
   // no tiene sentido, y monitoring es de donde salió.
   if (nav.screen === "case") nav.screen = "monitoring";
 
+  // El splash se oculta ACÁ, de forma síncronica y antes del primer
+  // re-fetch: los scripts son clásicos y bloquean el primer paint, así
+  // que si recién se oculta después de la respuesta del mapa, el
+  // navegador llega a pintar el "press any key" un instante en cada
+  // recarga (F8b). Sin estado guardado este método ni se ejecuta: la
+  // primera visita conserva su splash.
+  const splash = q("#screen-splash");
+  if (splash) splash.hidden = true;
+
   const restoreScroll = () => {
     const host = q(SCREENS[nav.screen]);
     if (host && nav.scroll) host.scrollTop = nav.scroll;
   };
 
-  if (nav.screen !== "training") {
-    await go(nav.screen);
-    restoreScroll();
-    return;
-  }
+  try {
+    if (nav.screen !== "training") {
+      await go(nav.screen);
+      restoreScroll();
+    } else {
+      // Entrenamiento: primero el bloque del acordeón (renderPath lo
+      // respeta si no es null), después el paso — misma ruta que un
+      // clic, con el mismo re-fetch del server. `quiet`: si el paso ya
+      // no existe no se suelta un toast en el arranque; se queda el
+      // mapa con su bloque abierto.
+      if (nav.openBlock !== undefined) SH.openBlock = nav.openBlock;
+      await go("training");
+      if (nav.step && nav.step.kind && nav.step.id) {
+        await openStep(nav.step.kind, nav.step.id, nav.step.block, true);
+      }
+      restoreScroll();
+    }
+  } catch (e) { /* el fallback de abajo devuelve el splash */ }
 
-  // Entrenamiento: primero el bloque del acordeón (renderPath lo respeta
-  // si no es null), después el paso — misma ruta que un clic, con el
-  // mismo re-fetch del server. `quiet`: si el paso ya no existe no se
-  // suelta un toast en el arranque; se queda el mapa con su bloque.
-  if (nav.openBlock !== undefined) SH.openBlock = nav.openBlock;
-  await go("training");
-  if (nav.step && nav.step.kind && nav.step.id) {
-    await openStep(nav.step.kind, nav.step.id, nav.step.block, true);
-  }
-  restoreScroll();
+  // Si la restauración no pudo llevar a la pantalla (analyze no arrancó,
+  // un loader lanzó), no dejamos al alumno en un hueco: el splash vuelve.
+  if (SH.screen === "splash" && splash) splash.hidden = false;
 }
 
 /* ── Splash ──────────────────────────────────────────────────────────── */
