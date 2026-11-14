@@ -155,6 +155,7 @@ T1:
 
   - id: T1-4
     task: Ordená los procesos del más reciente al más antiguo.
+    requires: order by / sort · desc / -
     teaches: order by / sort
     expect: { rows: 10, first_field: Timestamp, order: desc }
     scaffold:
@@ -182,6 +183,7 @@ T1:
 
   - id: T1-5
     task: Contá cuántos procesos se crearon en cada host.
+    requires: summarize / stats · count() by
     teaches: summarize / stats
     expect: { rows: 4 }
     scaffold:
@@ -208,6 +210,7 @@ T1:
 
   - id: T1-6
     task: Listá los hosts distintos que aparecen en los eventos de red.
+    requires: distinct / dedup
     teaches: distinct / dedup
     expect: { rows: 4 }
     scaffold:
@@ -232,6 +235,7 @@ T1:
 
   - id: T1-7
     task: Mostrá los procesos creados entre las 09:00 y las 10:00 del 10/03/2026.
+    requires: where · between · earliest · latest
     teaches: rango de tiempo
     expect: { rows: 3 }
     scaffold:
@@ -260,7 +264,7 @@ T1:
   - id: T1-8
     task: Encontrá los procesos lanzados por una aplicación de Office.
     requires: where · contains / wildcard
-    teaches: where + endswith / wildcard
+    teaches: where + contains / wildcard
     expect: { rows: 2 }
     scaffold:
       S3:
@@ -360,7 +364,7 @@ T1:
     task: |
       Un proceso del servidor web (php-fpm8.2) lanzó hijos directos.
       Listalos: hora, PID y línea de comandos.
-    requires: where · == · project / table
+    requires: where · == / wildcard · project / table
     teaches: where + igualdad (Linux)
     expect: { rows: 2, columns: 3 }
     dataset: toy-datasets/oficina-linux.yaml
@@ -429,6 +433,7 @@ T1:
     task: |
       ¿Cuántos procesos lanzó `cron` (el planificador de tareas) en este
       dataset?
+    requires: summarize / stats · count
     teaches: summarize / stats (Linux)
     expect: { rows: 1 }
     dataset: toy-datasets/oficina-linux.yaml
@@ -503,6 +508,7 @@ T1:
   - id: T1-14
     task: |
       ¿Cuántos inicios de sesión (solicitud de TGT) hay en este dataset?
+    requires: where · == · summarize / stats · count
     teaches: TGT (4768) vs TGS (4769) — no son lo mismo
     expect: { rows: 1 }
     dataset: toy-datasets/oficina-kerberos.yaml
@@ -537,6 +543,7 @@ T1:
     task: |
       Mostrá las cuentas de servicio REALES que recibieron un ticket
       (TGS) en este dataset — sin cuentas de máquina ni `krbtgt`.
+    requires: where · not · != · endswith / wildcard · distinct / dedup
     teaches: excluir ruido (cuentas de máquina/krbtgt, la mayoría real de un DC)
     expect: { rows: 3 }
     dataset: toy-datasets/oficina-kerberos.yaml
