@@ -402,8 +402,8 @@ cards:
 
       - Credenciales privilegiadas comprometidas (una cuenta de servicio, un
         admin de dominio). Esa cuenta toca todo lo que toca.
-      - Una acción de contención que rompe producción. Deshabilitar
-        `svc_backup` apaga los backups: eso no lo decide un L2 solo.
+      - Una acción de contención que rompe producción (backups,
+        facturación, correo): esa decisión no la toma un L2 solo.
       - Exfiltración de datos en curso.
       - Ransomware con cifrado activo.
       - Alcance más allá de tu autoridad: varios sitios, varios dominios.
@@ -414,14 +414,15 @@ cards:
         no una investigación.
       - Que el caso sea complicado o te dé inseguridad. Eso se resuelve
         preguntando, no escalando — y no entender todavía un binario no
-        justifica escalar: si el desconocimiento propio alcanzara, nunca
-        aprenderías, y además IR tampoco conoce todas las familias.
+        justifica escalar: el desconocimiento propio es un problema de
+        conocimiento, no un criterio de decisión, y se resuelve
+        investigando o pidiendo análisis.
       - Que haya malware confirmado en un endpoint, contenido y con alcance
-        verificado. Ese caso es tuyo: resolverlo es exactamente lo que se
-        espera de un L2.
-      - Que haya mucho volumen. 340 alertas idénticas del mismo script de IT
-        es una regla mal afinada, no un incidente — eso se arregla con
-        tuning, no escalando. El volumen *se siente* como gravedad y no lo es.
+        verificado. Un caso así se resuelve, no se escala.
+      - Que haya mucho volumen. Cientos de alertas idénticas de una misma
+        fuente suelen ser una regla mal afinada, no un incidente — eso se
+        arregla con tuning, no escalando. El volumen *se siente* como
+        gravedad y no lo es.
 
       Un disparador más, aparte de los de arriba: **que el runbook lo diga.**
       En un SOC con SLA hay escalados que no se deciden con criterio, están
