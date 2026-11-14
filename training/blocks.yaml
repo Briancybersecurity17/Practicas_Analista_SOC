@@ -193,6 +193,8 @@ blocks:
       elegiste de la lista más larga — incluir algo irrelevante cuesta
       tanto como el orden equivocado.
     items:
+      - { kind: card,       id: C-sim }
+      - { kind: card,       id: C-prioridad }
       - { kind: simulation, id: SIM-01 }
       - { kind: simulation, id: SIM-02 }
       - { kind: simulation, id: SIM-03 }
@@ -732,3 +734,63 @@ cards:
 
       Las columnas están en ◆ Referencias → Campos del lab.
     takeaway: count cuenta filas, dcount cuenta únicos; los dos en el mismo summarize muestran la repetición. Lo distinto mide la superficie de la caza.
+
+# ── B5: la parte teórica ─────────────────────────────────────────────
+#
+# Dos fichas al arranque de "Simulaciones de decisión" (2026-11-14):
+# el bloque era el único sin teoría, y la vista no explica las reglas —
+# el `note:` con el formato (4 de 8, restricciones) queda al fondo de
+# la lista, después de los 8 ítems. C-sim enseña el tablero y
+# C-prioridad el criterio de orden, sin narrar ninguna situación.
+#
+# REGLA ANTI-FUGA (la verifica test_blocks §7, junto a la de B4): los
+# cuerpos no nombran identificadores de las 8 situaciones (hosts,
+# números, cuentas) ni los pares de su respuesta — B5_FUGA tiene la
+# lista con la fuente. Los verbos de distractor van por categoría
+# ("cerrar, reiniciar"), nunca como label de opción. `takeaway` va en
+# texto plano: se imprime con textContent, sin mdLite.
+  - id: C-sim
+    title: Cómo se juega una simulación
+    body: |
+      Una simulación es lo que llega en un turno: una situación con
+      varias alertas a la vez y nada que te diga qué hacer. A la
+      izquierda hay MÁS pasos de los que necesitás; a la derecha,
+      cuatro casilleros.
+
+      - **Elegís 4 de 8.** Descartar es parte del criterio: la lista
+        trae pasos de más — tardíos, irrelevantes, o directamente
+        malos. Meter un paso que no va cuesta tanto como ordenar mal.
+      - **El orden son restricciones, no una lista fija.** "Esto antes
+        que aquello": cualquier secuencia de 4 que respete los pares
+        puntúa completo, sin importar en qué casillero caiga cada uno.
+      - **Leé la situación entera antes de agarrar un chip**: cuántas
+        alertas, qué impacto, dónde está el daño. El orden sale de
+        ahí, no del primer chip que ves.
+
+      Los pasos se mueven con click o arrastrándolos; el botón
+      "Evaluar" se habilita cuando los cuatro casilleros están llenos.
+    takeaway: Elegir 4 de 8 es parte del criterio — descartá antes de ordenar. El orden son pares «esto antes que aquello», no una lista fija.
+
+  - id: C-prioridad
+    title: Cómo se ordena
+    body: |
+      Con los cuatro pasos elegidos, el orden se decide con cuatro
+      preguntas:
+
+      1. **¿Dónde está el daño ahora?** Si algo está pasando en este
+         minuto, primero va lo que frena el daño — contener es la
+         acción reversible y barata. Después se investiga.
+      2. **¿Qué me falta saber para actuar?** El paso que REVELA
+         información va antes que el que ACTÚA: actuar sin saber qué
+         corrió o cómo entró es tirar a ciegas, y a veces corta el
+         rastro.
+      3. **¿Qué tiene más alcance?** Priorizá lo que puede moverse o
+         esconderse mientras dudas, sobre lo que ya está acotado.
+      4. **¿Esto es un hecho o una suposición?** Lo que no verificaste
+         no es un paso, es una apuesta — en B4 ya viste que verificar
+         va antes de afirmar.
+
+      Y si un paso no revela información ni frena daño — cerrar,
+      reiniciar, "arreglar" de una sin mirar — sobra: se siente
+      productivo y no aporta nada.
+    takeaway: Daño en curso frena primero; después, información antes que acción. Priorizá alcance y verificá antes de afirmar.
