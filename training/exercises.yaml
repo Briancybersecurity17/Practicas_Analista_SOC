@@ -704,6 +704,7 @@ T2:
     task: |
       Agrupá las conexiones de red en intervalos de 1 hora y contá cuántas
       hubo en cada uno.
+    requires: bin / timechart · span · summarize / stats · count() by
     teaches: bin / timechart
     expect: { rows: 4 }
     scaffold:
@@ -734,6 +735,7 @@ T2:
     task: |
       El host SRV-FILE-01 escribió archivos. ¿Qué procesos se crearon en ese
       mismo host? Unificá las dos fuentes usando el host como clave.
+    requires: join · where · ==
     teaches: join
     expect: { rows: 2 }
     scaffold:
@@ -773,6 +775,7 @@ T2:
     task: |
       ¿Cuántos destinos distintos contactó cada host? Mostrá también cuántas
       conexiones hizo en total.
+    requires: dcount / dc · summarize / stats · count() by
     teaches: dcount + múltiples agregaciones
     expect: { rows: 4 }
     scaffold:
@@ -804,6 +807,7 @@ T2:
     task: |
       Contá SOLO las conexiones de red reales — sin incluir las consultas DNS.
       (Ojo: en KQL las dos cosas viven en la misma tabla.)
+    requires: where · !=
     teaches: conocer el esquema del stack
     expect: { rows: 5 }
     scaffold:
@@ -847,6 +851,7 @@ T2:
 
       Primera consulta: listá todas las ejecuciones de powershell.exe, con
       cuándo, en qué host, qué cuenta, su PID y la línea de comandos.
+    requires: where · =~ / wildcard · project / table
     teaches: pivoteo guiado — 1/4, buscar candidatos
     expect: { rows: 3, columns: 5 }
     scaffold:
@@ -902,6 +907,7 @@ T2:
       de correr un script guardado en disco (`-File`)?
 
       Mostrá las mismas cinco columnas del paso 1.
+    requires: where · =~ / wildcard · contains / wildcard · project / table
     teaches: pivoteo guiado — 2/4, refinar por argumentos sospechosos
     expect: { rows: 1, columns: 5 }
     scaffold:
@@ -959,6 +965,7 @@ T2:
       Buscá los procesos cuyo padre es ese PID, en ese host. Mostrá cuándo,
       el nombre del padre, el del hijo, el PID del hijo y su línea de
       comandos.
+    requires: where · == · and · project / table
     teaches: pivoteo guiado — 3/4, relaciones entre procesos
     expect: { rows: 1, columns: 5 }
     scaffold:
@@ -1016,6 +1023,7 @@ T2:
       Unificá el hijo que encontraste en el paso 3 con las conexiones de red
       de ese mismo host desde ese momento (2026-03-10 09:22:30) hasta el fin
       del día. Solo conexiones reales, no consultas DNS.
+    requires: join · where · != · between · earliest · latest · project / table
     teaches: pivoteo guiado — 4/4, qué ocurrió después
     expect: { rows: 1, columns: 7 }
     scaffold:
@@ -1080,6 +1088,7 @@ T2:
       contenido, mismo SHA256) se llegó a ejecutar como proceso?
       Unificá `file_create` con `process_creation` usando el hash como
       clave — no el host, no el nombre.
+    requires: join
     teaches: join por hash (identidad de archivo, no de nombre)
     expect: { rows: 1 }
     dataset: toy-datasets/oficina-linux.yaml
@@ -1123,6 +1132,7 @@ T2:
     task: |
       Para `svc_toy1`, contá cuántos tickets recibió con cada tipo de
       cifrado. ¿Siempre es el mismo?
+    requires: where · == · summarize / stats · count() by
     teaches: línea base por cuenta — downgrade vs legacy
     expect: { rows: 2 }
     dataset: toy-datasets/oficina-kerberos.yaml
@@ -1159,6 +1169,7 @@ T2:
       `krbtgt`) por quién pidió y por ventanas de 5 minutos, contando
       cuántas cuentas de servicio DISTINTAS pidió cada uno en cada
       ventana.
+    requires: dcount / dc · bin · where · not · != · summarize / stats
     teaches: ráfaga por ventana de tiempo (dcount + bin) — la señal central de Kerberoasting
     expect: { rows: 9 }
     dataset: toy-datasets/oficina-kerberos.yaml
@@ -1203,6 +1214,7 @@ T2:
       De los inicios de sesión no interactivos EXITOSOS, agrupá por
       `SessionId` y contá cuántas IPs distintas los originaron. ¿Alguna
       sesión aparece desde más de una IP?
+    requires: dcount / dc · summarize / stats · where · ==
     teaches: dcount para detectar reuso de sesión desde más de un origen (robo de token)
     expect: { rows: 2, columns: 2 }
     dataset: toy-datasets/oficina-m365.yaml
@@ -1242,6 +1254,7 @@ T2:
       su buzón (`New-InboxRule`). El inicio de sesión identifica a la
       cuenta por `UserPrincipalName`; la auditoría de buzón, por
       `UserId` — mismo valor, dos nombres de campo distintos.
+    requires: join · rename · where · == · project / table
     teaches: join por campos de distinto nombre ($left/$right en KQL; rename + join en SPL)
     expect: { rows: 2, columns: 3 }
     dataset: toy-datasets/oficina-m365.yaml

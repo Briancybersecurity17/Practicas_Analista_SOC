@@ -122,6 +122,9 @@ blocks:
       Éste es el umbral de L2. Un L1 responde la alerta que le llegó; un L2
       pregunta "¿qué más pasó alrededor?", y eso se hace pivoteando.
     items:
+      - { kind: card,     id: C-join }
+      - { kind: card,     id: C-bin }
+      - { kind: card,     id: C-distintos }
       - { kind: exercise, id: T2-1 }
       - { kind: exercise, id: T2-2 }
       - { kind: exercise, id: T2-3 }
@@ -634,3 +637,97 @@ cards:
         motor no se queda callado — te lista los disponibles. Están en ◆
         Referencias → Campos del lab.
     takeaway: Menos columnas = respuesta legible. project en KQL, table en SPL, en el orden que quieras. Los nombres, en Campos del lab.
+
+# ── B3: la parte teórica ─────────────────────────────────────────────
+#
+# Tres fichas al arranque de "Pivotear" (2026-11-14): el salto de este
+# bloque es de UNA tabla a DOS — join une fuentes, bin trocea el tiempo
+# para ver el ritmo y dcount cuenta lo que se repite sin inflar el
+# número. Sin fichas, el alumno veía `join` por primera vez adentro de
+# un enunciado; y los 13 ejercicios llegaron con `requires:` vacío, así
+# que el encabezado de T2-1 filtraba "enseña: bin / timechart" antes de
+# responder (mismo bug que B2: ahora todos declaran el "antes").
+#
+# REGLA ANTI-FUGA (la verifica test_blocks §7, junto a las de B1 y B2):
+# los cuerpos enseñan operadores — `requiere:` ya los declara en el
+# encabezado, enseñarlos ES el punto de la ficha — pero no nombran
+# ningún token que un ejercicio esconde en su S2. En B3 eso deja afuera
+# `$left`/`$right` (T2-10) y `Sysmon`/`ActionType` (T2-4): se enseñan
+# con ⟨campo⟩. Los ejemplos escriben ⟨campo⟩ y el alumno lo busca en
+# ◆ Referencias → Campos del lab. `takeaway` va en texto plano: se
+# imprime con textContent, sin mdLite.
+  - id: C-join
+    title: Unir dos fuentes
+    body: |
+      Una tabla sola rara vez cuenta la historia: el archivo que se creó
+      vive en una tabla y el proceso que lo escribió en otra. **join**
+      las une por una clave que tengan en común.
+
+      | Qué querés | KQL | SPL |
+      |---|---|---|
+      | unir dos tablas | `join (⟨tabla⟩) on ⟨clave⟩` | `join ⟨clave⟩ [search ⟨tabla⟩]` |
+      | filtrar un lado | el `where` va antes, en cada tabla | el filtro va dentro del `[search]` |
+
+      - **La clave tiene que existir en los dos lados**: host con host,
+        hash con hash. Si los nombres difieren, renombrá uno antes de
+        unir: `rename ⟨campo⟩ AS ⟨otro⟩` en SPL; en KQL la igualdad
+        puede nombrar las dos columnas (`on ⟨campo⟩ == ⟨campo⟩`).
+      - **Filtrá antes de unir**: un join es caro — lo que llega desde
+        la otra tabla tiene que llegar CHICO.
+      - **Leer el resultado**: cada fila es una combinación de ambos
+        lados. Si una columna repetía nombre, el motor la renombra
+        para que no colisione.
+
+      Cuando la identidad importa, uní por contenido y no por nombre:
+      el nombre lo cambia un atacante, el hash no.
+    takeaway: "join une por una clave común; filtrá antes de unir porque es caro, y renombrá si los nombres difieren. Nombre vs hash: el hash no lo cambia nadie."
+
+  - id: C-bin
+    title: Agrupar en el tiempo
+    body: |
+      Una lista de eventos dice QUÉ pasó; para ver el RITMO hace falta
+      trocear el tiempo en ventanas. Es como se ve una ráfaga: si cada
+      ventana trae más o menos lo mismo, no hay nada que ver — si una
+      crece o el patrón se repite periódico, ahí está la señal.
+
+      | Qué preguntás | KQL | SPL |
+      |---|---|---|
+      | ¿cuántos por ventana? | `summarize count() by bin(⟨campo⟩, 1h)` | `timechart span=1h count` |
+      | agrupar sin contar | `summarize count() by bin(⟨campo⟩, 5m)` | `bin ⟨campo⟩ span=5m` |
+
+      - **`bin` trocea la columna de tiempo**: cada fila del resultado
+        es una ventana con su conteo — ya no es un evento, es una
+        barra.
+      - **Elegir el span es elegir la pregunta**: de 1 hora ves el día
+        completo; de 5 minutos ves la ráfaga. Muy grande aplana todo,
+        muy chico lo vuelve ruido.
+      - **En SPL**, `timechart` agrupa y grafica en un solo paso;
+        `bin` solo trocea, para después contar con `stats`.
+
+      Las columnas están en ◆ Referencias → Campos del lab.
+    takeaway: bin trocea el tiempo en ventanas; cada fila es una barra, no un evento. Chico ve la ráfaga, grande ve el día. En SPL, timechart hace ambas cosas.
+
+  - id: C-distintos
+    title: Contar lo distinto
+    body: |
+      `count()` cuenta filas; `dcount()` cuenta valores ÚNICOS. ¿Cuántas
+      conexiones hizo? count. ¿A cuántos destinos distintos fue? dcount.
+
+      | Qué preguntás | KQL | SPL |
+      |---|---|---|
+      | ¿cuántos en total? | `summarize count() by ⟨campo⟩` | `stats count by ⟨campo⟩` |
+      | ¿cuántos distintos? | `summarize dcount(⟨campo⟩)` | `stats dc(⟨campo⟩)` |
+      | las dos juntas | `summarize Total = count(), Únicos = dcount(⟨campo⟩) by ⟨grupo⟩` | `stats count, dc(⟨campo⟩) by ⟨grupo⟩` |
+
+      - **Las dos en un mismo summarize** es el truco: si `count` queda
+        mucho mayor que `dcount`, algo se repite — el mismo destino, la
+        misma cuenta, la misma ventana.
+      - **Por qué importa en una caza**: contar todo infla el número
+        (mil conexiones al mismo sitio son UNA cosa); lo distinto mide
+        la superficie — cuántos distintos tocaste, cuántas cuentas
+        distintas probó.
+      - **Leer el alias**: `Total = count()` le pone nombre a la
+        columna para que el resultado se lea sin traducir.
+
+      Las columnas están en ◆ Referencias → Campos del lab.
+    takeaway: count cuenta filas, dcount cuenta únicos; los dos en el mismo summarize muestran la repetición. Lo distinto mide la superficie de la caza.
