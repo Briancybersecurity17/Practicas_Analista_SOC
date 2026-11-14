@@ -243,8 +243,75 @@ async function go(name) {
 
   SH.screen = name;
   document.body.dataset.screen = name;
+  saveNav();
 
   if (name === "menu") selectMenu(SH.sel);
+}
+
+/* ── Ubicación: recordar dónde quedó (F8) ──────────────────────────────── */
+
+/* Recargar perdía todo: pantalla, paso abierto, bloque del acordeón y
+ * scroll — "al recargar vuelvo al principio de todo". `soc-nav` guarda
+ * los cuatro en localStorage y `restoreNav` los vuelve a poner al
+ * arrancar. Es solo UI: el progreso real vive en el server, y el
+ * borrador de una respuesta a medio responder queda fuera de alcance
+ * (diseño F8 aprobado 2026-11-14). */
+
+function saveNav() {
+  // En el splash no hay ubicación que guardar: la primera visita no
+  // escribe nada, así `soc-nav` sigue significando "ya navegaste".
+  if (SH.screen === "splash") return;
+  const host = q(SCREENS[SH.screen]);
+  try {
+    localStorage.setItem("soc-nav", JSON.stringify({
+      screen: SH.screen,
+      step: SH.step,
+      openBlock: SH.openBlock,
+      scroll: host ? host.scrollTop : 0,
+    }));
+  } catch (e) { /* modo privado */ }
+}
+
+function readNav() {
+  try {
+    const raw = localStorage.getItem("soc-nav");
+    if (!raw) return null;
+    const nav = JSON.parse(raw);
+    return nav && typeof nav === "object" ? nav : null;
+  } catch (e) { return null; }
+}
+
+/* Sin estado guardado no se toca nada: el splash queda exactamente como
+ * hoy (la primera visita no cambia). Con estado, se restaura encima. */
+async function restoreNav() {
+  const nav = readNav();
+  if (!nav || !SCREENS[nav.screen] || nav.screen === "splash") return;
+
+  // La vista de caso la puebla el alert que se abrió: restaurarla vacía
+  // no tiene sentido, y monitoring es de donde salió.
+  if (nav.screen === "case") nav.screen = "monitoring";
+
+  const restoreScroll = () => {
+    const host = q(SCREENS[nav.screen]);
+    if (host && nav.scroll) host.scrollTop = nav.scroll;
+  };
+
+  if (nav.screen !== "training") {
+    await go(nav.screen);
+    restoreScroll();
+    return;
+  }
+
+  // Entrenamiento: primero el bloque del acordeón (renderPath lo respeta
+  // si no es null), después el paso — misma ruta que un clic, con el
+  // mismo re-fetch del server. `quiet`: si el paso ya no existe no se
+  // suelta un toast en el arranque; se queda el mapa con su bloque.
+  if (nav.openBlock !== undefined) SH.openBlock = nav.openBlock;
+  await go("training");
+  if (nav.step && nav.step.kind && nav.step.id) {
+    await openStep(nav.step.kind, nav.step.id, nav.step.block, true);
+  }
+  restoreScroll();
 }
 
 /* ── Splash ──────────────────────────────────────────────────────────── */
@@ -701,6 +768,7 @@ function blockBox(block) {
 function toggleBlock(id) {
   SH.openBlock = (SH.openBlock === id) ? "" : id;
   renderPath();
+  saveNav();
 }
 
 function stepButton(it, block) {
@@ -760,11 +828,16 @@ function showView(which) {
 /* El router del camino. Un paso se identifica por `{kind, id}`: el id solo no
  * alcanza, porque un drill y un ejercicio pueden no compartir espacio de
  * nombres y el endpoint necesita saber a qué archivo ir. */
-async function openStep(kind, id, blockId) {
-  if (kind === "exercise") return openExercise(id, null, blockId);
+async function openStep(kind, id, blockId, quiet) {
+  if (kind === "exercise") return openExercise(id, null, blockId, quiet);
 
   const r = await api("/api/training/step", { kind, id, stack: SH.stack });
-  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+  if (!r.ok) {
+    // `quiet` es restoreNav (F8): un paso que ya no existe no debe
+    // soltar un toast en el primer paint del arranque.
+    if (!quiet) window.SOCConsole.toast(r.error, true);
+    return;
+  }
 
   SH.step = { kind, id, block: blockId || stepBlock(kind, id) };
   SH.exercise = null;
@@ -772,6 +845,7 @@ async function openStep(kind, id, blockId) {
   // El mapa es un acordeón: abrir un paso abre su bloque, si no el alumno
   // clickea un paso colapsado y no ve dónde está parado.
   if (SH.step.block) SH.openBlock = SH.step.block;
+  saveNav();
 
   if (kind === "card")       renderCard(r);
   if (kind === "drill")      renderDrill(r);
@@ -1363,10 +1437,13 @@ function updateJudgeBadge(badge, r) {
 
 /* ── Entrenamiento: un ejercicio ─────────────────────────────────────── */
 
-async function openExercise(id, scaffold, blockId) {
+async function openExercise(id, scaffold, blockId, quiet) {
   const r = await api("/api/training/exercise",
     { id, stack: SH.stack, scaffold: scaffold || SH.scaffold });
-  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+  if (!r.ok) {
+    if (!quiet) window.SOCConsole.toast(r.error, true);   // ver openStep
+    return;
+  }
 
   SH.exercise = r.exercise;
   SH.exercise.state = r.state;
@@ -1375,6 +1452,7 @@ async function openExercise(id, scaffold, blockId) {
   SH.judge = null;
   // Acordeón: abrir un ejercicio abre su bloque, como en openStep.
   if (SH.step.block) SH.openBlock = SH.step.block;
+  saveNav();
 
   showView("exercise");
   renderExercise();
@@ -5198,6 +5276,12 @@ function bootShell() {
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
   // HTML, así que no hay un parpadeo de la consola antes del primer paint.
   document.body.dataset.screen = "splash";
+
+  // F8: al salir se captura la ubicación (el scroll solo está a mano en
+  // este momento), y con la guardada se restaura encima del splash. Sin
+  // estado, restoreNav no toca nada y el splash de arriba queda como está.
+  window.addEventListener("pagehide", saveNav);
+  restoreNav();
 }
 
 bootShell();
