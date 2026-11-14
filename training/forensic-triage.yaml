@@ -194,6 +194,7 @@ exercises:
         - Esperar a que Sysmon genere el evento retroactivamente
         - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
     answer: 0
+    summary: elegir el tipo de evidencia
     teaches: |
       No toda pregunta se responde con el mismo tipo de evidencia — éste
       ejercicio entrena elegir el tipo. Un log es un EVENTO que alguien

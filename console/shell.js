@@ -1388,7 +1388,10 @@ async function openExercise(id, scaffold, blockId) {
  *   ANTES de responder → `requiere:` con los operadores que el ejercicio
  *     necesita (campo `requires:` en exercises.yaml). Solo sintaxis —
  *     NUNCA nombres de tabla ni de columna, que es lo que se evalúa.
- *   DESPUÉS → `enseña:` con la primera oración del `teaches`; el texto
+ *   DESPUÉS → `enseña:` con el resumen corto del ejercicio. Los 9 T0 de
+ *     B0 traen `summary:` escrito a mano (≤30 chars) porque su primera
+ *     oración de `teaches` es una frase entera que el slot corta a la
+ *     mitad; el resto cae a la primera oración de `teaches`. El texto
  *     completo vive en el "por qué" de abajo (y en el tooltip, recién
  *     cuando ya está impreso en pantalla).
  *
@@ -1399,7 +1402,11 @@ async function openExercise(id, scaffold, blockId) {
 function headerSlotText(ex, st) {
   const answered = !!(st && (st.solved || st.revealed));
   if (!answered && ex.requires) return "requiere: " + ex.requires;
-  const s = firstSentence(ex.teaches);
+  // `summary` es un resumen escrito a mano, corto y sin respuesta: el
+  // slot lo pinta entero (y, si no entra en la fila, CSS lo baja a su
+  // propia línea — ver .tr-teaches[data-summary]). Sin él, la 1ª oración
+  // de `teaches` — que en los T0 mide 48-125 chars y se cortaba.
+  const s = ex.summary || firstSentence(ex.teaches);
   return s ? "enseña: " + s : "";
 }
 
@@ -1426,7 +1433,11 @@ function renderExercise() {
   const st = ex.state || {};
 
   q("#tr-id").textContent = ex.id;
-  q("#tr-teaches").textContent = headerSlotText(ex, st);
+  const teaches = q("#tr-teaches");
+  teaches.textContent = headerSlotText(ex, st);
+  // `data-summary` es la señal de CSS: los T0 (con `summary` corto) pueden
+  // bajar el slot a su propia línea antes de cortarse; los T1/T2, no.
+  teaches.dataset.summary = ex.summary ? "1" : "";
   // El tooltip con el texto completo NUNCA se arma acá a partir de
   // `st.solved`/`st.revealed` — ese estado es histórico (persiste de una
   // sesión anterior) y, al re-abrir el ejercicio, `#tr-feedback` se vacía

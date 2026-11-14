@@ -23,6 +23,11 @@ T0:
       kql: [DeviceProcessEvents, DeviceNetworkEvents, DeviceRegistryEvents]
       spl: ["Sysmon:ProcessCreate", "Sysmon:NetworkConnect", "Sysmon:RegistryEvent"]
     answer: 0
+    # Resumen del slot "enseña:" del encabezado: tira corta (≤30 chars,
+    # el slot corta a ~38 con el prefijo) visible ANTES de responder, así
+    # que nunca contiene la respuesta. El texto completo vive en `teaches`
+    # y se muestra abajo, después de responder.
+    summary: dónde vive cada telemetría
     teaches: |
       Cada tipo de telemetría vive en su propia tabla. Antes de escribir una
       query, la primera pregunta siempre es "¿dónde vive este dato?".
@@ -33,6 +38,7 @@ T0:
       kql: [DeviceNetworkEvents, DeviceDnsEvents, DeviceProcessEvents]
       spl: ["Sysmon:DnsQuery", "Sysmon:NetworkConnect", "Sysmon:ProcessCreate"]
     answer: 0
+    summary: cómo resuelve DNS cada stack
     teaches: |
       Cada stack resuelve el problema DNS a su manera — y ahí se juega la
       diferencia entre KQL y Splunk. Pregunta con trampa en KQL: **Defender
@@ -48,6 +54,7 @@ T0:
       kql: [InitiatingProcessFileName, FileName, DeviceName]
       spl: [ParentImage, Image, host]
     answer: 0
+    summary: campo padre-hijo de un proceso
     teaches: |
       La relación padre-hijo es el corazón de la detección en endpoint.
       `WINWORD.EXE` lanzando `powershell.exe` es sospechoso; `explorer.exe`
@@ -59,6 +66,7 @@ T0:
       kql: [Timestamp, EventTime, _time]
       spl: [_time, Timestamp, EventTime]
     answer: 0
+    summary: los nombres cambian por stack
     teaches: |
       Cambiar de stack cuesta más por los nombres de las columnas que por
       la sintaxis: el mismo dato se llama distinto en cada uno. En KQL es

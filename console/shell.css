@@ -1146,6 +1146,15 @@ button.cred-save:hover:not(:disabled) {
   text-transform: uppercase;
   color: var(--fg-dim, #8b97a6);
 }
+/* Los 9 T0 traen un `summary` corto escrito a mano: con `flex-basis:
+   auto` el slot propone su ancho de texto y, si no entra en la fila, el
+   flex-wrap del encabezado lo baja a su propia línea entero en vez de
+   cortarlo con ellipsis. La capacidad del slot salta de 55 a 18 chars
+   al pasar el breakpoint donde el mapa lateral (~900px) se come la
+   columna, así que ningún texto corto cabe en todos los anchos. Sin
+   `summary` (T1/T2, cuyo `teaches` es un párrafo) manda la regla de
+   arriba y la fila sigue siendo una sola. */
+.tr-teaches[data-summary="1"] { flex: 1 1 auto; }
 .tr-badge {
   margin-left: auto;
   padding: 4px 10px;

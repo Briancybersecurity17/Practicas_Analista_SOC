@@ -210,6 +210,7 @@ exercises:
         - Hay que ignorar el evento hasta conseguir el comando completo decodificado
         - El error de decodificación significa que el log está corrupto
     answer: 0
+    summary: decidir con evidencia ofuscada
     teaches: |
       Qué se puede decidir con una línea ofuscada a medio decodificar:
       esa es la pregunta de éste ejercicio. La combinación

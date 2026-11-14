@@ -178,6 +178,12 @@ def public_view(level, item, stack, scaffold="S2"):
         # ni columna) — el encabezado lo muestra como "requiere:" ANTES de
         # responder y recién después cambia a "enseña:". Vacío en los T0.
         "requires": (item.get("requires") or "").strip(),
+        # Resumen corto del slot "enseña:" (los 9 T0 de B0): tira de ≤30
+        # chars escrita a mano y visible ANTES de responder, así que nunca
+        # contiene la respuesta (lo verifica test_exercise_headers). Sin
+        # este campo el navegador cae a la primera oración de `teaches`,
+        # que en los T0 es una frase entera que el slot corta a la mitad.
+        "summary": (item.get("summary") or "").strip(),
         "kind": "choice" if level == "T0" else "query",
         "scaffold": scaffold,
         "scaffold_help": SCAFFOLD_TEXT.get(scaffold, ""),
