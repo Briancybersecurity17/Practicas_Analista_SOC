@@ -1770,8 +1770,14 @@ def api_threat_intel_lookup(payload):
     detected_type = threat_intel.detect_type(value)
     match = threat_intel.lookup(value)
     if match:
-        return {"ok": True, "found": True, "type": match["type"],
-                "source": match["source"], "report": match["report"]}
+        resp = {"ok": True, "found": True, "type": match["type"],
+                "source": match["source"]}
+        # B (2026-11-15): los 3 IOCs del caso vuelven SIN `report` (el
+        # viejo apuntaba al generador del caso = leak). La clave solo
+        # viaja si existe -- nunca como null/vacío.
+        if "report" in match:
+            resp["report"] = match["report"]
+        return resp
     return {"ok": True, "found": False, "type": detected_type}
 
 

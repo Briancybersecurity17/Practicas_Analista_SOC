@@ -13,7 +13,7 @@ hay nada que proteger -- son indicadores de reportes ya públicos.
 
 POR QUÉ SIN CACHÉ
 ───────────────────
-6 entradas, releídas en cada búsqueda -- mismo patrón que
+9 entradas, releídas en cada búsqueda -- mismo patrón que
 training/track.py's load_exercises(), que tampoco cachea. Cachear acá
 sería una capa de estado sin beneficio medible para un archivo de este
 tamaño.

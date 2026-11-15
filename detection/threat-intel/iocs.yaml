@@ -1,23 +1,30 @@
 # Indicadores curados de reportes reales ya citados en el proyecto.
-# NADA generado ni inventado para esta lista -- cada `value` está en el
-# `report` que lo acompaña, verificable ahí (SPEC-v2.5-EDR.md §5.2).
-#
 # type ∈ {ip, domain, hash_sha256, filename}
 #
-# SOLO CTI-001, NUNCA SC-001
-# ───────────────────────────
-# La primera versión de esta lista también curaba los 3 IOCs del C2 de
-# SC-001 (IP, dominio, hash de la DLL) -- pero su `source`/`report`
-# nombraba la cadena real ("C2 de la cadena macro→DLL") y apuntaba al
-# generador del MISMO caso que Brian investiga en SC-001. Combinado con
-# el botón "Buscar en Threat Intel" en cada fila de red del EDR, eso
-# volvía el triage en "clickear hasta que algo se pinte rojo" -- la
-# herramienta le regalaba la clave de corrección del caso que se supone
-# que investiga solo (hallado en la revisión final de este plan; decisión
-# de Brian: sacar esos 3 IOCs, dejar solo CTI-001).
+# DOS CLASES DE ENTRADA (B, 2026-11-15)
+# ─────────────────────────────────────
+# 1) CTI-001 (6): reporte público citado (The DFIR Report), con su
+#    `report` verificable en detection/cti-exercises/. NADA generado ni
+#    inventado -- cada `value` está en el reporte que lo acompaña
+#    (SPEC-v2.5-EDR.md §5.2).
 #
-# CTI-001 es un reporte público ya citado (The DFIR Report), sin relación
-# con el caso activo -- no hay ese riesgo.
+# 2) Los 3 IOCs del C2 de SC-001 (3): VUELVEN en B (decisión de Brian)
+#    con `source` genérico literal y SIN `report`. Historia: la primera
+#    versión los curaba, pero su `source`/`report` nombraba la cadena
+#    real ("C2 de la cadena macro→DLL") y apuntaba al generador del
+#    MISMO caso que Brian investiga en SC-001. Con el botón "Buscar en
+#    Threat Intel" en cada fila de red del EDR, eso volvía el triage en
+#    "clickear hasta que algo se pinte rojo" -- la herramienta le
+#    regalaba la clave de corrección del caso que se supone que
+#    investiga solo (hallado en la revisión final del plan).
+#
+#    B: matchean ("indicador conocido"), pero no narran el caso -- ni
+#    de dónde sale ni qué caso resuelve. El muro de tokens de caso
+#    (value/source/report, testado en engine/test_threat_intel.py §1)
+#    fija el límite: ningún token de la cadena (SC-001, scenarios/,
+#    macro, generate, …) puede entrar en esos campos. Los comentarios
+#    de este YAML quedan fuera del muro: son documentación para el
+#    maintainer, nunca se sirven por HTTP.
 
 - value: "91.194.11.64"
   type: ip
@@ -56,3 +63,19 @@
   type: filename
   source: "CTI-001 — Lunar Spider, Rclone renombrado para exfiltración FTP"
   report: "detection/cti-exercises/CTI-001-lunar-spider.yaml"
+
+# B (2026-11-15): los 3 IOCs del caso de vuelta. `source` genérico
+# literal (idéntico para los 3) y SIN `report` -- ver la historia en el
+# header. El muro de tokens está en engine/test_threat_intel.py §1.
+
+- value: "185.220.101.44"
+  type: ip
+  source: "Reportado en fuentes abiertas de amenazas como indicador de actividad maliciosa"
+
+- value: "cdn.inv-acme.net"
+  type: domain
+  source: "Reportado en fuentes abiertas de amenazas como indicador de actividad maliciosa"
+
+- value: "9f2b7c41e8a03d5e6417b2c0d8e5a1934f7c2b8e0d461a9c3f5e7b2048d6c1a3"
+  type: hash_sha256
+  source: "Reportado en fuentes abiertas de amenazas como indicador de actividad maliciosa"

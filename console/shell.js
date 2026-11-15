@@ -4576,7 +4576,11 @@ function renderTIResult(resp) {
     const card = node("div", "ti-match");
     card.append(node("p", "ti-match-head", `✓ Indicador conocido (${resp.type})`));
     card.append(node("p", "ti-match-source", resp.source));
-    card.append(node("p", "ti-match-report", resp.report));
+    // B (2026-11-15): los IOCs del caso no traen report -- la línea
+    // solo se agrega cuando hay report que mostrar.
+    if (resp.report) {
+      card.append(node("p", "ti-match-report", resp.report));
+    }
     box.append(card);
   } else {
     const card = node("div", "ti-no-match");
