@@ -13,10 +13,17 @@ hay nada que proteger -- son indicadores de reportes ya públicos.
 
 POR QUÉ SIN CACHÉ
 ───────────────────
-9 entradas, releídas en cada búsqueda -- mismo patrón que
-training/track.py's load_exercises(), que tampoco cachea. Cachear acá
-sería una capa de estado sin beneficio medible para un archivo de este
-tamaño.
+9 entradas curadas + el snapshot de urlhaus (≤100), releídos en cada
+búsqueda -- mismo patrón que training/track.py's load_exercises(), que
+tampoco cachea. Cachear acá sería una capa de estado sin beneficio
+medible para archivos de este tamaño.
+
+DOS FEEDS, UNA PRECEDENCIA (F14)
+─────────────────────────────────
+`lookup()` prueba PRIMERO la lista curada y después el snapshot de
+urlhaus (`feed` lo declara en el resultado). Si un indicador está en
+ambas, gana la curada: es la que trae su `report` verificable y su
+DATA SOURCE. El snapshot solo cubre lo que la curada no tiene.
 
 POR QUÉ NORMALIZAR CON NOTACIÓN "DEFANGED"
 ──────────────────────────────────────────
@@ -36,6 +43,9 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 IOCS_FILE = ROOT / "detection" / "threat-intel" / "iocs.yaml"
+# F14: segundo feed, al lado de la lista curada. Lo escribe la ingesta
+# manual de engine/urlhaus.py; acá solo se lee.
+SNAPSHOT_FILE = ROOT / "detection" / "threat-intel" / "urlhaus-snapshot.yaml"
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -52,6 +62,30 @@ _FILENAME_RE = re.compile(r"\.(dll|exe)$")
 def load_iocs():
     data = yaml.safe_load(IOCS_FILE.read_text(encoding="utf-8"))
     return data or []
+
+
+def load_snapshot():
+    """
+    Indicadores del snapshot local de urlhaus (F14), o [] si todavía
+    no se corrió la ingesta. Mismo molde que load_iocs: se relee en
+    cada búsqueda, sin caché.
+    """
+    if not SNAPSHOT_FILE.is_file():
+        return []
+    data = yaml.safe_load(SNAPSHOT_FILE.read_text(encoding="utf-8")) or {}
+    inds = data.get("indicators") if isinstance(data, dict) else None
+    if not isinstance(inds, list):
+        return []
+    return [i for i in inds if isinstance(i, dict) and "value" in i]
+
+
+def snapshot_meta():
+    """meta del snapshot (feed, fecha de traída, endpoints) o {}."""
+    if not SNAPSHOT_FILE.is_file():
+        return {}
+    data = yaml.safe_load(SNAPSHOT_FILE.read_text(encoding="utf-8")) or {}
+    meta = data.get("meta") if isinstance(data, dict) else None
+    return meta if isinstance(meta, dict) else {}
 
 
 def normalize(value):
@@ -114,9 +148,16 @@ def lookup(value):
     if not needle:
         return None
     candidates = _candidate_values(needle)
+    # F14: la lista CURADA tiene precedencia -- si el indicador está en
+    # iocs.yaml responde ella (trae su report verificable y su DATA
+    # SOURCE); el snapshot de urlhaus solo cubre lo que la curada no
+    # tiene. `feed` declara de dónde salió el match.
     for ioc in load_iocs():
         if normalize(ioc["value"]) in candidates:
-            return ioc
+            return dict(ioc, feed="curated")
+    for ioc in load_snapshot():
+        if normalize(ioc["value"]) in candidates:
+            return dict(ioc, feed="urlhaus")
     return None
 
 

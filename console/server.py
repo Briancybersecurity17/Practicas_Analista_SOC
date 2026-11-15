@@ -1772,6 +1772,11 @@ def api_threat_intel_lookup(payload):
     if match:
         resp = {"ok": True, "found": True, "type": match["type"],
                 "source": match["source"]}
+        # F14 (2026-11-15): de qué feed salió el match -- "curado"
+        # (lista curada) o "urlhaus" (snapshot local). Lo usa la tarjeta
+        # para mostrar de dónde viene el indicador.
+        if "feed" in match:
+            resp["feed"] = match["feed"]
         # B (2026-11-15): los 3 IOCs del caso vuelven SIN `report` (el
         # viejo apuntaba al generador del caso = leak). La clave solo
         # viaja si existe -- nunca como null/vacío.
@@ -1781,10 +1786,37 @@ def api_threat_intel_lookup(payload):
         # clickeable. Los IOC de caso no traen report → tampoco esta
         # clave → la tarjeta queda sin link.
         report_url = threat_intel.report_url(match)
+        # F14: un match del snapshot linkea la PÁGINA de urlhaus (segura
+        # de abrir, describe el indicador) -- nunca el indicador mismo.
+        if not report_url and match.get("feed") == "urlhaus":
+            ref = match.get("reference")
+            if isinstance(ref, str) and ref.startswith(
+                    "https://urlhaus.abuse.ch/"):
+                report_url = ref
         if report_url:
             resp["report_url"] = report_url
+        if isinstance(match.get("tags"), list):
+            resp["tags"] = match["tags"]
+        if isinstance(match.get("signature"), str):
+            resp["signature"] = match["signature"]
         return resp
     return {"ok": True, "found": False, "type": detected_type}
+
+
+# F14: browse del snapshot. Acotado -- la UI lista una ventana, no el
+# archivo entero.
+TI_FEED_LIMIT = 100
+
+
+def api_threat_intel_feed(payload):
+    """
+    Browse del snapshot local de urlhaus (F14). Sin Auth-Key de por
+    medio: el snapshot ya está ingerido en disco, esto solo lo lee.
+    """
+    snap = threat_intel.load_snapshot()
+    return {"ok": True,
+            "meta": threat_intel.snapshot_meta(),
+            "indicators": snap[:TI_FEED_LIMIT]}
 
 
 def api_email_inbox(payload):
@@ -2198,6 +2230,8 @@ ROUTES = {
     "/api/logmgmt/run": api_logmgmt_run,
     # v2.5 — Organización ACME / Threat Intel
     "/api/threat-intel/lookup": api_threat_intel_lookup,
+    # F14 — browse del snapshot local de urlhaus
+    "/api/threat-intel/feed": api_threat_intel_feed,
     # v2.5 — Organización ACME / Email Security
     "/api/email/inbox": api_email_inbox,
     "/api/email/delete": api_email_delete,
@@ -2248,6 +2282,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/edr/devices", "/api/edr/device",
              "/api/logmgmt/sources", "/api/logmgmt/fields",
              "/api/threat-intel/lookup",
+             "/api/threat-intel/feed",
              "/api/email/inbox",
              "/api/newsletter/list",
              "/api/options/ai-status",

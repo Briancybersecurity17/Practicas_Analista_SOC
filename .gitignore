@@ -34,6 +34,13 @@ progress/*/current-scenario.json
 # paso al crearlo.
 progress/*/ai-credentials.json
 
+# F14 (urlhaus): la Auth-Key de abuse.ch vive SOLO en la env var
+# URLHAUS_AUTH_KEY al momento de ingerir (engine/urlhaus.py) — nunca en
+# el repo. Este patrón la cubre por si alguien la deja caer acá en un
+# archivo suelto. Igual que ai-credentials: agregado ANTES de que el
+# archivo exista, para que no dependa de que nadie se acuerde.
+.urlhaus-key
+
 # Intentos de meta-instrucción detectados por el guard del profesor de IA
 # (engine/teacher.py) — señal para Brian, no contenido del repo.
 progress/*/teacher-suspicious.json

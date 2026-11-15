@@ -246,6 +246,14 @@ alerts:
     user: "j.morales"
     is_case: false
 
+  # F14 (2026-11-15): ALERT-26/27/29/30 llevan IPs atacantes REALES
+  # del snapshot de urlhaus (detection/threat-intel/urlhaus-snapshot.yaml),
+  # para que el pivot "Buscar en Threat Intel" de una alerta genérica
+  # matchee por feed urlhaus. Ninguna de las 4 vive en scenarios/ ni en
+  # iocs.yaml (muro F14 en console/test_monitoring_http.py): sin pivote
+  # no diseñado hacia el caso activo (R-27). Las alertas con eventos
+  # relacionados en SC-002 (02/04/19/21/28) mantienen su IP — cambiarla
+  # las desincronizaría del dataset (coherencia D-4).
   - id: ALERT-26
     rule: "SOC-301 — Tráfico DNS con patrón de tunneling"
     severity: Alta
@@ -253,7 +261,7 @@ alerts:
     mitre: [T1071.004]
     summary: "Más de 500 consultas DNS TXT a subdominios de longitud inusual desde IT-PC-03 en una hora"
     hostname: "IT-PC-03"
-    destination_ip: "198.51.100.44"
+    destination_ip: "219.155.193.98"
     is_case: false
 
   - id: ALERT-27
@@ -263,7 +271,7 @@ alerts:
     mitre: [T1071.001]
     summary: "SRV-03 conecta a la misma IP externa cada 60 segundos exactos, sin variación"
     hostname: "SRV-03"
-    destination_ip: "203.0.113.99"
+    destination_ip: "27.202.21.192"
     is_case: false
 
   - id: ALERT-28
@@ -283,7 +291,7 @@ alerts:
     mitre: [T1048.003]
     summary: "SRV-03 transfirió 2.3 GB hacia una IP fuera de los rangos internos de ACME en 15 minutos"
     hostname: "SRV-03"
-    destination_ip: "198.51.100.212"
+    destination_ip: "125.41.228.202"
     filename: "sihosts.exe"
     is_case: false
 
@@ -294,7 +302,7 @@ alerts:
     mitre: [T1071.001]
     summary: "WS-FIN-07 resolvió y conectó a un dominio registrado hace menos de 48 horas"
     hostname: "WS-FIN-07"
-    destination_ip: "203.0.113.150"
+    destination_ip: "125.25.101.114"
     is_case: false
 
   - id: ALERT-31

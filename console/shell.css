@@ -3412,6 +3412,74 @@ tr.mon-detail > td {
   color: var(--fg-dim, #8b97a6);
   font: 400 11px/1.5 var(--mono, monospace);
 }
+/* F14: browse del snapshot local de urlhaus. El indicador es texto;
+   solo la referencia de urlhaus es link (accent). Sin --fg-faint en
+   texto (barrido de contraste §7diez). */
+.ti-feed { margin-top: 16px; }
+.ti-feed-title {
+  margin-bottom: 6px;
+  font: 600 11px/1.4 var(--mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+.ti-feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--line, #262e3a);
+  background: var(--bg-panel, #141a22);
+}
+.ti-feed-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line, #262e3a);
+}
+.ti-feed-item:last-child { border-bottom: 0; }
+.ti-feed-hit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font: 400 12px/1.4 var(--mono, monospace);
+  color: var(--fg, #d7dde6);
+}
+.ti-feed-hit:hover .ti-feed-value { text-decoration: underline; }
+.ti-feed-hit:focus-visible { outline: 1px solid var(--accent, #4da3ff); }
+.ti-feed-type {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--fg-dim, #8b97a6);
+  border: 1px solid var(--line, #262e3a);
+}
+.ti-feed-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ti-feed-ref {
+  flex: 0 0 auto;
+  font: 400 11px/1.4 var(--mono, monospace);
+  color: var(--accent, #4da3ff);
+}
+.ti-feed-ref:hover { text-decoration: underline; }
+.ti-feed-empty {
+  padding: 8px;
+  font: 400 11px/1.5 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+}
 .ti-no-match {
   padding: 10px 12px;
   border: 1px solid var(--line, #262e3a);

@@ -1,0 +1,803 @@
+# Snapshot local de urlhaus (F14) -- lo genera engine/urlhaus.py
+# contra la API publica de abuse.ch (2 GET: /v1/urls/recent/ +
+# /v1/payloads/recent/, header Auth-Key). La Auth-Key NUNCA vive
+# en este archivo ni en el repo: solo en la env var
+# URLHAUS_AUTH_KEY al momento de ingerir.
+#
+# Solo HOST y HASH del feed reciente, nunca la URL maliciosa
+# completa: la unica URL del archivo es la referencia de urlhaus
+# (pagina segura de abrir). La lista curada (iocs.yaml) tiene
+# precedencia en threat_intel.lookup.
+#
+# Muro en engine/test_urlhaus.py: ningun token de caso en el
+# archivo, ningun valor de iocs.yaml duplicado y ningun indicador
+# que viva en un dataset de caso.
+
+meta:
+  feed: urlhaus
+  provider: abuse.ch
+  fetched_at: '2026-11-15T19:44:02Z'
+  endpoints:
+  - /v1/urls/recent/
+  - /v1/payloads/recent/
+  count: 100
+indicators:
+- value: 219.155.193.98
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067089/
+  status: online
+  first_seen: 2026-11-15 19:32:07 UTC
+- value: 112.198.238.30
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067088/
+  status: online
+  first_seen: 2026-11-15 19:32:06 UTC
+- value: 182.124.239.161
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067087/
+  status: online
+  first_seen: 2026-11-15 19:30:15 UTC
+- value: 61.54.40.75
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067086/
+  status: online
+  first_seen: 2026-11-15 19:21:13 UTC
+- value: cdn.discordapp.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - IRAHook
+  reference: https://urlhaus.abuse.ch/url/4067085/
+  status: online
+  first_seen: 2026-11-15 19:20:16 UTC
+- value: 182.116.116.157
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067084/
+  status: online
+  first_seen: 2026-11-15 19:17:07 UTC
+- value: 27.202.21.192
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067082/
+  status: online
+  first_seen: 2026-11-15 19:17:06 UTC
+- value: 180.190.202.146
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067083/
+  status: online
+  first_seen: 2026-11-15 19:17:06 UTC
+- value: 27.215.86.91
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067080/
+  status: online
+  first_seen: 2026-11-15 19:17:05 UTC
+- value: 219.157.252.176
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067078/
+  status: online
+  first_seen: 2026-11-15 19:02:11 UTC
+- value: 221.15.4.47
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067077/
+  status: online
+  first_seen: 2026-11-15 19:02:06 UTC
+- value: 125.41.228.202
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067074/
+  status: online
+  first_seen: 2026-11-15 18:47:06 UTC
+- value: 182.117.70.38
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067072/
+  status: online
+  first_seen: 2026-11-15 18:32:06 UTC
+- value: 125.41.246.11
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067071/
+  status: online
+  first_seen: 2026-11-15 18:20:15 UTC
+- value: 175.169.174.96
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067070/
+  status: offline
+  first_seen: 2026-11-15 18:17:20 UTC
+- value: gitlab.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - gitlab
+  - LummaStealer
+  reference: https://urlhaus.abuse.ch/url/4067069/
+  status: online
+  first_seen: 2026-11-15 18:17:15 UTC
+- value: 61.52.223.152
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067068/
+  status: online
+  first_seen: 2026-11-15 18:17:07 UTC
+- value: 125.25.101.114
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067064/
+  status: online
+  first_seen: 2026-11-15 18:02:07 UTC
+- value: 115.59.23.34
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067065/
+  status: online
+  first_seen: 2026-11-15 18:02:07 UTC
+- value: 113.230.55.200
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067063/
+  status: online
+  first_seen: 2026-11-15 18:02:06 UTC
+- value: 115.55.229.195
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067059/
+  status: online
+  first_seen: 2026-11-15 17:47:06 UTC
+- value: 60.19.242.209
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067058/
+  status: online
+  first_seen: 2026-11-15 17:32:07 UTC
+- value: 113.229.118.50
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067057/
+  status: online
+  first_seen: 2026-11-15 17:32:06 UTC
+- value: 182.126.101.120
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067056/
+  status: online
+  first_seen: 2026-11-15 17:30:09 UTC
+- value: 61.52.55.184
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067055/
+  status: online
+  first_seen: 2026-11-15 17:30:08 UTC
+- value: 113.237.64.202
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067053/
+  status: online
+  first_seen: 2026-11-15 17:17:05 UTC
+- value: 5.178.101.94
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 5-178-101-94
+  - sh
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4067052/
+  status: online
+  first_seen: 2026-11-15 17:05:16 UTC
+- value: 203.177.28.149
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067051/
+  status: online
+  first_seen: 2026-11-15 17:02:08 UTC
+- value: 115.51.213.31
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067049/
+  status: online
+  first_seen: 2026-11-15 17:02:07 UTC
+- value: 27.192.25.60
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067050/
+  status: online
+  first_seen: 2026-11-15 17:02:07 UTC
+- value: 105.184.136.237
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067047/
+  status: online
+  first_seen: 2026-11-15 17:02:06 UTC
+- value: 27.215.182.212
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067045/
+  status: online
+  first_seen: 2026-11-15 16:52:07 UTC
+- value: 61.52.158.107
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067041/
+  status: online
+  first_seen: 2026-11-15 16:44:13 UTC
+- value: 111.173.159.39
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - arm
+  - elf
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067039/
+  status: offline
+  first_seen: 2026-11-15 16:37:18 UTC
+- value: dl.dropboxusercontent.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - IRAHook
+  - phishing
+  - rat
+  - stealer
+  reference: https://urlhaus.abuse.ch/url/4067038/
+  status: offline
+  first_seen: 2026-11-15 16:36:40 UTC
+- value: 198.23.150.2
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - elf
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4067035/
+  status: online
+  first_seen: 2026-11-15 16:25:18 UTC
+- value: 119.152.232.95
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067030/
+  status: online
+  first_seen: 2026-11-15 16:17:06 UTC
+- value: 112.93.137.41
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067031/
+  status: online
+  first_seen: 2026-11-15 16:17:06 UTC
+- value: 182.114.197.195
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067032/
+  status: online
+  first_seen: 2026-11-15 16:17:06 UTC
+- value: 90.228.239.131
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067029/
+  status: online
+  first_seen: 2026-11-15 16:17:05 UTC
+- value: v120733.dpvps.com.au
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - CoinMiner
+  - compromised-site
+  - dropper
+  - sh
+  - xmrig
+  reference: https://urlhaus.abuse.ch/url/4067028/
+  status: online
+  first_seen: 2026-11-15 16:15:13 UTC
+- value: 182.117.71.80
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067025/
+  status: online
+  first_seen: 2026-11-15 16:02:05 UTC
+- value: 176.65.149.252
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 176-65-149-252-8090
+  - elf
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4067020/
+  status: offline
+  first_seen: 2026-11-15 15:48:12 UTC
+- value: novrixs.net
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - malware
+  - pw-rbnovr
+  - stealer
+  reference: https://urlhaus.abuse.ch/url/4067018/
+  status: offline
+  first_seen: 2026-11-15 15:40:31 UTC
+- value: nenter.fixlow.shop
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - malware
+  - pw-dvx.to
+  - stealer
+  reference: https://urlhaus.abuse.ch/url/4067017/
+  status: offline
+  first_seen: 2026-11-15 15:39:08 UTC
+- value: 123.252.20.207
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - arm
+  - elf
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4067016/
+  status: online
+  first_seen: 2026-11-15 15:35:14 UTC
+- value: 42.239.242.220
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067014/
+  status: online
+  first_seen: 2026-11-15 15:32:07 UTC
+- value: 110.93.243.19
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067012/
+  status: online
+  first_seen: 2026-11-15 15:32:06 UTC
+- value: 221.15.198.66
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067013/
+  status: online
+  first_seen: 2026-11-15 15:32:06 UTC
+- value: download2332.mediafire.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - malware
+  - pw-RobRun2026
+  - stealer
+  reference: https://urlhaus.abuse.ch/url/4067011/
+  status: offline
+  first_seen: 2026-11-15 15:29:09 UTC
+- value: stg1l.hyperfx.info
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - malware
+  - pw-hype
+  - stealer
+  reference: https://urlhaus.abuse.ch/url/4067010/
+  status: offline
+  first_seen: 2026-11-15 15:29:08 UTC
+- value: kernelscv.cfd
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067009/
+  status: offline
+  first_seen: 2026-11-15 15:24:09 UTC
+- value: exo-api.tf
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067008/
+  status: offline
+  first_seen: 2026-11-15 15:23:07 UTC
+- value: 182.121.110.189
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067007/
+  status: online
+  first_seen: 2026-11-15 15:17:07 UTC
+- value: 5.26.99.14
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4067006/
+  status: online
+  first_seen: 2026-11-15 15:17:06 UTC
+- value: 176.65.149.195
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 176-65-149-195
+  - elf
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4067003/
+  status: offline
+  first_seen: 2026-11-15 15:16:23 UTC
+- value: new-file-yuanj.ko7u8b.space
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - fake-f95zone
+  - stealer
+  reference: https://urlhaus.abuse.ch/url/4066973/
+  status: offline
+  first_seen: 2026-11-15 15:10:11 UTC
+- value: sourcemirrors.org
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - ssh
+  reference: https://urlhaus.abuse.ch/url/4066972/
+  status: online
+  first_seen: 2026-11-15 15:10:08 UTC
+- value: 47.84.30.150
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - GodPotato
+  - hacktool
+  reference: https://urlhaus.abuse.ch/url/4066971/
+  status: online
+  first_seen: 2026-11-15 15:10:07 UTC
+- value: new-file-vthmc.ko7u8b.space
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - fake-f95zone
+  - stealer
+  reference: https://urlhaus.abuse.ch/url/4066970/
+  status: offline
+  first_seen: 2026-11-15 15:10:06 UTC
+- value: 113.53.69.133
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - elf
+  reference: https://urlhaus.abuse.ch/url/4066967/
+  status: online
+  first_seen: 2026-11-15 15:04:19 UTC
+- value: 175.43.40.83
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066966/
+  status: online
+  first_seen: 2026-11-15 15:02:08 UTC
+- value: 77.53.231.107
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066962/
+  status: online
+  first_seen: 2026-11-15 15:02:06 UTC
+- value: 113.53.69.164
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066963/
+  status: online
+  first_seen: 2026-11-15 15:02:06 UTC
+- value: fastsetup.lol
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - fastsetup-lol
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4066960/
+  status: offline
+  first_seen: 2026-11-15 15:01:06 UTC
+- value: 192.162.199.249
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 192-162-199-249
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4066959/
+  status: online
+  first_seen: 2026-11-15 15:01:05 UTC
+- value: 175.153.129.217
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066958/
+  status: online
+  first_seen: 2026-11-15 14:47:08 UTC
+- value: 182.127.176.6
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066957/
+  status: online
+  first_seen: 2026-11-15 14:47:06 UTC
+- value: 45.204.146.120
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 45-204-146-120
+  - elf
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4066954/
+  status: online
+  first_seen: 2026-11-15 14:43:14 UTC
+- value: 45.204.146.27
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 45-204-146-27
+  - sh
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4066937/
+  status: offline
+  first_seen: 2026-11-15 14:41:15 UTC
+- value: 45.204.146.163
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 45-204-146-163
+  - elf
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4066938/
+  status: online
+  first_seen: 2026-11-15 14:41:15 UTC
+- value: 5.83.134.37
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066925/
+  status: online
+  first_seen: 2026-11-15 14:35:16 UTC
+- value: donttreadtoken.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - CoinMiner
+  - elf
+  - xmrig
+  reference: https://urlhaus.abuse.ch/url/4066915/
+  status: offline
+  first_seen: 2026-11-15 14:33:12 UTC
+- value: 45.204.146.30
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 45-204-146-30
+  - elf
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4066900/
+  status: online
+  first_seen: 2026-11-15 14:33:10 UTC
+- value: casasmediterraneas.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - CoinMiner
+  - compromised-site
+  - elf
+  - xmrig
+  reference: https://urlhaus.abuse.ch/url/4066914/
+  status: online
+  first_seen: 2026-11-15 14:33:10 UTC
+- value: 112.232.70.255
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066898/
+  status: online
+  first_seen: 2026-11-15 14:32:27 UTC
+- value: 42.234.216.248
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066897/
+  status: online
+  first_seen: 2026-11-15 14:32:09 UTC
+- value: 182.119.71.1
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066896/
+  status: online
+  first_seen: 2026-11-15 14:32:07 UTC
+- value: 61.163.147.33
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066895/
+  status: online
+  first_seen: 2026-11-15 14:32:06 UTC
+- value: 45.204.146.44
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 45-204-146-44
+  - elf
+  - GBR
+  - geofenced
+  - ua-wget
+  reference: https://urlhaus.abuse.ch/url/4066889/
+  status: online
+  first_seen: 2026-11-15 14:29:24 UTC
+- value: 119.102.88.141
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066874/
+  status: offline
+  first_seen: 2026-11-15 14:17:07 UTC
+- value: 120.28.252.64
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066872/
+  status: online
+  first_seen: 2026-11-15 14:17:06 UTC
+- value: 27.205.158.201
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066873/
+  status: online
+  first_seen: 2026-11-15 14:17:06 UTC
+- value: 181.215.115.186
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - elf
+  - mirai
+  reference: https://urlhaus.abuse.ch/url/4066869/
+  status: online
+  first_seen: 2026-11-15 14:10:15 UTC
+- value: 42.232.229.247
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066851/
+  status: online
+  first_seen: 2026-11-15 14:02:06 UTC
+- value: 5.165.98.235
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066850/
+  status: online
+  first_seen: 2026-11-15 14:02:05 UTC
+- value: 120.28.199.24
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - arm
+  - elf
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4066849/
+  status: online
+  first_seen: 2026-11-15 13:55:14 UTC
+- value: 108.165.95.10
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - elf
+  - ssh
+  reference: https://urlhaus.abuse.ch/url/4066848/
+  status: online
+  first_seen: 2026-11-15 13:48:24 UTC
+- value: linuxutil5.pages.dev
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - docker
+  - ssh
+  reference: https://urlhaus.abuse.ch/url/4066844/
+  status: offline
+  first_seen: 2026-11-15 13:48:05 UTC
+- value: earthquake-retention-formed-gets.trycloudflare.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - ssh
+  reference: https://urlhaus.abuse.ch/url/4066842/
+  status: offline
+  first_seen: 2026-11-15 13:48:04 UTC
+- value: lists-pro-galaxy-bigger.trycloudflare.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - ssh
+  reference: https://urlhaus.abuse.ch/url/4066841/
+  status: offline
+  first_seen: 2026-11-15 13:48:03 UTC
+- value: 115.50.203.46
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066837/
+  status: online
+  first_seen: 2026-11-15 13:47:06 UTC
+- value: 191.243.174.35
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066838/
+  status: online
+  first_seen: 2026-11-15 13:47:06 UTC
+- value: 42.224.24.44
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066839/
+  status: online
+  first_seen: 2026-11-15 13:47:06 UTC
+- value: 66.205.238.110
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  reference: https://urlhaus.abuse.ch/url/4066836/
+  status: online
+  first_seen: 2026-11-15 13:47:05 UTC
+- value: 61.137.132.140
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4066835/
+  status: online
+  first_seen: 2026-11-15 13:45:13 UTC
+- value: 115.48.146.158
+  type: ip
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - 32-bit
+  - elf
+  - mips
+  - Mozi
+  reference: https://urlhaus.abuse.ch/url/4066834/
+  status: online
+  first_seen: 2026-11-15 13:39:13 UTC
+- value: wwce.hellowortnm.cn
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - SilverFox
+  - ValleyRAT
+  reference: https://urlhaus.abuse.ch/url/4066833/
+  status: offline
+  first_seen: 2026-11-15 13:33:17 UTC
+- value: guanfangxiazai-oss-cn-singapore-aliyuncs.top
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - SilverFox
+  - ValleyRAT
+  reference: https://urlhaus.abuse.ch/url/4066832/
+  status: online
+  first_seen: 2026-11-15 13:32:49 UTC
+- value: windo.oss-cn-hongkong.aliyuncs.com
+  type: domain
+  source: URLhaus (abuse.ch) — snapshot local del feed reciente
+  tags:
+  - SilverFox
+  - ValleyRAT
+  reference: https://urlhaus.abuse.ch/url/4066831/
+  status: online
+  first_seen: 2026-11-15 13:32:29 UTC
