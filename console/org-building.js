@@ -65,6 +65,14 @@ const HOVER_EI = 2.2;
 // Y de losa de referencia (Z0 .5 + losa .18 → .68; entre pisos 3.25): solo
 // fallback para plantas sin losa medida; la altura real sale del Box3.
 const SLAB_FALLBACK = (i) => i * 3.25 + .68;
+// Selección con ficha abierta (2026-11-15, F9): con ei0 crudo el halo
+// de selección solo salía en IT (cian .81 cruzaba el umbral .85 del
+// bloom) y en RRHH (.44), finanzas (.57) y servidores (.66) el monitor
+// quedaba "prendido sin brillar" — el mismo problema que el hover ya
+// tenía resuelto con HOVER_EI (2026-10-18). SEL_EI aplica el mismo
+// tratamiento, por debajo del hover: reposo (apagado) < selección <
+// hover del puntero.
+const SEL_EI = 2.1;
 
 const SLOT_IDS = buildingManifest.endpoints.map((e) => e.id);
 const ENDPOINTS = new Map(buildingManifest.endpoints.map((e) => [e.id, e]));
@@ -879,7 +887,16 @@ function setHoverGlow(hostname, on) {
       m.emissive.copy(on
         ? (scr ? e0 : HOVER_E)
         : (ref.contained ? CONTAINED_E : eRest(m, hostname)));
-      if (scr) m.emissiveIntensity = on ? m.userData.ei0 * HOVER_EI : m.userData.ei0;
+      if (scr) {
+        // La selección sube la intensidad con SEL_EI: con ei0 crudo el
+        // halo dependía de la luminancia del depto (solo IT cruzaba el
+        // umbral). La contención manda sobre la selección (prioridad:
+        // hover > contención > selección > apagado).
+        const sel = !ref.contained && hostname === selectedDev;
+        m.emissiveIntensity = on
+          ? m.userData.ei0 * HOVER_EI
+          : (sel ? m.userData.ei0 * SEL_EI : m.userData.ei0);
+      }
     }
   }
 }
