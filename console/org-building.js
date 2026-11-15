@@ -241,10 +241,17 @@ function paintLabel(st) {
   if (st.tex) st.tex.needsUpdate = true;
 }
 
-// Rótulo proporcional: el ancho crece con el nombre pero respeta el
-// espacio disponible del slot (maxW) — sin esto, los WS-FIN-* se pisaban.
-function labelScale(name, maxW) {
-  const w = Math.min(maxW, Math.max(.7, name.length * .165));
+// Tamaño uniforme entre deptos (2026-11-15, F10): antes el ancho
+// crecía con la longitud del nombre (len×.165) — WS-FIN-* tiene 9
+// chars contra 8 de HR/IT/SRV y FINANZAS se veía +12.1% más grande
+// (1.480 vs 1.320), estando además al tope de su propio maxW.
+// LABEL_W fija el ancho al que hoy usa FIN para TODOS; maxW sigue
+// mandando donde el modelo no da espacio (Recepción, .73: la regla
+// original anti-pisada queda intacta) y el while de paintLabel sigue
+// encogiendo la fuente si un nombre largo no cabe en la placa.
+const LABEL_W = 1.48;
+function labelScale(maxW) {
+  const w = Math.min(maxW, LABEL_W);
   return [w, w * .187, 1];
 }
 
@@ -421,7 +428,7 @@ function bindSlot(slotId, dev, floor, slotMeshes, maxW) {
   const off = dev.name.toUpperCase().startsWith("SRV-") ? 1 : .45;
   label.position.set(-ep.position.x, ep.position.z + off, ep.position.y);
   label.userData.floorId = floor.id; // vista de planta: placa solo de su piso
-  label.scale.set(...labelScale(dev.name, maxW));
+  label.scale.set(...labelScale(maxW));
   building.add(label);
   deviceGroups[dev.name] = { meshes, tint, label, contained: !!dev.contained };
   if (dev.contained) { // llegó ya aislado: el tinte se aplica en frío
