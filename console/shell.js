@@ -3911,8 +3911,10 @@ function toggleMonDetail(row, detail) {
   if (chev) chev.textContent = willOpen ? "▾" : "▸";
 }
 
-/* Detalle expandible bajo la fila: QUÉ PASÓ (summary) → grid label:value
- * con los campos libres → MITRE + acción. */
+/* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
+ * Alert Type — F11) → MITRE → QUÉ PASÓ (summary) → grid label:value
+ * con los campos libres → acción. Un solo detalle abierto a la vez
+ * (toggleMonDetail). */
 function monitoringDetail(alert, status) {
   const tr = node("tr", "mon-detail");
   tr.hidden = true;
@@ -3920,6 +3922,28 @@ function monitoringDetail(alert, status) {
   td.colSpan = 7;
 
   const dt = node("div", "mon-dt");
+
+  // Cabecera fija estilo SIEM: los tres campos que toda alerta repite,
+  // aunque la fila ya los muestre — es el ancla de lectura del detalle.
+  // Sin Event Time (el catálogo no trae timestamps) ni Role/Difficulty
+  // (metadata de la plataforma, no de la alerta).
+  const head = node("div", "mon-dt-grid");
+  for (const [k, v] of [["Event ID", alert.id],
+                        ["Rule", alert.rule],
+                        ["Alert Type", alert.alert_type]]) {
+    head.append(node("span", "mon-dt-k", k));
+    head.append(node("span", "mon-dt-v", v == null || v === "" ? "—" : String(v)));
+  }
+  dt.append(head);
+
+  // MITRE antes del resumen (antes iba al pie, mezclado con los botones).
+  if (alert.mitre && alert.mitre.length) {
+    const mitre = node("div", "mon-dt-mitre");
+    mitre.append(node("span", "mon-dt-lbl", "MITRE ATT&CK"));
+    for (const t of alert.mitre) mitre.append(node("span", "chip", t));
+    dt.append(mitre);
+  }
+
   dt.append(node("p", "mon-dt-summary", alert.summary));
 
   const LABELS = {
@@ -3937,10 +3961,6 @@ function monitoringDetail(alert, status) {
   if (grid.childElementCount) dt.append(grid);
 
   const foot = node("div", "mon-dt-foot");
-  if (alert.mitre && alert.mitre.length) {
-    foot.append(node("span", "mon-dt-lbl", "MITRE ATT&CK"));
-    for (const t of alert.mitre) foot.append(node("span", "chip", t));
-  }
   const acts = node("div", "mon-dt-acts");
   for (const btn of monitoringActions(alert, status)) acts.append(btn);
   foot.append(acts);

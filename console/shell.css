@@ -2947,8 +2947,9 @@ tr.mon-row {
 .mon-none { color: var(--fg-dim, #8b97a6); }
 .mon-th-act, .mon-act { text-align: right; white-space: nowrap; }
 
-/* Detalle expandible bajo la fila: QUÉ PASÓ → grid label:value →
-   MITRE + acción. Un solo detalle abierto a la vez (toggleMonDetail). */
+/* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
+   Alert Type) → MITRE → QUÉ PASÓ → grid label:value → acción. Un solo
+   detalle abierto a la vez (toggleMonDetail). */
 tr.mon-detail[hidden] { display: none; }
 tr.mon-detail > td {
   padding: 0;
@@ -2982,6 +2983,9 @@ tr.mon-detail > td {
 }
 .mon-dt-k { font-weight: 700; text-align: right; color: var(--fg-dim, #8b97a6); }
 .mon-dt-v { font: 400 11.5px/1.5 var(--mono, monospace); color: var(--fg, #d6dde6); word-break: break-all; }
+/* MITRE como fila propia antes del resumen (F11): mismo flex que el
+   pie, con margen inferior propio porque ya no lo hereda del grid. */
+.mon-dt-mitre { display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; margin-bottom: 13px; }
 .mon-dt-foot { display: flex; gap: 10px 12px; align-items: center; flex-wrap: wrap; }
 .mon-dt-lbl { font: 700 9px/1 var(--mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-dim, #8b97a6); }
 .mon-dt-acts { display: flex; gap: 10px; margin-left: auto; }
