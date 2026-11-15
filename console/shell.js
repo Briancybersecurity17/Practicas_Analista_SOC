@@ -4574,8 +4574,27 @@ function renderTIResult(resp) {
 
   if (resp.found) {
     const card = node("div", "ti-match");
-    card.append(node("p", "ti-match-head", `✓ Indicador conocido (${resp.type})`));
-    card.append(node("p", "ti-match-source", resp.source));
+    // F13: chip de veredicto estilo LetsDefend. La lista curada solo
+    // contiene indicadores de reportes reales → el veredicto es
+    // MALICIOUS; el type va en el heading como hasta ahora.
+    const head = node("p", "ti-match-head");
+    head.append(node("span", "ti-verdict mal", "MALICIOUS"));
+    head.append(document.createTextNode(`Indicador conocido (${resp.type})`));
+    card.append(head);
+    // F13: DATA SOURCE clickeable hacia la URL del informe. Los IOC
+    // del caso no traen report_url (B) → texto plano, sin link.
+    const src = node("p", "ti-match-source");
+    src.append(node("span", "ti-ds-label", "DATA SOURCE"));
+    if (resp.report_url) {
+      const a = node("a", "ti-ds-link", resp.source);
+      a.href = resp.report_url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      src.append(a);
+    } else {
+      src.append(document.createTextNode(resp.source));
+    }
+    card.append(src);
     // B (2026-11-15): los IOCs del caso no traen report -- la línea
     // solo se agrega cuando hay report que mostrar.
     if (resp.report) {
@@ -4584,7 +4603,14 @@ function renderTIResult(resp) {
     box.append(card);
   } else {
     const card = node("div", "ti-no-match");
-    card.append(node("p", null, "No encontrado en la lista curada."));
+    const head = node("p", "ti-no-match-head");
+    head.append(node("span", "ti-verdict unk", "UNKNOWN"));
+    head.append(document.createTextNode("No encontrado en la lista curada"));
+    card.append(head);
+    // F13: el miss no es veredicto de inocencia -- es un hueco de la
+    // lista curada, que es curada y no exhaustiva.
+    card.append(node("p", "ti-no-match-note",
+      "La ausencia no descarta malicia: la lista es curada, no un feed completo."));
     box.append(card);
   }
 }

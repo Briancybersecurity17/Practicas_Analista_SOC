@@ -118,3 +118,35 @@ def lookup(value):
         if normalize(ioc["value"]) in candidates:
             return ioc
     return None
+
+
+def report_url(ioc):
+    """
+    URL pública del informe que acompaña al IOC (F13: el DATA SOURCE
+    clickeable de la tarjeta). La URL NO vive en iocs.yaml -- sale del
+    `source.url` del propio reporte referenciado, así no se duplica y
+    el link siempre apunta a lo que el `report` dice ser.
+
+    Los 3 IOCs del caso no traen `report` (B) → None → la tarjeta queda
+    sin link: la fuente genérica no apunta a ningún lado.
+
+    Guard de path: el `report` se resuelve contra ROOT y tiene que
+    quedar DENTRO del árbol del repo -- un path relativo que escape
+    (../../etc/passwd) o uno absoluto no se abre.
+    """
+    report = ioc.get("report") if isinstance(ioc, dict) else None
+    if not report:
+        return None
+    path = (ROOT / report).resolve()
+    try:
+        path.relative_to(ROOT)
+    except ValueError:
+        return None
+    if not path.is_file():
+        return None
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    source = data.get("source")
+    url = source.get("url") if isinstance(source, dict) else None
+    if isinstance(url, str) and url.startswith(("https://", "http://")):
+        return url
+    return None

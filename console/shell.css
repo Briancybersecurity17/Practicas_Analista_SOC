@@ -3377,8 +3377,38 @@ tr.mon-detail > td {
   font-weight: 600;
   color: var(--crit, #f85149);
 }
+/* F13: chip de veredicto estilo LetsDefend dentro del heading. */
+.ti-verdict {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 8px;
+  font: 700 10px/1.6 var(--mono, monospace);
+  letter-spacing: 0.06em;
+  border: 1px solid;
+  vertical-align: middle;
+}
+.ti-verdict.mal { color: var(--crit, #f85149); border-color: var(--crit, #f85149); }
+.ti-verdict.unk {
+  color: var(--fg-dim, #8b97a6);
+  border-color: var(--line, #262e3a);
+}
+.ti-no-match-head { font-weight: 600; color: var(--fg, #d7dde6); }
 .ti-match-source,
 .ti-match-report {
+  color: var(--fg-dim, #8b97a6);
+  font: 400 11px/1.5 var(--mono, monospace);
+}
+/* F13: DATA SOURCE -- label en versalitas + link al informe publicado. */
+.ti-ds-label {
+  margin-right: 6px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--fg-dim, #8b97a6);
+}
+.ti-ds-link { color: var(--accent, #4da3ff); }
+.ti-ds-link:hover { text-decoration: underline; }
+.ti-no-match-note {
+  margin-top: 4px;
   color: var(--fg-dim, #8b97a6);
   font: 400 11px/1.5 var(--mono, monospace);
 }

@@ -1777,6 +1777,12 @@ def api_threat_intel_lookup(payload):
         # viaja si existe -- nunca como null/vacío.
         if "report" in match:
             resp["report"] = match["report"]
+        # F13 (2026-11-15): URL del informe para el DATA SOURCE
+        # clickeable. Los IOC de caso no traen report → tampoco esta
+        # clave → la tarjeta queda sin link.
+        report_url = threat_intel.report_url(match)
+        if report_url:
+            resp["report_url"] = report_url
         return resp
     return {"ok": True, "found": False, "type": detected_type}
 
