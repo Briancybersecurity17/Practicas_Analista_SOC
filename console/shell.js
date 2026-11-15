@@ -285,7 +285,16 @@ function readNav() {
  * hoy (la primera visita no cambia). Con estado, se restaura encima. */
 async function restoreNav() {
   const nav = readNav();
-  if (!nav || !SCREENS[nav.screen] || nav.screen === "splash") return;
+  if (!nav || !SCREENS[nav.screen] || nav.screen === "splash") {
+    // El inline de F8c pudo ocultar el splash con un estado que no se
+    // puede restaurar (soc-nav corrupto o de una pantalla que ya no
+    // existe): sin esto sería una pantalla vacía irrecuperable.
+    if (nav) {
+      const s = q("#screen-splash");
+      if (s) s.hidden = false;
+    }
+    return;
+  }
 
   // La vista de caso la puebla el alert que se abrió: restaurarla vacía
   // no tiene sentido, y monitoring es de donde salió.

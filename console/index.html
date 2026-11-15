@@ -31,6 +31,21 @@
   </div>
 </div>
 
+<!-- F8c: con una ubicación guardada (soc-nav) el splash no debe ni
+     pintarse. Este script corre DURANTE el parse, antes de que empiece
+     la descarga de console.js/shell.js (~120ms) — en esa ventana el
+     main thread está libre y el navegador pinta el DOM con el splash
+     visible, que es el destello que F8b no podía alcanzar desde
+     shell.js. Sin soc-nav no toca nada: la primera visita conserva su
+     splash, y si la restauración falla, restoreNav lo re-muestra. -->
+<script>
+  try {
+    if (localStorage.getItem("soc-nav")) {
+      document.getElementById("screen-splash").hidden = true;
+    }
+  } catch (e) { /* modo privado: el splash queda como siempre */ }
+</script>
+
 <!-- ══ MENÚ ═════════════════════════════════════════════════════════════ -->
 <div class="screen menu" id="screen-menu" hidden>
   <div class="menu-scene" aria-hidden="true">
