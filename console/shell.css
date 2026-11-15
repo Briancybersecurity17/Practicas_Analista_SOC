@@ -2983,6 +2983,8 @@ tr.mon-detail > td {
 }
 .mon-dt-k { font-weight: 700; text-align: right; color: var(--fg-dim, #8b97a6); }
 .mon-dt-v { font: 400 11.5px/1.5 var(--mono, monospace); color: var(--fg, #d6dde6); word-break: break-all; }
+/* F12: pivot a Threat Intel junto al valor del campo indicador. */
+.mon-dt-v .ti-jump { margin-left: 8px; }
 /* MITRE como fila propia antes del resumen (F11): mismo flex que el
    pie, con margen inferior propio porque ya no lo hereda del grid. */
 .mon-dt-mitre { display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; margin-bottom: 13px; }

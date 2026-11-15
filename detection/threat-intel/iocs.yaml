@@ -38,3 +38,21 @@
   type: filename
   source: "CTI-001 — Lunar Spider, Brute Ratel C4 (renombre posterior)"
   report: "detection/cti-exercises/CTI-001-lunar-spider.yaml"
+
+# F12 (2026-11-15): dos filenames más de CTI-001 para que las alertas
+# genéricas de Monitoring sean pivotables a Threat Intel (3 HITs
+# diseñados: ALERT-12/15/29). Siguen siendo observables DEL REPORTE —
+# verificables en el `report` de al lado, no inventados para la UI.
+# El muro de alertas-de-caso ↔ esta lista está testado en
+# console/test_monitoring_http.py (sección F12): NINGÚN valor de una
+# alerta is_case: true puede entrar acá.
+
+- value: "zero.exe"
+  type: filename
+  source: "CTI-001 — Lunar Spider, binario que explota Zerologon (CVE-2020-1472)"
+  report: "detection/cti-exercises/CTI-001-lunar-spider.yaml"
+
+- value: "sihosts.exe"
+  type: filename
+  source: "CTI-001 — Lunar Spider, Rclone renombrado para exfiltración FTP"
+  report: "detection/cti-exercises/CTI-001-lunar-spider.yaml"

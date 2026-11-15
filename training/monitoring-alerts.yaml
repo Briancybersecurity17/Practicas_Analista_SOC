@@ -118,6 +118,7 @@ alerts:
     mitre: [T1053.005]
     summary: "schtasks /create con nombre genérico de sistema (\"WindowsUpdateCheck\") apuntando a un binario en AppData"
     hostname: "WS-FIN-07"
+    filename: "zero.exe"
     is_case: false
 
   - id: ALERT-13
@@ -145,6 +146,7 @@ alerts:
     mitre: [T1218.011]
     summary: "rundll32.exe cargó una DLL sin firma desde una carpeta temporal"
     hostname: "IT-PC-03"
+    filename: "upfilles.dll"
     is_case: false
 
   - id: ALERT-16
@@ -192,6 +194,10 @@ alerts:
     summary: "Formulario de carga de archivos de SRV-01 recibió un .php con contenido binario"
     hostname: "SRV-01"
     source_ip: "203.0.113.201"
+    # Hash del archivo subido: MISS DISEÑADO para F12 — no está en
+    # iocs.yaml, así el alumno ve que "sin resultado" no descarta malicia.
+    # Sintético: no coincide con ningún hash de scenarios/ (muro F12).
+    sha256: "b7f3c9a1d4e28f6051ab77c9d3e4f8120a5b6c7d8e9f0a1b2c3d4e5f60718293"
     is_case: false
 
   - id: ALERT-21
@@ -278,6 +284,7 @@ alerts:
     summary: "SRV-03 transfirió 2.3 GB hacia una IP fuera de los rangos internos de ACME en 15 minutos"
     hostname: "SRV-03"
     destination_ip: "198.51.100.212"
+    filename: "sihosts.exe"
     is_case: false
 
   - id: ALERT-30

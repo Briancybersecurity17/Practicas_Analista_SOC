@@ -3950,13 +3950,28 @@ function monitoringDetail(alert, status) {
     hostname: "Hostname", source_ip: "Source IP",
     destination_ip: "Dest IP", requested_url: "Requested URL",
     user: "User", service_account: "Service Account",
+    filename: "Filename", sha256: "SHA256",
   };
+  // Campos indicador: solo estos llevan el pivot a Threat Intel (F12).
+  // hostname/user/service_account NO son IOC consultables — sin botón.
+  const TI_FIELDS = ["source_ip", "destination_ip", "requested_url",
+                     "filename", "sha256"];
   const grid = node("div", "mon-dt-grid");
   for (const [k, label] of Object.entries(LABELS)) {
     const v = alert[k];
     if (v === undefined || v === null || v === "") continue;
     grid.append(node("span", "mon-dt-k", label));
-    grid.append(node("span", "mon-dt-v", String(v)));
+    const val = node("span", "mon-dt-v", String(v));
+    if (TI_FIELDS.includes(k)) {
+      const btn = node("button", "small ghost ti-jump", "Buscar en Threat Intel");
+      btn.type = "button";
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation(); // el clic no debe plegar el detalle
+        openTIFromAlertDetail(v);
+      });
+      val.append(btn);
+    }
+    grid.append(val);
   }
   if (grid.childElementCount) dt.append(grid);
 
@@ -4591,6 +4606,16 @@ async function openTIFromNetworkRow(value) {
   openThreatIntel();
   q("#ti-input").value = value;
   await runTILookup();
+}
+
+/* F12: pivot desde el detalle de una alerta de Monitoring. La alerta
+ * vive en la pantalla Monitoring y Threat Intel vive dentro de Org —
+ * primero navega si hace falta y después reutiliza el mismo flujo que
+ * el botón de las filas de red del EDR (openTIFromNetworkRow). */
+async function openTIFromAlertDetail(value) {
+  if (!value) return;
+  if (SH.screen !== "org") await go("org");
+  await openTIFromNetworkRow(value);
 }
 
 function wireThreatIntel() {
