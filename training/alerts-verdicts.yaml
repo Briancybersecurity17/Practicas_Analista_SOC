@@ -1,0 +1,226 @@
+# F15 (2026-11-16): verdad TP/FP de las 26 alertas genéricas de
+# Monitoring — la señal "esto era real o era ruido" que en LetsDefend
+# queda implícita en la investigación. Espec:
+# docs/superpowers/specs/2026-10-14-monitoring-casos-playbook-design.md
+# (veredicto TP/FP en tickets) + diseño F15 aprobado por Brian.
+#
+# NUNCA SE SIRVE POR HTTP: el server no lo lee (muro en
+# console/test_monitoring_http.py, sección F15 — GET de la ruta da 404,
+# server.py no contiene "alerts-verdicts", y ni el catálogo servido ni
+# su respuesta HTTP traen claves `verdict`/`rationale`). La consola
+# muestra la alerta y el pivot a Threat Intel; la respuesta correcta se
+# investiga, no se regala (misma regla que los answer-key de casos).
+#
+# LAS ALERTAS DE CASO (SC-001, ALERT-08/09/10) NO TIENEN VEREDICTO ACÁ:
+# su verdad vive en el answer-key.yaml de su escenario, gateado.
+#
+# ── Correlación TI ↔ verdad (diseñada, testeada) ──────────────────────
+# Un IOC con HIT en Threat Intel ⇒ la alerta es TP: la señal de TI
+# confirma. Un IOC con MISS ⇒ FP, con UNA excepción documentada:
+# ALERT-20 es TP aunque su hash sintético ningún feed reporta —
+# "sin resultado no descarta malicia" es la lección del MISS diseñado.
+# La severidad NO determina la verdad: hay FPs en Alta (04/11/14) y
+# TPs en Baja (21) — el ruido del SIEM no respeta la escala.
+#
+# ── Matriz HIT/MISS por alerta con IOC (15 de 26) ────────────────────
+# ALERT-02  HIT   106.55.45.162 curada (F15)          → TP
+# ALERT-03  MISS  IPs internas, nunca en un feed       → FP
+# ALERT-04  MISS  rango de documentación 198.51.x      → FP
+# ALERT-12  HIT   zero.exe (CTI-001)                   → TP
+# ALERT-15  HIT   upfilles.dll (CTI-001)               → TP
+# ALERT-19  MISS  rango de documentación 198.51.x      → FP
+# ALERT-20  MISS  hash sintético sin reportar          → TP (excepción)
+# ALERT-21  HIT   185.220.101.12 curada (F15)          → TP
+# ALERT-23  MISS  domain acme-portal-login.com         → FP
+# ALERT-26  HIT   219.155.193.98 (snapshot urlhaus)    → TP
+# ALERT-27  HIT   27.202.21.192 (snapshot urlhaus)     → TP
+# ALERT-28  HIT   185.220.101.45 curada (F15)          → TP
+# ALERT-29  HIT   125.41.228.202 (snapshot urlhaus)    → TP
+# ALERT-30  HIT   125.25.101.114 (snapshot urlhaus)    → TP
+# ALERT-31  HIT   185.220.101.45 curada (F15)          → TP
+# Las 11 restantes no traen IOC consultable: su verdad no depende de
+# Threat Intel y se decide por la evidencia de la propia alerta.
+#
+# Conteos: 26 entradas (18 TP / 8 FP). Los `rationale` explican por qué
+# — para el evaluador y para quien mantenga el catálogo, jamás para el
+# alumno.
+
+ALERT-02:
+  verdict: TP
+  rationale: >-
+    LFI real: el servidor registró el intento de lectura de /etc/passwd
+    y la IP origen está reportada como hostil en fuentes abiertas.
+    Actividad confirmada, no escaneo inofensivo.
+
+ALERT-03:
+  verdict: FP
+  rationale: >-
+    Los extremos son IPs internas y el "link sospechoso" era una
+    campaña de concientización enviada por el equipo de seguridad.
+    Correo legítimo de prueba, ningún IOC externo.
+
+ALERT-04:
+  verdict: FP
+  rationale: >-
+    El patrón SQLi vino de una búsqueda interna con comillas en el
+    formulario; el WAF sobre-reaccionó. La IP es de un rango de
+    documentación sin historial malicioso.
+
+ALERT-11:
+  verdict: FP
+  rationale: >-
+    El -EncodedCommand es el script de despliegue diario del equipo de
+    IT, ofuscado por el propio empaquetador. Administración legítima
+    en la máquina correcta, sin cadena de procesos hostil.
+
+ALERT-12:
+  verdict: TP
+  rationale: >-
+    Tarea programada que apunta a un binario oculto en AppData con
+    nombre genérico, y zero.exe está reportado como binario malicioso
+    en CTI-001. Persistencia confirmada.
+
+ALERT-13:
+  verdict: TP
+  rationale: >-
+    Volcado de LSASS vía comsvcs.dll MiniDump: extracción de
+    credenciales inequívoca, sin explicación operacional posible.
+
+ALERT-14:
+  verdict: FP
+  rationale: >-
+    La deshabilitación de Defender la hizo la instalación del EDR
+    corporativo nuevo: cambio de agente documentado en el inventario
+    de software, no evasión de un atacante.
+
+ALERT-15:
+  verdict: TP
+  rationale: >-
+    rundll32 cargando una DLL sin firma desde carpeta temporal, y
+    upfilles.dll está reportado en CTI-001 como carga de Brute Ratel.
+    Ejecución de código no firmado confirmada.
+
+ALERT-16:
+  verdict: TP
+  rationale: >-
+    Borrado del canal Security por una cuenta sin privilegios
+    esperados: eliminación de evidencia, no mantenimiento legítimo
+    (un administrador usaría otra ruta y tendría la righta).
+
+ALERT-17:
+  verdict: TP
+  rationale: >-
+    Suscripciones WMI creadas fuera de cualquier ventana de
+    mantenimiento conocida: persistencia que ningún proceso de IT
+    reconoce como propio.
+
+ALERT-18:
+  verdict: FP
+  rationale: >-
+    El net user /domain salió de un script de inventario que pidió
+    ejecutar el equipo de soporte remoto al usuario de Finanzas.
+    Diagnóstico autorizado, no enumeración de un atacante.
+
+ALERT-19:
+  verdict: FP
+  rationale: >-
+    La ráfaga de 404 es un health-check de monitoreo rebotando en
+    rutas que existen en otro entorno. Ruido conocido, sin intento de
+    explotación ni IP reportada.
+
+ALERT-20:
+  verdict: TP
+  rationale: >-
+    El .php subido con contenido binario es una webshell en
+    preparación. El MISS del hash es intencional: ningún feed reporta
+    todavía ese archivo, y "sin resultado" no descarta malicia — es la
+    excepción documentada de la matriz TI↔verdad.
+
+ALERT-21:
+  verdict: TP
+  rationale: >-
+    User-Agent de sqlmap saliendo de una IP reportada como hostil en
+    fuentes abiertas: escaneo activo con herramienta de explotación,
+    no un navegador real.
+
+ALERT-22:
+  verdict: TP
+  rationale: >-
+    Adjunto .docm de remitente externo desconocido hacia una usuaria de
+    Finanzas: vector de macro de phishing clásico, origen no confiable.
+
+ALERT-23:
+  verdict: FP
+  rationale: >-
+    El dominio pertenece a un proveedor de reclutamiento que RRHH
+    contrató: el buzón lo usa a diario y el link apuntaba al portal
+    real. El typosquatting del nombre disparó la regla sobre un correo
+    comercial legítimo.
+
+ALERT-24:
+  verdict: TP
+  rationale: >-
+    Regla de reenvío a dirección externa creada sin que el usuario la
+    pidió: exfiltración de buzón en marcha, clásico de BEC.
+
+ALERT-25:
+  verdict: TP
+  rationale: >-
+    El mismo asunto con link acortado idéntico a 40+ destinatarios en
+    10 minutos es una campaña coordinada, no coincidencia de usuarios
+    mandando lo mismo.
+
+ALERT-26:
+  verdict: TP
+  rationale: >-
+    Túnel DNS activo: el volumen de consultas TXT anómalas sale hacia
+    una IP reportada por urlhaus. No es tráfico de resolución normal
+    de una intranet.
+
+ALERT-27:
+  verdict: TP
+  rationale: >-
+    Beaconing con intervalo exacto de 60 segundos hacia una IP
+    reportada por urlhaus: el canal de C2 no tiene variación porque
+    lo genera código, no una persona.
+
+ALERT-28:
+  verdict: TP
+  rationale: >-
+    Más de 100 fallos de login SSH en 10 minutos desde una única IP
+    reportada como hostil: fuerza bruta activa contra el bastión.
+
+ALERT-29:
+  verdict: TP
+  rationale: >-
+    2.3 GB hacia una IP externa reportada por urlhaus en 15 minutos,
+    con un binario de exfiltración nombrado en la alerta: fuga
+    confirmada, no backup legítimo.
+
+ALERT-30:
+  verdict: TP
+  rationale: >-
+    Conexión a infraestructura registrada hace menos de 48 horas cuya
+    IP está reportada por urlhaus: dominio de ataque fresco, no
+    proveedor establecido.
+
+ALERT-31:
+  verdict: TP
+  rationale: >-
+    svc_backup autenticando desde una IP reportada como hostil y
+    fuera de la ventana de backup: uso de cuenta de servicio
+    comprometida, no el job programado.
+
+ALERT-32:
+  verdict: TP
+  rationale: >-
+    Ocho rechazos de MFA seguidos de una aprobación en 3 minutos es
+    fatiga de MFA: alguien presionó a la víctima o reintentó hasta
+    que cedió.
+
+ALERT-33:
+  verdict: FP
+  rationale: >-
+    El alta en grupo elevado fue un break-glass del incidente del
+    jueves, aprobado por teléfono y con el ticket abierto después.
+    Cambio de emergencia documentado, no persistencia de un atacante.

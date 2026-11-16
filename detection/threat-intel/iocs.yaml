@@ -79,3 +79,24 @@
 - value: "9f2b7c41e8a03d5e6417b2c0d8e5a1934f7c2b8e0d461a9c3f5e7b2048d6c1a3"
   type: hash_sha256
   source: "Reportado en fuentes abiertas de amenazas como indicador de actividad maliciosa"
+
+# F15 (2026-11-16): 3 IPs que las alertas genéricas 02/21/28/31 traen y
+# que los feeds públicos ya reportan. Mismo precedente que B: `source`
+# genérico literal, SIN `report`. Aportan la cara HIT de la señal
+# TP/FP de Monitoring (training/alerts-verdicts.yaml): sin ellas esas
+# 4 alertas daban MISS accidental y el pivot a Threat Intel no
+# discriminaba nada. Ninguna vive en el snapshot de urlhaus (muro de
+# duplicados, engine/test_urlhaus.py §2) y ninguna es valor de una
+# alerta is_case (muro F12).
+
+- value: "106.55.45.162"
+  type: ip
+  source: "Reportado en fuentes abiertas de amenazas como indicador de actividad maliciosa"
+
+- value: "185.220.101.12"
+  type: ip
+  source: "Reportado en fuentes abiertas de amenazas como indicador de actividad maliciosa"
+
+- value: "185.220.101.45"
+  type: ip
+  source: "Reportado en fuentes abiertas de amenazas como indicador de actividad maliciosa"

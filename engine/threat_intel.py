@@ -13,7 +13,7 @@ hay nada que proteger -- son indicadores de reportes ya públicos.
 
 POR QUÉ CACHÉ POR (mtime_ns, size) — Y NO UNA CACHÉ A CIEGAS
 ───────────────────
-9 entradas curadas + el snapshot de urlhaus (≤100), se releían y
+12 entradas curadas + el snapshot de urlhaus (≤100), se releían y
 repaseaban en CADA búsqueda: medido, ~95ms por query (85ms de PyYAML
 con el snapshot de 24KB + 6.5ms de iocs.yaml), y el endpoint del feed
 leía el snapshot dos veces por llamada. Con la caché, la primera query

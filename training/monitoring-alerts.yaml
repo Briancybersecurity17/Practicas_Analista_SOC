@@ -226,6 +226,11 @@ alerts:
     mitre: [T1566.002]
     summary: "Correo con link a 'acme-portal-login.com' (dominio no perteneciente a ACME) recibido por rrhh@acme.local"
     user: "rrhh"
+    # F15 (2026-11-16): campo nuevo para que el pivot "Buscar en Threat
+    # Intel" del detalle (TI_FIELDS en shell.js) pueda consultar el
+    # dominio. Es MISS diseñado: no está en iocs.yaml ni en el snapshot
+    # — el veredicto de la alerta no lo decide Threat Intel.
+    domain: "acme-portal-login.com"
     is_case: false
 
   - id: ALERT-24

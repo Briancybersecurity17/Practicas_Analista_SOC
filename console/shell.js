@@ -3950,12 +3950,13 @@ function monitoringDetail(alert, status) {
     hostname: "Hostname", source_ip: "Source IP",
     destination_ip: "Dest IP", requested_url: "Requested URL",
     user: "User", service_account: "Service Account",
-    filename: "Filename", sha256: "SHA256",
+    filename: "Filename", sha256: "SHA256", domain: "Domain",
   };
   // Campos indicador: solo estos llevan el pivot a Threat Intel (F12).
   // hostname/user/service_account NO son IOC consultables — sin botón.
+  // `domain` entra en F15 (ALERT-23 pasa a ser pivotable).
   const TI_FIELDS = ["source_ip", "destination_ip", "requested_url",
-                     "filename", "sha256"];
+                     "filename", "sha256", "domain"];
   const grid = node("div", "mon-dt-grid");
   for (const [k, label] of Object.entries(LABELS)) {
     const v = alert[k];
