@@ -11,12 +11,27 @@ curada, misma categoría que event-ids.yaml o atomic-tests.yaml, no que
 events.yaml/answer-key.yaml. No hay QueryEngine de por medio porque no
 hay nada que proteger -- son indicadores de reportes ya públicos.
 
-POR QUÉ SIN CACHÉ
+POR QUÉ CACHÉ POR (mtime_ns, size) — Y NO UNA CACHÉ A CIEGAS
 ───────────────────
-9 entradas curadas + el snapshot de urlhaus (≤100), releídos en cada
-búsqueda -- mismo patrón que training/track.py's load_exercises(), que
-tampoco cachea. Cachear acá sería una capa de estado sin beneficio
-medible para archivos de este tamaño.
+9 entradas curadas + el snapshot de urlhaus (≤100), se releían y
+repaseaban en CADA búsqueda: medido, ~95ms por query (85ms de PyYAML
+con el snapshot de 24KB + 6.5ms de iocs.yaml), y el endpoint del feed
+leía el snapshot dos veces por llamada. Con la caché, la primera query
+del proceso parsea y las demás tardan <1ms -- el camino de threat
+intel queda optimizado para cualquiera que clone el repo.
+
+La clave de la caché es (mtime_ns, size) del archivo, no un TTL:
+si alguien vuelve a ingerir urlhaus o edita iocs.yaml, la próxima
+query lo detecta por el stat y relee solo entonces. Sin refresh
+manual, sin estado que olvidarse de limpiar. El size entra en la
+clave porque en Windows dos escrituras dentro del mismo tick pueden
+compartir mtime. Lectores, no mutadores: los resultados se copian
+al devolverlos (dict(...), slice) así que compartir el objeto es
+seguro. Muro en engine/test_threat_intel.py §8: sin relectura en
+caliente y con relectura cuando el archivo cambia.
+
+report_url() usa el mismo lector: el informe CTI referenciado se
+parsea una sola vez por proceso, no una por match.
 
 DOS FEEDS, UNA PRECEDENCIA (F14)
 ─────────────────────────────────
@@ -59,20 +74,48 @@ _HASH_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _FILENAME_RE = re.compile(r"\.(dll|exe)$")
 
 
+# Caché de lectura: path -> ((mtime_ns, size), dato_parseado).
+# Invalidación por stat del archivo, no por TTL — ver docstring del
+# módulo ("POR QUÉ CACHÉ POR (mtime_ns, size)"). Muro en
+# engine/test_threat_intel.py §8.
+_YAML_CACHE = {}
+
+
+def _read_yaml(path):
+    """
+    Lee y parsea un YAML con caché invalidada por (mtime_ns, size).
+
+    Devuelve el dato ya parseado si el archivo no cambió desde la última
+    lectura (cero disco, cero parseo), o None si el archivo no existe
+    (y descarta cualquier entrada vieja que pudiera colgar de él).
+    """
+    try:
+        st = path.stat()
+    except OSError:
+        _YAML_CACHE.pop(path, None)
+        return None
+    key = (st.st_mtime_ns, st.st_size)
+    hit = _YAML_CACHE.get(path)
+    if hit is not None and hit[0] == key:
+        return hit[1]
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    _YAML_CACHE[path] = (key, data)
+    return data
+
+
 def load_iocs():
-    data = yaml.safe_load(IOCS_FILE.read_text(encoding="utf-8"))
+    data = _read_yaml(IOCS_FILE)
     return data or []
 
 
 def load_snapshot():
     """
     Indicadores del snapshot local de urlhaus (F14), o [] si todavía
-    no se corrió la ingesta. Mismo molde que load_iocs: se relee en
-    cada búsqueda, sin caché.
+    no se corrió la ingesta. Mismo molde que load_iocs, misma caché
+    por mtime: la relectura solo ocurre si la ingesta reescribió el
+    archivo.
     """
-    if not SNAPSHOT_FILE.is_file():
-        return []
-    data = yaml.safe_load(SNAPSHOT_FILE.read_text(encoding="utf-8")) or {}
+    data = _read_yaml(SNAPSHOT_FILE) or {}
     inds = data.get("indicators") if isinstance(data, dict) else None
     if not isinstance(inds, list):
         return []
@@ -81,9 +124,7 @@ def load_snapshot():
 
 def snapshot_meta():
     """meta del snapshot (feed, fecha de traída, endpoints) o {}."""
-    if not SNAPSHOT_FILE.is_file():
-        return {}
-    data = yaml.safe_load(SNAPSHOT_FILE.read_text(encoding="utf-8")) or {}
+    data = _read_yaml(SNAPSHOT_FILE) or {}
     meta = data.get("meta") if isinstance(data, dict) else None
     return meta if isinstance(meta, dict) else {}
 
@@ -185,7 +226,7 @@ def report_url(ioc):
         return None
     if not path.is_file():
         return None
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    data = _read_yaml(path) or {}
     source = data.get("source")
     url = source.get("url") if isinstance(source, dict) else None
     if isinstance(url, str) and url.startswith(("https://", "http://")):
