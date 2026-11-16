@@ -3392,6 +3392,28 @@ tr.mon-detail > td {
   color: var(--fg-dim, #8b97a6);
   border-color: var(--line, #262e3a);
 }
+/* Code review: chip de origen del match (curado vs snapshot) y la
+   meta extra que el server manda pero antes no se pintaba. Texto en
+   --fg-dim, nunca --fg-faint (barrido de contraste §7diez). */
+.ti-feed-chip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  font: 600 10px/1.6 var(--mono, monospace);
+  letter-spacing: 0.06em;
+  border: 1px solid var(--line, #262e3a);
+  color: var(--fg-dim, #8b97a6);
+  vertical-align: middle;
+}
+.ti-feed-chip.urlhaus {
+  color: var(--accent, #4da3ff);
+  border-color: var(--accent, #4da3ff);
+}
+.ti-match-tags,
+.ti-match-sig {
+  color: var(--fg-dim, #8b97a6);
+  font: 400 11px/1.5 var(--mono, monospace);
+}
 .ti-no-match-head { font-weight: 600; color: var(--fg, #d7dde6); }
 .ti-match-source,
 .ti-match-report {

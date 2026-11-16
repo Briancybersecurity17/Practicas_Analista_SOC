@@ -1812,11 +1812,30 @@ def api_threat_intel_feed(payload):
     """
     Browse del snapshot local de urlhaus (F14). Sin Auth-Key de por
     medio: el snapshot ya está ingerido en disco, esto solo lo lee.
+
+    Robustez (code review 2026-11-16): un YAML corrupto responde
+    ok:false con mensaje accionable en vez de reventar el handler, y
+    `reference` se filtra a http(s) antes de salir -- la UI lo pinta
+    como <a href>, y un javascript: que llegara del feed sería un link
+    clickeable en la consola (la capa de archivo la barre
+    engine/test_urlhaus.py).
     """
-    snap = threat_intel.load_snapshot()
-    return {"ok": True,
-            "meta": threat_intel.snapshot_meta(),
-            "indicators": snap[:TI_FEED_LIMIT]}
+    try:
+        snap = threat_intel.load_snapshot()
+        meta = threat_intel.snapshot_meta()
+    except yaml.YAMLError:
+        return {"ok": False,
+                "error": "El snapshot de urlhaus está ilegible: "
+                         "re-corré la ingesta (python engine/urlhaus.py)."}
+    rows = []
+    for ind in snap[:TI_FEED_LIMIT]:
+        row = dict(ind)
+        ref = row.get("reference")
+        if not (isinstance(ref, str)
+                and ref.startswith(("http://", "https://"))):
+            row.pop("reference", None)
+        rows.append(row)
+    return {"ok": True, "meta": meta, "indicators": rows}
 
 
 def api_email_inbox(payload):
@@ -2387,7 +2406,18 @@ class Handler(BaseHTTPRequestHandler):
 
         if path in ROUTES:
             if path in READ_ONLY:
-                return self._json(200, ROUTES[path]({}))
+                try:
+                    return self._json(200, ROUTES[path]({}))
+                except Exception as e:  # noqa: BLE001
+                    # Mismo molde que do_POST (code review 2026-11-16):
+                    # un bug del handler no debe cortar la conexión del
+                    # analista -- antes un handler que revientaba mataba
+                    # el socket y el cliente veía RemoteDisconnected.
+                    sys.stderr.write(
+                        f"  ERROR en {path}: {type(e).__name__}: {e}\n")
+                    return self._json(
+                        500, {"ok": False,
+                              "error": f"Error interno: {type(e).__name__}"})
             return self._json(405, {"ok": False, "error": "Usá POST."})
 
         if path in STATIC:

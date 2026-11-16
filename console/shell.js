@@ -4558,7 +4558,8 @@ function openThreatIntel() {
   // Estado vacío inicial (2026-11-12): antes la sección abría con el
   // contenedor de resultados en blanco, sin decir qué hacer.
   q("#ti-result").replaceChildren(
-    node("p", "org-empty", "Ingresá un indicador para consultar la lista curada.")
+    node("p", "org-empty",
+      "Ingresá un indicador para buscarlo en la lista curada y el snapshot de urlhaus.")
   );
   // F14: el browse del snapshot se carga al entrar (sin bloquear).
   loadTIFeed();
@@ -4582,6 +4583,12 @@ function renderTIResult(resp) {
     const head = node("p", "ti-match-head");
     head.append(node("span", "ti-verdict mal", "MALICIOUS"));
     head.append(document.createTextNode(`Indicador conocido (${resp.type})`));
+    // Code review: el server manda de qué feed salió el match. Sin el
+    // chip, un IOC curado y uno del snapshot se ven idénticos.
+    if (resp.feed) {
+      head.append(node("span", `ti-feed-chip ${resp.feed}`,
+        resp.feed === "curated" ? "LISTA CURADA" : "SNAPSHOT URLHAUS"));
+    }
     card.append(head);
     // F13: DATA SOURCE clickeable hacia la URL del informe. Los IOC
     // del caso no traen report_url (B) → texto plano, sin link.
@@ -4602,17 +4609,25 @@ function renderTIResult(resp) {
     if (resp.report) {
       card.append(node("p", "ti-match-report", resp.report));
     }
+    // Code review: tags y firma viajan en la respuesta y nadie los
+    // pintaba -- son datos que el analista quiere ver en la tarjeta.
+    if (Array.isArray(resp.tags) && resp.tags.length) {
+      card.append(node("p", "ti-match-tags", `TAGS: ${resp.tags.join(", ")}`));
+    }
+    if (resp.signature) {
+      card.append(node("p", "ti-match-sig", `FIRMA: ${resp.signature}`));
+    }
     box.append(card);
   } else {
     const card = node("div", "ti-no-match");
     const head = node("p", "ti-no-match-head");
     head.append(node("span", "ti-verdict unk", "UNKNOWN"));
-    head.append(document.createTextNode("No encontrado en la lista curada"));
+    head.append(document.createTextNode("No encontrado en Threat Intel"));
     card.append(head);
-    // F13: el miss no es veredicto de inocencia -- es un hueco de la
-    // lista curada, que es curada y no exhaustiva.
+    // F13: el miss no es veredicto de inocencia -- es un hueco de los
+    // dos feeds (curado y snapshot), y ninguno de los dos es exhaustivo.
     card.append(node("p", "ti-no-match-note",
-      "La ausencia no descarta malicia: la lista es curada, no un feed completo."));
+      "La ausencia no descarta malicia: ni la lista curada ni el snapshot son exhaustivos."));
     box.append(card);
   }
 }
@@ -4630,8 +4645,10 @@ function renderTIFeed(resp) {
   box.replaceChildren();
   if (!resp || !resp.ok || !Array.isArray(resp.indicators)
       || !resp.indicators.length) {
+    // Code review: si el snapshot falló (ok:false con error), el copy
+    // genérico de "Sin indicadores" esconde la causa real.
     box.append(node("li", "ti-feed-empty",
-      "Sin indicadores: corré la ingesta de urlhaus."));
+      (resp && resp.error) || "Sin indicadores: corré la ingesta de urlhaus."));
     return;
   }
   for (const ind of resp.indicators) {

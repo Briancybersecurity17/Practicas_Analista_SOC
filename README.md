@@ -34,7 +34,7 @@ ACME.
 | 10 | Tiempo real simulado + de CTI a control | ✅ 76/76 |
 | 11 | Simulacro de entrevista técnica | ✅ 62/62 |
 
-**El spec está completo: 3842 verificaciones en 80 suites.**
+**El spec está completo: 4338 verificaciones en 83 suites.**
 
 ```bash
 python test_all.py
@@ -183,11 +183,11 @@ llegás por otro camino, vale igual.
 ## Verificar
 
 ```bash
-python test_all.py              # las 80 suites, 3842 verificaciones
+python test_all.py              # las 83 suites, 4338 verificaciones
 python test_all.py --fast       # sin la consola (la más lenta)
 ```
 
-**3842 verificaciones.** Los tests son parte del método, no un agregado:
+**4338 verificaciones.** Los tests son parte del método, no un agregado:
 encontraron errores míos en casi todas las fases — que Defender no tiene
 tabla DNS, dos ejercicios mal contados, la matriz de acción mal escalonada,
 el señuelo que faltaba en el corpus benigno, un adversario que usaba
@@ -697,7 +697,7 @@ python interview.py --full      # entrevista técnica
 
 python bridge.py --stuck        # en qué me trabé
 python progress.py              # mis huecos
-python test_all.py              # las 80 suites
+python test_all.py              # las 83 suites
 ```
 
 ---

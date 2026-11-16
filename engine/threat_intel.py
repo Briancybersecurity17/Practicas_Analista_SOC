@@ -104,8 +104,15 @@ def _read_yaml(path):
 
 
 def load_iocs():
+    # Copia de la lista cacheada: el docstring promete que lo que se
+    # devuelve no es el objeto cacheado, así un caller que la mutara no
+    # rompe la caché de los demás.
     data = _read_yaml(IOCS_FILE)
-    return data or []
+    if not isinstance(data, list):
+        return []
+    # Copias de ENTRADAS también: un caller que mutara un dict no
+    # corrompe el cache para los demás.
+    return [dict(i) if isinstance(i, dict) else i for i in data]
 
 
 def load_snapshot():
@@ -113,20 +120,22 @@ def load_snapshot():
     Indicadores del snapshot local de urlhaus (F14), o [] si todavía
     no se corrió la ingesta. Mismo molde que load_iocs, misma caché
     por mtime: la relectura solo ocurre si la ingesta reescribió el
-    archivo.
+    archivo. Cada indicador se devuelve como dict nuevo (misma
+    promesa de copia que load_iocs).
     """
     data = _read_yaml(SNAPSHOT_FILE) or {}
     inds = data.get("indicators") if isinstance(data, dict) else None
     if not isinstance(inds, list):
         return []
-    return [i for i in inds if isinstance(i, dict) and "value" in i]
+    return [dict(i) for i in inds
+            if isinstance(i, dict) and "value" in i]
 
 
 def snapshot_meta():
     """meta del snapshot (feed, fecha de traída, endpoints) o {}."""
     data = _read_yaml(SNAPSHOT_FILE) or {}
     meta = data.get("meta") if isinstance(data, dict) else None
-    return meta if isinstance(meta, dict) else {}
+    return dict(meta) if isinstance(meta, dict) else {}
 
 
 def normalize(value):

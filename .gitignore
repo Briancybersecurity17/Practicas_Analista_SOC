@@ -41,6 +41,12 @@ progress/*/ai-credentials.json
 # archivo exista, para que no dependa de que nadie se acuerde.
 .urlhaus-key
 
+# Escritura atómica de la ingesta (engine/urlhaus.py): el YAML se
+# escribe como .tmp y se renombra con os.replace. Si una ingesta se
+# corta a mitad queda el tmp huérfano -- basura de sesión, no
+# contenido del repo (agregado junto al muro atómico del review).
+urlhaus-snapshot.yaml.tmp
+
 # Intentos de meta-instrucción detectados por el guard del profesor de IA
 # (engine/teacher.py) — señal para Brian, no contenido del repo.
 progress/*/teacher-suspicious.json
