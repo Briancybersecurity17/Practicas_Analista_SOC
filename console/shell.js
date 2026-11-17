@@ -3827,7 +3827,7 @@ function renderMonitoringLists() {
       // inválido y el navegador lo levantaría fuera de la tabla.
       const tr = node("tr");
       const td = node("td", "mon-empty", "Nada acá por ahora.");
-      td.colSpan = 7;
+      td.colSpan = 6;
       tr.append(td);
       host.append(tr);
     }
@@ -3836,8 +3836,8 @@ function renderMonitoringLists() {
 
 /* Fila de la tabla SOC (rework 2026-11-12, opción A aprobada): devuelve
  * [fila, detalle] — la fila es clicable y alterna su <tr class="mon-detail">
- * de al lado; las acciones van con TEXTO en la celda Action (un icono suelto
- * no le dice nada a quien está aprendiendo). */
+ * de al lado. Sin columna Action (pase 2, 2026-11-17): el CREATE TICKET
+ * estaba duplicado fila + pie; las acciones quedan solo en el detalle. */
 function monitoringRow(alert, status) {
   const row = node("tr", "mon-row");
   row.dataset.severity = alert.severity.toLowerCase();
@@ -3879,10 +3879,6 @@ function monitoringRow(alert, status) {
   }
   row.append(mitreTd);
 
-  const actTd = node("td", "mon-act");
-  for (const btn of monitoringActions(alert, status)) actTd.append(btn);
-  row.append(actTd);
-
   const detail = monitoringDetail(alert, status);
   row.addEventListener("click", (ev) => {
     if (ev.target.closest("button")) return;
@@ -3912,14 +3908,15 @@ function toggleMonDetail(row, detail) {
 }
 
 /* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
- * Alert Type — F11) → MITRE → grid label:value con los campos libres
- * → QUÉ PASÓ (summary) → acción. Un solo detalle abierto a la vez
+ * Alert Type — F11) → MITRE → grid label:value con los campos libres y
+ * QUÉ PASÓ como ÚLTIMA fila (pase 2, 2026-11-17: era callout de ancho
+ * completo) → acción. Un solo detalle abierto a la vez
  * (toggleMonDetail). */
 function monitoringDetail(alert, status) {
   const tr = node("tr", "mon-detail");
   tr.hidden = true;
   const td = node("td");
-  td.colSpan = 7;
+  td.colSpan = 6;
 
   const dt = node("div", "mon-dt");
 
@@ -3976,12 +3973,13 @@ function monitoringDetail(alert, status) {
     }
     grid.append(val);
   }
-  if (grid.childElementCount) dt.append(grid);
-
-  // QUÉ PASÓ cierra después de los campos y antes de las acciones
-  // (2026-11-17: probado en vivo — en medio del detalle partía los
-  // dos grids, quedaba raro; ver test_shell F11).
-  dt.append(node("p", "mon-dt-summary", alert.summary));
+  // QUÉ PASÓ como última fila del grid (pase 2, 2026-11-17): antes era
+  // un callout de ancho completo con ::before; ahora es una fila más de
+  // los datos — label alineado con el resto y valor que envuelve el
+  // texto largo (ver test_shell F11).
+  grid.append(node("span", "mon-dt-k", "Qué pasó"));
+  grid.append(node("span", "mon-dt-v mon-dt-summary", alert.summary));
+  dt.append(grid);
 
   const foot = node("div", "mon-dt-foot");
   const acts = node("div", "mon-dt-acts");

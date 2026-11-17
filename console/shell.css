@@ -2945,11 +2945,10 @@ tr.mon-row {
 .mon-target b { font-weight: 500; color: var(--fg, #d6dde6); }
 .mon-mitre-cell { white-space: nowrap; }
 .mon-none { color: var(--fg-dim, #8b97a6); }
-.mon-th-act, .mon-act { text-align: right; white-space: nowrap; }
 
 /* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
-   Alert Type) → MITRE → grid label:value → QUÉ PASÓ → acción. Un solo
-   detalle abierto a la vez (toggleMonDetail). */
+   Alert Type) → MITRE → grid label:value (QUÉ PASÓ como última fila)
+   → acción. Un solo detalle abierto a la vez (toggleMonDetail). */
 tr.mon-detail[hidden] { display: none; }
 tr.mon-detail > td {
   padding: 0;
@@ -2957,23 +2956,6 @@ tr.mon-detail > td {
   border-bottom: 2px solid var(--accent-dim, #2a4866);
 }
 .mon-dt { padding: 14px 16px 16px 42px; }
-.mon-dt-summary {
-  margin: 0 0 13px;
-  padding: 9px 12px;
-  background: var(--bg-input, #0a0e14);
-  border-left: 3px solid var(--accent, #4da3ff);
-  font: 400 12.5px/1.55 var(--sans, sans-serif);
-  color: var(--fg, #d6dde6);
-  clip-path: var(--chamfer-sm, none);
-}
-.mon-dt-summary::before {
-  content: "QUÉ PASÓ";
-  display: block;
-  margin-bottom: 6px;
-  font: 700 8.5px/1 var(--mono, monospace);
-  letter-spacing: .16em;
-  color: var(--accent, #4da3ff);
-}
 .mon-dt-grid {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr);
@@ -2987,6 +2969,15 @@ tr.mon-detail > td {
    los dos puntos caen en la misma vertical. */
 .mon-dt-k::after { content: ":"; }
 .mon-dt-v { font: 400 11.5px/1.5 var(--mono, monospace); color: var(--fg, #d6dde6); word-break: break-all; }
+/* QUÉ PASÓ como última fila del grid (pase 2, 2026-11-17): el valor es
+   prosa larga, no un campo técnico — wrap normal (no break-all) y
+   line-height de lectura. El label "Qué pasó" hereda .mon-dt-k, así que
+   cae alineado con el resto y lleva sus dos puntos. */
+.mon-dt-v.mon-dt-summary {
+  word-break: normal;
+  overflow-wrap: anywhere;
+  font: 400 12.5px/1.55 var(--sans, sans-serif);
+}
 /* F12: pivot a Threat Intel junto al valor del campo indicador. */
 .mon-dt-v .ti-jump { margin-left: 8px; }
 /* MITRE como fila propia antes del resumen (F11): desde 2026-11-17
