@@ -14,8 +14,34 @@ Este módulo NUNCA lee events.yaml/noise.yaml directo. Recibe un
 QueryEngine ya construido (por quien lo llama — server.py, igual que ya
 hace con LAB.engine(stack)) y corre queries KQL/SPL reales sobre él, el
 mismo mecanismo que usaría un analista escribiendo una query a mano. El
-listado de "todos los hosts" sale de `DeviceProcessEvents | distinct
+listado de hosts con eventos sale de `DeviceProcessEvents | distinct
 DeviceName` (y equivalentes en las otras tablas), no de leer el YAML.
+A ese listado, `list_devices()` le suma los hosts del inventario (ver
+sección siguiente).
+
+EXCEPCIÓN AUTORIZADA: detection/org/inventory.yaml (revocación 2026-11-17)
+───────────────────────────────────────────────────────────────────────────
+`list_devices()` sirve la unión inventario ∪ hosts con eventos (spec
+§3.1): para que toda alerta de monitoring con hostname resuelva a un
+dispositivo, el EDR tiene que conocer los 33 hosts de la organización,
+no solo los que tuvieron eventos en el escenario activo. Para eso este
+módulo lee `detection/org/inventory.yaml` — ÚNICO archivo que lee
+directo, con caché a nivel módulo (una sola lectura por proceso).
+El mismo caché alimenta además la rama baseline de `device_activity()`
+(spec §3.3): un host del inventario sin eventos en el escenario activo
+muestra la baseline benigna de `edr_baseline` en vez de las cuatro
+pestañas vacías.
+
+Esto REVOCÓ §3.2 del spec 2026-10-14
+(docs/superpowers/specs/2026-10-14-catalogo-30-alertas-design.md,
+"NO migra engine/edr.py"): ese spec pospuso la unificación "con su
+propio spec" — este es ese spec. Fecha de la revocación: 2026-11-17
+(plan 2026-11-17-hueco-edr-coherencia).
+
+La frontera de scenarios/ queda intacta: NUNCA se lee events.yaml,
+noise.yaml ni nada de scenarios/ — el inventario es organización
+(detection/org/), no caso. Seguir aislado del escenario activo sigue
+siendo trabajo del QueryEngine que el llamador construye.
 
 POR QUÉ SIEMPRE CONSULTA EN KQL, SIN IMPORTAR EL STACK DEL ENGINE RECIBIDO
 ───────────────────────────────────────────────────────────────────────
@@ -34,12 +60,25 @@ dialecto con el que interpreta datos que el llamador ya cargó.
 
 DEPARTAMENTOS: NO ES UN CAMPO NUEVO
 ─────────────────────────────────────
-Se infiere del prefijo del hostname que ya existe en el dataset —
-convención real que cualquier analista usaría. No se agrega "department"
-a ningún evento.
+Se infiere del prefijo del hostname — convención real que cualquier
+analista usaría — o, para un host que entra por el inventario, sale de
+su campo `department` (el prefijo viaja como fallback). No se agrega
+"department" a ningún evento.
 """
 
+from pathlib import Path
+
+import yaml
+
 from engine import QueryEngine
+
+# Mismo directorio (engine/): quien puede importar edr.py puede
+# importar edr_baseline. Sin ciclo — edr_baseline.py no importa nada
+# de este módulo (solo hashlib, cero I/O).
+import edr_baseline
+
+ROOT = Path(__file__).resolve().parent.parent
+INVENTORY_FILE = ROOT / "detection" / "org" / "inventory.yaml"
 
 
 def _as_kql(engine):
@@ -92,12 +131,16 @@ DEVICE_SOURCES = (
 )
 
 
-def list_devices(engine):
+# ¿Este host "tiene eventos"? La ÚNICA definición de esa condición en el
+# proyecto (spec §3.3): la consumen list_devices (fuente 1) y
+# device_activity (elegir entre la rama KQL y la rama baseline). No se
+# duplica en server ni en UI — es un helper privado de este módulo.
+def _hosts_con_eventos(kql_engine):
     """
-    Todos los hosts distintos que aparecen en el dataset, con su
-    departamento. Vía el motor — nunca lee events.yaml/noise.yaml directo.
+    Los DeviceName distintos con al menos un evento en el escenario
+    activo, vía KQL sobre los eventos que el engine ya tiene en memoria
+    (nunca leyendo events.yaml/noise.yaml — ver frontera de aislamiento).
     """
-    kql_engine = _as_kql(engine)
     hosts = set()
     for source in DEVICE_SOURCES:
         result = kql_engine.run(f"{source} | distinct DeviceName")
@@ -105,8 +148,73 @@ def list_devices(engine):
             name = row.get("DeviceName")
             if name:
                 hosts.add(name)
+    return hosts
+
+
+# ── Inventario de la organización (fuente 2 de list_devices, entries de
+# la rama baseline de device_activity) ───────────────────────────────────
+# detection/org/inventory.yaml: fuente de verdad de qué hosts existen
+# (33 en la oficina). ÚNICO archivo que este módulo lee directo —
+# excepción autorizada, ver docstring (revocación 2026-11-17); NUNCA
+# scenarios/. Caché a nivel módulo: una sola lectura por proceso
+# (precedente: caché de Threat Intel, commit cb7612e). La fusión se
+# recalcula en cada llamada; el disco se toca una vez.
+_INVENTORY_CACHE = None
+
+
+def _inventory_hosts():
+    """
+    Los `hosts:` del inventario como lista de dicts ({id, department,
+    os, ...}), o [] si el archivo no existe.
+
+    Copias por llamada: quien lo reciba puede mutar una entrada sin
+    corromper la caché para el resto del proceso (misma promesa de copia
+    que load_iocs de threat_intel.py). Un YAML malformado PROPAGA el
+    error a propósito — CLAUDE.md trampa #7: un inventario ilegible no
+    puede degradar en silencio a "solo los hosts con eventos".
+    """
+    global _INVENTORY_CACHE
+    if _INVENTORY_CACHE is None:
+        try:
+            data = yaml.safe_load(INVENTORY_FILE.read_text(encoding="utf-8"))
+        except OSError:
+            # Archivo ausente: degradación documentada — la fuente 1
+            # (KQL) sigue sirviendo sola; los checks de fusión en
+            # engine/test_edr.py fallan si el archivo desaparece.
+            data = None
+        hosts = data.get("hosts") if isinstance(data, dict) else None
+        _INVENTORY_CACHE = [h for h in (hosts or []) if isinstance(h, dict)]
+    return [dict(h) for h in _INVENTORY_CACHE]
+
+
+def list_devices(engine):
+    """
+    Todos los hosts distintos de la organización, con su departamento:
+    los que aparecen en el dataset (fuente 1, vía el motor — nunca lee
+    events.yaml/noise.yaml directo) ∪ los del inventario que no
+    tuvieron eventos en el escenario activo (fuente 2,
+    detection/org/inventory.yaml).
+    """
+    kql_engine = _as_kql(engine)
+    # Fuente 1: hosts con eventos (la condición central, definida una
+    # sola vez en _hosts_con_eventos).
+    hosts = _hosts_con_eventos(kql_engine)
 
     devices = [{"hostname": h, "department": department_for(h)} for h in hosts]
+
+    # Fuente 2: hosts del inventario que NO trajeron eventos en el
+    # escenario activo. Un host en ambas fuentes (p.ej. WS-FIN-07) no
+    # se repite: solo entra si todavía no está en el set.
+    for entry in _inventory_hosts():
+        hostname = entry.get("id")
+        if hostname and hostname not in hosts:
+            hosts.add(hostname)
+            devices.append({
+                "hostname": hostname,
+                # Campo `department` del inventario; el prefijo vía
+                # DEPARTMENTS es el fallback si el campo falta.
+                "department": entry.get("department") or department_for(hostname),
+            })
     # "Otros" siempre al final, el resto en el orden en que aparece en
     # DEPARTMENTS (el orden en que se agrupan en la UI) — no alfabético,
     # que pondría "Otros" en el medio de la lista.
@@ -118,21 +226,38 @@ def list_devices(engine):
 SHELL_IMAGES = ("cmd.exe", "powershell.exe", "sh", "bash", "dash", "jailshell")
 
 
-def _host_exists(engine, hostname):
-    return any(d["hostname"] == hostname for d in list_devices(engine))
-
-
 def device_activity(engine, hostname, category):
     """
     La actividad de UN dispositivo para una de las cuatro pestañas.
 
-    None si el host no existe en el dataset (distinto de [] = existe pero
-    sin eventos en esta categoría — ver Review Focus del plan).
-    """
-    if not _host_exists(engine, hostname):
-        return None
+    Tres ramas decididas por UNA sola condición — "¿este host tiene
+    eventos?" — evaluada una única vez en este módulo (spec §3.3: no se
+    duplica en server ni en UI):
 
+    - Host CON eventos en el escenario activo → el KQL de siempre, sin
+      cambio. La rama de eventos SIEMPRE gana: un host que además está
+      en el inventario (p.ej. WS-FIN-07) jamás ve filas de baseline
+      (invariante 1, no mezcla). Su pestaña browser sigue siendo [].
+    - Host SIN eventos pero presente en el inventario → la baseline
+      benigna y determinista de edr_baseline, con el entry del
+      inventario (spec §3.2) — también en browser, que ahí sí hay
+      historial que mostrar.
+    - Host en ninguno de los dos → None, fantasma (distinto de [] =
+      existe pero no tiene eventos en esta categoría).
+    """
     kql_engine = _as_kql(engine)
+
+    # ── La única evaluación de "¿tiene eventos?" (spec §3.3) ──────────
+    if hostname not in _hosts_con_eventos(kql_engine):
+        # Sin eventos en el escenario activo: baseline si el host está
+        # en el inventario cacheado; fantasma (None) si no está en
+        # ninguno de los dos.
+        entry = next((e for e in _inventory_hosts()
+                      if e.get("id") == hostname), None)
+        if entry is None:
+            return None
+        return edr_baseline.baseline_activity(entry, category)
+
     escaped = hostname.replace('"', '\\"')
 
     if category == "processes":

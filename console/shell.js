@@ -3979,6 +3979,19 @@ function monitoringDetail(alert, status) {
   const foot = node("div", "mon-dt-foot");
   const acts = node("div", "mon-dt-acts");
   for (const btn of monitoringActions(alert, status)) acts.append(btn);
+  // Hueco EDR (spec 2026-11-17 §3.5): el pivote a Endpoint Security es
+  // una ACCIÓN, no un campo — por eso NO entra en TI_FIELDS/LABELS
+  // (los muros F12 siguen intactos). Solo se renderiza si la alerta
+  // trae hostname: sin hostname no hay dispositivo al que llegar,
+  // igual que en LetsDefend.
+  if (alert.hostname) { const edrBtn = node("button", "small ghost edr-jump", "Ver en Endpoint Security");
+    edrBtn.type = "button";
+    edrBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation(); // el clic no debe plegar el detalle
+      openEDRFromAlertDetail(alert.hostname);
+    });
+    acts.append(edrBtn);
+  }
   foot.append(acts);
   dt.append(foot);
 
@@ -4708,6 +4721,26 @@ async function openTIFromAlertDetail(value) {
   if (!value) return;
   if (SH.screen !== "org") await go("org");
   await openTIFromNetworkRow(value);
+}
+
+/* Hueco EDR (spec 2026-11-17 §3.5, docs/superpowers/specs/
+ * 2026-11-17-hueco-edr-coherencia-design.md): cierra la coherencia
+ * alerta → dispositivo → registros — toda alerta con hostname llega a
+ * su ficha en Endpoint Security en un clic, como en LetsDefend. La
+ * alerta vive en Monitoring y Endpoint Security vive dentro de Org:
+ * primero navega si hace falta, deja la sección EDR activa (mismo
+ * idioma que openTIFromNetworkRow) y reutiliza la ficha de dispositivo
+ * ya existente (openDeviceDetail). Cero endpoints nuevos. */
+async function openEDRFromAlertDetail(hostname) {
+  if (!hostname) return;
+  if (SH.screen !== "org") await go("org");
+  for (const btn of document.querySelectorAll(".org-nav-item")) {
+    btn.toggleAttribute("aria-current", btn.dataset.org === "edr");
+  }
+  for (const sec of document.querySelectorAll(".org-section")) {
+    sec.hidden = sec.dataset.orgSection !== "edr";
+  }
+  await openDeviceDetail(hostname);
 }
 
 function wireThreatIntel() {
