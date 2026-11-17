@@ -2881,12 +2881,14 @@ tr.mon-row {
   cursor: pointer;
 }
 /* Pase 3 (2026-11-17): el degradé de severidad vive en la FILA
-   entera, no en cada celda — por celda el color empezaba y cortaba en
-   cada celda y se veía "entrecortado". El color arranca en el borde
-   izquierdo (donde está el rail) y se difumina hacia la derecha en
-   TODO el ancho: paradas en %, el fundido acompaña hasta el 40% y se
-   apaga al 62% (medido en vivo con Brian). Las celdas quedan
-   transparentes para que el degradé de la fila se vea entero. */
+   entera, no en cada celda — por celda el color empezaba y cortaba
+   en cada celda y se veía "entrecortado". Pase 4 (2026-11-17, tras
+   verlo en vivo con Brian): alphas Fuertes y el fundido muere en el
+   MISMO matiz rgba(var(--tint),0) — la palabra `transparent` es
+   NEGRO transparente y ensuciaba el color antes de morir (por eso se
+   veía apagado); el color ahora llega al 74% del ancho (78% en la
+   abierta). Las celdas quedan transparentes para que el degradé de
+   la fila se vea entero. */
 tr.mon-row td { background: transparent; }
 tr[data-severity="critica"], tr[data-severity="crítica"] { --tint: 248,81,73; }
 tr[data-severity="alta"]   { --tint: 251,133,0; }
@@ -2894,32 +2896,42 @@ tr[data-severity="media"]  { --tint: 227,179,65; }
 tr[data-severity="baja"]   { --tint: 63,185,80; }
 tr.mon-row[data-severity] {
   background: linear-gradient(90deg,
-    rgba(var(--tint),.17) 0%, rgba(var(--tint),.11) 22%,
-    rgba(var(--tint),.05) 40%, transparent 62%);
+    rgba(var(--tint),.30) 0%, rgba(var(--tint),.19) 24%,
+    rgba(var(--tint),.09) 46%, rgba(var(--tint),0) 74%);
 }
 .mon-table tbody tr.mon-row[data-severity]:hover {
   background: linear-gradient(90deg,
-    rgba(var(--tint),.27) 0%, rgba(var(--tint),.18) 22%,
-    rgba(var(--tint),.08) 40%, transparent 62%),
+    rgba(var(--tint),.42) 0%, rgba(var(--tint),.27) 24%,
+    rgba(var(--tint),.13) 46%, rgba(var(--tint),0) 74%),
     color-mix(in srgb, var(--accent, #4da3ff) 6%, transparent);
 }
 /* Fila abierta: se enciende en SU color de severidad de punta a punta
-   y se pega al detalle — el bloque entero se lee de un solo color. */
+   y se pega al detalle — el bloque entero se lee de un solo color.
+   Pase 4: el detalle de abajo usa EXACTAMENTE estos mismos valores
+   (sin escalón en la unión). */
 .mon-table tbody tr.mon-row.open[data-severity] {
   background: linear-gradient(90deg,
-    rgba(var(--tint),.30) 0%, rgba(var(--tint),.20) 24%,
-    rgba(var(--tint),.08) 44%, transparent 68%),
+    rgba(var(--tint),.48) 0%, rgba(var(--tint),.30) 24%,
+    rgba(var(--tint),.14) 46%, rgba(var(--tint),0) 78%),
     color-mix(in srgb, var(--accent, #4da3ff) 9%, transparent);
 }
+/* Glow suave (pase 4): el chip de severidad de la fila abierta queda
+   encendido con el matiz de SU nivel. */
+.mon-table tbody tr.mon-row.open[data-severity] .mon-sev {
+  text-shadow: 0 0 9px rgba(var(--tint),.75);
+}
 
-/* La cinta de severidad de 3px, ahora en la celda Severity (antes era
-   el borde izquierdo de la card). */
-.mon-row td.mon-cell-sev { border-left: 3px solid var(--line, #262e3a); }
-.mon-row[data-severity="alta"] td.mon-cell-sev { border-left-color: var(--alta, #fb8500); }
-.mon-row[data-severity="crítica"] td.mon-cell-sev,
-.mon-row[data-severity="critica"] td.mon-cell-sev { border-left-color: var(--crit, #f85149); }
-.mon-row[data-severity="media"] td.mon-cell-sev { border-left-color: var(--media, #e3b341); }
-.mon-row[data-severity="baja"] td.mon-cell-sev { border-left-color: var(--baja, #3fb950); }
+/* Pase 4 (rail A): la cinta de severidad pasa a la PRIMERA celda
+   (chevron) — antes vivía en la celda Severity (medido: x=50) y el
+   detalle la dibujaba en el borde de la tabla (x=22): al desplegar
+   la espina saltaba 28px. Ahora filas y detalle comparten la MISMA
+   x y la línea vertical sigue de frente. */
+.mon-row td.mon-chev { border-left: 3px solid var(--line, #262e3a); }
+.mon-row[data-severity="alta"] td.mon-chev { border-left-color: var(--alta, #fb8500); }
+.mon-row[data-severity="crítica"] td.mon-chev,
+.mon-row[data-severity="critica"] td.mon-chev { border-left-color: var(--crit, #f85149); }
+.mon-row[data-severity="media"] td.mon-chev { border-left-color: var(--media, #e3b341); }
+.mon-row[data-severity="baja"] td.mon-chev { border-left-color: var(--baja, #3fb950); }
 /* La severidad también en el CHIP, no solo en la cinta de 3px: la regla
    se lee en dos lugares. Paleta oficial de severidad (SPEC §7.2.3) —
    --magenta no está en ella. Contraste medido sobre --bg-panel del
@@ -2934,6 +2946,12 @@ tr.mon-row[data-severity] {
 
 /* Columnas */
 .mon-th-chev, .mon-chev { width: 26px; text-align: center; }
+/* Pase 4: la espina arranca en la cabecera y la fila de filtros con
+   el MISMO rail neutro — la línea vertical corre de punta a punta
+   por el borde de la tabla. */
+.mon-table th.mon-th-chev, .mon-flt td:first-child {
+  border-left: 3px solid var(--line, #262e3a);
+}
 .mon-chev { color: var(--fg-dim, #8b97a6); transition: color .16s; }
 .mon-row.open .mon-chev { color: var(--accent, #4da3ff); }
 .mon-cell-sev { white-space: nowrap; }
@@ -3008,22 +3026,39 @@ tr.mon-row[data-severity] {
 /* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
    Alert Type) → MITRE → grid label:value con QUÉ PASÓ como última fila
    (pase 3, 2026-11-17: cierra ahí, sin pie de acciones). Un solo
-   detalle abierto a la vez (toggleMonDetail). El panel toma el color
-   de SU severidad — MISMO eje que la fila (horizontal): el color
-   arranca fuerte pegado al rail izquierdo y se difumina hacia la
-   derecha hasta el 40%, y rail + borde inferior son del mismo color.
-   El accent azul queda solo en lo interactivo (botones, links,
-   chevron). */
+   detalle abierto a la vez (toggleMonDetail). Pase 4: el panel usa
+   EXACTAMENTE el gradiente de su fila abierta (.48/.30/.14 → 78%) —
+   antes era más flojo y el escalón en la unión se veía raro junto
+   con los bordes duros; sin border-top, y el inferior se pinta con
+   border-image sobre el MISMO degradé para desvanecerse en sincronía
+   con el fondo en vez de flotar como línea sólida. El rail izquierdo
+   sigue en el borde de la tabla (misma x que la espina de las filas,
+   rail A) y position:relative ancla el glow (::after). El accent azul
+   queda solo en lo interactivo (botones, links, chevron). */
 tr.mon-detail[hidden] { display: none; }
 tr.mon-detail > td {
   padding: 0;
+  position: relative;
   background: linear-gradient(90deg,
-    rgba(var(--tint),.16) 0%, rgba(var(--tint),.10) 22%,
-    rgba(var(--tint),.05) 40%, transparent 64%);
+    rgba(var(--tint),.48) 0%, rgba(var(--tint),.30) 24%,
+    rgba(var(--tint),.14) 46%, rgba(var(--tint),0) 78%);
   border-left: 3px solid rgb(var(--tint));
-  border-bottom: 2px solid rgb(var(--tint));
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, rgb(var(--tint)) 0%,
+    rgba(var(--tint),.55) 24%, rgba(var(--tint),.22) 46%,
+    rgba(var(--tint),0) 78%) 1;
 }
-tr.mon-row.open + tr.mon-detail > td { border-top: 1px solid rgb(var(--tint)); }
+/* Glow suave (pase 4): halo del color de SU severidad alrededor del
+   bloque expandido — el ::after pinta el box-shadow hacia afuera (un
+   box-shadow en el <tr> no pinta con border-collapse). */
+tr.mon-detail > td::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: 0 0 22px rgba(var(--tint),.40),
+              -8px 0 22px -8px rgba(var(--tint),.55);
+}
 .mon-dt { padding: 14px 16px 16px 42px; }
 .mon-dt-grid {
   display: grid;
