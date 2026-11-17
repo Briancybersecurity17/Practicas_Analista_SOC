@@ -58,6 +58,11 @@
   .screen[data-entering] > *,
   .screen[data-entering] .menu-item { animation: none; }
   .splash-press { animation: none !important; }
+  /* Pase 5 de Monitoring: el marco del panel expandido respira —
+     sin esto el marco late para quien pidió menos movimiento.
+     !important porque esta regla va ANTES de la base (misma
+     especificidad: gana la última). */
+  tr.mon-detail > td::after { animation: none !important; }
   /* Las transiciones del camino también: la barra de avance que se desliza y
      el paso que se desplaza al pasar el mouse son movimiento igual. Nada se
      pierde sin ellas — el estado final es el mismo. */
@@ -3026,38 +3031,67 @@ tr.mon-row[data-severity] {
 /* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
    Alert Type) → MITRE → grid label:value con QUÉ PASÓ como última fila
    (pase 3, 2026-11-17: cierra ahí, sin pie de acciones). Un solo
-   detalle abierto a la vez (toggleMonDetail). Pase 4: el panel usa
-   EXACTAMENTE el gradiente de su fila abierta (.48/.30/.14 → 78%) —
-   antes era más flojo y el escalón en la unión se veía raro junto
-   con los bordes duros; sin border-top, y el inferior se pinta con
-   border-image sobre el MISMO degradé para desvanecerse en sincronía
-   con el fondo en vez de flotar como línea sólida. El rail izquierdo
-   sigue en el borde de la tabla (misma x que la espina de las filas,
-   rail A) y position:relative ancla el glow (::after). El accent azul
-   queda solo en lo interactivo (botones, links, chevron). */
+   detalle abierto a la vez (toggleMonDetail).
+   Pase 5 (2026-11-17, boceto con captura de Brian —flecha en la
+   línea, garabatos en el interior, palomitas en los bordes—
+   aprobado "de diez"): el panel se separa de su severidad — relleno
+   AZUL puro (accent por la izquierda → oscuro a la derecha; los
+   stops van con color-mix para adaptarse al tema y el final es el
+   MISMO accent a alpha 0, no `transparent` negro) y CERO severidad
+   adentro: se fue el inset que manchaba el interior. border:0
+   apaga los bordes genéricos del td (hud.css/console.css) y
+   position:relative ancla el marco en U del ::after. La fila de
+   arriba conserva su degradé de severidad — es el ancla de nivel.
+   Espina (medido en vivo tras el vistazo de Brian: "las líneas
+   laterales fuera de lugar"): la línea izquierda del marco vive
+   como border-left COLAPSADO en el td — el riel de las filas es un
+   borde colapsado centrado en la línea de la celda (pintado en
+   [21,24]) y un ::after caería DENTRO de la caja ([22.5,25.5]):
+   1.5px de salto en cada unión. El borde colapsado del td pinta
+   en la MISMA banda que el riel, sin números mágicos. */
 tr.mon-detail[hidden] { display: none; }
 tr.mon-detail > td {
   padding: 0;
   position: relative;
-  background: linear-gradient(90deg,
-    rgba(var(--tint),.48) 0%, rgba(var(--tint),.30) 24%,
-    rgba(var(--tint),.14) 46%, rgba(var(--tint),0) 78%);
+  border: 0;
   border-left: 3px solid rgb(var(--tint));
-  border-bottom: 3px solid transparent;
-  border-image: linear-gradient(90deg, rgb(var(--tint)) 0%,
-    rgba(var(--tint),.55) 24%, rgba(var(--tint),.22) 46%,
-    rgba(var(--tint),0) 78%) 1;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 24%, transparent) 0%,
+    color-mix(in srgb, var(--accent, #4da3ff) 13%, transparent) 26%,
+    color-mix(in srgb, var(--accent, #4da3ff) 5%, transparent) 48%,
+    rgb(from var(--accent, #4da3ff) r g b / 0) 78%);
 }
-/* Glow suave (pase 4): halo del color de SU severidad alrededor del
-   bloque expandido — el ::after pinta el box-shadow hacia afuera (un
-   box-shadow en el <tr> no pinta con border-collapse). */
+/* Sin la línea genérica de hud.css/console.css entre la fila
+   abierta y su panel: la horizontal superior del marco la mandó a
+   sacar Brian (la captura con flecha/garabatos/palomitas). */
+tr.mon-row.open td { border-bottom: 0; }
+/* Marco en U con glow que respira (pase 5): izquierda, abajo y
+   derecha en el color de la severidad del panel — SIN la horizontal
+   superior — y el brillo entra al panel (inset pegado a la línea:
+   nada sale hacia afuera). La opacidad del ::after pulsa con
+   mon-breathe (2.6s) y el marco entero respira. El box-shadow vive
+   en el ::after porque en el <tr> no pinta con border-collapse;
+   pointer-events:none deja clickeables los links de adentro. Con
+   prefers-reduced-motion queda fijo (bloque reduce de arriba).
+   La línea IZQUIERDA no es suya: va en el border-left colapsado
+   del td (mismo carril que el riel de las filas, ver comentario
+   de arriba) — el ::after pinta abajo y derecha, sin vecino con
+   quien alinearse. */
 tr.mon-detail > td::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: 0 0 22px rgba(var(--tint),.40),
-              -8px 0 22px -8px rgba(var(--tint),.55);
+  border-right: 3px solid rgb(var(--tint));
+  border-bottom: 3px solid rgb(var(--tint));
+  box-shadow: inset 12px 0 14px -10px rgb(var(--tint)),
+              inset -12px 0 14px -10px rgb(var(--tint)),
+              inset 0 -12px 14px -10px rgb(var(--tint));
+  animation: mon-breathe 2.6s ease-in-out infinite;
+}
+@keyframes mon-breathe {
+  0%, 100% { opacity: .45; }
+  50%      { opacity: 1; }
 }
 .mon-dt { padding: 14px 16px 16px 42px; }
 .mon-dt-grid {
