@@ -414,11 +414,12 @@
     </nav>
 
     <!-- Rework 2026-11-12 (opción A · Tabla SOC, aprobada): cada canal es
-         una tabla densa al modo de un SIEM real — thead fijo con las 5
-         columnas + chevron y tbody donde se pintan filas + detalle
-         expandible. Pase 2 (2026-11-17): sin columna Action — las
-         acciones viven solo en el pie del detalle. Los ids mon-list-*
-         se conservan (los usa renderMonitoringLists). -->
+         una tabla densa al modo de un SIEM real — thead de 5 columnas
+         (Severity · Rule · Type · Action) + chevron, fila de filtros por
+         canal y tbody donde se pintan filas + detalle expandible.
+         Pase 3 (2026-11-17): las acciones viven en la fila (antes en el
+         pie del detalle). Los ids mon-list-* se conservan (los usa
+         renderMonitoringLists). -->
     <div class="mon-body" id="mon-body">
       <section class="mon-section" data-mon-section="main">
         <div class="table-wrap mon-table-wrap">
@@ -429,8 +430,25 @@
                 <th scope="col">Severity</th>
                 <th scope="col">Rule</th>
                 <th scope="col">Type</th>
-                <th scope="col">Target</th>
-                <th scope="col">MITRE</th>
+                <th class="mon-th-act" scope="col">Action</th>
+              </tr>
+              <!-- Fila de filtros por canal (pase 3): vive en el <thead>
+                   porque renderMonitoringLists repinta el tbody entero.
+                   El estado está en MON.filters[canal] (shell.js). -->
+              <tr class="mon-flt" data-mon-flt="main">
+                <td></td>
+                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad">
+                      <option value="">Toda severidad</option>
+                      <option>Crítica</option>
+                      <option>Alta</option>
+                      <option>Media</option>
+                      <option>Baja</option>
+                    </select></td>
+                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla"></td>
+                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo">
+                      <option value="">Todo tipo</option>
+                    </select></td>
+                <td><button class="mon-f-clear" type="button">× Limpiar</button></td>
               </tr>
             </thead>
             <tbody id="mon-list-main"></tbody>
@@ -447,8 +465,22 @@
                 <th scope="col">Severity</th>
                 <th scope="col">Rule</th>
                 <th scope="col">Type</th>
-                <th scope="col">Target</th>
-                <th scope="col">MITRE</th>
+                <th class="mon-th-act" scope="col">Action</th>
+              </tr>
+              <tr class="mon-flt" data-mon-flt="investigation">
+                <td></td>
+                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad">
+                      <option value="">Toda severidad</option>
+                      <option>Crítica</option>
+                      <option>Alta</option>
+                      <option>Media</option>
+                      <option>Baja</option>
+                    </select></td>
+                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla"></td>
+                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo">
+                      <option value="">Todo tipo</option>
+                    </select></td>
+                <td><button class="mon-f-clear" type="button">× Limpiar</button></td>
               </tr>
             </thead>
             <tbody id="mon-list-investigation"></tbody>
@@ -465,8 +497,22 @@
                 <th scope="col">Severity</th>
                 <th scope="col">Rule</th>
                 <th scope="col">Type</th>
-                <th scope="col">Target</th>
-                <th scope="col">MITRE</th>
+                <th class="mon-th-act" scope="col">Action</th>
+              </tr>
+              <tr class="mon-flt" data-mon-flt="closed">
+                <td></td>
+                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad">
+                      <option value="">Toda severidad</option>
+                      <option>Crítica</option>
+                      <option>Alta</option>
+                      <option>Media</option>
+                      <option>Baja</option>
+                    </select></td>
+                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla"></td>
+                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo">
+                      <option value="">Todo tipo</option>
+                    </select></td>
+                <td><button class="mon-f-clear" type="button">× Limpiar</button></td>
               </tr>
             </thead>
             <tbody id="mon-list-closed"></tbody>

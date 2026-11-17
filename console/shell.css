@@ -1120,7 +1120,7 @@ button.cred-save:hover:not(:disabled) {
                                    border-color: var(--accent-dim, #2a4866); }
 .tr-kind[data-kind="drill"]      { color: var(--magenta, var(--fg-dim, #8b97a6)); }
 .tr-kind[data-kind="escalation"] { color: var(--media, #e3b341); }
-.tr-kind[data-kind="simulation"] { color: var(--baja, #6e9fd8); }
+.tr-kind[data-kind="simulation"] { color: var(--baja, #3fb950); }
 
 .tr-card-h {
   display: flex;
@@ -2880,11 +2880,36 @@ tr.mon-row {
   border-radius: 0;
   cursor: pointer;
 }
-.mon-table tbody tr.mon-row:hover {
-  background: color-mix(in srgb, var(--accent, #4da3ff) 6%, transparent);
+/* Pase 3 (2026-11-17): el degradé de severidad vive en la FILA
+   entera, no en cada celda — por celda el color empezaba y cortaba en
+   cada celda y se veía "entrecortado". El color arranca en el borde
+   izquierdo (donde está el rail) y se difumina hacia la derecha en
+   TODO el ancho: paradas en %, el fundido acompaña hasta el 40% y se
+   apaga al 62% (medido en vivo con Brian). Las celdas quedan
+   transparentes para que el degradé de la fila se vea entero. */
+tr.mon-row td { background: transparent; }
+tr[data-severity="critica"], tr[data-severity="crítica"] { --tint: 248,81,73; }
+tr[data-severity="alta"]   { --tint: 251,133,0; }
+tr[data-severity="media"]  { --tint: 227,179,65; }
+tr[data-severity="baja"]   { --tint: 63,185,80; }
+tr.mon-row[data-severity] {
+  background: linear-gradient(90deg,
+    rgba(var(--tint),.17) 0%, rgba(var(--tint),.11) 22%,
+    rgba(var(--tint),.05) 40%, transparent 62%);
 }
-.mon-table tbody tr.mon-row.open {
-  background: color-mix(in srgb, var(--accent, #4da3ff) 9%, transparent);
+.mon-table tbody tr.mon-row[data-severity]:hover {
+  background: linear-gradient(90deg,
+    rgba(var(--tint),.27) 0%, rgba(var(--tint),.18) 22%,
+    rgba(var(--tint),.08) 40%, transparent 62%),
+    color-mix(in srgb, var(--accent, #4da3ff) 6%, transparent);
+}
+/* Fila abierta: se enciende en SU color de severidad de punta a punta
+   y se pega al detalle — el bloque entero se lee de un solo color. */
+.mon-table tbody tr.mon-row.open[data-severity] {
+  background: linear-gradient(90deg,
+    rgba(var(--tint),.30) 0%, rgba(var(--tint),.20) 24%,
+    rgba(var(--tint),.08) 44%, transparent 68%),
+    color-mix(in srgb, var(--accent, #4da3ff) 9%, transparent);
 }
 
 /* La cinta de severidad de 3px, ahora en la celda Severity (antes era
@@ -2894,16 +2919,18 @@ tr.mon-row {
 .mon-row[data-severity="crítica"] td.mon-cell-sev,
 .mon-row[data-severity="critica"] td.mon-cell-sev { border-left-color: var(--crit, #f85149); }
 .mon-row[data-severity="media"] td.mon-cell-sev { border-left-color: var(--media, #e3b341); }
-.mon-row[data-severity="baja"] td.mon-cell-sev { border-left-color: var(--baja, #6e9fd8); }
+.mon-row[data-severity="baja"] td.mon-cell-sev { border-left-color: var(--baja, #3fb950); }
 /* La severidad también en el CHIP, no solo en la cinta de 3px: la regla
    se lee en dos lugares. Paleta oficial de severidad (SPEC §7.2.3) —
-   --magenta no está en ella. Contraste medido sobre --bg-panel: alta
-   6.9:1, crítica 5.0:1, media 9.0:1, baja 6.3:1. */
+   --magenta no está en ella. Contraste medido sobre --bg-panel del
+   tema oscuro de console.css (#141a22), con los hexes de ese tema:
+   alta 6.9:1, crítica 5.0:1, media 9.0:1, baja 10.0:1 (verde
+   #4ade80 desde el pase 3; en hud live mide 7.8:1 sobre #0d0620). */
 .mon-row[data-severity="alta"] .mon-sev    { color: var(--alta, #fb8500); }
 .mon-row[data-severity="crítica"] .mon-sev,
 .mon-row[data-severity="critica"] .mon-sev { color: var(--crit, #f85149); }
 .mon-row[data-severity="media"] .mon-sev   { color: var(--media, #e3b341); }
-.mon-row[data-severity="baja"] .mon-sev    { color: var(--baja, #6e9fd8); }
+.mon-row[data-severity="baja"] .mon-sev    { color: var(--baja, #3fb950); }
 
 /* Columnas */
 .mon-th-chev, .mon-chev { width: 26px; text-align: center; }
@@ -2920,7 +2947,7 @@ tr.mon-row {
 .mon-rule { display: block; font: 700 12px/1.35 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
 /* Línea de meta bajo la regla: id de la alerta + badge CASO cuando
    tiene escenario. El badge va en acento, fuera de la paleta de
-   severidad — el violeta de Baja se leería como un nivel más. */
+   severidad — con el color de Baja se leería como un nivel más. */
 .mon-id {
   display: block;
   font: 400 9.5px/1.6 var(--mono, monospace);
@@ -2941,20 +2968,62 @@ tr.mon-row {
 /* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): el único
    texto bajo el umbral de la pantalla, en las 30 alertas de la lista. */
 .mon-type { font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-dim, #8b97a6); white-space: nowrap; }
-.mon-target { white-space: nowrap; color: var(--fg-dim, #8b97a6); }
-.mon-target b { font-weight: 500; color: var(--fg, #d6dde6); }
-.mon-mitre-cell { white-space: nowrap; }
-.mon-none { color: var(--fg-dim, #8b97a6); }
+/* Columna Action (pase 3): la acción del canal + Endpoint →. Sin wrap
+   — dos botones cortos por celda. */
+.mon-th-act, .mon-act { white-space: nowrap; }
+
+/* ── Fila de filtros por canal (pase 3) ───────────────────────────────
+   Una por canal, dentro del thead bajo el renglón de encabezados (el
+   tbody lo repinta renderMonitoringLists). El estado vive en
+   MON.filters[canal] (shell.js); × Limpiar resetea solo el filtro de
+   SU canal. */
+.mon-flt td { padding: 5px 6px; border-bottom: 1px solid var(--line, #262e3a); }
+.mon-f {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+  font: 400 11px/1.3 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg, #050212);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: 0;
+}
+.mon-f:focus { outline: none; border-color: var(--accent, #4da3ff); }
+.mon-f-rule { min-width: 140px; }
+.mon-f-clear {
+  padding: 4px 9px;
+  font: 700 10px/1.3 var(--mono, monospace);
+  letter-spacing: .06em;
+  color: var(--fg-dim, #8b97a6);
+  background: transparent;
+  border: 1px solid var(--line, #262e3a);
+  border-radius: 0;
+  cursor: pointer;
+}
+.mon-f-clear:hover {
+  color: var(--fg, #d6dde6);
+  border-color: var(--accent, #4da3ff);
+}
 
 /* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
-   Alert Type) → MITRE → grid label:value (QUÉ PASÓ como última fila)
-   → acción. Un solo detalle abierto a la vez (toggleMonDetail). */
+   Alert Type) → MITRE → grid label:value con QUÉ PASÓ como última fila
+   (pase 3, 2026-11-17: cierra ahí, sin pie de acciones). Un solo
+   detalle abierto a la vez (toggleMonDetail). El panel toma el color
+   de SU severidad — MISMO eje que la fila (horizontal): el color
+   arranca fuerte pegado al rail izquierdo y se difumina hacia la
+   derecha hasta el 40%, y rail + borde inferior son del mismo color.
+   El accent azul queda solo en lo interactivo (botones, links,
+   chevron). */
 tr.mon-detail[hidden] { display: none; }
 tr.mon-detail > td {
   padding: 0;
-  background: var(--bg-panel, #141a22);
-  border-bottom: 2px solid var(--accent-dim, #2a4866);
+  background: linear-gradient(90deg,
+    rgba(var(--tint),.16) 0%, rgba(var(--tint),.10) 22%,
+    rgba(var(--tint),.05) 40%, transparent 64%);
+  border-left: 3px solid rgb(var(--tint));
+  border-bottom: 2px solid rgb(var(--tint));
 }
+tr.mon-row.open + tr.mon-detail > td { border-top: 1px solid rgb(var(--tint)); }
 .mon-dt { padding: 14px 16px 16px 42px; }
 .mon-dt-grid {
   display: grid;
@@ -2986,8 +3055,8 @@ tr.mon-detail > td {
    de labels. El label va centrado porque la celda del valor (chips) es
    más alta que una línea de texto. */
 .mon-dt-mitre .mon-dt-k { align-self: center; }
-.mon-dt-foot { display: flex; gap: 10px 12px; align-items: center; flex-wrap: wrap; }
-.mon-dt-acts { display: flex; gap: 10px; margin-left: auto; }
+/* Pase 3: murió el pie de acciones del detalle — el panel cierra con
+   QUÉ PASÓ y los botones (canal + Endpoint →) viven en la fila. */
 
 /* Case Management */
 .mon-case-detail { padding: 16px 20px; }
@@ -3160,7 +3229,7 @@ tr.mon-detail > td {
 .hud-confirm-v[data-sev="crítica"],
 .hud-confirm-v[data-sev="critica"] { color: var(--crit, #f85149); }
 .hud-confirm-v[data-sev="media"] { color: var(--media, #e3b341); }
-.hud-confirm-v[data-sev="baja"] { color: var(--baja, #6e9fd8); }
+.hud-confirm-v[data-sev="baja"] { color: var(--baja, #3fb950); }
 
 .hud-confirm-foot { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
 .hud-confirm-kbd {

@@ -3805,29 +3805,69 @@ function wireOrg() {
  * elige una alerta de una cola antes de investigarla, en vez de entrar
  * directo a SC-001 como hacía hasta ahora. */
 
-const MON = { alerts: [] };
+const MON = {
+  alerts: [],
+  // Filtros por canal (pase 3, 2026-11-17): un estado por canal, en la
+  // fila .mon-flt del thead de cada tabla. Cambiar un filtro repinta la
+  // lista (replaceChildren pliega el detalle abierto, a propósito).
+  filters: {
+    main:          { sev: "", rule: "", type: "" },
+    investigation: { sev: "", rule: "", type: "" },
+    closed:        { sev: "", rule: "", type: "" },
+  },
+};
 
 async function openMonitoring() {
   const r = await api("/api/monitoring/alerts", {});
   if (!r.ok) { window.SOCConsole.toast(r.error || "No se pudo cargar Monitoring", true); return; }
   MON.alerts = r.alerts;
+  fillMonTypeFilters();
   renderMonitoringLists();
+}
+
+/* Opciones del select de tipo: valores únicos de los datos, no
+   hardcodeados — si el catálogo crece, el filtro crece solo. */
+function fillMonTypeFilters() {
+  const types = [...new Set(MON.alerts.map((a) => a.alert_type))].sort();
+  for (const sel of document.querySelectorAll(".mon-f-type")) {
+    const keep = sel.value;
+    sel.replaceChildren();
+    const all = document.createElement("option");
+    all.value = "";
+    all.textContent = "Todo tipo";
+    sel.append(all);
+    for (const t of types) {
+      const opt = document.createElement("option");
+      opt.textContent = t;
+      sel.append(opt);
+    }
+    sel.value = types.includes(keep) ? keep : "";
+  }
 }
 
 function renderMonitoringLists() {
   const byStatus = { main: [], investigation: [], closed: [] };
   for (const a of MON.alerts) byStatus[a.status].push(a);
 
-  for (const [status, list] of Object.entries(byStatus)) {
+  for (const [status, all] of Object.entries(byStatus)) {
+    const f = MON.filters[status];
+    const list = all.filter((a) =>
+      (!f.sev || a.severity === f.sev)
+      && (!f.type || a.alert_type === f.type)
+      && (!f.rule || a.rule.toLowerCase().includes(f.rule.toLowerCase())));
     const host = q(`#mon-list-${status}`);
     host.replaceChildren();
     for (const a of list) host.append(...monitoringRow(a, status));
     if (!list.length) {
       // Un <td> con colspan, no un <p>: adentro de <tbody> el HTML sería
-      // inválido y el navegador lo levantaría fuera de la tabla.
+      // inválido y el navegador lo levantaría fuera de la tabla. Dos
+      // vacíos distintos (pase 3): el canal no tiene alertas, o las
+      // tiene pero el filtro descartó todas.
       const tr = node("tr");
-      const td = node("td", "mon-empty", "Nada acá por ahora.");
-      td.colSpan = 6;
+      const td = node("td", "mon-empty",
+        all.length ? "Sin coincidencias con el filtro."
+                   : "Nada acá por ahora.");
+      td.colSpan = 5;
       tr.append(td);
       host.append(tr);
     }
@@ -3836,8 +3876,9 @@ function renderMonitoringLists() {
 
 /* Fila de la tabla SOC (rework 2026-11-12, opción A aprobada): devuelve
  * [fila, detalle] — la fila es clicable y alterna su <tr class="mon-detail">
- * de al lado. Sin columna Action (pase 2, 2026-11-17): el CREATE TICKET
- * estaba duplicado fila + pie; las acciones quedan solo en el detalle. */
+ * de al lado. Pase 3 (2026-11-17): 5 columnas — se fueron Target y MITRE
+ * (ya están en el detalle) y vuelve Action EN la fila: la acción del
+ * canal + botón corto "Endpoint →" solo cuando la alerta trae hostname. */
 function monitoringRow(alert, status) {
   const row = node("tr", "mon-row");
   row.dataset.severity = alert.severity.toLowerCase();
@@ -3858,26 +3899,24 @@ function monitoringRow(alert, status) {
 
   row.append(node("td", "mon-type", alert.alert_type));
 
-  const target = node("td", "mon-target");
-  const primary = alert.hostname || alert.user || alert.service_account
-    || alert.source_ip || "";
-  if (primary) {
-    target.append(node("b", "", primary));
-    const secondary = alert.hostname
-      ? (alert.user || alert.service_account || "") : "";
-    if (secondary) target.append(document.createTextNode(` · ${secondary}`));
-  } else {
-    target.textContent = "—";
+  // Pase 3: acciones en la celda Action de la fila — antes vivían en el
+  // pie del detalle, duplicadas con el CREATE TICKET de la fila. Hueco
+  // EDR (spec 2026-11-17 §3.5): el pivote a Endpoint Security es una
+  // ACCIÓN, no un campo — por eso NO entra en TI_FIELDS/LABELS (los
+  // muros F12 siguen intactos). Solo se renderiza si la alerta trae
+  // hostname: sin hostname no hay dispositivo al que llegar, igual que
+  // en LetsDefend. El guard va en la MISMA línea que el botón.
+  const actTd = node("td", "mon-act");
+  for (const btn of monitoringActions(alert, status)) actTd.append(btn);
+  if (alert.hostname) { const edrBtn = node("button", "small ghost edr-jump", "Endpoint →");
+    edrBtn.type = "button";
+    edrBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation(); // el clic no debe plegar el detalle
+      openEDRFromAlertDetail(alert.hostname);
+    });
+    actTd.append(edrBtn);
   }
-  row.append(target);
-
-  const mitreTd = node("td", "mon-mitre-cell");
-  if (alert.mitre && alert.mitre.length) {
-    for (const t of alert.mitre) mitreTd.append(node("span", "chip", t));
-  } else {
-    mitreTd.append(node("span", "mon-none", "—"));
-  }
-  row.append(mitreTd);
+  row.append(actTd);
 
   const detail = monitoringDetail(alert, status);
   row.addEventListener("click", (ev) => {
@@ -3915,8 +3954,11 @@ function toggleMonDetail(row, detail) {
 function monitoringDetail(alert, status) {
   const tr = node("tr", "mon-detail");
   tr.hidden = true;
+  // Pase 3: el detalle toma el color de SU severidad — el CSS lee el
+  // --tint de este data-severity (mismo mapa que la fila).
+  tr.dataset.severity = alert.severity.toLowerCase();
   const td = node("td");
-  td.colSpan = 6;
+  td.colSpan = 5;
 
   const dt = node("div", "mon-dt");
 
@@ -3981,25 +4023,9 @@ function monitoringDetail(alert, status) {
   grid.append(node("span", "mon-dt-v mon-dt-summary", alert.summary));
   dt.append(grid);
 
-  const foot = node("div", "mon-dt-foot");
-  const acts = node("div", "mon-dt-acts");
-  for (const btn of monitoringActions(alert, status)) acts.append(btn);
-  // Hueco EDR (spec 2026-11-17 §3.5): el pivote a Endpoint Security es
-  // una ACCIÓN, no un campo — por eso NO entra en TI_FIELDS/LABELS
-  // (los muros F12 siguen intactos). Solo se renderiza si la alerta
-  // trae hostname: sin hostname no hay dispositivo al que llegar,
-  // igual que en LetsDefend.
-  if (alert.hostname) { const edrBtn = node("button", "small ghost edr-jump", "Ver en Endpoint Security");
-    edrBtn.type = "button";
-    edrBtn.addEventListener("click", (ev) => {
-      ev.stopPropagation(); // el clic no debe plegar el detalle
-      openEDRFromAlertDetail(alert.hostname);
-    });
-    acts.append(edrBtn);
-  }
-  foot.append(acts);
-  dt.append(foot);
-
+  // Pase 3 (2026-11-17): SIN pie de acciones — el detalle cierra con
+  // QUÉ PASÓ y los botones (canal + Endpoint →) viven en la celda
+  // Action de la fila.
   td.append(dt);
   tr.append(td);
   return tr;
@@ -4193,6 +4219,27 @@ function wireMonitoring() {
     for (const sec of document.querySelectorAll(".mon-section")) {
       sec.hidden = sec.dataset.monSection !== target;
     }
+  });
+
+  // Filtros por canal (pase 3): el estado vive en MON.filters[canal]
+  // y cualquier cambio repinta la lista — replaceChildren pliega el
+  // detalle abierto, a propósito (el resultado ya no es el mismo).
+  const body = q("#mon-body");
+  body.addEventListener("input", (ev) => {
+    const ctl = ev.target.closest(".mon-f");
+    const flt = ctl && ctl.closest("[data-mon-flt]");
+    if (!flt) return;
+    MON.filters[flt.dataset.monFlt][ctl.dataset.f] = ctl.value;
+    renderMonitoringLists();
+  });
+  body.addEventListener("click", (ev) => {
+    const clear = ev.target.closest(".mon-f-clear");
+    const flt = clear && clear.closest("[data-mon-flt]");
+    if (!flt) return;
+    const f = MON.filters[flt.dataset.monFlt];
+    f.sev = ""; f.rule = ""; f.type = "";
+    for (const ctl of flt.querySelectorAll(".mon-f")) ctl.value = "";
+    renderMonitoringLists();
   });
 }
 

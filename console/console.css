@@ -29,7 +29,7 @@
   --crit:  #f85149;
   --alta:  #fb8500;
   --media: #e3b341;
-  --baja:  #6e9fd8;
+  --baja:  #4ade80;
   --ok:    #3fb950;
 
   --mono: "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", monospace;
@@ -48,7 +48,7 @@
     --fg: #1b2430;        --fg-dim: #5a6775;      --fg-faint: #8b97a6;
     --accent: #0a62c4;    --accent-soft: #dbeafe; --accent-dim: #a8c7ea;
     --crit: #cf222e;      --alta: #bc4c00;        --media: #9a6700;
-    --baja: #3a6ea8;      --ok: #187830;
+    --baja: #3d7a00;      --ok: #187830;
   }
 }
 
@@ -59,7 +59,7 @@
   --fg: #1b2430;        --fg-dim: #5a6775;      --fg-faint: #8b97a6;
   --accent: #0a62c4;    --accent-soft: #dbeafe; --accent-dim: #a8c7ea;
   --crit: #cf222e;      --alta: #bc4c00;        --media: #9a6700;
-  --baja: #3a6ea8;      --ok: #187830;
+  --baja: #3d7a00;      --ok: #187830;
 }
 
 * { box-sizing: border-box; }
