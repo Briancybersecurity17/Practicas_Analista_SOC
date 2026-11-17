@@ -3912,8 +3912,8 @@ function toggleMonDetail(row, detail) {
 }
 
 /* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
- * Alert Type — F11) → MITRE → QUÉ PASÓ (summary) → grid label:value
- * con los campos libres → acción. Un solo detalle abierto a la vez
+ * Alert Type — F11) → MITRE → grid label:value con los campos libres
+ * → QUÉ PASÓ (summary) → acción. Un solo detalle abierto a la vez
  * (toggleMonDetail). */
 function monitoringDetail(alert, status) {
   const tr = node("tr", "mon-detail");
@@ -3936,15 +3936,17 @@ function monitoringDetail(alert, status) {
   }
   dt.append(head);
 
-  // MITRE antes del resumen (antes iba al pie, mezclado con los botones).
+  // MITRE antes del resumen (antes iba al pie, mezclado con los
+  // botones). Fila alineada a la plantilla del grid desde 2026-11-17:
+  // con flex propio el label quedaba desviado de la columna de labels.
   if (alert.mitre && alert.mitre.length) {
-    const mitre = node("div", "mon-dt-mitre");
-    mitre.append(node("span", "mon-dt-lbl", "MITRE ATT&CK"));
-    for (const t of alert.mitre) mitre.append(node("span", "chip", t));
+    const mitre = node("div", "mon-dt-grid mon-dt-mitre");
+    mitre.append(node("span", "mon-dt-k", "MITRE ATT&CK"));
+    const mitreV = node("span", "mon-dt-v chips");
+    for (const t of alert.mitre) mitreV.append(node("span", "chip", t));
+    mitre.append(mitreV);
     dt.append(mitre);
   }
-
-  dt.append(node("p", "mon-dt-summary", alert.summary));
 
   const LABELS = {
     hostname: "Hostname", source_ip: "Source IP",
@@ -3975,6 +3977,11 @@ function monitoringDetail(alert, status) {
     grid.append(val);
   }
   if (grid.childElementCount) dt.append(grid);
+
+  // QUÉ PASÓ cierra después de los campos y antes de las acciones
+  // (2026-11-17: probado en vivo — en medio del detalle partía los
+  // dos grids, quedaba raro; ver test_shell F11).
+  dt.append(node("p", "mon-dt-summary", alert.summary));
 
   const foot = node("div", "mon-dt-foot");
   const acts = node("div", "mon-dt-acts");

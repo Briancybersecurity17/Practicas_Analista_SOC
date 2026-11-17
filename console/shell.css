@@ -2948,7 +2948,7 @@ tr.mon-row {
 .mon-th-act, .mon-act { text-align: right; white-space: nowrap; }
 
 /* Detalle expandible bajo la fila: cabecera fija (Event ID · Rule ·
-   Alert Type) → MITRE → QUÉ PASÓ → grid label:value → acción. Un solo
+   Alert Type) → MITRE → grid label:value → QUÉ PASÓ → acción. Un solo
    detalle abierto a la vez (toggleMonDetail). */
 tr.mon-detail[hidden] { display: none; }
 tr.mon-detail > td {
@@ -2982,14 +2982,20 @@ tr.mon-detail > td {
   font-size: 11.5px;
 }
 .mon-dt-k { font-weight: 700; text-align: right; color: var(--fg-dim, #8b97a6); }
+/* Pase estético 2026-11-17: dos puntos tras el label ("Event ID:
+   ALERT-04") — el ::after hereda la alineación a la derecha, así todos
+   los dos puntos caen en la misma vertical. */
+.mon-dt-k::after { content: ":"; }
 .mon-dt-v { font: 400 11.5px/1.5 var(--mono, monospace); color: var(--fg, #d6dde6); word-break: break-all; }
 /* F12: pivot a Threat Intel junto al valor del campo indicador. */
 .mon-dt-v .ti-jump { margin-left: 8px; }
-/* MITRE como fila propia antes del resumen (F11): mismo flex que el
-   pie, con margen inferior propio porque ya no lo hereda del grid. */
-.mon-dt-mitre { display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; margin-bottom: 13px; }
+/* MITRE como fila propia antes del resumen (F11): desde 2026-11-17
+   usa la MISMA plantilla del grid (mon-dt-grid + label mon-dt-k) — con
+   flex propio el label quedaba desviado a la izquierda de la columna
+   de labels. El label va centrado porque la celda del valor (chips) es
+   más alta que una línea de texto. */
+.mon-dt-mitre .mon-dt-k { align-self: center; }
 .mon-dt-foot { display: flex; gap: 10px 12px; align-items: center; flex-wrap: wrap; }
-.mon-dt-lbl { font: 700 9px/1 var(--mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-dim, #8b97a6); }
 .mon-dt-acts { display: flex; gap: 10px; margin-left: auto; }
 
 /* Case Management */
