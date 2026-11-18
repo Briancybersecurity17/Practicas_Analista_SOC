@@ -2208,6 +2208,10 @@ button.cred-save:hover:not(:disabled) {
 .dg .s-h { fill: var(--alta, #fb8500); animation: hlP 2.2s ease-in-out infinite; }
 .dg .cur { fill: var(--accent, #4da3ff); animation: blink .9s steps(1) infinite; }
 
+/* Los markers #arw/#arwb NO viven en los SVG (van sin defs): están en
+   el SVG raíz de index.html y `marker-end: url(#…)` resuelve contra el
+   documento. Si se mueve ese bloque, las flechas salen sin punta —
+   los dos archivos van juntos. */
 .dg .ar {
   stroke: var(--fg-faint, #5d6876);
   stroke-width: 2;
