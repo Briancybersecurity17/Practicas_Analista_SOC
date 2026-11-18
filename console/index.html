@@ -612,6 +612,8 @@
       <button class="small" id="btn-tr-resume-top">Seguir ▸</button>
       <button class="small ghost" data-ref-open
               title="Referencias — se abre con click, se cierra con Esc">◆ Referencias</button>
+      <button class="small ghost" data-academia-open
+              title="Academia — se abre con click, se cierra con Esc">◆ Academia</button>
       <!-- Al final del header y no después del título: con `margin-left:auto`
            esto lo empuja al borde derecho de SU fila. Antes iba junto al
            badge y, como el header tiene 6 ítems, terminaba en el medio de la
@@ -1227,6 +1229,52 @@
       <button class="small ghost" id="btn-ref-close" aria-label="Cerrar referencia">✕</button>
     </header>
     <div class="ref-body" id="ref-body"></div>
+  </div>
+</div>
+
+<!-- Markers de dirección de los diagramas ◆ Academia: `marker-end:
+     url(#arw)` resuelve contra el documento, así que los defs viven una
+     sola vez acá (mismo patrón que el boceto de familia aprobado).
+     Sin esto, las flechas inlineadas salen sin punta. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arw" viewBox="0 0 10 10" refX="8" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--fg-faint)"/>
+    </marker>
+    <marker id="arwb" viewBox="0 0 10 10" refX="8" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+</svg>
+
+<!-- ══ ◆ ACADEMIA (spec Academia §3.3) ═════════════════════════════════════
+     Mismo molde que #ref-overlay (clases .ref-* reutilizadas, cero CSS
+     duplicado del overlay): catálogo de las 10 fichas con la práctica
+     integrada. Se abre con click en "◆ Academia" y se cierra con Esc
+     (jerárquico, Task 7). El radio del modo lo pone el JS en cada
+     apertura (localStorage "soc-academia-mode"). -->
+<div class="ref-overlay" id="academia-overlay" hidden role="dialog"
+     aria-modal="true" aria-labelledby="academia-title">
+  <div class="ref-sheet">
+    <header class="ref-head">
+      <h2 id="academia-title" class="ref-crumb">Academia</h2>
+      <div class="ac-mode" role="radiogroup" aria-label="Modo de práctica">
+        <label class="ac-pill">
+          <input type="radio" name="ac-mode" value="junior">
+          <span>Junior</span>
+        </label>
+        <label class="ac-pill">
+          <input type="radio" name="ac-mode" value="advanced">
+          <span>Avanzado</span>
+        </label>
+      </div>
+      <span class="ref-hint">Esc para cerrar</span>
+      <button class="small ghost" id="btn-academia-close"
+              aria-label="Cerrar Academia">✕</button>
+    </header>
+    <div class="ref-body" id="academia-body"></div>
   </div>
 </div>
 
