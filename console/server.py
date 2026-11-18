@@ -106,6 +106,7 @@ from errors import SchemaError  # noqa: E402
 from measure import DEPLOYABLE_FP_LIMIT  # noqa: E402
 from measure import compile_to_query_text as compile_rule_text  # noqa: E402
 from measure import measure as measure_rule  # noqa: E402
+import academy  # noqa: E402  (training/academy.py — ◆ Academia)
 from progress_track import Progress as TrainingProgress  # noqa: E402
 from publish import publish_case  # noqa: E402
 
@@ -2202,6 +2203,63 @@ def api_interview_rubric(payload):
     return {"ok": True, "rubric": interview.load_bank()["rubric"]}
 
 
+# ── ◆ Academia (spec §3.2/§5, plan Task 4) ─────────────────────────────
+# El catálogo GET sale sanitizado (public_view censura answer/suspicious/
+# teach) y el juez sólo se habla por POST: la respuesta de corrección es
+# la ÚNICA que revela `suspicious` (regla §5, post-respuesta).
+
+def api_academy(_payload):
+    doc = academy.load_academy()
+    return {"ok": True, **academy.public_view(doc),
+            "progress": academy.progress(PROGRESS)}
+
+
+def api_academy_judge(payload):
+    attacks = {a["id"]: a for a in academy.load_academy()["attacks"]}
+
+    aid = payload.get("id")
+    if aid not in attacks:
+        return {"ok": False, "error": "Ficha desconocida.",
+                "__status__": 404}
+    attack = attacks[aid]
+
+    unit = payload.get("unit")
+    if type(unit) is not int or not (0 <= unit < len(attack["practice"])):
+        return {"ok": False, "error": "unit inválido.",
+                "__status__": 400}
+    exercise = attack["practice"][unit]
+
+    mode = payload.get("mode")
+    if mode not in ("junior", "advanced"):
+        return {"ok": False, "error": "mode inválido.",
+                "__status__": 400}
+
+    if mode == "junior":
+        choice = payload.get("choice")
+        opts = exercise["junior"]["options"]
+        if type(choice) is not int or not (0 <= choice < len(opts)):
+            return {"ok": False, "error": "choice inválido.",
+                    "__status__": 400}
+        try:
+            res = academy.grade_choice(exercise, choice)
+        except ValueError as e:
+            return {"ok": False, "error": str(e), "__status__": 400}
+    else:
+        line = payload.get("line")
+        if (type(line) is not int
+                or not (0 <= line < len(exercise["snippet"]))):
+            return {"ok": False, "error": "line inválido.",
+                    "__status__": 400}
+        try:
+            res = academy.grade_lines(exercise, line)
+        except ValueError as e:
+            return {"ok": False, "error": str(e), "__status__": 400}
+
+    progress = academy.record(PROGRESS, aid, mode, res["correct"])
+    return {"ok": True, "correct": res["correct"], "teach": res["teach"],
+            "suspicious": exercise["suspicious"], "progress": progress}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -2286,6 +2344,10 @@ ROUTES = {
     # READ_ONLY: a diferencia de un GET cómodo para curl, esto SÍ lee
     # `answer-key.yaml` real (gateado) y no tiene sentido cachear por URL.
     "/api/report/export-evaluation": api_report_export_evaluation,
+    # v2.37 — ◆ Academia (plan Task 4). El judge NO va en READ_ONLY:
+    # escribe el progreso, igual que /api/training/step.
+    "/api/academy": api_academy,
+    "/api/academy/judge": api_academy_judge,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
@@ -2308,6 +2370,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/progress/profile",
              "/api/interview/next", "/api/interview/history",
              "/api/interview/rubric",
+             "/api/academy",
              "/api/monitoring/alerts", "/api/playbook/get")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",
@@ -2450,7 +2513,13 @@ class Handler(BaseHTTPRequestHandler):
                                     "error": "El cuerpo tiene que ser un objeto."})
 
         try:
-            return self._json(200, handler(payload))
+            result = handler(payload)
+            # Mecanismo aditivo (plan Task 4): un handler puede pedir un
+            # código distinto de 200 (404/400 de Academia) sin que los
+            # handlers viejos cambien de comportamiento.
+            if isinstance(result, dict) and "__status__" in result:
+                return self._json(int(result.pop("__status__")), result)
+            return self._json(200, result)
         except Exception as e:  # noqa: BLE001
             # Un bug del servidor no debe tumbar la sesión del analista.
             sys.stderr.write(f"  ERROR en {path}: {type(e).__name__}: {e}\n")
