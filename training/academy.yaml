@@ -1,0 +1,395 @@
+# ◆ Academia — currículo de los 10 ataques (spec §4.1, plan Task 3).
+#
+# REGLAS DE ESTE ARCHIVO (§4.4, el test lo valida)
+# ────────────────────────────────────────────────
+# - Ejemplos 100% genéricos: hosts .test, IPs de rangos inventados
+#   (10.66.x.x), cuentas que no aparecen en ningún escenario.
+# - Prohibido: identificadores internos de escenarios y de alertas
+#   (los caza INTERNAL en el test) y cualquier host/cuenta/cmdline
+#   derivado de scenarios/SC-*/events.yaml.
+# - `answer`/`suspicious`/`teach` NUNCA llegan al payload GET
+#   (public_view() los censura; sólo el juez post-respuesta los ve).
+# - Cada snippet: 6-8 líneas con EXACTAMENTE una obviamente
+#   maliciosa (`suspicious`, índice 0-based).
+# - Si cambia un diagrama: node training/academy/extract_diagrams.mjs
+#   (la fuente es boceto.html, nunca editar los SVG a mano).
+
+academy:
+  title: Academia
+  attacks:
+    - id: lfi
+      name: LFI
+      full: Local File Inclusion
+      tagline: "Leer archivos del servidor vía la petición"
+      plain: "El atacante engaña al servidor para que le muestre archivos internos que nunca debió ver."
+      mitre: T1083
+      diagram: diagrams/lfi.svg
+      what_it_is: |
+        Inclusión local de archivos: el servidor abre un archivo que
+        controla quien hace la petición, en vez de servir sólo lo
+        publicado. Con `../` se sale del directorio previsto y se
+        llega a ficheros del sistema.
+      how_it_looks: |
+        Un parámetro con `../../` y una respuesta 200 que devuelve el
+        contenido crudo del archivo. En los logs: una petición con
+        puntos suspensivos en el parámetro y un tamaño raro.
+      what_to_search: |
+        Buscá `../` o `%2e%2e` en parámetros de query y de body.
+        Alertá ante respuestas 200 con contenido de `/etc/`, `/proc/`
+        o rutas de Windows.
+      practice:
+        - snippet:
+            - "10.66.4.12  GET /img/logo.png  200  8421"
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.12  GET /descarga?archivo=../../etc/passwd  200  2048"
+            - "10.66.4.19  POST /login  302  512"
+            - "10.66.4.12  GET /img/banner.jpg  200  15330"
+            - "10.66.4.19  GET /api/productos  200  3477"
+          suspicious: [2]
+          teach: |
+            El `../` en el parámetro con un 200 que devuelve contenido
+            del sistema es LFI: el servidor abrió un archivo que
+            debía quedar fuera del alcance de la petición.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["SQL Injection", "Cross-Site Scripting",
+                      "Local File Inclusion", "Server-Side Request Forgery"]
+            answer: 2
+
+    - id: sqli
+      name: SQL Injection
+      full: Inyección SQL
+      tagline: "Inyectar SQL en una query por input no saneado"
+      plain: "El atacante mete código de base de datos en un campo de formulario para que la BD le obedezca."
+      mitre: T1190
+      diagram: diagrams/sqli.svg
+      what_it_is: |
+        Código de consulta pegado por un input que el servidor
+        concatena sin sanear. El atacante cambia el sentido del
+        `SELECT` y la base de datos le devuelve filas que nunca
+        debió ver.
+      how_it_looks: |
+        Comillas o `OR 1=1` en un parámetro y una respuesta con mucha
+        más filas que la esperada — o un 500 con error `SQLSTATE`.
+        En los logs: payloads SQL en la query string.
+      what_to_search: |
+        Buscá comillas, `UNION SELECT` y `OR '1'='1` en parámetros.
+        Alertá ante respuestas 200 con conteo de filas anómalo o 500
+        con stacktrace de base de datos.
+      practice:
+        - snippet:
+            - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila"
+            - "10.66.4.12  GET /api/prod?id=7  200  · 1 fila"
+            - "10.66.4.12  GET /api/prod?id=1'%20OR%20'1'='1  200  · 37 filas"
+            - "10.66.4.19  GET /api/perfil  200  · ok"
+            - "10.66.4.12  GET /api/prod?id=3  200  · 1 fila"
+            - "10.66.4.19  POST /login  302  · redirige"
+          suspicious: [2]
+          teach: |
+            Comillas que rompen la query y una respuesta con filas de
+            más: el WHERE original fue anulado. Ese es el momento
+            exacto de la inyección.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Command Injection", "SQL Injection",
+                      "Cross-Site Scripting", "Insecure Direct Object Reference"]
+            answer: 1
+
+    - id: webshell
+      name: Web Shell
+      full: Shell web alojada
+      tagline: "Un archivo subido que ejecuta comandos a demanda"
+      plain: "Sube un archivo que parece una imagen, pero en realidad es una terminal remota del servidor."
+      mitre: T1505.003
+      diagram: diagrams/webshell.svg
+      what_it_is: |
+        Un archivo con código de servidor (`.php`, `.jsp`) subido a un
+        directorio público: por fuera parece una imagen, por dentro
+        ejecuta lo que le pidan. Cada POST es una orden de la shell.
+      how_it_looks: |
+        Un upload que devuelve 200 y guarda en `/uploads/`, seguido de
+        POST cortos a ese archivo con un parámetro de comando. La
+        respuesta no trae HTML: trae salida cruda de terminal.
+      what_to_search: |
+        Buscá POST a archivos `.php` estáticos con parámetros de
+        comando y respuestas sin cuerpo HTML. Contrastá los directorios
+        de upload contra los archivos creados.
+      practice:
+        - snippet:
+            - "10.66.4.12  GET /uploads/img.php  200  842"
+            - "10.66.4.12  GET /img/logo.png  200  8421"
+            - "10.66.4.12  POST /uploads/img.php?cmd=id  200  37"
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.19  POST /login  302  512"
+            - "10.66.4.12  GET /uploads/foto.jpg  200  22140"
+          suspicious: [2]
+          teach: |
+            Un POST corto a un `.php` estático con parámetro de
+            comando, y una respuesta que es salida de terminal en vez
+            de HTML: alguien dejó una shell en el servidor.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Cross-Site Scripting", "Cross-Site Request Forgery",
+                      "Server-Side Request Forgery", "Web Shell"]
+            answer: 3
+
+    - id: phishing
+      name: Phishing
+      full: Suplantación de identidad
+      tagline: "Suplantar una identidad para robar credenciales"
+      plain: "Un correo que finge ser de alguien de confianza para que la víctima escriba su contraseña en un sitio falso."
+      mitre: T1566.002
+      diagram: diagrams/phishing.svg
+      what_it_is: |
+        Un correo que finge ser de alguien de confianza y lleva a un
+        sitio falso con forma del real. La víctima escribe su
+        contraseña y ésta viaja al atacante.
+      how_it_looks: |
+        Dominios typosquatting (letras cambiadas, guiones extra),
+        remitentes que no coinciden con el dominio real y un POST de
+        credenciales a un host que nunca fue el oficial.
+      what_to_search: |
+        Buscá dominios nuevos que parezcan oficiales. Contrastá el
+        host de cada POST de login contra la lista de dominios
+        oficiales de la empresa.
+      practice:
+        - snippet:
+            - "10.66.4.12  GET /  host=app.test  200"
+            - "10.66.4.12  GET /login  host=app.test  200"
+            - "10.66.4.12  POST /login  host=micros0ft-support.test  200  63B"
+            - "10.66.4.19  GET /api/perfil  host=app.test  200"
+            - "10.66.4.12  GET /favicon.ico  host=app.test  200"
+            - "10.66.4.19  POST /login  host=app.test  302"
+          suspicious: [2]
+          teach: |
+            El POST de credenciales fue a un dominio typosquatting, no
+            al oficial. Cambiando un par de letras, el formulario luce
+            idéntico y la contraseña viaja al atacante.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Phishing", "Vishing", "Watering Hole", "Scareware"]
+            answer: 0
+
+    - id: aitm
+      name: AiTM
+      full: Robo de sesión
+      tagline: "Interceptar el login entre la víctima y el portal real"
+      plain: "Un intermediario finge ser el sitio de login: la víctima le entrega la clave y hasta el código MFA."
+      mitre: T1557
+      diagram: diagrams/aitm.svg
+      what_it_is: |
+        Un intermediario se pone entre la víctima y el portal real:
+        copia el login, reenvía la contraseña y hasta el código MFA,
+        y se queda con la cookie de sesión ya autenticada.
+      how_it_looks: |
+        Login exitoso desde una IP que no se veía, seguido de la
+        misma cookie usada desde otro lugar. El dominio puede ser el
+        correcto (proxy transparente) o uno apuntando al atacante.
+      what_to_search: |
+        Buscá sesiones que viajen de IP en IP con la misma cookie.
+        Contrastá la IP del sign-in con la geolocalización habitual
+        del usuario.
+      practice:
+        - snippet:
+            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in ok · IP 10.66.4.44 · cookie reutilizada"
+            - "MFA satisfied · 00:04 s después"
+            - "Sign-out · IP 10.66.4.12"
+            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "Token refresh · IP 10.66.4.12"
+          suspicious: [1]
+          teach: |
+            Una cookie de sesión reutilizada desde una IP nueva
+            después de un login limpio: alguien está reenviando las
+            sesiones — la firma del intermediario.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Session Fixation", "Credential Stuffing",
+                      "Adversary-in-the-Middle", "Kerberoasting"]
+            answer: 2
+
+    - id: bruteforce
+      name: Fuerza bruta
+      full: Brute Force
+      tagline: "Probar contraseñas hasta que una entre"
+      plain: "Prueba cientos de contraseñas hasta que una deje pasar al atacante."
+      mitre: T1110
+      diagram: diagrams/bruteforce.svg
+      what_it_is: |
+        El atacante prueba contraseñas una tras otra contra la misma
+        cuenta hasta que una entra. Sin lista de usuarios: paciencia
+        y velocidad.
+      how_it_looks: |
+        Una ráfaga de fallos de autenticación del mismo usuario en
+        pocos segundos y, al final de la ráfaga, un éxito. En
+        auth.log: `Failed password` ×N seguido de `Accepted password`.
+      what_to_search: |
+        Contá fallos de login por usuario en ventanas de 60 segundos.
+        Un pico de fallos con un éxito al final es la firma.
+      practice:
+        - snippet:
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.19  POST /login  302  512"
+            - "10.66.4.77  Failed password for admin port 51022  401"
+            - "10.66.4.77  Failed password for admin port 51023  401"
+            - "10.66.4.77  Failed password for admin port 51024  401"
+            - "10.66.4.77  Accepted password for admin port 51025  200"
+            - "10.66.4.19  GET /api/productos  200  3477"
+          suspicious: [5]
+          teach: |
+            Tres fallos seguidos del mismo usuario y un éxito en la
+            misma ventana: no es una contraseña olvidada, es una
+            ráfaga que encontró la correcta.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Pass-the-Hash", "Brute Force",
+                      "Credential Stuffing", "Password Spraying"]
+            answer: 1
+
+    - id: c2
+      name: C2
+      full: Beaconing y DNS tunneling
+      tagline: "El malware consulta a su dueño en intervalo regular"
+      plain: "El malware instalado avisa a su dueño cada cierto tiempo, como si fuera un reloj."
+      mitre: T1071.001
+      diagram: diagrams/c2.svg
+      what_it_is: |
+        El malware instalado consulta a su dueño para recibir
+        órdenes: beaconing con período casi perfecto, a veces
+        escondido en DNS. La empresa lo ve como tráfico normal.
+      how_it_looks: |
+        Mismo destino con intervalo constante — el tráfico humano
+        nunca es tan parejo. Si va por DNS: consultas largas y raras
+        a un dominio poco común.
+      what_to_search: |
+        Histogramá el tiempo entre peticiones al mismo destino.
+        Período constante = beacon. Revisá los dominios con consultas
+        de longitud inusual.
+      practice:
+        - snippet:
+            - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
+            - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
+            - "POST /update → 10.66.4.42  200  · hace 60.0s · jitter 0%"
+            - "GET /favicon.ico → 10.66.4.19  200  · hace 9.7s"
+            - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
+            - "GET /logo.png → 10.66.4.19  200  · hace 0.6s"
+          suspicious: [2]
+          teach: |
+            Un destino distinto con período exacto de 60 segundos y
+            jitter 0%: el tráfico humano es irregular; un beacon no.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Lateral Movement", "Privilege Escalation",
+                      "Data Exfiltration", "Command and Control"]
+            answer: 3
+
+    - id: exfil
+      name: Exfiltración de datos
+      full: Exfiltration
+      tagline: "Sacar los datos del perímetro"
+      plain: "Después de robar, los datos se envían hacia afuera en gran volumen."
+      mitre: T1567
+      diagram: diagrams/exfil.svg
+      what_it_is: |
+        Después de robar, los datos salen del perímetro:
+        empaquetados, renombrados para disfrazarlos y subidos a un
+        servicio que el atacante controla.
+      how_it_looks: |
+        Volúmenes salientes enormes a un destino nuevo, casi siempre
+        a deshoras. Un `.jpg` de 480 MB o un PUT con Content-Length
+        de cientos de megabytes.
+      what_to_search: |
+        Top de bytes salientes por destino y hora. Un destino sin
+        historial con gigabytes = investigar.
+      practice:
+        - snippet:
+            - "sal 443 → app.test  12MB  · 14:22  · normal"
+            - "sal 443 → app.test  8MB  · 14:25  · normal"
+            - "sal 443 → 10.66.9.31  480MB  · 03:14  · destino sin historial"
+            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → app.test  11MB  · 14:31  · normal"
+            - "sal 80 → app.test  2MB  · 14:33  · normal"
+          suspicious: [2]
+          teach: |
+            480 MB hacia un destino sin historial a las 03:14:
+            volumen enorme, hora rara y host nuevo — la trinidad de
+            la exfiltración.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Exfiltration", "Discovery",
+                      "Collection", "Defense Evasion"]
+            answer: 0
+
+    - id: mfa-fatigue
+      name: MFA fatigue
+      full: Agotamiento de MFA
+      tagline: "Cansar con pushes hasta que aprueben uno"
+      plain: "Con la contraseña en mano, manda avisos MFA sin parar hasta que la víctima aprueba uno por cansancio."
+      mitre: T1621
+      diagram: diagrams/mfa-fatigue.svg
+      what_it_is: |
+        Con la contraseña ya en mano, el atacante dispara desafíos
+        MFA sin parar. La víctima rechaza nueve, y al décimo —
+        cansada— aprueba. El segundo factor queda salteado.
+      how_it_looks: |
+        Ráfaga de desafíos MFA denegados en minutos, seguida de una
+        aprobación y un sign-in desde la IP del atacante.
+      what_to_search: |
+        Contá desafíos MFA por cuenta en ventanas cortas. Denegados
+        ×N + aprobación inmediata = fatigue.
+      practice:
+        - snippet:
+            - "MFA denied · l.vega@empresa.test · 14:02"
+            - "MFA denied · l.vega@empresa.test · 14:03"
+            - "MFA denied · l.vega@empresa.test · 14:05"
+            - "MFA approved · l.vega@empresa.test · 14:06 (tras 9 denegados)"
+            - "Sign-in success · IP 10.66.4.91 · 14:06"
+            - "MFA denied · p.sosa@empresa.test · 15:11"
+          suspicious: [3]
+          teach: |
+            Nueve denegados y una aprobación en la misma ventana: la
+            víctima cedió por cansancio, no por convicción. Después,
+            el sign-in desde la IP del atacante.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Adversary-in-the-Middle", "Brute Force",
+                      "MFA Fatigue", "Credential Stuffing"]
+            answer: 2
+
+    - id: cred-dump
+      name: Robo de credenciales
+      full: Volcado de LSASS
+      tagline: "Vuelcar la memoria para robar hashes y seguir lateral"
+      plain: "Un programa extrae las contraseñas guardadas en la memoria de Windows."
+      mitre: T1003.001
+      diagram: diagrams/cred-dump.svg
+      what_it_is: |
+        Un proceso sin firma extrae la memoria de `lsass.exe`, donde
+        Windows guarda hashes y credenciales en claro. Con esos
+        hashes se sigue el movimiento lateral.
+      how_it_looks: |
+        Sysmon 10: un binario desconocido abriendo `lsass.exe` con
+        `ACCESS_VM_READ`, y después un `.dmp` grande en una carpeta
+        temporal.
+      what_to_search: |
+        Alertá ante cualquier `lsass.exe` como target de acceso a
+        memoria salvo los procesos firmados de Microsoft. Vigilá la
+        creación de `.dmp` fuera de las herramientas oficiales.
+      practice:
+        - snippet:
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - "Sysmon 10 · procdump.exe → lsass.exe · ACCESS_VM_READ"
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
+          suspicious: [2]
+          teach: |
+            Un binario sin firma con `ACCESS_VM_READ` sobre
+            `lsass.exe`: los procesos de Microsoft leen lsass
+            legítimamente, un dump de contraseñas no.
+          junior:
+            question: "¿Qué ataque muestra este registro?"
+            options: ["Pass-the-Hash", "OS Credential Dumping",
+                      "Process Injection", "Scheduled Task"]
+            answer: 1
