@@ -51,6 +51,7 @@ Solo stdlib: sin Flask, sin npm, sin build. Escucha únicamente en loopback.
 import json
 import mimetypes
 import os
+import re
 import sys
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -2211,7 +2212,23 @@ def api_interview_rubric(payload):
 def api_academy(_payload):
     doc = academy.load_academy()
     return {"ok": True, **academy.public_view(doc),
-            "progress": academy.progress(PROGRESS)}
+            "progress": academy.progress(PROGRESS),
+            "hacker": _academy_hacker()}
+
+
+def _academy_hacker():
+    """
+    {"gif": "/img/academy/hacker-<hash>.gif", "png": …} — `None` si
+    faltan los assets (el cliente lo tolera; el glob no miente: sólo
+    reporta archivos que existen).
+    """
+    gif = png = None
+    for p in sorted(ACADEMY_IMG.glob("*")):
+        if p.suffix == ".gif":
+            gif = f"/img/academy/{p.name}"
+        elif p.suffix == ".png":
+            png = f"/img/academy/{p.name}"
+    return {"gif": gif, "png": png} if (gif or png) else None
 
 
 def api_academy_judge(payload):
@@ -2428,6 +2445,17 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # no imagen de Brian.
           "/img/ref-fields.svg": "img/ref-fields.svg"}
 
+# ◆ Academia — assets del personaje (plan Task 5): el GIF animado y su
+# PNG hermano (prefers-reduced-motion) viven en training/academy/img/
+# con el hash sha256[:8] en el nombre. Las claves salen de un glob de
+# ARCHIVOS REALES: el request nunca construye rutas → traversal
+# imposible por diseño.
+ACADEMY_IMG = ROOT / "training" / "academy" / "img"
+for _p in sorted(ACADEMY_IMG.glob("*")):
+    if _p.suffix in (".gif", ".png"):
+        STATIC[f"/img/academy/{_p.name}"] = \
+            f"../training/academy/img/{_p.name}"
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "SOCSim/1.0"
@@ -2449,8 +2477,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        # Sin caché: la consola refleja el estado de la sesión en disco.
-        self.send_header("Cache-Control", "no-store")
+        # Caché: sólo el asset versionado de ◆ Academia (hash en el
+        # nombre = URL inmutable, plan Task 5) — el carve-out queda
+        # limitado por regex al patrón versionado. Todo lo demás sigue
+        # sin cachear: la consola refleja el estado de la sesión en disco.
+        upath = urlparse(self.path).path
+        cache = ("public, max-age=31536000, immutable"
+                 if re.fullmatch(r"/img/academy/hacker-[0-9a-f]{8}\.(gif|png)",
+                                 upath)
+                 else "no-store")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         try:
             self.wfile.write(data)
