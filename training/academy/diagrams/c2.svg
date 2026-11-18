@@ -1,0 +1,59 @@
+<svg class="dg" viewBox="0 0 760 450">
+    <text class="lbl" x="16" y="32">CÓMO OCURRE — PASO A PASO</text>
+    <text class="cat" x="744" y="32">RED</text>
+    <line class="ar" x1="184" y1="133" x2="200" y2="133"/>
+    <line class="ar" x1="372" y1="133" x2="388" y2="133"/>
+    <line class="ar" x1="560" y1="133" x2="576" y2="133"/>
+    <circle class="pk p1" cx="186" cy="133" r="6"/>
+    <circle class="pk p2" cx="374" cy="133" r="6"/>
+    <circle class="pk p3" cx="562" cy="133" r="6"/>
+    
+    <polygon class="bx " points="25,50 171,50 181,60 181,206 171,216 25,216 15,206 15,60"/>
+    <circle class="num " cx="31" cy="74" r="11"/><text class="nt " x="31" y="78">1</text>
+    <text class="ti" x="49" y="78">Malware</text>
+    
+    <rect class="scr" x="25" y="92" width="146" height="114" rx="3"/>
+    <rect class="sbar" x="26" y="93" width="144" height="14"/>
+    <text class="sapp" x="31" y="103">TERMINAL</text><circle class="sdot" cx="159" cy="99" r="2"/><circle class="sdot" cx="164" cy="99" r="2"/><circle class="sdot" cx="169" cy="99" r="2"/>
+    <g class="st1"><text class="srow" x="31" y="121"><tspan class="s-p">$ </tspan></text><text class="srow" x="31" y="134"><tspan class="s-c ty">beacon --host 198.51.100.90</tspan></text><text class="srow" x="31" y="147"><tspan class="s-c ty">       --interval 60</tspan></text><text class="srow" x="31" y="160"><tspan class="s-o">instalado · segundo plano</tspan></text><text class="srow" x="31" y="173"><tspan class="s-o">sin ventana ni ícono</tspan><tspan class="cur">▌</tspan></text></g>
+    <polygon class="bx mal" points="213,50 359,50 369,60 369,206 359,216 213,216 203,206 203,60"/>
+    <circle class="num mal" cx="219" cy="74" r="11"/><text class="nt mal" x="219" y="78">2</text>
+    <text class="ti" x="237" y="78">Beacon</text>
+    
+    <rect class="scr" x="213" y="92" width="146" height="114" rx="3"/>
+    <rect class="sbar" x="214" y="93" width="144" height="14"/>
+    <text class="sapp" x="219" y="103">HTTP REQUEST</text><circle class="sdot" cx="347" cy="99" r="2"/><circle class="sdot" cx="352" cy="99" r="2"/><circle class="sdot" cx="357" cy="99" r="2"/>
+    <g class="st2"><text class="srow" x="219" y="121"><tspan class="s-c">POST /update HTTP/1.1</tspan></text><text class="srow" x="219" y="134"><tspan class="s-o">Host: sync-node.test</tspan></text><text class="srow" x="219" y="147"><tspan class="s-o">t=00:00.0 · t=01:00.0 …</tspan></text><text class="srow" x="219" y="160"><tspan class="s-h">cada 60.0 s, sin fallar</tspan></text></g>
+    <polygon class="bx " points="401,50 547,50 557,60 557,206 547,216 401,216 391,206 391,60"/>
+    <circle class="num " cx="407" cy="74" r="11"/><text class="nt " x="407" y="78">3</text>
+    <text class="ti" x="425" y="78">Servidor C2</text>
+    
+    <rect class="scr" x="401" y="92" width="146" height="114" rx="3"/>
+    <rect class="sbar" x="402" y="93" width="144" height="14"/>
+    <text class="sapp" x="407" y="103">RESPUESTA</text><circle class="sdot" cx="535" cy="99" r="2"/><circle class="sdot" cx="540" cy="99" r="2"/><circle class="sdot" cx="545" cy="99" r="2"/>
+    <g class="st3"><text class="srow" x="407" y="121"><tspan class="s-c">HTTP/1.1 200 OK</tspan></text><text class="srow" x="407" y="134"><tspan class="s-o">body: task=enum,upload</tspan></text><text class="srow" x="407" y="147"><tspan class="s-o">el dueño manda órdenes</tspan></text><text class="srow" x="407" y="160"><tspan class="s-o">la empresa no lo ve</tspan></text></g>
+    <polygon class="bx " points="589,50 735,50 745,60 745,206 735,216 589,216 579,206 579,60"/>
+    <circle class="num " cx="595" cy="74" r="11"/><text class="nt " x="595" y="78">4</text>
+    <text class="ti" x="613" y="78">Carga</text>
+    
+    <rect class="scr" x="589" y="92" width="146" height="114" rx="3"/>
+    <rect class="sbar" x="590" y="93" width="144" height="14"/>
+    <text class="sapp" x="595" y="103">TERMINAL</text><circle class="sdot" cx="723" cy="99" r="2"/><circle class="sdot" cx="728" cy="99" r="2"/><circle class="sdot" cx="733" cy="99" r="2"/>
+    <g class="st4"><text class="srow" x="595" y="121"><tspan class="s-p">&gt; </tspan></text><text class="srow" x="595" y="134"><tspan class="s-c">whoami</tspan></text><text class="srow" x="595" y="147"><tspan class="s-o">CORP\svc_backup</tspan></text><text class="srow" x="595" y="160"><tspan class="s-o">luego: sube datos</tspan></text><text class="srow" x="595" y="173"><tspan class="s-o">repite en 60 s</tspan></text></g>
+    <line class="con" x1="286" y1="216" x2="470" y2="246"/>
+    
+    <polygon class="pbox" points="206,246 740,246 750,256 750,386 740,396 206,396 196,386 196,256"/>
+    <text class="pl" x="206" y="266">PISTA: ASÍ SE VE EN LOS LOGS</text>
+    <text class="pfile" x="742" y="266">▸ proxy.log</text>
+    <rect class="loghl" x="202" y="287" width="544" height="15" rx="2"/>
+    <text class="lg " x="206" y="282">POST /update 198.51.100.42  200  · 60.0s</text><text class="lg hl" x="206" y="299">POST /update 198.51.100.42  200  · +60.0s · jitter 0%</text><text class="lg " x="206" y="316">GET /style.css 198.51.100.42  200  · intervalo aleatorio</text>
+    <text class="pn" x="206" y="340">Qué mirar: mismo destino con período constante (jitter 0%)</text>
+    <line class="psep" x1="206" y1="354" x2="740" y2="354"/>
+    <text class="lootl" x="206" y="376">LO QUE GANA EL ATAQUE:</text>
+    <text class="lootv" x="392" y="376">Órdenes desde el atacante</text>
+    <circle class="lootdot" cx="734" cy="372" r="5"/>
+    
+    <line class="hack-con" x1="100" y1="246" x2="96" y2="218"/>
+    <text class="hacklbl" x="100" y="372">el atacante, desde su compu</text>
+    <text class="cap" x="16" y="430">Se ve en logs: mismo destino con período constante · el tráfico humano nunca es tan parejo</text>
+  </svg>
