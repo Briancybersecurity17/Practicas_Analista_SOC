@@ -3622,10 +3622,12 @@ function closeAcademia() {
   // El botón "✕" cierra el overlay ENTERO sin importar si había un
   // detalle abierto — limpiar acá evita heredar un "volver" viejo.
   ACADEMIA_EVENTS.back = null;
-  if (SH.academiaBack && SH.academiaBack.focus) {
-    SH.academiaBack.focus({ preventScroll: true });
-  }
+  // Primero se suelta la referencia y DESPUÉS se devuelve el foco: si
+  // focus() lanzara (nodo ya desprendido del DOM), el ref stale no
+  // queda colgado hasta la próxima apertura (fix review final).
+  const back = SH.academiaBack;
   SH.academiaBack = null;
+  if (back && back.focus) back.focus({ preventScroll: true });
 }
 
 function renderAcademiaList() {
