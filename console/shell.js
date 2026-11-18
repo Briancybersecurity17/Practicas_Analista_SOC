@@ -175,6 +175,8 @@ const SH = {
   judge: null,      // la respuesta en curso de un drill / escalado
   ref: null,        // la referencia de Event IDs, cacheada
   refBack: null,    // a qué elemento devolver el foco al cerrarla
+  academia: null,   // catálogo de ◆ Academia (GET /api/academy), cacheado
+  academiaBack: null, // foco a devolver al cerrar el overlay de Academia
   sel: 0,           // ítem seleccionado del menú, para las flechas
   // Acordeón del mapa de Entrenamiento: qué bloque está abierto. null = aún no
   // decidido (renderPath calcula el primero); "" = el usuario lo cerró a
@@ -3528,6 +3530,314 @@ function wireReference() {
   }, true);
 }
 
+/* ── ◆ Academia (spec Academia §3.3, plan Task 7) ─────────────────────────
+   Mismo molde que Referencias: overlay .ref-* reutilizado, estado en SH,
+   `ACADEMIA_EVENTS.back` para el Esc jerárquico (lista ← detalle) y
+   teardown con innerHTML = "" al cerrar (§3.5.1: el diagrama montado se
+   descarta, no queda memoria del SVG ni del <img> del personaje).
+   El catálogo GET viene SANITIZADO (sin answer/suspicious/teach): la
+   única verdad de corrección llega en la respuesta del juez. */
+const ACADEMIA_EVENTS = { back: null };
+const ACADEMIA = { id: null, unit: null, sel: null, judged: null };
+
+function academiaMode() {
+  let m = null;
+  try { m = localStorage.getItem("soc-academia-mode"); } catch (e) { m = null; }
+  return (m === "junior" || m === "advanced") ? m : "junior";
+}
+
+function academiaOpen() { return !q("#academia-overlay").hidden; }
+
+/* Escape del texto hacia innerHTML: misma disciplina que mdBlock — el
+ * texto del currículo entra como texto, nunca como marcado. */
+function acEsc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function acSolved(id, mode) {
+  const ex = (((SH.academia || {}).progress) || {}).exercises || {};
+  const e = ex[id + ":" + mode];
+  return !!(e && e.solved);
+}
+
+function academiaCounts() {
+  const attacks = ((SH.academia || {}).attacks) || [];
+  const out = { junior: 0, advanced: 0 };
+  for (const a of attacks) {
+    if (acSolved(a.id, "junior")) out.junior++;
+    if (acSolved(a.id, "advanced")) out.advanced++;
+  }
+  return out;
+}
+
+function acCountHtml() {
+  const n = (((SH.academia || {}).attacks) || []).length;
+  const c = academiaCounts();
+  return `<span>Junior <b>${c.junior}/${n}</b></span>`
+    + `<span>Avanzado <b>${c.advanced}/${n}</b></span>`;
+}
+
+function setAcademiaCrumb(parts) {
+  const el = q("#academia-title");
+  el.replaceChildren();
+  parts.forEach((p, i) => {
+    if (i) el.append(node("span", "ref-crumb-sep", "▸"));
+    const last = i === parts.length - 1 && parts.length > 1;
+    el.append(node("span", last ? "ref-crumb-here" : "ref-crumb-root", p));
+  });
+}
+
+async function openAcademia() {
+  if (!SH.academia) {
+    const r = await api("/api/academy");
+    if (!r.ok) {
+      window.SOCConsole.toast(r.error || "No se pudo cargar la Academia", true);
+      return;
+    }
+    SH.academia = r;
+  }
+  // El radio del modo persistido se setea en CADA apertura (el HTML sale
+  // sin checked: la fuente de verdad es localStorage).
+  const radio = q(`input[name="ac-mode"][value="${academiaMode()}"]`);
+  if (radio) radio.checked = true;
+  SH.academiaBack = document.activeElement;
+  renderAcademiaList();
+  q("#academia-overlay").hidden = false;
+  const first = q("#academia-body .ac-card") || q("#btn-academia-close");
+  if (first && first.focus) first.focus({ preventScroll: true });
+}
+
+function closeAcademia() {
+  q("#academia-overlay").hidden = true;
+  // Teardown (§3.5.1): el diagrama y el <img> del personaje se
+  // descartan; reabrir vuelve a renderizar desde el cacheado en SH.
+  q("#academia-body").innerHTML = "";
+  ACADEMIA.id = null;
+  ACADEMIA.unit = null;
+  ACADEMIA.sel = null;
+  ACADEMIA.judged = null;
+  // El botón "✕" cierra el overlay ENTERO sin importar si había un
+  // detalle abierto — limpiar acá evita heredar un "volver" viejo.
+  ACADEMIA_EVENTS.back = null;
+  if (SH.academiaBack && SH.academiaBack.focus) {
+    SH.academiaBack.focus({ preventScroll: true });
+  }
+  SH.academiaBack = null;
+}
+
+function renderAcademiaList() {
+  const attacks = ((SH.academia || {}).attacks) || [];
+  ACADEMIA_EVENTS.back = null;
+  ACADEMIA.id = null;
+  ACADEMIA.unit = null;
+  ACADEMIA.sel = null;
+  ACADEMIA.judged = null;
+  setAcademiaCrumb(["Entrenamiento", "Academia"]);
+
+  const cards = attacks.map((a) => {
+    const j = acSolved(a.id, "junior");
+    const v = acSolved(a.id, "advanced");
+    return `<button class="ac-card" data-ac="${acEsc(a.id)}">`
+      + `<h3>${acEsc(a.name)}</h3>`
+      + `<p class="ac-full">${acEsc(a.full)}</p>`
+      + `<p class="ac-tag">${acEsc(a.tagline)}</p>`
+      + `<div class="ac-badges">`
+      + (a.mitre ? `<span class="ac-mitr">${acEsc(a.mitre)}</span>` : "")
+      + `<span class="ac-done${j ? " on" : ""}">${j ? "✓ Junior" : "Junior"}</span>`
+      + `<span class="ac-done${v ? " on" : ""}">${v ? "✓ Avanzado" : "Avanzado"}</span>`
+      + `</div></button>`;
+  }).join("");
+
+  q("#academia-body").innerHTML =
+    `<div class="ac-count">${acCountHtml()}</div>`
+    + `<div class="ac-list">${cards}</div>`;
+}
+
+function renderAcademiaDetail(id) {
+  const doc = SH.academia;
+  const ataque = (((doc || {}).attacks) || []).find((a) => a.id === id);
+  if (!ataque) return;
+  ACADEMIA.id = id;
+  ACADEMIA.unit = 0;
+  ACADEMIA.sel = null;
+  ACADEMIA.judged = null;
+  ACADEMIA_EVENTS.back = renderAcademiaList;
+  setAcademiaCrumb(["Entrenamiento", "Academia", ataque.name]);
+
+  // Personaje: <img> HTML hermano del SVG (§4.3). Con
+  // prefers-reduced-motion el JS elige el PNG estático hermano.
+  let hackerImg = "";
+  const hacker = (doc || {}).hacker;
+  if (hacker) {
+    const src = prefersReducedMotion() ? hacker.png : hacker.gif;
+    if (src) {
+      hackerImg = `<img class="ac-hacker" src="${src}" `
+        + `loading="lazy" decoding="async" alt="">`;
+    }
+  }
+
+  q("#academia-body").innerHTML =
+    `<div class="ac-count">${acCountHtml()}</div>`
+    + `<div class="ac-actions"><button class="small ghost" data-ac-back>`
+    + `← Academia</button></div>`
+    + `<div class="ac-detail">`
+    + `<h3>${acEsc(ataque.name)}</h3>`
+    + `<p class="ac-sub">${acEsc(ataque.full)}`
+    + (ataque.mitre
+      ? ` · <span class="ac-mitr">${acEsc(ataque.mitre)}</span>` : "")
+    + `</p>`
+    + `<p class="ac-sec">Qué es</p><div>${mdBlock(ataque.what_it_is)}</div>`
+    + `<p class="ac-sec">Cómo se ve</p><div>${mdBlock(ataque.how_it_looks)}</div>`
+    + `<p class="ac-sec">Qué buscar</p><div>${mdBlock(ataque.what_to_search)}</div>`
+    + `<p class="ac-plain"><span class="lblp">EN POCAS PALABRAS</span>`
+    + `${acEsc(ataque.plain)}</p>`
+    + `<div class="ac-diagram">${ataque.diagram}${hackerImg}</div>`
+    + `<div id="ac-practice"></div>`
+    + `</div>`;
+  renderPractice();
+}
+
+function acSnippetHtml(unit, mode) {
+  const judged = ACADEMIA.judged;
+  const rows = unit.snippet.map((line, i) => {
+    let cls = "ac-row";
+    if (!judged && mode === "advanced" && ACADEMIA.sel === i) cls += " sel";
+    if (judged && (judged.suspicious || []).indexOf(i) !== -1) cls += " hit";
+    return `<div class="${cls}" data-line="${i}">`
+      + `<span class="ac-ln">${i + 1}</span>`
+      + `<span>${acEsc(line)}</span></div>`;
+  }).join("");
+  const pick = (!judged && mode === "advanced") ? " pick" : "";
+  return `<div class="ac-snip${pick}">${rows}</div>`;
+}
+
+function renderPractice() {
+  const ataque = (((SH.academia || {}).attacks) || [])
+    .find((a) => a.id === ACADEMIA.id);
+  const box = q("#ac-practice");
+  if (!ataque || !box) return;
+  const unit = ataque.practice[ACADEMIA.unit] || ataque.practice[0];
+  const mode = academiaMode();
+  const judged = ACADEMIA.judged;
+  const parts = [];
+
+  parts.push(acSnippetHtml(unit, mode));
+
+  if (!judged && mode === "junior") {
+    parts.push(`<p class="ac-sec">Pregunta</p>`);
+    parts.push(`<div class="ac-teach">${acEsc(unit.junior.question)}</div>`);
+    parts.push('<div class="ac-opts">'
+      + unit.junior.options.map((o, i) =>
+        `<label><input type="radio" name="ac-jun" value="${i}">`
+        + `<span>${acEsc(o)}</span></label>`).join("")
+      + "</div>");
+    parts.push('<div class="ac-actions">'
+      + '<button class="small" data-ac-judge>Responder</button></div>');
+  } else if (!judged) {
+    parts.push('<p class="ac-jun-invite">Marcá la línea obviamente '
+      + 'maliciosa y tocá Verificar.</p>');
+    parts.push(`<div class="ac-actions"><button class="small" data-ac-judge`
+      + (ACADEMIA.sel === null ? " disabled" : "") + `>Verificar</button>`);
+    parts.push("</div>");
+  } else {
+    parts.push(`<div class="ac-verdict ${judged.correct ? "ok" : "bad"}">`
+      + `${judged.correct
+        ? "✓ Correcto — esa es la línea."
+        : "✗ Casi — mirá la línea resaltada."}</div>`);
+    parts.push(`<div class="ac-teach">${mdBlock(judged.teach)}</div>`);
+    if (mode === "junior") {
+      parts.push('<p class="ac-jun-invite">En Avanzado tendrías que '
+        + 'marcarla.</p>');
+    }
+  }
+
+  box.innerHTML = parts.join("");
+  // Los contadores globales viven también en el detalle: el juez los
+  // re-renderiza con la práctica (spec §3.4).
+  const counts = document.querySelectorAll(".ac-count");
+  for (const el2 of counts) el2.innerHTML = acCountHtml();
+}
+
+async function judgeAcademia() {
+  const mode = academiaMode();
+  const payload = { id: ACADEMIA.id, unit: ACADEMIA.unit, mode };
+  if (mode === "junior") {
+    const checked = q('input[name="ac-jun"]:checked');
+    if (!checked) {
+      window.SOCConsole.toast("Elegí una opción primero", true);
+      return;
+    }
+    payload.choice = parseInt(checked.value, 10);
+  } else {
+    if (ACADEMIA.sel === null) return;
+    payload.line = ACADEMIA.sel;
+  }
+  const r = await api("/api/academy/judge", payload);
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo corregir", true);
+    return;
+  }
+  ACADEMIA.judged = { correct: !!r.correct, teach: r.teach || "",
+                      suspicious: r.suspicious || [] };
+  if (SH.academia) SH.academia.progress = r.progress;
+  renderPractice();
+}
+
+function wireAcademia() {
+  q("#btn-academia-close").addEventListener("click", closeAcademia);
+
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-academia-open]")) openAcademia();
+  });
+
+  // Delegación sobre el body: lista (tarjeta → detalle), detalle
+  // (← Academia), filas del snippet (selección en Avanzado) y juez.
+  q("#academia-body").addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (!t) return;
+    if (t.closest("[data-ac-back]")) { renderAcademiaList(); return; }
+    const card = t.closest(".ac-card");
+    if (card && card.dataset.ac) { renderAcademiaDetail(card.dataset.ac); return; }
+    const row = t.closest(".ac-row");
+    if (row && q("#academia-body .ac-snip.pick")) {
+      ACADEMIA.sel = parseInt(row.dataset.line, 10);
+      renderPractice();
+      return;
+    }
+    if (t.closest("[data-ac-judge]")) judgeAcademia();
+  });
+
+  // Toggle de modo: persiste en localStorage y cambia la cara de la
+  // MISMA práctica (la pertenecía a la cara anterior → se limpia).
+  q("#academia-overlay").addEventListener("change", (ev) => {
+    const t = ev.target;
+    if (!t || t.name !== "ac-mode") return;
+    try { localStorage.setItem("soc-academia-mode", t.value); }
+    catch (e) { /* modo sin persistencia: el default "junior" sigue */ }
+    ACADEMIA.sel = null;
+    ACADEMIA.judged = null;
+    if (ACADEMIA.id) renderPractice();
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (academiaOpen()) {
+      // Con Academia abierta, Esc NO vuelve al menú: el listener del
+      // menú escucha en burbuja, así que hay que cortarle el evento
+      // acá (mismo motivo de captura que wireReference). Mientras
+      // ACADEMIA_EVENTS.back tenga función, Esc sube un nivel (detalle
+      // → lista); sólo cierra el overlay entero en la lista.
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        if (ACADEMIA_EVENTS.back) { ACADEMIA_EVENTS.back(); return; }
+        closeAcademia();
+      }
+      return;
+    }
+  }, true);
+}
+
 /* ── Organización ACME: Endpoint Security (SPEC-v2.5-EDR.md §4) ────────
  * Vive fuera de cualquier caso — se abre desde el menú principal, no
  * desde "Analizar alertas". El EDR es la primera sub-sección del mapa;
@@ -5502,9 +5812,12 @@ function bootShell() {
   // `wireReference` va PRIMERO porque su listener de teclado es de captura y
   // tiene que poder cortarle el Esc al del menú. `wireTeacherChat` es el
   // mismo motivo: su propio Esc de captura tiene que poder cortarle el
-  // evento al del menú.
+  // evento al del menú. `wireAcademia` comparte el motivo: su Esc de
+  // captura (jerárquico, detalle → lista → cerrar) tiene que poder
+  // cortarle el evento al del menú también.
   wireReference();
   wireTeacherChat();
+  wireAcademia();
   wireSplash();
   wireMenu();
   wireTraining();
