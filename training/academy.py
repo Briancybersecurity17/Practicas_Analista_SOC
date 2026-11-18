@@ -1,0 +1,234 @@
+"""
+Motor puro de ◆ Academia (spec §3.1).
+
+QUÉ GUARDA Y POR QUÉ
+─────────────────────
+Las 10 fichas de ataques (currículo genérico, anti-fuga §4.4) con sus
+diagramas inlineados, los dos jueces (opción múltiple y "señalar la
+línea sospechosa") y el progreso propio en `academia.json`.
+
+Acá NO hay HTTP, HTML ni estado global: funciones con contrato exacto.
+Los endpoints (console/server.py) y la UI (console/shell.js) son
+wrappers delgados sobre estas — si algún día cambia una regla de
+corrección, la consola y la CLI cambian juntas.
+
+EL PROGRESO VIVE EN SU PROPIO ARCHIVO
+─────────────────────────────────────
+`<perfil>/academia.json`, jamás `training.json`: la pista de
+entrenamiento tiene su gate de desbloqueo (spec-v2 §8) y mezclar los
+contadores la rompería. Calca la semántica de progress_track:
+`solved` pegajoso (un intento incorrecto posterior no lo deshace),
+`first_try` sólo si acertó al primero, `solved_at` ISO-8601 con Z.
+"""
+
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+ACADEMY_DIR = Path(__file__).resolve().parent / "academy"
+YAML_PATH = Path(__file__).resolve().parent / "academy.yaml"
+
+# Diagrama: sólo rutas planas dentro de academy/diagrams/ — el patrón
+# es el guard de traversal (nunca "..", nunca absoluto).
+DIAGRAM_RE = re.compile(r"diagrams/[a-z0-9-]+\.svg")
+MITRE_RE = re.compile(r"T\d{4}(\.\d{3})?")
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _text(v):
+    return isinstance(v, str) and bool(v.strip())
+
+
+def validate(doc):
+    """
+    [] = doc válido; si no, un error en español por problema encontrado.
+
+    Valida el currículo ANTES de inlinear diagramas (los paths son
+    rutas) — load_academy() la usa como gate.
+    """
+    attacks = doc.get("attacks") if isinstance(doc, dict) else None
+    if not isinstance(attacks, list) or not attacks:
+        return ["el doc no tiene 'attacks'."]
+
+    errs = []
+    seen = set()
+    for i, a in enumerate(attacks):
+        if not isinstance(a, dict):
+            errs.append(f"ataque #{i + 1}: no es un mapping.")
+            continue
+        where = f"ataque #{i + 1}"
+
+        aid = a.get("id")
+        if not _text(aid):
+            errs.append(f"{where}: falta 'id'.")
+        elif aid in seen:
+            errs.append(f"{where}: id duplicado '{aid}'.")
+        else:
+            seen.add(aid)
+
+        # "EN POCAS PALABRAS" (§4.3) — una frase encima del diagrama.
+        if not _text(a.get("plain")):
+            errs.append(f"{where}: falta 'plain'.")
+
+        mitre = a.get("mitre")
+        if mitre is not None and not (
+                isinstance(mitre, str) and MITRE_RE.fullmatch(mitre)):
+            errs.append(f"{where}: mitre '{mitre}' no es T####(.###)?.")
+
+        d = a.get("diagram")
+        if not isinstance(d, str) or not DIAGRAM_RE.fullmatch(d):
+            errs.append(f"{where}: diagrama '{d}' debe ser "
+                        "diagrams/<id>.svg.")
+        elif not (ACADEMY_DIR / d).is_file():
+            errs.append(f"{where}: diagrama '{d}' no existe.")
+
+        practice = a.get("practice")
+        if not isinstance(practice, list) or not practice:
+            errs.append(f"{where}: 'practice' vacío.")
+            continue
+        for j, u in enumerate(practice):
+            if not isinstance(u, dict):
+                errs.append(f"{where}: práctica #{j + 1} no es un mapping.")
+                continue
+            uwhere = f"{where} práctica #{j + 1}"
+
+            snip = u.get("snippet")
+            snip_len = len(snip) if isinstance(snip, list) else 0
+            if snip_len < 6:
+                errs.append(f"{uwhere}: snippet con menos de 6 líneas.")
+
+            # v1: exactamente una línea sospechosa, dentro del snippet.
+            sus = u.get("suspicious")
+            if (not isinstance(sus, list) or len(sus) != 1
+                    or type(sus[0]) is not int
+                    or not (0 <= sus[0] < snip_len)):
+                errs.append(f"{uwhere}: 'suspicious' debe ser [índice] "
+                            "único dentro del snippet.")
+
+            if not _text(u.get("teach")):
+                errs.append(f"{uwhere}: falta 'teach'.")
+
+            junior = u.get("junior")
+            opts = junior.get("options") if isinstance(junior, dict) else None
+            ans = junior.get("answer") if isinstance(junior, dict) else None
+            if not isinstance(opts, list) or len(opts) != 4:
+                errs.append(f"{uwhere}: junior necesita 4 opciones.")
+            elif type(ans) is not int or not (0 <= ans < len(opts)):
+                errs.append(f"{uwhere}: junior.answer fuera de options.")
+    return errs
+
+
+def grade_choice(unit, choice):
+    """
+    Corrige una respuesta Junior (opción múltiple).
+    ValueError con payload mal tipado (el endpoint lo traduce en 400).
+    """
+    junior = unit.get("junior") or {}
+    opts = junior.get("options") or []
+    if type(choice) is not int or not (0 <= choice < len(opts)):
+        raise ValueError("choice debe ser un índice de opción (int).")
+    return {"correct": choice == junior.get("answer"),
+            "teach": unit.get("teach") or ""}
+
+
+def grade_lines(unit, line):
+    """
+    Corrige una respuesta Avanzada (índice de la línea sospechosa).
+    ValueError con payload mal tipado.
+    """
+    snip = unit.get("snippet") or []
+    if type(line) is not int or not (0 <= line < len(snip)):
+        raise ValueError("line debe ser un índice del snippet (int).")
+    return {"correct": line in (unit.get("suspicious") or []),
+            "teach": unit.get("teach") or ""}
+
+
+def _load_dir(profile_dir):
+    p = Path(profile_dir) / "academia.json"
+    if not p.is_file():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def record(profile_dir, attack_id, mode, correct):
+    """
+    Un intento en `<perfil>/academia.json` — devuelve el progreso
+    completo. Semántica calcada de progress_track: solved pegajoso,
+    first_try sólo en el acierto del intento 1.
+    """
+    base = Path(profile_dir)
+    base.mkdir(parents=True, exist_ok=True)
+    data = _load_dir(base)
+    exercises = data.setdefault("exercises", {})
+    key = f"{attack_id}:{mode}"
+    e = exercises.setdefault(key, {"attempts": 0, "solved": False,
+                                   "solved_at": None, "first_try": False})
+    e["attempts"] += 1
+    if correct and not e["solved"]:
+        e["solved"] = True
+        e["solved_at"] = now()
+        e["first_try"] = e["attempts"] == 1
+    (base / "academia.json").write_text(
+        json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    return data
+
+
+def progress(profile_dir):
+    """Progreso del perfil; {} si todavía no hay academia.json."""
+    return _load_dir(profile_dir)
+
+
+def public_view(doc):
+    """
+    Catálogo para el GET: NUNCA answer/suspicious/teach (anti-fuga
+    §4.4 — sólo el juez post-respuesta los revela).
+    """
+    attacks = []
+    for a in doc.get("attacks", []):
+        out = {k: a[k] for k in
+               ("id", "name", "full", "tagline", "plain", "mitre",
+                "diagram", "what_it_is", "how_it_looks", "what_to_search")
+               if k in a and a[k] is not None}
+        units = []
+        for u in a.get("practice", []):
+            junior = u.get("junior") or {}
+            units.append({
+                "snippet": list(u.get("snippet") or []),
+                "junior": {"question": junior.get("question"),
+                           "options": list(junior.get("options") or [])},
+            })
+        out["practice"] = units
+        attacks.append(out)
+    return {"title": doc.get("title", "Academia"), "attacks": attacks}
+
+
+def load_academy():
+    """
+    academy.yaml validado + diagramas inlineados (path → texto SVG).
+    ValueError con todos los errores si el currículo no valida.
+    """
+    try:
+        raw = yaml.safe_load(YAML_PATH.read_text(encoding="utf-8"))
+    except OSError as e:
+        raise ValueError(f"academy.yaml ilegible: {e}")
+    doc = (raw or {}).get("academy") if isinstance(raw, dict) else None
+    if not isinstance(doc, dict):
+        raise ValueError("academy.yaml: falta la clave 'academy'.")
+    errs = validate(doc)
+    if errs:
+        raise ValueError("\n".join(errs))
+    for a in doc["attacks"]:
+        a["diagram"] = (ACADEMY_DIR / a["diagram"]).read_text(
+            encoding="utf-8")
+    return doc
