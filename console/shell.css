@@ -3121,9 +3121,9 @@ tr.mon-detail > td::after {
 /* MITRE como fila propia antes del resumen (F11): desde 2026-11-17
    usa la MISMA plantilla del grid (mon-dt-grid + label mon-dt-k) — con
    flex propio el label quedaba desviado a la izquierda de la columna
-   de labels. El label va centrado porque la celda del valor (chips) es
-   más alta que una línea de texto. */
-.mon-dt-mitre .mon-dt-k { align-self: center; }
+   de labels. 2026-11-18: el valor es texto plano (una línea, igual
+   que el resto de filas), así que el label no necesita centrado —
+   hereda el stretch del grid como los demás. */
 /* Pase 3: murió el pie de acciones del detalle — el panel cierra con
    QUÉ PASÓ y los botones (canal + Endpoint →) viven en la fila. */
 

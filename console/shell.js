@@ -3978,12 +3978,13 @@ function monitoringDetail(alert, status) {
   // MITRE antes del resumen (antes iba al pie, mezclado con los
   // botones). Fila alineada a la plantilla del grid desde 2026-11-17:
   // con flex propio el label quedaba desviado de la columna de labels.
+  // 2026-11-18 (pedido de Brian): el valor se NORMALIZA como el resto
+  // del detalle — texto plano con las técnicas unidas por coma, sin
+  // encerrar en chips (era la única caja del grid).
   if (alert.mitre && alert.mitre.length) {
     const mitre = node("div", "mon-dt-grid mon-dt-mitre");
     mitre.append(node("span", "mon-dt-k", "MITRE ATT&CK"));
-    const mitreV = node("span", "mon-dt-v chips");
-    for (const t of alert.mitre) mitreV.append(node("span", "chip", t));
-    mitre.append(mitreV);
+    mitre.append(node("span", "mon-dt-v", alert.mitre.join(", ")));
     dt.append(mitre);
   }
 
@@ -4272,9 +4273,9 @@ async function openCaseManagement(alertId) {
   // El resto de los campos libres del YAML (hostname, IPs, URL, lo que
   // tenga cada alerta según su tipo) — sin esto, una alerta is_case:
   // false no muestra NADA para investigar (hallazgo de la revisión
-  // final). severity ya se ve en Monitoring; mitre ya se ve como chips
-  // arriba de la fila; status/scenario/is_case/id son metadatos
-  // internos, no datos de la alerta.
+  // final). severity ya se ve en Monitoring; mitre ya se ve como texto
+  // plano en la fila del detalle; status/scenario/is_case/id son
+  // metadatos internos, no datos de la alerta.
   const SKIP = new Set(["id", "rule", "summary", "alert_type", "severity",
                         "mitre", "status", "scenario", "is_case"]);
   const LABELS = {
