@@ -3555,10 +3555,12 @@ function acEsc(s) {
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+// Progreso con la forma de spec §3.4:
+// `progress = {"<ataque>": {"junior"|"advanced": {attempts, …}}}`.
 function acSolved(id, mode) {
-  const ex = (((SH.academia || {}).progress) || {}).exercises || {};
-  const e = ex[id + ":" + mode];
-  return !!(e && e.solved);
+  const p = (SH.academia || {}).progress || {};
+  const m = p[id];
+  return !!(m && m[mode] && m[mode].solved);
 }
 
 function academiaCounts() {

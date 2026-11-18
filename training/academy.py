@@ -164,16 +164,17 @@ def _load_dir(profile_dir):
 def record(profile_dir, attack_id, mode, correct):
     """
     Un intento en `<perfil>/academia.json` — devuelve el progreso
-    completo. Semántica calcada de progress_track: solved pegajoso,
+    completo. Forma de la spec §3.4 (autoridad vinculante):
+    `{"<ataque>": {"junior"|"advanced": {attempts, solved, solved_at,
+    first_try}}}`. Semántica calcada de progress_track: solved pegajoso,
     first_try sólo en el acierto del intento 1.
     """
     base = Path(profile_dir)
     base.mkdir(parents=True, exist_ok=True)
     data = _load_dir(base)
-    exercises = data.setdefault("exercises", {})
-    key = f"{attack_id}:{mode}"
-    e = exercises.setdefault(key, {"attempts": 0, "solved": False,
-                                   "solved_at": None, "first_try": False})
+    modes = data.setdefault(attack_id, {})
+    e = modes.setdefault(mode, {"attempts": 0, "solved": False,
+                                "solved_at": None, "first_try": False})
     e["attempts"] += 1
     if correct and not e["solved"]:
         e["solved"] = True
