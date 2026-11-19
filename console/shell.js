@@ -3896,27 +3896,34 @@ function toggleAcademiaNotes() {
   }
 }
 
-// Arrastre por la cabecera con pointer events (sin librerías): al
-// primer movimiento la ventana pasa de right/top a left/top y se
-// mantiene dentro del viewport.
+// Arrastre por la cabecera con pointer events (sin librerías).
+// Ojo (bug 2026-11-19): el posicionamiento absoluto de la ventana es
+// contra .ref-sheet (offsetParent), NO contra el viewport — usar
+// getBoundingClientRect directo como left/top hace saltar la ventana
+// al agarrarla, porque se le suma el offset de la hoja.
 function wireAcademiaNotesDrag() {
   const win = q("#ac-notes");
   const head = win && win.querySelector(".ac-notes-head");
   if (!head) return;
   head.addEventListener("pointerdown", (ev) => {
     if (ev.target.closest("button")) return; // el ✕ no arrastra
+    const sheet = win.offsetParent || document.body;
+    const sr = sheet.getBoundingClientRect();
+    const ox = sr.left + sheet.clientLeft; // origen del padding box
+    const oy = sr.top + sheet.clientTop;
     const r = win.getBoundingClientRect();
-    win.style.left = `${r.left}px`;
-    win.style.top = `${r.top}px`;
     win.style.right = "auto";
+    win.style.left = `${r.left - ox}px`;
+    win.style.top = `${r.top - oy}px`;
     const dx = ev.clientX - r.left;
     const dy = ev.clientY - r.top;
     head.setPointerCapture(ev.pointerId);
     const move = (e2) => {
-      const x = Math.min(Math.max(e2.clientX - dx, 0),
-                         window.innerWidth - win.offsetWidth);
-      const y = Math.min(Math.max(e2.clientY - dy, 0),
-                         window.innerHeight - win.offsetHeight);
+      // Clamp dentro de la hoja (misma referencia: ox/oy).
+      const x = Math.min(Math.max(e2.clientX - dx - ox, 0),
+                         Math.max(sheet.clientWidth - win.offsetWidth, 0));
+      const y = Math.min(Math.max(e2.clientY - dy - oy, 0),
+                         Math.max(sheet.clientHeight - win.offsetHeight, 0));
       win.style.left = `${x}px`;
       win.style.top = `${y}px`;
     };
