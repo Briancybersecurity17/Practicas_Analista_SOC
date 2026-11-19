@@ -3877,7 +3877,7 @@ function acNotesHtml(ataque, page) {
       + `<td>${acEsc(String(p.why || ""))}</td></tr>`).join("");
   if (!rows) return "";
   return `<table class="ac-notes-table">`
-    + `<thead><tr><th>Carácter</th><th>Codificado</th>`
+    + `<thead><tr><th>Elemento</th><th>Cómo se ve</th>`
     + `<th>Qué significa</th></tr></thead>`
     + `<tbody>${rows}</tbody></table>`;
 }

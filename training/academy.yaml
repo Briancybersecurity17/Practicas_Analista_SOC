@@ -39,12 +39,13 @@ academy:
         (botón en la cabecera). Alertá ante respuestas 200 con
         contenido de `/etc/`, `/proc/` o rutas de Windows.
       # Tabla de códigos: ventana flotante "Notas" (enmienda
-      # 2026-11-19) — 3 columnas (Carácter | Codificado | Qué
+      # 2026-11-19) — 3 columnas (Elemento | Cómo se ve | Qué
       # significa) con significados en una frase simple. Sólo teoría
-      # pública; la ventana se cierra al salir de la ficha. Ronda 3c:
-      # 22 filas en 2 páginas de 12 (pie con paginación, la ventana
-      # no crece) — página 1 = las del ataque, página 2 = comillas,
-      # HTML, ruta Windows y doble encoding.
+      # pública; la ventana se cierra al salir de la ficha. Ronda 5:
+      # tabla COMPLETA de codificación URL — 32 filas en 3 páginas
+      # de 12 (pie con paginación, la ventana no crece): página 1 =
+      # las del ataque, página 2 = comillas, HTML y ruta Windows,
+      # página 3 = los símbolos de URL que faltaban.
       notes:
         - char: "espacio"
           enc: "%20"
@@ -113,6 +114,37 @@ academy:
         - char: "doble encoding"
           enc: "%252e"
           why: "Un %2e codificado otra vez: hay que decodificar dos veces"
+        # ── Página 3 (ronda 5): tabla completa de URL ─────────────
+        - char: "salto de línea"
+          enc: "%0A"
+          why: "Fin de línea: tampoco se puede escribir en una URL"
+        - char: "retorno"
+          enc: "%0D"
+          why: "Retorno de carro: siempre va antes del salto de línea"
+        - char: "("
+          enc: "%28"
+          why: "Paréntesis que abre en la URL"
+        - char: ")"
+          enc: "%29"
+          why: "Paréntesis que cierra en la URL"
+        - char: ","
+          enc: "%2C"
+          why: "Coma: separa valores en algunos parámetros"
+        - char: "!"
+          enc: "%21"
+          why: "Signo de exclamación"
+        - char: "*"
+          enc: "%2A"
+          why: "Asterisco: comodín en algunos servicios"
+        - char: "$"
+          enc: "%24"
+          why: "Dólar: marca variables en el servidor"
+        - char: "{ y }"
+          enc: "%7B / %7D"
+          why: "Llaves: agrupan valores en algunos parámetros"
+        - char: "[ y ]"
+          enc: "%5B / %5D"
+          why: "Corchetes: marcan índices de un arreglo"
       practice:
         - snippet:
             - "10.66.4.12  GET /img/logo.png  200  8421"
@@ -283,40 +315,49 @@ academy:
         consulta? Abrí **Notas** (botón en la cabecera). Alertá ante
         respuestas 200 con conteo de filas anómalo o 500 con
         stacktrace de base de datos.
-      # Tabla de códigos (ronda 4): los caracteres que rompen una
-      # consulta y cómo viajan codificados en la URL. Sólo teoría
-      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      # Notas = teoría de la sección (ronda 5): los payloads que
+      # rompen la consulta y cómo se ven en la respuesta y en el
+      # log. Sólo teoría pública; la ventana pagina si pasa de 12.
       notes:
         - char: "'"
           enc: "%27"
-          why: "Cierra un texto y deja la consulta sin sentido"
+          why: "Cierra el texto y deja la consulta sin sentido"
         - char: "\""
           enc: "%22"
           why: "Comilla doble: también rompe la consulta"
         - char: "espacio"
           enc: "%20"
-          why: "Separa las palabras de la consulta"
+          why: "Separa las palabras del payload en la URL"
+        - char: "OR '1'='1"
+          enc: "%20OR%20%271%27%3D%271"
+          why: "Condición siempre verdadera: devuelve todas las filas"
+        - char: "UNION SELECT"
+          enc: "UNION%20SELECT"
+          why: "Pega otra consulta y agrega filas a la respuesta"
+        - char: "--"
+          enc: "%2D%2D"
+          why: "Comentario: tapa el resto de la consulta"
+        - char: "#"
+          enc: "%23"
+          why: "Comentario en MySQL: tapa lo que sigue"
+        - char: "/* */"
+          enc: "%2F%2A / %2A%2F"
+          why: "Comentario multilinea: parte el payload en trozos"
         - char: ";"
           enc: "%3B"
           why: "Termina la consulta y empieza otra"
-        - char: "#"
-          enc: "%23"
-          why: "Comentario: tapa lo que sigue de la query"
-        - char: "--"
-          enc: "%2D%2D"
-          why: "Comentario: borra el resto de la línea"
-        - char: "("
-          enc: "%28"
-          why: "Abre los paréntesis de una función"
-        - char: ")"
-          enc: "%29"
-          why: "Cierra los paréntesis de una función"
+        - char: "( )"
+          enc: "%28 / %29"
+          why: "Abren y cierran funciones como SLEEP() o CONCAT()"
         - char: "="
           enc: "%3D"
           why: "Compara valores en la condición"
-        - char: "@"
-          enc: "%40"
-          why: "Marca variables en el servidor de base de datos"
+        - char: "filas de más"
+          enc: "200 · 37 filas"
+          why: "La respuesta trae más filas: el SELECT cambió de sentido"
+        - char: "SQLSTATE"
+          enc: "error 500"
+          why: "La BD escupe el error y delata la consulta rota"
       practice:
         - snippet:
             - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila"
@@ -467,18 +508,21 @@ academy:
         sobre los caracteres de comando? Abrí **Notas**
         (botón en la cabecera). Contrastá los directorios de upload
         contra los archivos creados.
-      # Tabla de códigos (ronda 4): caracteres de comandos y código
-      # cómo viajan codificados en la URL. Sólo teoría pública.
+      # Notas = teoría de la sección (ronda 5): el código de la
+      # shell y las órdenes del POST. Sólo teoría pública.
       notes:
-        - char: "<"
-          enc: "%3C"
-          why: "Abre una etiqueta: así empieza el código PHP"
-        - char: ">"
-          enc: "%3E"
-          why: "Cierra una etiqueta de código"
-        - char: "?"
-          enc: "%3F"
-          why: "Marca dónde empiezan los parámetros"
+        - char: "<?php"
+          enc: "%3C%3Fphp"
+          why: "Abre el código PHP: así empieza la shell"
+        - char: "?>"
+          enc: "%3F%3E"
+          why: "Cierra el código PHP"
+        - char: "cmd="
+          enc: "cmd%3D"
+          why: "El parámetro que lleva la orden al servidor"
+        - char: "id / whoami"
+          enc: "cmd=id"
+          why: "Primeras órdenes: quién sos y qué hay"
         - char: ";"
           enc: "%3B"
           why: "Separa un comando de otro"
@@ -491,15 +535,18 @@ academy:
         - char: "`"
           enc: "%60"
           why: "Ejecuta lo que está adentro como comando"
-        - char: "/"
-          enc: "%2F"
-          why: "Separa las partes de la ruta"
-        - char: "\\"
-          enc: "%5C"
-          why: "Barra invertida de Windows"
+        - char: "../"
+          enc: "%2E%2E%2F"
+          why: "Sube de carpetas desde el directorio de upload"
+        - char: "/uploads/"
+          enc: "%2Fuploads%2F"
+          why: "Dónde cae el archivo subido en el servidor"
         - char: "espacio"
           enc: "%20"
           why: "Separa el comando de sus argumentos"
+        - char: "salida cruda"
+          enc: "sin HTML"
+          why: "La respuesta no trae página: es texto de terminal"
       practice:
         - snippet:
             - "10.66.4.12  GET /uploads/img.php  200  842"

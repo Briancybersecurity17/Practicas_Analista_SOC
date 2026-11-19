@@ -2335,9 +2335,9 @@ button.cred-save:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent, #4da3ff) 8%, transparent);
 }
 .ac-notes-table td:last-child { padding-right: 0; }
-/* Carácter: la clave de la fila, con peso. */
+/* Elemento: la clave de la fila, con peso. */
 .ac-notes-ch { font-weight: 600; }
-/* Codificado: etiqueta con caja — se ve copiable, no texto plano. */
+/* Cómo se ve: etiqueta con caja — se ve copiable, no texto plano. */
 .ac-notes-table code {
   display: inline-block;
   padding: 1px 6px;
