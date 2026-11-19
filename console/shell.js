@@ -3625,6 +3625,7 @@ async function openAcademia() {
 }
 
 function closeAcademia() {
+  closeAcademiaNotes();
   q("#academia-overlay").hidden = true;
   // Teardown (§3.5.1): el diagrama y el <img> del personaje se
   // descartan; reabrir vuelve a renderizar desde el cacheado en SH.
@@ -3646,6 +3647,11 @@ function closeAcademia() {
 
 function renderAcademiaList() {
   const attacks = ((SH.academia || {}).attacks) || [];
+  // Volver a la lista = cambiar de pantalla: la ventana de Notas se
+  // cierra y el botón desaparece (vuelve en el detalle).
+  closeAcademiaNotes();
+  const notesBtn = q("[data-ac-notes]");
+  if (notesBtn) notesBtn.hidden = true;
   ACADEMIA_EVENTS.back = null;
   ACADEMIA.id = null;
   ACADEMIA.unit = null;
@@ -3682,6 +3688,9 @@ function renderAcademiaDetail(id) {
   ACADEMIA.judged = null;
   ACADEMIA_EVENTS.back = renderAcademiaList;
   setAcademiaCrumb(["Entrenamiento", "Academia", ataque.name]);
+  // El botón de Notas es sólo del detalle de la ficha.
+  const notesBtn = q("[data-ac-notes]");
+  if (notesBtn) notesBtn.hidden = false;
 
   // Personaje: <img> HTML hermano del SVG (§4.3). Con
   // prefers-reduced-motion el JS elige el PNG estático hermano.
@@ -3841,8 +3850,92 @@ async function judgeAcademia() {
   renderPractice();
 }
 
+// ── Notas de la ficha (enmienda 2026-11-19) ─────────────────────────
+// Ventana flotante arrastrable con la tabla de códigos: teoría
+// pública para consultar sin salir del ejercicio. Vive FUERA de
+// #academia-body, así que cambiar unidad/modo no la toca; se cierra
+// al volver a la lista o al cerrar el overlay entero.
+
+function acNotesHtml(ataque) {
+  const rows = (((ataque || {}).notes) || []).map((p) =>
+    `<tr><td><code>${acEsc(String(p.sym || ""))}</code></td>`
+    + `<td>${acEsc(String(p.mean || ""))}</td></tr>`).join("");
+  if (!rows) return "";
+  return `<table class="ac-notes-table">`
+    + `<thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>`
+    + `<tbody>${rows}</tbody></table>`;
+}
+
+function closeAcademiaNotes() {
+  const win = q("#ac-notes");
+  if (win) win.hidden = true;
+  const btn = q("[data-ac-notes]");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+function toggleAcademiaNotes() {
+  const win = q("#ac-notes");
+  if (!win) return;
+  const ataque = (((SH.academia || {}).attacks) || [])
+    .find((a) => a.id === ACADEMIA.id);
+  if (!ataque) return;
+  if (win.hidden) {
+    const html = acNotesHtml(ataque);
+    if (!html) {
+      window.SOCConsole.toast("Esta ficha todavía no tiene notas", true);
+      return;
+    }
+    win.querySelector(".ac-notes-body").innerHTML = html;
+    win.hidden = false;
+    const btn = q("[data-ac-notes]");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+  } else {
+    closeAcademiaNotes();
+  }
+}
+
+// Arrastre por la cabecera con pointer events (sin librerías): al
+// primer movimiento la ventana pasa de right/top a left/top y se
+// mantiene dentro del viewport.
+function wireAcademiaNotesDrag() {
+  const win = q("#ac-notes");
+  const head = win && win.querySelector(".ac-notes-head");
+  if (!head) return;
+  head.addEventListener("pointerdown", (ev) => {
+    if (ev.target.closest("button")) return; // el ✕ no arrastra
+    const r = win.getBoundingClientRect();
+    win.style.left = `${r.left}px`;
+    win.style.top = `${r.top}px`;
+    win.style.right = "auto";
+    const dx = ev.clientX - r.left;
+    const dy = ev.clientY - r.top;
+    head.setPointerCapture(ev.pointerId);
+    const move = (e2) => {
+      const x = Math.min(Math.max(e2.clientX - dx, 0),
+                         window.innerWidth - win.offsetWidth);
+      const y = Math.min(Math.max(e2.clientY - dy, 0),
+                         window.innerHeight - win.offsetHeight);
+      win.style.left = `${x}px`;
+      win.style.top = `${y}px`;
+    };
+    const up = () => {
+      head.removeEventListener("pointermove", move);
+      head.removeEventListener("pointerup", up);
+      head.removeEventListener("pointercancel", up);
+    };
+    head.addEventListener("pointermove", move);
+    head.addEventListener("pointerup", up);
+    head.addEventListener("pointercancel", up);
+  });
+}
+
 function wireAcademia() {
   q("#btn-academia-close").addEventListener("click", closeAcademia);
+
+  // Notas: botón de la cabecera, ✕ de la ventana y arrastre.
+  q("[data-ac-notes]").addEventListener("click", toggleAcademiaNotes);
+  q("[data-ac-notes-close]").addEventListener("click", closeAcademiaNotes);
+  wireAcademiaNotesDrag();
 
   document.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-academia-open]")) openAcademia();

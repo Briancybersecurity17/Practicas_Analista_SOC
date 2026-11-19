@@ -1270,10 +1270,26 @@
           <span>Avanzado</span>
         </label>
       </div>
+      <!-- Notas (enmienda 2026-11-19): ventana flotante arrastrable
+           con la tabla de códigos. Sólo en el detalle de la ficha y
+           vive FUERA de #academia-body: cambiar unidad/modo re-renderiza
+           sólo el body, así que la nota persiste mientras la ficha
+           siga abierta. -->
+      <button class="small ghost" data-ac-notes hidden
+              aria-expanded="false" aria-controls="ac-notes">Notas</button>
       <span class="ref-hint">Esc para cerrar</span>
       <button class="small ghost" id="btn-academia-close"
               aria-label="Cerrar Academia">✕</button>
     </header>
+    <div class="ac-notes" id="ac-notes" hidden role="note"
+         aria-label="Notas de la ficha">
+      <div class="ac-notes-head">
+        <span>Notas</span>
+        <button class="small ghost" data-ac-notes-close
+                aria-label="Cerrar Notas">✕</button>
+      </div>
+      <div class="ac-notes-body"></div>
+    </div>
     <div class="ref-body" id="academia-body"></div>
   </div>
 </div>

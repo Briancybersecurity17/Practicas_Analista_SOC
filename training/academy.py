@@ -89,6 +89,22 @@ def validate(doc):
         elif not (ACADEMY_DIR / d).is_file():
             errs.append(f"{where}: diagrama '{d}' no existe.")
 
+        # Notas de la ficha (enmienda 2026-11-19): OPCIONAL — tabla de
+        # códigos a mano del investigador en la ventana flotante. Sólo
+        # teoría pública; si está, lista de pares sym/mean usables.
+        notes = a.get("notes")
+        if notes is not None:
+            if not isinstance(notes, list) or not notes:
+                errs.append(f"{where}: 'notes' debe ser una lista no "
+                            "vacía de pares sym/mean.")
+            else:
+                for k, p in enumerate(notes):
+                    if (not isinstance(p, dict)
+                            or not _text(p.get("sym"))
+                            or not _text(p.get("mean"))):
+                        errs.append(f"{where}: notes #{k + 1} debe tener "
+                                    "'sym' y 'mean' no vacíos.")
+
         practice = a.get("practice")
         if not isinstance(practice, list) or not practice:
             errs.append(f"{where}: 'practice' vacío.")
@@ -280,6 +296,11 @@ def public_view(doc):
                ("id", "name", "full", "tagline", "plain", "mitre",
                 "diagram", "what_it_is", "how_it_looks", "what_to_search")
                if k in a and a[k] is not None}
+        # Notas: teoría pública (tabla de códigos para la ventana
+        # flotante del investigador) — ningún secreto vive acá.
+        if isinstance(a.get("notes"), list):
+            out["notes"] = [dict(p) for p in a["notes"]
+                            if isinstance(p, dict)]
         units = []
         for u in a.get("practice", []):
             junior = u.get("junior") or {}

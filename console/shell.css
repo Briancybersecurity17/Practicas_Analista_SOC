@@ -2210,6 +2210,68 @@ button.cred-save:hover:not(:disabled) {
 .ac-nav button:disabled { opacity: .35; cursor: default; }
 .ac-nav button:disabled:hover { background: none; }
 
+/* ── Notas de la ficha (enmienda 2026-11-19): ventana flotante
+   arrastrable con la tabla de códigos. Heredada de .ac-sheet (tokens
+   de placa); z-index sobre el body porque es hermana del mismo.
+   Radio var(--r) — nunca pill (regla de casa). */
+.ac-notes {
+  position: absolute;
+  top: 56px;
+  right: 16px;
+  z-index: 5;
+  width: min(340px, 86%);
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+}
+.ac-notes[hidden] { display: none; }
+.ac-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px 7px 12px;
+  background: var(--bg-raised, #1b222c);
+  border-bottom: 1px solid var(--line, #262e3a);
+  font: 700 11px var(--mono, ui-monospace, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fg, #d6dde6);
+  /* Arrastre por la cabecera (pointer events, sin librerías). */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ac-notes-head:active { cursor: grabbing; }
+.ac-notes-body { padding: 10px 12px; overflow: auto; max-height: 46vh; }
+.ac-notes-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.ac-notes-table th {
+  text-align: left;
+  padding: 3px 8px 5px 0;
+  font: 700 10px var(--mono, ui-monospace, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+  border-bottom: 1px solid var(--line, #262e3a);
+}
+.ac-notes-table td {
+  padding: 5px 8px 5px 0;
+  vertical-align: top;
+  color: var(--fg, #d6dde6);
+  border-bottom: 1px solid color-mix(in srgb, var(--line, #262e3a) 60%, transparent);
+}
+.ac-notes-table td:last-child { padding-right: 0; }
+.ac-notes-table code {
+  font: 600 12px var(--mono, ui-monospace, monospace);
+  color: var(--accent, #4da3ff);
+}
+
 /* ── diagramas .dg (boceto de familia v3.1 → tokens) ──────────────────────
    Mapeo idéntico al del extractor: los hex que el markup ya no trae
    viven acá como var(--…) y el tema claro/oscuro se hereda de una
