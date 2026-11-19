@@ -4,9 +4,9 @@
     <line class="ar" x1="184" y1="133" x2="200" y2="133"/>
     <line class="ar" x1="372" y1="133" x2="388" y2="133"/>
     <line class="ar" x1="560" y1="133" x2="576" y2="133"/>
-    <circle class="pk p1" cx="186" cy="133" r="6"/>
-    <circle class="pk p2" cx="374" cy="133" r="6"/>
-    <circle class="pk p3" cx="562" cy="133" r="6"/>
+    <line class="arf" x1="184" y1="133" x2="200" y2="133"/>
+    <line class="arf f2" x1="372" y1="133" x2="388" y2="133"/>
+    <line class="arf f3" x1="560" y1="133" x2="576" y2="133"/>
     
     <polygon class="bx " points="25,50 171,50 181,60 181,206 171,216 25,216 15,206 15,60"/>
     <circle class="num " cx="31" cy="74" r="11"/><text class="nt " x="31" y="78">1</text>

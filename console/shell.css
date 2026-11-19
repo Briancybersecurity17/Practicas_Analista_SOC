@@ -2218,14 +2218,28 @@ button.cred-save:hover:not(:disabled) {
   fill: none;
   marker-end: url(#arw);
 }
-.dg .pk {
-  fill: var(--accent, #4da3ff);
-  opacity: 0;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent, #4da3ff) 90%, transparent));
-  animation: travel 2.7s linear infinite;
+/* Segmento secuencial — variante D del boceto aprobado (reemplaza a las
+   bolitas .pk): .arf es la línea doble sobre el riel .ar con las MISMAS
+   coords (16px exactos en los 10 SVG). Un segmento de 4px (25% del riel)
+   entra por x1, recorre y sale por x2 dentro de SU ranura de 0.9s; los
+   delays 0/.9/1.8 encadenan las 3 flechas sin solape — una luz a la vez.
+   El 4/40/16 y las ventanas de arwPulse van hardcodeados: si cambia la
+   geometría de las flechas, mover dasharray, keyframes y delays (mismo
+   acoplamiento comentado que url(#arw) — van juntos). Estado estático
+   (offset 4, marker none): riel tenue sin luz ni punta encendida —
+   reduced-motion queda estático. */
+.dg .arf {
+  stroke: var(--accent, #4da3ff);
+  stroke-width: 2.5;
+  fill: none;
+  stroke-dasharray: 4 40;
+  stroke-dashoffset: 4;
+  marker-end: none;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent, #4da3ff) 80%, transparent));
+  animation: arwPulse 2.7s linear infinite;
 }
-.dg .pk.p2 { animation-delay: .45s; }
-.dg .pk.p3 { animation-delay: .9s; }
+.dg .arf.f2 { animation-delay: .9s; }
+.dg .arf.f3 { animation-delay: 1.8s; }
 
 .dg .con {
   stroke: var(--alta, #fb8500);
@@ -2314,12 +2328,19 @@ button.cred-save:hover:not(:disabled) {
 .dg .st4 .srow:nth-child(3) { animation-delay: .28s; }
 .dg .st4 .srow:nth-child(4) { animation-delay: .42s; }
 
-@keyframes travel {
-  0%   { transform: translateX(0);    opacity: 0; }
-  8%   { opacity: 1; }
-  34%  { transform: translateX(14px); opacity: 1; }
-  42%  { transform: translateX(14px); opacity: 0; }
-  100% { transform: translateX(14px); opacity: 0; }
+/* Ranura = 33.3% del ciclo (0.9s): de offset 4 (segmento antes de x1) a
+   -16 (fuera de x2) en lineal constante (pendiente -0.6%/de ciclo). La
+   punta se enciende con el marker accent #arwb recién cuando la cabeza
+   del segmento toca el final del riel (offset -12 = 26.7%) y se apaga
+   justo al salir — una sola flecha iluminada por ranura; las ranuras son
+   contiguas, así que el pulso "salta" de una flecha a la siguiente. */
+@keyframes arwPulse {
+  0%    { stroke-dashoffset: 4;      marker-end: none; }
+  26.6% { stroke-dashoffset: -11.98; marker-end: none; }
+  26.7% { stroke-dashoffset: -12.04; marker-end: url(#arwb); }
+  33.3% { stroke-dashoffset: -16;    marker-end: url(#arwb); }
+  33.4% { stroke-dashoffset: -16;    marker-end: none; }
+  100%  { stroke-dashoffset: -16;    marker-end: none; }
 }
 @keyframes glowP {
   0, 100% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--alta, #fb8500) 35%, transparent)); }
