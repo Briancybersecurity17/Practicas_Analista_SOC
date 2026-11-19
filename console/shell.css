@@ -1910,6 +1910,31 @@ button.cred-save:hover:not(:disabled) {
    (v3.1, 2026-11-18) con la MISMA tabla hex→token del extractor — los
    SVG salen sin hex y heredan el tema (claro/oscuro) desde acá. */
 
+/* Placa sobria dentro del overlay (boceto aprobado 2026-11-19): con el
+   tema HUD el sheet salía violeta y las cajas .dg navy; en el boceto —
+   que sólo cargaba shell.css — salían los tokens neutros y Brian pidió
+   conservarlos ("ese fondo y las tarjetas … así negro está bueno").
+   Scope SÓLO en esta ficha: sólo variables, el resto de la app sigue
+   con el tema activo. */
+.ac-sheet {
+  /* Valores como fallback de var() (regla "sin hex literales" de
+     test_shell): el literal vive dentro del fallback y queda pisable. */
+  --bg-panel: var(--ac-sheet-panel, #141a22);  /* interior de la placa */
+  --bg-input: var(--ac-sheet-input, #0a0e14);  /* cajas .bx / .scr / .num */
+  --bg-raised: var(--ac-sheet-raised, #1b222c);/* barra .sbar elevada */
+  --line: var(--ac-sheet-line, #262e3a);       /* bordes y puntos */
+  --hud-rim: var(--ac-sheet-rim, #2a4866);     /* marco de 2px de la placa */
+}
+
+/* Rótulos con presencia sobre la placa sobria (feedback 2026-11-19): el
+   título, la categoría y la anotación del atacante iban en --fg-faint
+   (muy apagado en el tema HUD) y se camuflaban con el fondo. Accent para
+   los tres —empareja la línea conectora .hack-con, que ya es accent— y
+   --fg para el pie, que es prosa y pide legibilidad. */
+.ac-sheet .dg .lbl, .ac-sheet .dg .cat { fill: var(--accent, #4da3ff); }
+.ac-sheet .dg .hacklbl { fill: var(--accent, #4da3ff); }
+.ac-sheet .dg .cap { fill: var(--fg, #d6dde6); }
+
 /* Toggle Junior/Avanzado: segmentados en el header de la hoja. Radio 0 —
    el barrido de chaflanes (test_shell) dejó la app sin pills y acá
    tampoco hace falta redondeo. */
