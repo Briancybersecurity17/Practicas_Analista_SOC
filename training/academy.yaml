@@ -695,9 +695,9 @@ academy:
         **Notas** (botón en la cabecera). Contrastá el host de cada
         POST de login contra la lista de dominios oficiales de la
         empresa.
-      # Tabla de códigos (ronda 4): los trucos de URL que usan los
-      # dominios falsos y cómo viajan codificados. Sólo teoría
-      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      # Notas = teoría de la sección (ronda 5): los trucos de URL,
+      # el dominio typosquatting y el remitente que no coincide.
+      # Sólo teoría pública; la ventana pagina si pasa de 12 filas.
       notes:
         - char: "@"
           enc: "%40"
@@ -705,6 +705,15 @@ academy:
         - char: "//"
           enc: "%2F%2F"
           why: "Todo lo que está antes se lee como el sitio real"
+        - char: "letra cambiada"
+          enc: "paypa1.com"
+          why: "Una letra distinta y el dominio ya no es el oficial"
+        - char: "guion extra"
+          enc: "pay-pal.com"
+          why: "Un guion de más y el dominio es otro (typosquatting)"
+        - char: "remitente"
+          enc: "From: soporte@falso.com"
+          why: "El remitente no coincide con el dominio que aparenta"
         - char: "/"
           enc: "%2F"
           why: "Termina el dominio y empieza la ruta"
@@ -714,21 +723,18 @@ academy:
         - char: "?"
           enc: "%3F"
           why: "Marca dónde empiezan los parámetros"
-        - char: "#"
-          enc: "%23"
-          why: "Marca el inicio del fragmento"
         - char: "."
           enc: "%2E"
           why: "Punto: separa el subdominio del dominio"
-        - char: "-"
-          enc: "%2D"
-          why: "Guion: cambia el nombre del dominio"
         - char: "espacio"
           enc: "%20"
           why: "Rota la URL: el navegador corta en el espacio"
         - char: "tabulador"
           enc: "%09"
           why: "Tabulador: corta la URL como el espacio"
+        - char: "POST de login"
+          enc: "user y pass"
+          why: "La contraseña viaja al host falso, no al oficial"
       practice:
         - snippet:
             - "10.66.4.12  GET /  host=app.test  200"
@@ -874,40 +880,46 @@ academy:
         ¿Querés saber más sobre los parámetros de una URL de login?
         Abrí **Notas** (botón en la cabecera). Contrastá la IP del
         sign-in con la geolocalización habitual del usuario.
-      # Tabla de códigos (ronda 4): los parámetros que imita el
-      # proxy del ataque y cómo viajan codificados. Sólo teoría
-      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      # Notas = teoría de la sección (ronda 5): los parámetros que
+      # secuestra el intermediario (redirect_uri, state, code) y la
+      # cookie que se queda. Sólo teoría pública.
       notes:
         - char: "?"
           enc: "%3F"
           why: "Marca dónde empiezan los parámetros"
-        - char: "&"
-          enc: "%26"
-          why: "Separa un parámetro de otro"
-        - char: "="
-          enc: "%3D"
-          why: "Une el nombre con su valor"
+        - char: "redirect_uri"
+          enc: "redirect_uri%3D"
+          why: "El parámetro que decide a dónde va el código"
+        - char: "state"
+          enc: "state%3D"
+          why: "Token que el intermediario cambia sin que nadie note"
+        - char: "code"
+          enc: "code%3D"
+          why: "El código de un solo uso que el intermediario se queda"
+        - char: "password"
+          enc: "pass%3D"
+          why: "La contraseña reenviada: el intermediario la lee"
+        - char: "MFA"
+          enc: "otp%3D"
+          why: "El código del segundo factor también pasa por él"
+        - char: "cookie"
+          enc: "SessionId"
+          why: "La sesión ya autenticada: el premio del ataque"
         - char: ";"
           enc: "%3B"
           why: "Separa las cookies entre sí"
-        - char: "+"
-          enc: "%2B"
-          why: "Más en la query: el espacio escapado"
-        - char: "espacio"
-          enc: "%20"
-          why: "Separa palabras dentro del valor"
-        - char: ":"
-          enc: "%3A"
-          why: "Separa el protocolo del host"
-        - char: "#"
-          enc: "%23"
-          why: "Empieza el fragmento: no viaja al servidor"
-        - char: "/"
-          enc: "%2F"
-          why: "Termina el host y empieza la ruta"
-        - char: "."
-          enc: "%2E"
-          why: "Punto: separa los niveles del dominio"
+        - char: "="
+          enc: "%3D"
+          why: "Une el nombre con su valor"
+        - char: "&"
+          enc: "%26"
+          why: "Separa un parámetro de otro"
+        - char: "IP nueva"
+          enc: "login 200"
+          why: "Login exitoso desde una IP que no se veía antes"
+        - char: "cookie reutilizada"
+          enc: "otro lugar"
+          why: "La misma cookie usada desde otra ubicación"
       practice:
         - snippet:
             - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
@@ -1055,40 +1067,40 @@ academy:
         ¿Querés saber más sobre los caracteres que llevan las
         contraseñas? Abrí **Notas** (botón en la cabecera). Un pico
         de fallos con un éxito al final es la firma.
-      # Tabla de códigos (ronda 4): caracteres típicos de una
-      # contraseña y cómo viajan codificados en la URL. Sólo teoría
-      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      # Notas = teoría de la sección (ronda 5): la ráfaga de
+      # intentos — Failed password ×N seguido de Accepted password
+      # — y las contraseñas previsibles. Sólo teoría pública.
       notes:
-        - char: "!"
+        - char: "Failed password"
+          enc: "auth.log"
+          why: "Cada intento fallido deja una línea en el log"
+        - char: "ráfaga"
+          enc: "pocos segundos"
+          why: "Cientos de intentos contra la misma cuenta seguidos"
+        - char: "misma cuenta"
+          enc: "mismo usuario"
+          why: "Todos los intentos apuntan a un solo usuario"
+        - char: "wordlist"
+          enc: "rockyou"
+          why: "Las listas conocidas alimentan los cientos de intentos"
+        - char: "Company123!"
+          enc: "estación + número"
+          why: "Contraseña típica de empresa: previsible"
+        - char: "Winter2026!"
+          enc: "estación + año"
+          why: "Otra previsible: cambia con el calendario"
+        - char: "P@ssw0rd"
+          enc: "P%40ssw0rd"
+          why: "La más usada, con el símbolo que pide la política"
+        - char: "signo obligatorio"
           enc: "%21"
-          why: "Signo de exclamación en una contraseña"
-        - char: "#"
-          enc: "%23"
-          why: "Almohadilla: también empieza un fragmento"
-        - char: "$"
-          enc: "%24"
-          why: "Signo de dólar: final común de contraseña"
-        - char: "%"
-          enc: "%25"
-          why: "Porcentaje: escapa el carácter que sigue"
-        - char: "&"
-          enc: "%26"
-          why: "En una URL, separa un parámetro de otro"
-        - char: "*"
-          enc: "%2A"
-          why: "Asterisco: comodín en algunas listas"
-        - char: "+"
-          enc: "%2B"
-          why: "Más: en la query significa espacio"
-        - char: "@"
-          enc: "%40"
-          why: "Arroba: separa el usuario del dominio"
-        - char: "espacio"
-          enc: "%20"
-          why: "No se puede escribir en una URL: viaja codificado"
-        - char: "?"
-          enc: "%3F"
-          why: "Marca dónde empiezan los parámetros"
+          why: "Las políticas piden un símbolo: por eso está en la lista"
+        - char: "Accepted password"
+          enc: "auth.log"
+          why: "El final de la ráfaga: una contraseña entró"
+        - char: "velocidad"
+          enc: "sin pausa"
+          why: "Paciencia y velocidad: una tras otra hasta que entre"
       practice:
         - snippet:
             - "10.66.4.19  GET /api/perfil  200  1204"
