@@ -112,19 +112,6 @@ def validate(doc):
                     if extra:
                         errs.append(f"{where}: notes #{k + 1} tiene "
                                     f"campos de más: {sorted(extra)}.")
-        # Rótulo temático (enmienda rótulo): si hay notas, el botón de
-        # la cabecera dice "Notas · <tema>" — sin rótulo, las 10
-        # fichas parecen tener la misma ventana de LFI. Público: va en
-        # public_view con las notas.
-        nt = a.get("notes_title")
-        if nt is not None and not _text(nt):
-            errs.append(f"{where}: 'notes_title' debe ser un texto no "
-                        "vacío.")
-        if notes is not None and not _text(nt):
-            errs.append(f"{where}: 'notes' sin 'notes_title' (rótulo "
-                        "temático del botón).")
-        elif notes is None and nt is not None:
-            errs.append(f"{where}: 'notes_title' sin 'notes'.")
 
         practice = a.get("practice")
         if not isinstance(practice, list) or not practice:
@@ -315,8 +302,7 @@ def public_view(doc):
     for a in doc.get("attacks", []):
         out = {k: a[k] for k in
                ("id", "name", "full", "tagline", "plain", "mitre",
-                "diagram", "what_it_is", "how_it_looks", "what_to_search",
-                "notes_title")
+                "diagram", "what_it_is", "how_it_looks", "what_to_search")
                if k in a and a[k] is not None}
         # Notas: teoría pública (tabla de códigos para la ventana
         # flotante del investigador) — sólo las 3 columnas, nada más.

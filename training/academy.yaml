@@ -45,7 +45,6 @@ academy:
       # 22 filas en 2 páginas de 12 (pie con paginación, la ventana
       # no crece) — página 1 = las del ataque, página 2 = comillas,
       # HTML, ruta Windows y doble encoding.
-      notes_title: "URL y %"
       notes:
         - char: "espacio"
           enc: "%20"
@@ -280,14 +279,13 @@ academy:
         En los logs: payloads SQL en la query string.
       what_to_search: |
         Buscá comillas, `UNION SELECT` y `OR '1'='1` en parámetros.
-        ¿Querés saber más sobre codificación URL? Abrí **Notas**
-        (botón en la cabecera). Alertá ante respuestas 200 con
-        conteo de filas anómalo o 500 con stacktrace de base de
-        datos.
+        ¿Querés saber más sobre los caracteres que rompen una
+        consulta? Abrí **Notas** (botón en la cabecera). Alertá ante
+        respuestas 200 con conteo de filas anómalo o 500 con
+        stacktrace de base de datos.
       # Tabla de códigos (ronda 4): los caracteres que rompen una
       # consulta y cómo viajan codificados en la URL. Sólo teoría
       # pública; la ventana "Notas" pagina si pasa de 12 filas.
-      notes_title: "consulta SQL"
       notes:
         - char: "'"
           enc: "%27"
@@ -466,12 +464,11 @@ academy:
       what_to_search: |
         Buscá POST a archivos `.php` estáticos con parámetros de
         comando y respuestas sin cuerpo HTML. ¿Querés saber más
-        sobre codificación URL? Abrí **Notas** (botón en la cabecera).
-        Contrastá los directorios de upload contra los archivos
-        creados.
+        sobre los caracteres de comando? Abrí **Notas**
+        (botón en la cabecera). Contrastá los directorios de upload
+        contra los archivos creados.
       # Tabla de códigos (ronda 4): caracteres de comandos y código
       # cómo viajan codificados en la URL. Sólo teoría pública.
-      notes_title: "comandos"
       notes:
         - char: "<"
           enc: "%3C"
@@ -654,7 +651,6 @@ academy:
       # Tabla de códigos (ronda 4): los trucos de URL que usan los
       # dominios falsos y cómo viajan codificados. Sólo teoría
       # pública; la ventana "Notas" pagina si pasa de 12 filas.
-      notes_title: "dominios"
       notes:
         - char: "@"
           enc: "%40"
@@ -834,7 +830,6 @@ academy:
       # Tabla de códigos (ronda 4): los parámetros que imita el
       # proxy del ataque y cómo viajan codificados. Sólo teoría
       # pública; la ventana "Notas" pagina si pasa de 12 filas.
-      notes_title: "login y redirect"
       notes:
         - char: "?"
           enc: "%3F"
@@ -1016,7 +1011,6 @@ academy:
       # Tabla de códigos (ronda 4): caracteres típicos de una
       # contraseña y cómo viajan codificados en la URL. Sólo teoría
       # pública; la ventana "Notas" pagina si pasa de 12 filas.
-      notes_title: "contraseñas"
       notes:
         - char: "!"
           enc: "%21"
@@ -1200,7 +1194,6 @@ academy:
       # Tabla de códigos (ronda 4): cómo se ven los tokens de
       # comando por dentro y cómo viajan codificados. Sólo teoría
       # pública; la ventana "Notas" pagina si pasa de 12 filas.
-      notes_title: "beacon"
       notes:
         - char: "letras y dígitos"
           enc: "base64"
@@ -1377,7 +1370,6 @@ academy:
       # Tabla de códigos (ronda 4): cómo se ven los datos volcados
       # por dentro y cómo viajan codificados. Sólo teoría pública;
       # la ventana "Notas" pagina si pasa de 12 filas.
-      notes_title: "datos volcados"
       notes:
         - char: "letras"
           enc: "A-Z a-z"
@@ -1553,7 +1545,6 @@ academy:
       # Tabla de códigos (ronda 4): anatomía de la URL de login
       # donde aterriza el push, codificada. Sólo teoría pública;
       # la ventana "Notas" pagina si pasa de 12 filas.
-      notes_title: "push MFA"
       notes:
         - char: "?"
           enc: "%3F"
@@ -1736,7 +1727,6 @@ academy:
       # Tabla de códigos (ronda 4): cómo se ven las credenciales
       # volcadas y las rutas donde caen. Sólo teoría pública;
       # la ventana "Notas" pagina si pasa de 12 filas.
-      notes_title: "hashes"
       notes:
         - char: ":"
           enc: "%3A"
