@@ -3688,9 +3688,15 @@ function renderAcademiaDetail(id) {
   ACADEMIA.judged = null;
   ACADEMIA_EVENTS.back = renderAcademiaList;
   setAcademiaCrumb(["Entrenamiento", "Academia", ataque.name]);
-  // El botón de Notas es sólo del detalle de la ficha.
+  // El botón de Notas es sólo del detalle de la ficha, y con rótulo
+  // temático ("Notas · <tema>") — si no, las 10 fichas parecen tener
+  // la misma ventana de Notas de LFI.
   const notesBtn = q("[data-ac-notes]");
-  if (notesBtn) notesBtn.hidden = false;
+  if (notesBtn) {
+    notesBtn.hidden = false;
+    notesBtn.textContent = ataque.notes_title
+      ? `Notas · ${ataque.notes_title}` : "Notas";
+  }
 
   // Personaje: <img> HTML hermano del SVG (§4.3). Con
   // prefers-reduced-motion el JS elige el PNG estático hermano.
@@ -3916,6 +3922,10 @@ function toggleAcademiaNotes() {
     }
     acNotesPage = 0; // al abrir la ventana, siempre página 1
     renderAcademiaNotesPager(ataque);
+    // La cabecera replica el rótulo temático de esta ficha.
+    const title = win.querySelector(".ac-notes-title");
+    if (title) title.textContent = ataque.notes_title
+      ? `Notas · ${ataque.notes_title}` : "Notas";
     win.hidden = false;
     const btn = q("[data-ac-notes]");
     if (btn) btn.setAttribute("aria-expanded", "true");
