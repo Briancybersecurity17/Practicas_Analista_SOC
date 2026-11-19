@@ -3718,7 +3718,12 @@ function renderAcademiaDetail(id) {
 
 function acSnippetHtml(unit, mode) {
   const judged = ACADEMIA.judged;
-  const rows = unit.snippet.map((line, i) => {
+  // Snippet PROPIO del avanzado (enmienda 2026-11-19): el que ya
+  // identificó la línea en junior no la ve repetida acá. Sin
+  // adv_snippet (las 9 fichas aún sin replicar) cae al del junior.
+  const snip = (mode === "advanced" && unit.adv_snippet)
+    || unit.snippet;
+  const rows = snip.map((line, i) => {
     let cls = "ac-row";
     if (!judged && mode === "advanced" && ACADEMIA.sel === i) cls += " sel";
     if (judged && (judged.suspicious || []).indexOf(i) !== -1) cls += " hit";
@@ -3796,8 +3801,11 @@ function renderPractice() {
         : "✗ Casi — mirá la línea resaltada."}</div>`);
     parts.push(`<div class="ac-teach">${mdBlock(judged.teach)}</div>`);
     if (mode === "junior") {
-      parts.push('<p class="ac-jun-invite">En Avanzado tendrías que '
-        + 'marcarla.</p>');
+      // El avanzado trae SU snippet (enmienda 2026-11-19): "marcarla"
+      // (esa misma línea) ya no aplica — la invitación no promete
+      // el mismo caso.
+      parts.push('<p class="ac-jun-invite">En Avanzado la señalás '
+        + 'vos.</p>');
     }
   }
 

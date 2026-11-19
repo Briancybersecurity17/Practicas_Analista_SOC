@@ -35,8 +35,10 @@ academy:
         puntos suspensivos en el parámetro y un tamaño raro.
       what_to_search: |
         Buscá `../` o `%2e%2e` en parámetros de query y de body.
-        Alertá ante respuestas 200 con contenido de `/etc/`, `/proc/`
-        o rutas de Windows.
+        Aprendé las codificaciones URL: `%2e%2e%2f` = `../` ·
+        `%2f` = `/` · `%20` = espacio · `%252e` = doble encoding
+        (`%25` es un `%` literal). Alertá ante respuestas 200 con
+        contenido de `/etc/`, `/proc/` o rutas de Windows.
       practice:
         - snippet:
             - "10.66.4.12  GET /img/logo.png  200  8421"
@@ -55,6 +57,26 @@ academy:
             options: ["SQL Injection", "Cross-Site Scripting",
                       "Local File Inclusion", "Server-Side Request Forgery"]
             answer: 2
+          # Avanzado: el MISMO ataque, pero la maliciosa ya no destaca
+          # a sola vista — hay dos `../` benignos (normalización de
+          # rutas) compitiendo con la del parámetro.
+          adv_snippet:
+            - "10.66.4.12  GET /img/../img/logo.png  200  8421"
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.12  GET /css/../css/base.css  200  1180"
+            - "10.66.4.19  GET /descarga?archivo=../../etc/passwd  200  2048"
+            - "10.66.4.12  POST /login  302  512"
+            - "10.66.4.19  GET /api/productos  200  3477"
+            - "10.66.4.12  GET /img/banner.jpg  200  15330"
+          adv_suspicious: [3]
+          adv_teach: |
+            `/img/../img/` y `/css/../css/` se resuelven DENTRO del
+            sitio: el path vuelve al mismo directorio, por eso el 200
+            con un tamaño normal. La del parámetro `archivo` es la
+            única que usa `../` para salir — y por eso devuelve 2048
+            bytes de `/etc/passwd`. La pregunta no es "¿hay `../`?"
+            sino "¿el `../` está en el path (benigno) o en un
+            parámetro que pide un archivo del sistema (LFI)?"
 
         # Unidad exigente: el tell `../` aparece 3 veces, pero dos son
         # normalización de rutas de assets (benigna) y sólo una es
@@ -84,6 +106,29 @@ academy:
               - "GET /descarga?ruta=../../../../etc/shadow  200  1789"
               - "GET /api/productos  200  3477"
             answer: 2
+          # Avanzado: el mismo caso, pero el tell `../` aparece CUATRO
+          # veces y ninguna en la misma posición que en el junior — el
+          # que marcó la línea en junior no la reconoce acá a simple
+          # vista.
+          adv_snippet:
+            - "10.66.4.15  GET /static/../img/logo.png  200  8421"
+            - "10.66.4.17  GET /js/../js/app.js  200  24110"
+            - "10.66.4.15  GET /api/perfil  200  1204"
+            - "10.66.4.17  GET /fonts/../fonts/roboto.woff2  200  15680"
+            - "10.66.4.15  POST /login  302  512"
+            - "10.66.4.17  GET /descarga?ruta=../../../../etc/shadow  200  1789"
+            - "10.66.4.15  GET /img/banner.jpg  200  15330"
+            - "10.66.4.17  GET /api/productos  200  3477"
+          adv_suspicious: [5]
+          adv_teach: |
+            Cuatro líneas traen `../` y las cuatro benignas están en
+            el path: `/static/../`, `/js/../` y `/fonts/../` resuelven
+            dentro del sitio (por eso 200 con tamaños normales). La
+            única que sale es la del parámetro `ruta` — pide
+            `/etc/shadow` y devuelve 1789 bytes. La pregunta en
+            avanzado no es "¿aparece `../`?" (aparece en todas):
+            es "¿está en el path (benigno) o en un parámetro que
+            pide un archivo del sistema (LFI)?"
 
         # Unidad más exigente todavía: el traversal va codificado
         # (%2e%2e%2f) y hay otra línea con `/etc/` legítimo (config del
@@ -103,8 +148,12 @@ academy:
             `plantilla` es el mismo LFI de la u0 pero codificado:
             `%2e%2e%2f` es `../`, así que sale tres niveles y llega a
             `/etc/shadow` — 1789 bytes de un archivo que la app nunca
-            debería servir. Si decodificás el parámetro, la línea se
-            revela; sin decodificar, sólo destaca el tamaño raro.
+            debería servir.
+
+            Tabla rápida: `%2e` = `.` · `%2f` = `/` · `%20` = espacio
+            · `%252e` = doble encoding (un `%` codificado). Si
+            decodificás el parámetro, la línea se revela; sin
+            decodificar, sólo destaca el tamaño raro.
           junior:
             question: "¿Qué campo delata el ataque?"
             options: ["El método HTTP de la petición",
@@ -112,6 +161,31 @@ academy:
                       "El código de estado 200 de la respuesta",
                       "El tamaño de la respuesta del banner"]
             answer: 1
+          # Avanzado: TRES líneas van codificadas con `%` y sólo una
+          # es maliciosa — las otras dos son codificación normal de
+          # URL (espacio y acentos UTF-8). El que ya reconoció el
+          # `%2e%2e%2f` del junior tiene que distinguirlo ahora del
+          # `%20` y del `%C3%A9`, que son tráfico legítimo.
+          adv_snippet:
+            - "10.66.4.31  GET /buscar?q=informe%20anual  200  4210"
+            - "10.66.4.33  GET /api/perfil  200  1204"
+            - "10.66.4.31  GET /export?plantilla=%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fshadow  200  1789"
+            - "10.66.4.33  GET /docs?autor=Jos%C3%A9%20P%C3%A9rez  200  890"
+            - "10.66.4.31  POST /api/ajustes  204  0"
+            - "10.66.4.33  GET /cfg?archivo=/etc/hostname  200  118"
+            - "10.66.4.31  GET /api/inventario  200  5612"
+          adv_suspicious: [2]
+          adv_teach: |
+            Tres líneas traen `%` y sólo una es ataque. `%20` es un
+            espacio: `informe%20anual` es "informe anual" — el
+            navegador lo manda así siempre. `%C3%A9` y `%20` en
+            `Jos%C3%A9%20P%C3%A9rez` son acentos en UTF-8, también
+            normal. En cambio `%2e%2e%2f` del `plantilla` es `../`
+            codificado: decodificalo y ves que sale tres niveles
+            hasta `/etc/shadow` (1789 bytes). Codificación no es
+            ataque; el ataque es qué DECODIFICA a — un path del
+            sistema. Por eso mirá el tamaño: 118 bytes de
+            `/etc/hostname` es config declarada, 1789 de shadow no.
 
     - id: sqli
       name: SQL Injection

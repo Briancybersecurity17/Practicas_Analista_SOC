@@ -2261,10 +2261,15 @@ def api_academy_judge(payload):
             res = academy.grade_choice(exercise, choice)
         except ValueError as e:
             return {"ok": False, "error": str(e), "__status__": 400}
+        sus = exercise["suspicious"]
     else:
+        # Enmienda 2026-11-19: el avanzado juzga contra SU snippet
+        # (adv_pair con fallback al junior para las fichas sin replicar)
+        # y la respuesta revela el suspicious de ese snippet.
+        snip, sus, _ = academy.adv_pair(exercise)
         line = payload.get("line")
         if (type(line) is not int
-                or not (0 <= line < len(exercise["snippet"]))):
+                or not (0 <= line < len(snip))):
             return {"ok": False, "error": "line inválido.",
                     "__status__": 400}
         try:
@@ -2275,7 +2280,7 @@ def api_academy_judge(payload):
     progress = academy.record(PROGRESS, aid, mode, unit, res["correct"],
                               len(attack["practice"]))
     return {"ok": True, "correct": res["correct"], "teach": res["teach"],
-            "suspicious": exercise["suspicious"], "progress": progress}
+            "suspicious": sus, "progress": progress}
 
 
 ROUTES = {

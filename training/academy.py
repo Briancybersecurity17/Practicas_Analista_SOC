@@ -115,6 +115,36 @@ def validate(doc):
             if not _text(u.get("teach")):
                 errs.append(f"{uwhere}: falta 'teach'.")
 
+            # Snippet propio del modo avanzado (enmienda 2026-11-19):
+            # OPCIONAL — sin él, avanzado usa el par junior (fallback).
+            # Pero si está, tiene que estar completo: un adv_snippet sin
+            # sospechosa o sin explicación no se podría juzgar.
+            adv = u.get("adv_snippet")
+            if adv is not None:
+                if not isinstance(adv, list) or not adv:
+                    errs.append(f"{uwhere}: 'adv_snippet' debe ser una "
+                                "lista de líneas.")
+                else:
+                    if tuple(adv) == tuple(snip if isinstance(snip, list)
+                                           else []):
+                        errs.append(f"{uwhere}: 'adv_snippet' idéntico al "
+                                    "junior (el avanzado regalaría la "
+                                    "respuesta).")
+                    if len(adv) < 6:
+                        errs.append(f"{uwhere}: adv_snippet con menos de "
+                                    "6 líneas.")
+                    sus_adv = u.get("adv_suspicious")
+                    if (not isinstance(sus_adv, list) or len(sus_adv) != 1
+                            or type(sus_adv[0]) is not int
+                            or not (0 <= sus_adv[0] < len(adv))):
+                        errs.append(f"{uwhere}: 'adv_suspicious' debe ser "
+                                    "[índice] único dentro de "
+                                    "adv_snippet.")
+                    if not _text(u.get("adv_teach")):
+                        errs.append(f"{uwhere}: falta 'adv_teach' "
+                                    "(sin él no se explica el ruido del "
+                                    "snippet avanzado).")
+
             junior = u.get("junior")
             opts = junior.get("options") if isinstance(junior, dict) else None
             ans = junior.get("answer") if isinstance(junior, dict) else None
@@ -138,16 +168,34 @@ def grade_choice(unit, choice):
             "teach": unit.get("teach") or ""}
 
 
+def adv_pair(unit):
+    """
+    (snippet, suspicious, teach) del modo AVANZADO para esta unidad.
+
+    Enmienda 2026-11-19: cada unidad puede traer su propio
+    `adv_snippet`/`adv_suspicious`/`adv_teach` — si el junior ya
+    identificó la línea en SU snippet, mostrarle la misma en avanzado
+    regalaría la respuesta. Sin `adv_snippet` (las 9 fichas aún no
+    replicadas) cae al par junior: mismo comportamiento que antes.
+    """
+    adv = unit.get("adv_snippet")
+    if isinstance(adv, list) and adv:
+        return (adv, unit.get("adv_suspicious") or [],
+                unit.get("adv_teach") or unit.get("teach") or "")
+    return (unit.get("snippet") or [], unit.get("suspicious") or [],
+            unit.get("teach") or "")
+
+
 def grade_lines(unit, line):
     """
-    Corrige una respuesta Avanzada (índice de la línea sospechosa).
+    Corrige una respuesta Avanzada (índice de la línea sospechosa),
+    SIEMPRE contra el snippet de avanzado (ver adv_pair).
     ValueError con payload mal tipado.
     """
-    snip = unit.get("snippet") or []
+    snip, sus, teach = adv_pair(unit)
     if type(line) is not int or not (0 <= line < len(snip)):
         raise ValueError("line debe ser un índice del snippet (int).")
-    return {"correct": line in (unit.get("suspicious") or []),
-            "teach": unit.get("teach") or ""}
+    return {"correct": line in sus, "teach": teach}
 
 
 def _load_dir(profile_dir):
@@ -235,11 +283,17 @@ def public_view(doc):
         units = []
         for u in a.get("practice", []):
             junior = u.get("junior") or {}
-            units.append({
+            out_u = {
                 "snippet": list(u.get("snippet") or []),
                 "junior": {"question": junior.get("question"),
                            "options": list(junior.get("options") or [])},
-            })
+            }
+            # El snippet de avanzado lo ve el alumno (para marcar), pero
+            # su respuesta y su explicación son secreto — igual que el
+            # par junior. Sólo sale post-respuesta, vía el juez.
+            if isinstance(u.get("adv_snippet"), list):
+                out_u["adv_snippet"] = list(u["adv_snippet"])
+            units.append(out_u)
         out["practice"] = units
         attacks.append(out)
     return {"title": doc.get("title", "Academia"), "attacks": attacks}
