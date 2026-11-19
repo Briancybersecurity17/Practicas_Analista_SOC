@@ -3858,11 +3858,13 @@ async function judgeAcademia() {
 
 function acNotesHtml(ataque) {
   const rows = (((ataque || {}).notes) || []).map((p) =>
-    `<tr><td><code>${acEsc(String(p.sym || ""))}</code></td>`
-    + `<td>${acEsc(String(p.mean || ""))}</td></tr>`).join("");
+    `<tr><td class="ac-notes-ch">${acEsc(String(p.char || ""))}</td>`
+    + `<td><code>${acEsc(String(p.enc || ""))}</code></td>`
+    + `<td>${acEsc(String(p.why || ""))}</td></tr>`).join("");
   if (!rows) return "";
   return `<table class="ac-notes-table">`
-    + `<thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>`
+    + `<thead><tr><th>Carácter</th><th>Codificado</th>`
+    + `<th>Qué significa</th></tr></thead>`
     + `<tbody>${rows}</tbody></table>`;
 }
 

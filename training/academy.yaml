@@ -40,22 +40,47 @@ academy:
         (`%25` es un `%` literal). Para la tabla completa, abrí
         **Notas** (botón en la cabecera). Alertá ante respuestas 200
         con contenido de `/etc/`, `/proc/` o rutas de Windows.
-      # Tabla de códigos a mano: ventana flotante "Notas" (enmienda
-      # 2026-11-19) — sólo teoría pública, se cierra al salir de la
-      # ficha.
+      # Tabla de códigos: ventana flotante "Notas" (enmienda
+      # 2026-11-19) — 3 columnas (Carácter | Codificado | Qué
+      # significa) con significados en una frase simple. Sólo teoría
+      # pública; la ventana se cierra al salir de la ficha.
       notes:
-        - sym: "../"
-          mean: "subir de directorio — el ataque en claro: `../../etc/passwd`"
-        - sym: "%2e"
-          mean: "punto `.` — `%2e%2e%2f` es `../` codificado"
-        - sym: "%2f"
-          mean: "barra `/` — corta la ruta: `etc%2fshadow` = `etc/shadow`"
-        - sym: "%20"
-          mean: "espacio — codificación normal, sin relación con el ataque"
-        - sym: "%25"
-          mean: "un `%` literal — doble encoding: `%252e` = `%2e`"
-        - sym: "%00"
-          mean: "fin de cadena — corta la extensión: `imagen.jpg%00.php`"
+        - char: "espacio"
+          enc: "%20"
+          why: "No se puede escribir en una URL"
+        - char: "/"
+          enc: "%2F"
+          why: "Separa las partes de la ruta"
+        - char: "."
+          enc: "%2E"
+          why: "El punto"
+        - char: "&"
+          enc: "%26"
+          why: "Separa un parámetro de otro"
+        - char: "="
+          enc: "%3D"
+          why: "Une nombre y valor de un parámetro"
+        - char: "?"
+          enc: "%3F"
+          why: "Marca dónde empiezan los parámetros"
+        - char: "#"
+          enc: "%23"
+          why: "Marca el inicio del fragmento"
+        - char: "+"
+          enc: "%2B"
+          why: "En formularios significa espacio"
+        - char: "%"
+          enc: "%25"
+          why: "El propio símbolo de escape"
+        - char: "á / é / ñ"
+          enc: "%C3%A1 / %C3%A9 / %C3%B1"
+          why: "No son ASCII: se codifican sus bytes"
+        - char: "../"
+          enc: "%2E%2E%2F"
+          why: "Subir de carpetas: el ataque en claro"
+        - char: "fin de cadena"
+          enc: "%00"
+          why: "Corta el texto hasta ahí"
       practice:
         - snippet:
             - "10.66.4.12  GET /img/logo.png  200  8421"

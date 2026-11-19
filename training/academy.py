@@ -90,20 +90,28 @@ def validate(doc):
             errs.append(f"{where}: diagrama '{d}' no existe.")
 
         # Notas de la ficha (enmienda 2026-11-19): OPCIONAL — tabla de
-        # códigos a mano del investigador en la ventana flotante. Sólo
-        # teoría pública; si está, lista de pares sym/mean usables.
+        # 3 columnas (Carácter | Codificado | Qué significa) para la
+        # ventana flotante. Sólo teoría pública; si está, filas
+        # char/enc/why sin campos de más (anti-fuga).
         notes = a.get("notes")
         if notes is not None:
             if not isinstance(notes, list) or not notes:
                 errs.append(f"{where}: 'notes' debe ser una lista no "
-                            "vacía de pares sym/mean.")
+                            "vacía de filas char/enc/why.")
             else:
                 for k, p in enumerate(notes):
-                    if (not isinstance(p, dict)
-                            or not _text(p.get("sym"))
-                            or not _text(p.get("mean"))):
-                        errs.append(f"{where}: notes #{k + 1} debe tener "
-                                    "'sym' y 'mean' no vacíos.")
+                    if not isinstance(p, dict):
+                        errs.append(f"{where}: notes #{k + 1} no es un "
+                                    "mapping.")
+                        continue
+                    for key in ("char", "enc", "why"):
+                        if not _text(p.get(key)):
+                            errs.append(f"{where}: notes #{k + 1} debe "
+                                        f"tener '{key}' no vacío.")
+                    extra = set(p) - {"char", "enc", "why"}
+                    if extra:
+                        errs.append(f"{where}: notes #{k + 1} tiene "
+                                    f"campos de más: {sorted(extra)}.")
 
         practice = a.get("practice")
         if not isinstance(practice, list) or not practice:
@@ -297,10 +305,11 @@ def public_view(doc):
                 "diagram", "what_it_is", "how_it_looks", "what_to_search")
                if k in a and a[k] is not None}
         # Notas: teoría pública (tabla de códigos para la ventana
-        # flotante del investigador) — ningún secreto vive acá.
+        # flotante del investigador) — sólo las 3 columnas, nada más.
         if isinstance(a.get("notes"), list):
-            out["notes"] = [dict(p) for p in a["notes"]
-                            if isinstance(p, dict)]
+            out["notes"] = [{k: p[k] for k in ("char", "enc", "why")
+                             if k in p}
+                            for p in a["notes"] if isinstance(p, dict)]
         units = []
         for u in a.get("practice", []):
             junior = u.get("junior") or {}

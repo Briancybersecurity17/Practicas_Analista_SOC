@@ -2211,28 +2211,48 @@ button.cred-save:hover:not(:disabled) {
 .ac-nav button:disabled:hover { background: none; }
 
 /* ── Notas de la ficha (enmienda 2026-11-19): ventana flotante
-   arrastrable con la tabla de códigos. Heredada de .ac-sheet (tokens
-   de placa); z-index sobre el body porque es hermana del mismo.
-   Radio var(--r) — nunca pill (regla de casa). */
+   arrastrable con la tabla de códigos en 3 columnas. Hereda los
+   tokens de .ac-sheet; z-index sobre el body porque es hermana del
+   mismo. Estilo placa con profundidad (aprobada 2026-11-19): marco
+   hud-rim de 2px, sombra en capas, franja de acento, cabecera con
+   matiz y códigos en etiqueta. Radio var(--r) — nunca pill. */
 .ac-notes {
   position: absolute;
   top: 56px;
   right: 16px;
   z-index: 5;
-  width: min(340px, 86%);
-  background: var(--bg-panel, #141a22);
-  border: 1px solid var(--line, #262e3a);
+  width: min(420px, 90%);
+  /* Leve degradado vertical: la ventana no queda plana. */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 6%, var(--bg-panel, #141a22)),
+    var(--bg-panel, #141a22) 140px);
+  border: 2px solid var(--hud-rim, #2a4866);
   border-radius: var(--r, 4px);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+  /* Sombra en capas: pegada + difusa = flota de verdad. */
+  box-shadow: 0 2px 6px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 50%);
 }
 .ac-notes[hidden] { display: none; }
+/* Franja de acento superior: rompe el plano y le da identidad. */
+.ac-notes::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg,
+      var(--accent, #4da3ff), transparent 72%);
+  pointer-events: none;
+}
 .ac-notes-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 7px 9px 7px 12px;
-  background: var(--bg-raised, #1b222c);
+  padding: 8px 9px 8px 12px;
+  background: color-mix(in srgb, var(--accent, #4da3ff) 6%,
+                        var(--bg-raised, #1b222c));
   border-bottom: 1px solid var(--line, #262e3a);
   font: 700 11px var(--mono, ui-monospace, monospace);
   letter-spacing: .12em;
@@ -2244,9 +2264,22 @@ button.cred-save:hover:not(:disabled) {
   user-select: none;
 }
 .ac-notes-head:active { cursor: grabbing; }
-.ac-notes-body { padding: 10px 12px; overflow: auto; max-height: 46vh; }
+.ac-notes-title::before { content: "◆ "; color: var(--accent, #4da3ff); }
+.ac-notes-head button:hover {
+  color: var(--accent, #4da3ff);
+  border-color: color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+}
+.ac-notes-body {
+  /* padding-top 0: con top en el sticky, la franja del padding
+     superior dejaba pasar las filas POR ENCIMA del encabezado (el
+     sticky se pegaba 10px más abajo). El respiro va en la tabla. */
+  padding: 0 12px 10px;
+  overflow: auto;
+  max-height: 46vh;
+}
 .ac-notes-table {
   width: 100%;
+  margin-top: 10px;
   border-collapse: collapse;
   font-size: 12.5px;
   line-height: 1.5;
@@ -2258,18 +2291,42 @@ button.cred-save:hover:not(:disabled) {
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--fg-dim, #8b97a6);
-  border-bottom: 1px solid var(--line, #262e3a);
+  /* inset shadow y no border-bottom: con border-collapse + sticky el
+     border se come al scrollear (bug clásico de tablas con scroll). */
+  box-shadow: inset 0 -1px 0 var(--line, #262e3a);
+}
+/* Encabezado fijo: la tabla hace scroll DENTRO de la ventana y el
+   renglón de columnas se queda arriba, con fondo opaco para que las
+   filas pasen por detrás y no se cuelen por encima. */
+.ac-notes-table thead th {
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, var(--accent, #4da3ff) 6%,
+                        var(--bg-panel, #141a22));
+  z-index: 1;
 }
 .ac-notes-table td {
   padding: 5px 8px 5px 0;
   vertical-align: top;
   color: var(--fg, #d6dde6);
-  border-bottom: 1px solid color-mix(in srgb, var(--line, #262e3a) 60%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line, #262e3a) 60%,
+                                     transparent);
+}
+.ac-notes-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--accent, #4da3ff) 8%, transparent);
 }
 .ac-notes-table td:last-child { padding-right: 0; }
+/* Carácter: la clave de la fila, con peso. */
+.ac-notes-ch { font-weight: 600; }
+/* Codificado: etiqueta con caja — se ve copiable, no texto plano. */
 .ac-notes-table code {
+  display: inline-block;
+  padding: 1px 6px;
   font: 600 12px var(--mono, ui-monospace, monospace);
   color: var(--accent, #4da3ff);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
 }
 
 /* ── diagramas .dg (boceto de familia v3.1 → tokens) ──────────────────────
