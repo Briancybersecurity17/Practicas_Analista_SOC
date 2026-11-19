@@ -824,8 +824,43 @@ academy:
         correcto (proxy transparente) o uno apuntando al atacante.
       what_to_search: |
         Buscá sesiones que viajen de IP en IP con la misma cookie.
-        Contrastá la IP del sign-in con la geolocalización habitual
-        del usuario.
+        ¿Querés saber más sobre los parámetros de una URL de login?
+        Abrí **Notas** (botón en la cabecera). Contrastá la IP del
+        sign-in con la geolocalización habitual del usuario.
+      # Tabla de códigos (ronda 4): los parámetros que imita el
+      # proxy del ataque y cómo viajan codificados. Sólo teoría
+      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      notes:
+        - char: "?"
+          enc: "%3F"
+          why: "Marca dónde empiezan los parámetros"
+        - char: "&"
+          enc: "%26"
+          why: "Separa un parámetro de otro"
+        - char: "="
+          enc: "%3D"
+          why: "Une el nombre con su valor"
+        - char: ";"
+          enc: "%3B"
+          why: "Separa las cookies entre sí"
+        - char: "+"
+          enc: "%2B"
+          why: "Más en la query: el espacio escapado"
+        - char: "espacio"
+          enc: "%20"
+          why: "Separa palabras dentro del valor"
+        - char: ":"
+          enc: "%3A"
+          why: "Separa el protocolo del host"
+        - char: "#"
+          enc: "%23"
+          why: "Empieza el fragmento: no viaja al servidor"
+        - char: "/"
+          enc: "%2F"
+          why: "Termina el host y empieza la ruta"
+        - char: "."
+          enc: "%2E"
+          why: "Punto: separa los niveles del dominio"
       practice:
         - snippet:
             - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
@@ -844,6 +879,114 @@ academy:
             options: ["Session Fixation", "Credential Stuffing",
                       "Adversary-in-the-Middle", "Kerberoasting"]
             answer: 2
+          # Avanzado: sign-ins limpios desde IPs conocidas compiten
+          # con la cookie que viaja sin login nuevo.
+          adv_snippet:
+            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "Sign-in ok · IP 10.66.4.44 · cookie reutilizada"
+            - "Token refresh · IP 10.66.4.12"
+            - "Sign-out · IP 10.66.4.19"
+            - "MFA satisfied · IP 10.66.4.12 · 00:03 s después"
+            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+          adv_suspicious: [2]
+          adv_teach: |
+            Los sign-ins con MFA desde IPs conocidas son la norma y el
+            token refresh de 10.66.4.12 sigue la sesión legítima. La
+            de 10.66.4.44 dice "cookie reutilizada" SIN sign-in nuevo:
+            alguien reenvió la sesión de la víctima a una IP que no
+            autenticó nada. El tell no es la IP nueva sola — es la
+            cookie viajando sin login que la origina.
+
+        # Unidad: los 302 son el tell compartido — dos van al SSO
+        # oficial y uno manda el navegador a un host externo.
+        - snippet:
+            - "10.66.4.21  GET /  302 → sso.test/login  0"
+            - "10.66.4.23  GET /api/salud  200  96"
+            - "10.66.4.21  GET /login?from=/panel  302 → auth-proxy.evil-corp.test/step1  0"
+            - "10.66.4.23  GET /img/logo.png  200  8421"
+            - "10.66.4.21  POST /api/ajustes  204  0"
+            - "10.66.4.23  GET /logout  302 → sso.test/logout  0"
+          suspicious: [2]
+          teach: |
+            Los 302 de `/` y `/logout` mandan al SSO oficial
+            (`sso.test`): el sitio redirige su propio login como
+            corresponde. El del `/login` manda a
+            `auth-proxy.evil-corp.test` — un host externo que no es
+            el SSO de la empresa. El tell no es "hay un 302": es
+            HACIA DÓNDE lleva el 302.
+          junior:
+            question: "¿Qué delata el ataque?"
+            options: ["El 302 al SSO oficial (sso.test)",
+                      "El 302 hacia un host externo que no es el SSO",
+                      "El 200 de la API de salud",
+                      "El 204 sin contenido"]
+            answer: 1
+          # Avanzado: tres 302 compitiendo — interno relativo, SSO
+          # oficial y externo; sólo el externo es ataque.
+          adv_snippet:
+            - "10.66.4.21  GET /docs  302 → docs.test/es  0"
+            - "10.66.4.23  GET /api/salud  200  96"
+            - "10.66.4.21  GET /entrar  302 → login-sso.evil-corp.test/auth  0"
+            - "10.66.4.23  GET /img/logo.png  200  8421"
+            - "10.66.4.21  POST /login  302 → /panel  0"
+            - "10.66.4.23  GET /api/inventario  200  5612"
+            - "10.66.4.21  GET /avisos  302 → sso.test/login  0"
+          adv_suspicious: [2]
+          adv_teach: |
+            Hay tres 302: `/docs` va a un subdominio propio
+            (`docs.test`), `/login` redirige a `/panel` (relativo,
+            dentro del sitio) y `/avisos` al SSO oficial. El de
+            `/entrar` manda a `login-sso.evil-corp.test` — lleva el
+            nombre del SSO pero el dominio raíz es otro. El tell se
+            afinó: no es "redirige", es "redirige FUERA de los
+            dominios declarados".
+
+        # Unidad exigente: el proxy copia el esquema de parámetros
+        # del oficial; lo que cambia es el host del callback.
+        - snippet:
+            - "10.66.4.31  GET /entrar?client=web&state=abc123  200  842"
+            - "10.66.4.33  GET /api/salud  200  96"
+            - "10.66.4.31  POST /step1?client=web&state=abc123&next=/panel  302 → app-test.evil-corp.test/cb  0"
+            - "10.66.4.33  GET /img/logo.png  200  8421"
+            - "10.66.4.31  GET /entrar?client=web&lang=es  200  910"
+            - "10.66.4.33  POST /api/ajustes  204  0"
+            - "10.66.4.31  GET /salir?client=web  302 → sso.test/logout  0"
+          suspicious: [2]
+          teach: |
+            El proxy imita los parámetros oficiales: `client=web` y
+            `state=` aparecen en el GET legítimo y hasta en el 302
+            bueno (`/salir` → SSO). La del `/step1` usa el MISMO
+            esquema pero el callback apunta a
+            `app-test.evil-corp.test` — los parámetros son el cebo;
+            el host del destino es la trampa. El tell no es el
+            parámetro: es el DESTINO del redirect.
+          junior:
+            question: "¿Qué campo delata al proxy?"
+            options: ["El parámetro client=web (también es oficial)",
+                      "El state=abc123 (lo usa el oficial)",
+                      "El host del callback: app-test.evil-corp.test",
+                      "El 200 de la página /entrar"]
+            answer: 2
+          # Avanzado: el ataque lleva el mismo esquema de parámetros
+          # que las líneas benignas — el tell sigue siendo el host.
+          adv_snippet:
+            - "10.66.4.31  GET /entrar?client=web&state=abc123  200  842"
+            - "10.66.4.33  GET /api/prod?limit=50&page=2  200  3477"
+            - "10.66.4.31  POST /step1?client=web&state=xyz789&next=/panel  302 → app-test.evil-corp.test/cb  0"
+            - "10.66.4.33  GET /img/logo.png  200  8421"
+            - "10.66.4.31  GET /entrar?client=web&lang=es&theme=dark  200  910"
+            - "10.66.4.33  GET /docs?seccion=inicio  200  2210"
+            - "10.66.4.31  POST /api/ajustes?forzar=1  204  0"
+          adv_suspicious: [2]
+          adv_teach: |
+            Cinco líneas traen parámetros y todas son legítimas:
+            `limit/page`, `lang/theme`, `seccion` y `forzar` son
+            ajustes y paginación normales. La del `/step1` repite el
+            esquema oficial (`client`, `state`, `next`) — por eso
+            parece la más parecida — pero su callback va a
+            `app-test.evil-corp.test`. Codificar o imitar parámetros
+            no es ataque: el ataque es QUIÉN recibe el redirect.
 
     - id: bruteforce
       name: Fuerza bruta
@@ -862,7 +1005,43 @@ academy:
         auth.log: `Failed password` ×N seguido de `Accepted password`.
       what_to_search: |
         Contá fallos de login por usuario en ventanas de 60 segundos.
-        Un pico de fallos con un éxito al final es la firma.
+        ¿Querés saber más sobre los caracteres que llevan las
+        contraseñas? Abrí **Notas** (botón en la cabecera). Un pico
+        de fallos con un éxito al final es la firma.
+      # Tabla de códigos (ronda 4): caracteres típicos de una
+      # contraseña y cómo viajan codificados en la URL. Sólo teoría
+      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      notes:
+        - char: "!"
+          enc: "%21"
+          why: "Signo de exclamación en una contraseña"
+        - char: "#"
+          enc: "%23"
+          why: "Almohadilla: también empieza un fragmento"
+        - char: "$"
+          enc: "%24"
+          why: "Signo de dólar: final común de contraseña"
+        - char: "%"
+          enc: "%25"
+          why: "Porcentaje: escapa el carácter que sigue"
+        - char: "&"
+          enc: "%26"
+          why: "En una URL, separa un parámetro de otro"
+        - char: "*"
+          enc: "%2A"
+          why: "Asterisco: comodín en algunas listas"
+        - char: "+"
+          enc: "%2B"
+          why: "Más: en la query significa espacio"
+        - char: "@"
+          enc: "%40"
+          why: "Arroba: separa el usuario del dominio"
+        - char: "espacio"
+          enc: "%20"
+          why: "No se puede escribir en una URL: viaja codificado"
+        - char: "?"
+          enc: "%3F"
+          why: "Marca dónde empiezan los parámetros"
       practice:
         - snippet:
             - "10.66.4.19  GET /api/perfil  200  1204"
@@ -882,6 +1061,114 @@ academy:
             options: ["Pass-the-Hash", "Brute Force",
                       "Credential Stuffing", "Password Spraying"]
             answer: 1
+          # Avanzado: un 401 de healthcheck compite con la ráfaga —
+          # el tell es la secuencia, no el 401 suelto.
+          adv_snippet:
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.21  GET /api/salud  401  0"
+            - "10.66.4.77  Failed password for admin port 51028  401"
+            - "10.66.4.77  Failed password for admin port 51029  401"
+            - "10.66.4.77  Failed password for admin port 51030  401"
+            - "10.66.4.77  Accepted password for admin port 51031  200"
+            - "10.66.4.23  GET /api/productos  200  3477"
+          adv_suspicious: [5]
+          adv_teach: |
+            El 401 de `/api/salud` es un healthcheck sin credenciales:
+            un solo intento, path fijo, sin cuenta. La ráfaga es otra
+            cosa — mismo origen, puertos consecutivos, tres `Failed
+            password` de `admin` y un `Accepted` que cierra. El tell
+            no es "hubo un 401": es la SECUENCIA de fallos de una
+            cuenta que termina en éxito.
+
+        # Unidad: el tell son los 401 — unos son healthcheck y otros
+        # son la cuenta siendo atacada.
+        - snippet:
+            - "10.66.4.21  GET /api/salud  401  0"
+            - "10.66.4.23  GET /api/salud  401  0"
+            - "10.66.4.77  Failed password for ana port 52001  401"
+            - "10.66.4.77  Failed password for ana port 52002  401"
+            - "10.66.4.77  Accepted password for ana port 52003  200"
+            - "10.66.4.21  GET /img/logo.png  200  8421"
+            - "10.66.4.23  POST /api/ajustes  204  0"
+          suspicious: [4]
+          teach: |
+            Los dos 401 de `/api/salud` son healthchecks: path fijo,
+            sin cuenta, siempre iguales — los hace el monitor. La
+            cadena de `ana` sí es ataque: dos `Failed password` en
+            puertos crecientes y un `Accepted` que entró. El tell no
+            es el 401: es el 401 ACOMPAÑADO de fallos de una cuenta
+            y un éxito al final.
+          junior:
+            question: "¿Qué línea marca la fuerza bruta?"
+            options: ["Los 401 de /api/salud (monitor sin token)",
+                      "El Accepted password de ana tras sus fallos",
+                      "El 200 de /img/logo.png",
+                      "El 204 de /api/ajustes"]
+            answer: 1
+          # Avanzado: tres healthchecks idénticos en hosts distintos
+          # compiten con la ráfaga real de la cuenta.
+          adv_snippet:
+            - "10.66.4.21  GET /api/salud  401  0"
+            - "10.66.4.23  GET /api/salud  401  0"
+            - "10.66.4.25  GET /api/salud  401  0"
+            - "10.66.4.77  Failed password for ana port 52011  401"
+            - "10.66.4.77  Failed password for ana port 52012  401"
+            - "10.66.4.77  Accepted password for ana port 52013  200"
+            - "10.66.4.21  GET /api/inventario  200  5612"
+          adv_suspicious: [5]
+          adv_teach: |
+            Tres 401 idénticos en tres hosts: es monitoreo — path
+            fijo, sin cuenta, mismo tamaño. La ráfaga de `ana` viene
+            de UN origen con puertos crecientes y termina en
+            `Accepted`. El tell se movió: ya no es "hay 401", es
+            "¿el 401 es de un healthcheck o de una cuenta con
+            secuencia?".
+
+        # Unidad exigente: el ataque va lento — fallos separados en
+        # el tiempo y en orígenes distintos, compitiendo con 401.
+        - snippet:
+            - "10.66.4.51  GET /api/salud  401  0  · hace 52 s"
+            - "10.66.4.52  Failed password for luis port 53001  401  · hace 44 s"
+            - "10.66.4.53  GET /api/salud  401  0  · hace 41 s"
+            - "10.66.4.54  Failed password for mara port 53002  401  · hace 39 s"
+            - "10.66.4.52  Accepted password for luis port 53003  200  · hace 12 s"
+            - "10.66.4.51  GET /img/logo.png  200  8421  · hace 9 s"
+            - "10.66.4.53  POST /api/ajustes  204  0  · hace 5 s"
+          suspicious: [4]
+          teach: |
+            Los 401 de `/api/salud` siguen siendo healthchecks. Los
+            fallos de `luis` y `mara` van lentos y desde orígenes
+            distintos — no es la ráfaga de la u0: es un ataque que
+            prueba de a poco para pasar desapercibido. El
+            `Accepted password` de `luis` desde 10.66.4.52 (otro
+            origen que sus fallos) confirma que entró. El tell: lo
+            lento NO es seguro — contá fallos por cuenta en ventanas
+            largas.
+          junior:
+            question: "¿Qué línea confirma que el intento lento entró?"
+            options: ["El Accepted password de luis desde otro origen",
+                      "Los 401 de /api/salud (healthcheck)",
+                      "El 200 de /img/logo.png",
+                      "El 204 de /api/ajustes"]
+            answer: 0
+          # Avanzado: más healthchecks y más orígenes — el éxito
+          # sigue siendo la única línea que cierra la historia.
+          adv_snippet:
+            - "10.66.4.51  GET /api/salud  401  0  · hace 58 s"
+            - "10.66.4.52  Failed password for luis port 53011  401  · hace 47 s"
+            - "10.66.4.53  GET /api/salud  401  0  · hace 43 s"
+            - "10.66.4.54  Failed password for mara port 53012  401  · hace 40 s"
+            - "10.66.4.55  GET /api/salud  401  0  · hace 35 s"
+            - "10.66.4.52  Accepted password for luis port 53013  200  · hace 12 s"
+            - "10.66.4.51  GET /api/inventario  200  5612  · hace 6 s"
+          adv_suspicious: [5]
+          adv_teach: |
+            Tres healthchecks 401 (path fijo, sin cuenta) y fallos
+            reales de `luis`/`mara` desde orígenes que rotan con
+            minutos de diferencia: el ataque esquiva el umbral de la
+            ventana corta. Sólo el `Accepted` desde 10.66.4.52 — un
+            origen más que sus fallos — prueba que la contraseña
+            entró. El tell se afinó: mirá minutos, no segundos.
 
     - id: c2
       name: C2
@@ -900,8 +1187,44 @@ academy:
         a un dominio poco común.
       what_to_search: |
         Histogramá el tiempo entre peticiones al mismo destino.
-        Período constante = beacon. Revisá los dominios con consultas
-        de longitud inusual.
+        ¿Querés saber más sobre cómo viajan codificados los
+        comandos? Abrí **Notas** (botón en la cabecera). Período
+        constante = beacon. Revisá los dominios con consultas de
+        longitud inusual.
+      # Tabla de códigos (ronda 4): cómo se ven los tokens de
+      # comando por dentro y cómo viajan codificados. Sólo teoría
+      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      notes:
+        - char: "letras y dígitos"
+          enc: "base64"
+          why: "Así viajan los comandos: A-Z, a-z y 0-9"
+        - char: "+"
+          enc: "%2B"
+          why: "Dentro del token: parte del texto"
+        - char: "/"
+          enc: "%2F"
+          why: "Dentro del token: no es una ruta"
+        - char: "="
+          enc: "%3D"
+          why: "Relleno al final del token"
+        - char: ";"
+          enc: "%3B"
+          why: "Separa un comando de otro"
+        - char: "&"
+          enc: "%26"
+          why: "Une dos partes de la orden"
+        - char: "#"
+          enc: "%23"
+          why: "Comenta el resto de la orden"
+        - char: "espacio"
+          enc: "%20"
+          why: "Separa las palabras del comando"
+        - char: "."
+          enc: "%2E"
+          why: "Punto: separa los niveles del dominio"
+        - char: "?"
+          enc: "%3F"
+          why: "Marca dónde empiezan los parámetros"
       practice:
         - snippet:
             - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
@@ -919,6 +1242,110 @@ academy:
             options: ["Lateral Movement", "Privilege Escalation",
                       "Data Exfiltration", "Command and Control"]
             answer: 3
+          # Avanzado: hay telemetría al MISMO destino del beacon —
+          # el tell es la regularidad, no el host.
+          adv_snippet:
+            - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
+            - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
+            - "POST /update → 10.66.4.42  200  · hace 60.0s · jitter 0%"
+            - "GET /favicon.ico → 10.66.4.19  200  · hace 9.7s"
+            - "GET /telemetria → 10.66.4.42  200  · hace 17.3s · jitter 31%"
+            - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
+            - "GET /logo.png → 10.66.4.19  200  · hace 0.6s"
+          adv_suspicious: [2]
+          adv_teach: |
+            `GET /telemetria → 10.66.4.42` compite por el MISMO
+            destino del sospechoso, pero su intervalo es irregular
+            (17.3s, jitter 31%): así se comporta la telemetría real.
+            El `POST /update` va al mismo host con 60.0s exactos y
+            jitter 0% — un reloj. El tell no es el destino: es la
+            regularidad del intervalo.
+
+        # Unidad: dos líneas al mismo destino — una es telemetría
+        # (irregular) y otra es beacon (exacta).
+        - snippet:
+            - "GET /telemetria → 10.66.4.42  200  · hace 14.8s · jitter 28%"
+            - "GET /api/salud → 10.66.4.19  200  · hace 3.3s"
+            - "POST /checkin → 10.66.4.42  200  · hace 45.0s · jitter 0%"
+            - "GET /style.css → 10.66.4.19  200  · hace 5.1s"
+            - "GET /telemetria → 10.66.4.42  200  · hace 19.2s · jitter 24%"
+            - "GET /img/logo.png → 10.66.4.19  200  · hace 0.9s"
+            - "POST /api/ajustes → 10.66.4.19  204  · hace 2.2s"
+          suspicious: [2]
+          teach: |
+            Dos `GET /telemetria` al mismo destino 10.66.4.42 con
+            jitter alto (28% y 24%): telemetría legítima, porque
+            varía. El `POST /checkin` va al MISMO destino pero con
+            45.0s exactos y jitter 0% — reloj, no persona. El tell no
+            es el host ni el método: es la FORMA del intervalo.
+          junior:
+            question: "¿Qué distingue al beacon?"
+            options: ["Que va al destino 10.66.4.42",
+                      "El intervalo exacto de 45.0s con jitter 0%",
+                      "El código 200 de la respuesta",
+                      "Que es un POST"]
+            answer: 1
+          # Avanzado: TRES líneas al mismo destino — dos irregulares
+          # y una exacta; el destino ya no distingue nada.
+          adv_snippet:
+            - "GET /telemetria → 10.66.4.42  200  · hace 14.8s · jitter 28%"
+            - "GET /api/salud → 10.66.4.19  200  · hace 3.3s"
+            - "POST /checkin → 10.66.4.42  200  · hace 45.0s · jitter 0%"
+            - "GET /ping → 10.66.4.42  200  · hace 11.6s · jitter 35%"
+            - "GET /style.css → 10.66.4.19  200  · hace 5.1s"
+            - "GET /telemetria → 10.66.4.42  200  · hace 21.7s · jitter 22%"
+            - "GET /img/logo.png → 10.66.4.19  200  · hace 0.9s"
+          adv_suspicious: [2]
+          adv_teach: |
+            Tres líneas al destino 10.66.4.42 con jitter alto (28%,
+            35%, 22%): irregulares, humanas. Sólo `POST /checkin`
+            trae 45.0s exactos con jitter 0%. El destino quedó sin
+            valor como tell — cuatro líneas lo comparten — y lo único
+            que sobra es la regularidad del intervalo.
+
+        # Unidad exigente: el C2 se disfraza de path común — el
+        # mismo /style.css legítimo aparece tres veces.
+        - snippet:
+            - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
+            - "GET /style.css → 10.66.4.66  200  · hace 60.0s · jitter 0%"
+            - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
+            - "GET /img/logo.png → 10.66.4.19  200  · hace 0.6s"
+            - "GET /favicon.ico → 10.66.4.19  200  · hace 9.7s"
+            - "GET /style.css → 10.66.4.19  200  · hace 12.4s"
+            - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
+          suspicious: [1]
+          teach: |
+            `/style.css` es un path común: dos GETs legítimos a
+            10.66.4.19 con tiempos irregulares (4.2s y 12.4s). El
+            que va a 10.66.4.66 — un host que sólo aparece para eso
+            — con 60.0s exactos y jitter 0% es el C2 usando el mismo
+            nombre de archivo. El tell no es el path: es la
+            combinación de destino nuevo + intervalo exacto.
+          junior:
+            question: "¿Qué delata al C2?"
+            options: ["Que usa el path /style.css",
+                      "El intervalo exacto de 60s hacia un host nuevo",
+                      "El código 200 de la respuesta",
+                      "El tamaño del logo"]
+            answer: 1
+          # Avanzado: el path común está por todos lados — sólo una
+          # línea une host nuevo con reloj exacto.
+          adv_snippet:
+            - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
+            - "GET /style.css → 10.66.4.66  200  · hace 60.0s · jitter 0%"
+            - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
+            - "GET /img/logo.png → 10.66.4.66  200  · hace 18.5s · jitter 26%"
+            - "GET /favicon.ico → 10.66.4.19  200  · hace 9.7s"
+            - "GET /style.css → 10.66.4.19  200  · hace 12.4s"
+            - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
+          adv_suspicious: [1]
+          adv_teach: |
+            `10.66.4.66` aparece DOS veces: `img/logo.png` con
+            jitter 26% (irregular, sirve su estático y varía) y
+            `style.css` con 60.0s exactos y jitter 0%. El host nuevo
+            por sí solo no es ataque — lo que sobra es el reloj. El
+            tell se afinó: hasta el mismo path delata recién cuando
+            su intervalo no se mueve.
 
     - id: exfil
       name: Exfiltración de datos
