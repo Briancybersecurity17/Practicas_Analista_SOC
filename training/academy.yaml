@@ -279,8 +279,44 @@ academy:
         En los logs: payloads SQL en la query string.
       what_to_search: |
         Buscá comillas, `UNION SELECT` y `OR '1'='1` en parámetros.
-        Alertá ante respuestas 200 con conteo de filas anómalo o 500
-        con stacktrace de base de datos.
+        ¿Querés saber más sobre codificación URL? Abrí **Notas**
+        (botón en la cabecera). Alertá ante respuestas 200 con
+        conteo de filas anómalo o 500 con stacktrace de base de
+        datos.
+      # Tabla de códigos (ronda 4): los caracteres que rompen una
+      # consulta y cómo viajan codificados en la URL. Sólo teoría
+      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      notes:
+        - char: "'"
+          enc: "%27"
+          why: "Cierra un texto y deja la consulta sin sentido"
+        - char: "\""
+          enc: "%22"
+          why: "Comilla doble: también rompe la consulta"
+        - char: "espacio"
+          enc: "%20"
+          why: "Separa las palabras de la consulta"
+        - char: ";"
+          enc: "%3B"
+          why: "Termina la consulta y empieza otra"
+        - char: "#"
+          enc: "%23"
+          why: "Comentario: tapa lo que sigue de la query"
+        - char: "--"
+          enc: "%2D%2D"
+          why: "Comentario: borra el resto de la línea"
+        - char: "("
+          enc: "%28"
+          why: "Abre los paréntesis de una función"
+        - char: ")"
+          enc: "%29"
+          why: "Cierra los paréntesis de una función"
+        - char: "="
+          enc: "%3D"
+          why: "Compara valores en la condición"
+        - char: "@"
+          enc: "%40"
+          why: "Marca variables en el servidor de base de datos"
       practice:
         - snippet:
             - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila"
@@ -299,6 +335,116 @@ academy:
             options: ["Command Injection", "SQL Injection",
                       "Cross-Site Scripting", "Insecure Direct Object Reference"]
             answer: 1
+          # Avanzado: el mismo caso con más tráfico — sólo una línea
+          # rompe la query; las otras con filas son lecturas normales.
+          adv_snippet:
+            - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila"
+            - "10.66.4.19  GET /api/perfil  200  · ok"
+            - "10.66.4.12  GET /api/prod?orden=precio  200  · 12 filas"
+            - "10.66.4.12  GET /api/prod?id=7'  500  · SQLSTATE"
+            - "10.66.4.19  POST /login  302  · redirige"
+            - "10.66.4.12  GET /api/prod?id=3  200  · 1 fila"
+            - "10.66.4.19  GET /api/productos  200  · 48 filas"
+          adv_suspicious: [3]
+          adv_teach: |
+            Sólo una línea rompe la consulta: `id=7'` deja la comilla
+            colgando y la app revienta con `SQLSTATE` (500). Las demás
+            con filas son legítimas — `orden=precio` ordena el listado
+            y `/api/productos` devuelve el catálogo completo. El tell
+            no es "respuesta con filas": es una comilla sin cerrar que
+            rompe el WHERE.
+
+        # Unidad: el tell son operadores SQL, pero dos líneas los
+        # usan de forma declarada (orden y filtro) y sólo una anula
+        # el WHERE.
+        - snippet:
+            - "10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas"
+            - "10.66.4.23  GET /api/pedidos?estado=pendiente  200  · 9 filas"
+            - "10.66.4.21  GET /api/pedidos?id=12' OR '1'='1  200  · 418 filas"
+            - "10.66.4.23  GET /api/salud  200  · ok"
+            - "10.66.4.21  POST /api/pedidos  201  · creado"
+            - "10.66.4.23  GET /api/pedidos?desde=2026-01-01  200  · 76 filas"
+          suspicious: [2]
+          teach: |
+            `orden` y `estado` son parámetros que la app convierte en
+            `ORDER BY` y `WHERE` declarados: 24 y 9 filas son las que
+            tocan. La del `id` cierra la comilla y agrega `OR '1'='1`:
+            el WHERE original queda anulado y devuelve las 418 filas
+            de la tabla. El tell no es "hay comillas": es comillas
+            QUE CAMBIAN EL SENTIDO de la consulta.
+          junior:
+            question: "¿Qué parámetro delata la inyección?"
+            options: ["orden=fecha (ordena las filas)",
+                      "estado=pendiente (filtra por estado)",
+                      "id=12' OR '1'='1 (anula el WHERE)",
+                      "desde=2026-01-01 (filtra por fecha)"]
+            answer: 2
+          # Avanzado: la maliciosa ni devuelve filas — revienta con
+          # stacktrace; los benignos siguen con SQL declarado detrás.
+          adv_snippet:
+            - "10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas"
+            - "10.66.4.23  GET /api/inventario?limit=50  200  · 50 filas"
+            - "10.66.4.21  GET /api/pedidos?buscar=cliente'  500  · SQLSTATE"
+            - "10.66.4.23  GET /api/salud  200  · ok"
+            - "10.66.4.21  GET /api/pedidos?estado=pendiente  200  · 9 filas"
+            - "10.66.4.23  POST /api/pedidos  201  · creado"
+            - "10.66.4.21  GET /api/pedidos?orden=total  200  · 24 filas"
+          adv_suspicious: [2]
+          adv_teach: |
+            Acá la maliciosa no devuelve filas: `buscar=cliente'`
+            deja una comilla colgando y la app revienta con
+            `SQLSTATE` (500). Las otras usan SQL por detrás de forma
+            declarada — `orden`, `limit`, `estado` — y devuelven lo
+            esperado. El tell se movió: ya no es "muchas filas", es
+            el 500 con stacktrace después de un parámetro con
+            comilla.
+
+        # Unidad exigente: la inyección va codificada (%27) y hay
+        # otras líneas con % legítimo (espacio, acentos, ruta de
+        # Windows) compitiendo por la atención.
+        - snippet:
+            - "10.66.4.31  GET /buscar?q=informe%20anual  200  · 12 filas"
+            - "10.66.4.33  GET /api/perfil  200  · ok"
+            - "10.66.4.31  GET /api/prod?id=5%27%20OR%20%271%27%3D%271  200  · 37 filas"
+            - "10.66.4.33  GET /docs?autor=Jos%C3%A9%20P%C3%A9rez  200  · 890"
+            - "10.66.4.31  POST /api/ajustes  204  · ok"
+            - "10.66.4.33  GET /export?destino=C%3A%5Ctemp  200  · ok"
+            - "10.66.4.31  GET /api/salud  200  · 96"
+          suspicious: [2]
+          teach: |
+            `%27` es una comilla codificada: decodificalo y queda
+            `id=5' OR '1'='1` — el mismo ataque de la u0, escrito
+            para pasar el filtro del proxy. `%20` es espacio,
+            `%C3%A9` es acento en UTF-8 y `%3A%5C` es `:\` en una
+            ruta de Windows: tráfico normal. Si decodificás el
+            parámetro, la línea se revela; sin decodificar, sólo
+            destaca el conteo (37 filas donde siempre hay 1).
+          junior:
+            question: "¿Qué campo delata el ataque?"
+            options: ["El método HTTP de la petición",
+                      "El parámetro id, con comillas codificadas en %27",
+                      "El código de estado 200 de la respuesta",
+                      "El tamaño de la respuesta del informe"]
+            answer: 1
+          # Avanzado: CUATRO líneas traen % y sólo una es ataque —
+          # las otras son codificación normal de URL.
+          adv_snippet:
+            - "10.66.4.31  GET /buscar?q=informe%20anual  200  · 12 filas"
+            - "10.66.4.33  GET /api/perfil  200  · ok"
+            - "10.66.4.31  GET /api/prod?id=5%27%20OR%20%271%27%3D%271  200  · 37 filas"
+            - "10.66.4.33  GET /docs?autor=Jos%C3%A9%20P%C3%A9rez  200  · 890"
+            - "10.66.4.31  GET /export?destino=C%3A%5Ctemp  200  · ok"
+            - "10.66.4.33  POST /api/ajustes  204  · ok"
+            - "10.66.4.31  GET /api/salud  200  · 96"
+          adv_suspicious: [2]
+          adv_teach: |
+            Cuatro líneas traen `%` y sólo una es ataque. `%20` es
+            espacio (informe anual), `%C3%A9` es acento en UTF-8 y
+            `%3A%5C` es `:\` codificado en una ruta: normal.
+            `%27` del `id` es una comilla: decodificalo y queda
+            `id=5' OR '1'='1` con 37 filas donde siempre hay 1.
+            Codificar no es ataque; el ataque es QUÉ decodifica a —
+            una consulta que cambia el WHERE.
 
     - id: webshell
       name: Web Shell
@@ -317,8 +463,43 @@ academy:
         respuesta no trae HTML: trae salida cruda de terminal.
       what_to_search: |
         Buscá POST a archivos `.php` estáticos con parámetros de
-        comando y respuestas sin cuerpo HTML. Contrastá los directorios
-        de upload contra los archivos creados.
+        comando y respuestas sin cuerpo HTML. ¿Querés saber más
+        sobre codificación URL? Abrí **Notas** (botón en la cabecera).
+        Contrastá los directorios de upload contra los archivos
+        creados.
+      # Tabla de códigos (ronda 4): caracteres de comandos y código
+      # cómo viajan codificados en la URL. Sólo teoría pública.
+      notes:
+        - char: "<"
+          enc: "%3C"
+          why: "Abre una etiqueta: así empieza el código PHP"
+        - char: ">"
+          enc: "%3E"
+          why: "Cierra una etiqueta de código"
+        - char: "?"
+          enc: "%3F"
+          why: "Marca dónde empiezan los parámetros"
+        - char: ";"
+          enc: "%3B"
+          why: "Separa un comando de otro"
+        - char: "|"
+          enc: "%7C"
+          why: "Tubería: pasa la salida de un comando a otro"
+        - char: "&"
+          enc: "%26"
+          why: "Ejecuta comandos uno atrás del otro"
+        - char: "`"
+          enc: "%60"
+          why: "Ejecuta lo que está adentro como comando"
+        - char: "/"
+          enc: "%2F"
+          why: "Separa las partes de la ruta"
+        - char: "\\"
+          enc: "%5C"
+          why: "Barra invertida de Windows"
+        - char: "espacio"
+          enc: "%20"
+          why: "Separa el comando de sus argumentos"
       practice:
         - snippet:
             - "10.66.4.12  GET /uploads/img.php  200  842"
@@ -337,6 +518,114 @@ academy:
             options: ["Cross-Site Scripting", "Cross-Site Request Forgery",
                       "Server-Side Request Forgery", "Web Shell"]
             answer: 3
+          # Avanzado: el upload benigno convive con la shell — el
+          # tell es el POST corto con parámetro de comando.
+          adv_snippet:
+            - "10.66.4.12  GET /uploads/img.php  200  842"
+            - "10.66.4.12  GET /img/logo.png  200  8421"
+            - "10.66.4.19  POST /api/avatars  201  318"
+            - "10.66.4.12  POST /uploads/img.php?cmd=id  200  37"
+            - "10.66.4.19  POST /login  302  512"
+            - "10.66.4.12  GET /uploads/foto.jpg  200  22140"
+            - "10.66.4.19  GET /api/perfil  200  1204"
+          adv_suspicious: [3]
+          adv_teach: |
+            El upload de `/api/avatars` es legítimo: 201 y 318 bytes
+            de confirmación. Lo que delata la shell es el POST CORTO
+            a un `.php` con parámetro de comando (`cmd=id`) y 37
+            bytes que no son HTML: es salida cruda de terminal. El
+            GET al `.php` sin parámetro sólo lo abre (842 bytes); el
+            disparo es el POST con `cmd`.
+
+        # Unidad: dos uploads legítimos (imagen y respaldo) y un
+        # POST a un .php que no debió existir en el directorio.
+        - snippet:
+            - "10.66.4.21  POST /uploads/foto.jpg  201  22140"
+            - "10.66.4.23  GET /api/salud  200  96"
+            - "10.66.4.21  POST /uploads/respaldo.sql.gz  201  1048576"
+            - "10.66.4.23  POST /uploads/panel.php?cmd=cat%20/etc/passwd  200  1789"
+            - "10.66.4.21  GET /api/productos  200  3477"
+            - "10.66.4.23  POST /login  302  512"
+          suspicious: [3]
+          teach: |
+            `foto.jpg` y `respaldo.sql.gz` son subidas declaradas: 201
+            con el tamaño real del archivo guardado. La que importa
+            es el POST a `panel.php` con `cmd=cat /etc/passwd` — un
+            archivo de servidor en el directorio de uploads, un
+            parámetro de comando y 1789 bytes de salida cruda (el
+            passwd). El tell no es "hubo un upload": es un `.php`
+            que recibe comandos.
+          junior:
+            question: "¿Qué línea muestra una web shell?"
+            options: ["POST /uploads/foto.jpg (imagen subida)",
+                      "POST /uploads/respaldo.sql.gz (respaldo)",
+                      "POST /uploads/panel.php?cmd=cat%20/etc/passwd",
+                      "GET /api/productos (catálogo)"]
+            answer: 2
+          # Avanzado: el benigno también toca el directorio de
+          # uploads; sólo el parámetro cmd distingue a la shell.
+          adv_snippet:
+            - "10.66.4.21  POST /uploads/foto.jpg  201  22140"
+            - "10.66.4.23  GET /api/salud  200  96"
+            - "10.66.4.21  POST /uploads/panel.php?cmd=cat%20/etc/passwd  200  1789"
+            - "10.66.4.23  GET /img/logo.png  200  8421"
+            - "10.66.4.21  POST /uploads/informe.pdf  201  51200"
+            - "10.66.4.23  GET /api/inventario  200  5612"
+            - "10.66.4.21  POST /uploads/datos.csv  201  90412"
+          adv_suspicious: [2]
+          adv_teach: |
+            Tres subidas al mismo directorio y sólo una no es un
+            archivo: `foto.jpg`, `informe.pdf` y `datos.csv` llegan
+            con 201 y su tamaño real, mientras `panel.php` acepta
+            `cmd=` y devuelve 1789 bytes de terminal. Que el archivo
+            esté en uploads no lo hace malo — lo malo es que EJECUTA.
+            Mirá si la respuesta es HTML/archivo o salida cruda de
+            comandos.
+
+        # Unidad exigente: la shell está oculta en un path de caché
+        # con nombre invisible; los benignos suben cosas normales al
+        # mismo directorio.
+        - snippet:
+            - "10.66.4.31  POST /uploads/imagen.jpg  201  84210"
+            - "10.66.4.33  GET /api/salud  200  96"
+            - "10.66.4.31  POST /uploads/cache/.index.php?cmd=whoami  200  31"
+            - "10.66.4.33  GET /img/logo.png  200  8421"
+            - "10.66.4.31  POST /api/ajustes  204  0"
+            - "10.66.4.33  GET /api/inventario  200  5612"
+            - "10.66.4.31  POST /uploads/informe.pdf  201  51200"
+          suspicious: [2]
+          teach: |
+            `imagen.jpg` e `informe.pdf` son subidas con 201 y el
+            tamaño real del archivo. `.index.php` vive en un path de
+            caché, empieza con punto (oculto) y recibe `cmd=whoami`
+            devolviendo 31 bytes de salida cruda — nadie sube un php
+            oculto a la caché para verlo. El tell no es "hay un php":
+            es un php OCULTO que ejecuta comandos.
+          junior:
+            question: "¿Qué delata la web shell?"
+            options: ["El 201 de la imagen subida",
+                      "El tamaño del informe PDF",
+                      "El .index.php oculto con parámetro cmd",
+                      "El 200 de la API de salud"]
+            answer: 2
+          # Avanzado: hay DOS .php en la lista — uno es una página
+          # del sitio (HTML) y el otro ejecuta desde la caché.
+          adv_snippet:
+            - "10.66.4.31  POST /uploads/imagen.jpg  201  84210"
+            - "10.66.4.33  GET /pages/contacto.php  200  842"
+            - "10.66.4.31  POST /uploads/cache/.index.php?cmd=whoami  200  31"
+            - "10.66.4.33  GET /img/logo.png  200  8421"
+            - "10.66.4.31  POST /api/ajustes  204  0"
+            - "10.66.4.33  GET /api/inventario  200  5612"
+            - "10.66.4.31  POST /uploads/informe.pdf  201  51200"
+          adv_suspicious: [2]
+          adv_teach: |
+            Hay dos `.php` en la lista: `contacto.php` es una página
+            del sitio (GET, 842 bytes de HTML) — un php no es
+            ataque. El que está en `/uploads/cache/`, oculto con
+            punto y recibe `cmd=whoami` devolviendo 31 bytes de
+            terminal, sí. El tell se afinó: no es "aparece un php",
+            es "php en directorio de upload que EJECUTA un comando".
 
     - id: phishing
       name: Phishing
@@ -354,9 +643,45 @@ academy:
         remitentes que no coinciden con el dominio real y un POST de
         credenciales a un host que nunca fue el oficial.
       what_to_search: |
-        Buscá dominios nuevos que parezcan oficiales. Contrastá el
-        host de cada POST de login contra la lista de dominios
-        oficiales de la empresa.
+        Buscá dominios nuevos que parezcan oficiales. ¿Querés saber
+        más sobre los trucos de URL que usa el phishing? Abrí
+        **Notas** (botón en la cabecera). Contrastá el host de cada
+        POST de login contra la lista de dominios oficiales de la
+        empresa.
+      # Tabla de códigos (ronda 4): los trucos de URL que usan los
+      # dominios falsos y cómo viajan codificados. Sólo teoría
+      # pública; la ventana "Notas" pagina si pasa de 12 filas.
+      notes:
+        - char: "@"
+          enc: "%40"
+          why: "El dominio real es el que viene después del @"
+        - char: "//"
+          enc: "%2F%2F"
+          why: "Todo lo que está antes se lee como el sitio real"
+        - char: "/"
+          enc: "%2F"
+          why: "Termina el dominio y empieza la ruta"
+        - char: ":"
+          enc: "%3A"
+          why: "Separa el protocolo del resto de la URL"
+        - char: "?"
+          enc: "%3F"
+          why: "Marca dónde empiezan los parámetros"
+        - char: "#"
+          enc: "%23"
+          why: "Marca el inicio del fragmento"
+        - char: "."
+          enc: "%2E"
+          why: "Punto: separa el subdominio del dominio"
+        - char: "-"
+          enc: "%2D"
+          why: "Guion: cambia el nombre del dominio"
+        - char: "espacio"
+          enc: "%20"
+          why: "Rota la URL: el navegador corta en el espacio"
+        - char: "tabulador"
+          enc: "%09"
+          why: "Tabulador: corta la URL como el espacio"
       practice:
         - snippet:
             - "10.66.4.12  GET /  host=app.test  200"
@@ -374,6 +699,113 @@ academy:
             question: "¿Qué ataque muestra este registro?"
             options: ["Phishing", "Vishing", "Watering Hole", "Scareware"]
             answer: 0
+          # Avanzado: el host sospechoso ya no salta a la vista — es
+          # un lookalike de la marca y el POST va al oficial al lado.
+          adv_snippet:
+            - "10.66.4.12  GET /  host=app.test  200"
+            - "10.66.4.19  GET /api/perfil  host=app.test  200"
+            - "10.66.4.12  POST /login  host=app-support.test  200  63B"
+            - "10.66.4.19  GET /favicon.ico  host=app.test  200"
+            - "10.66.4.12  POST /login  host=app.test  302"
+            - "10.66.4.19  GET /api/ajustes  host=app.test  200"
+            - "10.66.4.12  GET /login  host=app.test  200"
+          adv_suspicious: [2]
+          adv_teach: |
+            `app-support.test` parece oficial y hasta va en HTTPS, pero
+            NO es el dominio de la empresa: un `-` de más y las
+            credenciales viajan al atacante. Ojo con el 302 del final
+            — ese POST al host oficial redirige a la app como corresponde.
+            El tell no es el 200 ni el método: es el HOST al que viajan
+            las credenciales.
+
+        # Unidad: dominios nuevos legítimos (sede y proveedor) vs un
+        # lookalike que recibe credenciales.
+        - snippet:
+            - "10.66.4.21  GET /  host=sede-sur.test  200"
+            - "10.66.4.23  GET /track?id=8821  host=proveedor-envios.test  200"
+            - "10.66.4.21  POST /login  host=app-facturacion.test  200  63B"
+            - "10.66.4.23  GET /api/salud  host=app.test  200"
+            - "10.66.4.21  GET /logo.png  host=sede-sur.test  200"
+            - "10.66.4.23  POST /login  host=app.test  302"
+          suspicious: [2]
+          teach: |
+            `sede-sur.test` (subsede) y `proveedor-envios.test`
+            (proveedor) son dominios nuevos pero declarados: sólo
+            sirven páginas (200 con contenido). La que importa es el
+            POST de login a `app-facturacion.test` — un lookalike del
+            oficial que recibe credenciales con 63 bytes. El tell no es
+            "dominio nuevo": es dominio nuevo que RECIBE LOGIN.
+          junior:
+            question: "¿Cuál de estos dominios es un lookalike peligroso?"
+            options: ["sede-sur.test (subsede de la empresa)",
+                      "proveedor-envios.test (envíos)",
+                      "app-facturacion.test (recibe el login)",
+                      "app.test (el oficial)"]
+            answer: 2
+          # Avanzado: todos parecen dominios de la empresa; sólo uno
+          # recibe credenciales.
+          adv_snippet:
+            - "10.66.4.21  GET /  host=sede-sur.test  200"
+            - "10.66.4.23  GET /track?id=8821  host=proveedor-envios.test  200"
+            - "10.66.4.21  POST /login  host=app-facturacion.test  200  63B"
+            - "10.66.4.23  GET /img/logo.png  host=app.test  200"
+            - "10.66.4.21  GET /avisos  host=sede-sur.test  200"
+            - "10.66.4.23  POST /login  host=app.test  302"
+            - "10.66.4.21  GET /estado  host=proveedor-envios.test  200"
+          adv_suspicious: [2]
+          adv_teach: |
+            Los tres dominios nuevos parecen de la empresa, pero sólo
+            uno recibe un POST de login: `app-facturacion.test` con 63
+            bytes — el formulario de credenciales. `sede-sur` y
+            `proveedor-envios` sólo sirven páginas. El tell se movió:
+            no es el dominio en sí, es qué LE PASAN al dominio (login
+            vs lectura).
+
+        # Unidad exigente: el lookalike es un subdominio largo dentro
+        # de un dominio falso — la pregunta es cuál es el dominio
+        # raíz.
+        - snippet:
+            - "10.66.4.31  GET /  host=portal.sede-sur.test  200"
+            - "10.66.4.33  GET /track?id=9042  host=envios.proveedor.test  200"
+            - "10.66.4.31  POST /login  host=login.app.evil-corp.test  200  63B"
+            - "10.66.4.33  GET /api/salud  host=app.test  200"
+            - "10.66.4.31  GET /logo.png  host=portal.sede-sur.test  200"
+            - "10.66.4.33  POST /login  host=app.test  302"
+          suspicious: [2]
+          teach: |
+            Leé el host de derecha a izquierda: `portal.sede-sur.test`
+            termina en `sede-sur.test` (la subsede, declarada) y
+            `envios.proveedor.test` termina en `proveedor.test` (el
+            proveedor). `login.app.evil-corp.test` termina en
+            `evil-corp.test` — el dominio raíz es ajeno y ahí aterriza
+            el POST de login. El tell no es "subdominio largo": es el
+            DOMINIO RAÍZ al final.
+          junior:
+            question: "¿Cuál es el dominio raíz que recibe la contraseña?"
+            options: ["sede-sur.test (la subsede declarada)",
+                      "proveedor.test (el proveedor declarado)",
+                      "evil-corp.test (el dominio raíz del host)",
+                      "app.test (el oficial)"]
+            answer: 2
+          # Avanzado: el lookalike es el subdominio con el nombre del
+          # oficial adentro — el raíz sigue siendo otro.
+          adv_snippet:
+            - "10.66.4.31  GET /  host=portal.sede-sur.test  200"
+            - "10.66.4.33  GET /track?id=9042  host=envios.proveedor.test  200"
+            - "10.66.4.31  POST /login  host=app.test.evil-corp.test  200  63B"
+            - "10.66.4.33  GET /img/logo.png  host=app.test  200"
+            - "10.66.4.31  GET /avisos  host=portal.sede-sur.test  200"
+            - "10.66.4.33  POST /login  host=app.test  302"
+            - "10.66.4.31  GET /estado  host=envios.proveedor.test  200"
+          adv_suspicious: [2]
+          adv_teach: |
+            `app.test.evil-corp.test` LLEVA el nombre del oficial
+            (`app.test`) pero no termina ahí: seguí leyendo hasta el
+            raíz — `evil-corp.test`. El navegador mandaría la
+            contraseña a ese raíz. Los otros subdominios terminan en
+            dominios declarados (`sede-sur.test`, `proveedor.test`).
+            El tell se afinó: no es "tiene el nombre del oficial", es
+            "el oficial está en medio y el RAÍZ es otro".
 
     - id: aitm
       name: AiTM
