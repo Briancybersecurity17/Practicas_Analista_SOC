@@ -35,15 +35,16 @@ academy:
         puntos suspensivos en el parámetro y un tamaño raro.
       what_to_search: |
         Buscá `../` o `%2e%2e` en parámetros de query y de body.
-        Aprendé las codificaciones URL: `%2e%2e%2f` = `../` ·
-        `%2f` = `/` · `%20` = espacio · `%252e` = doble encoding
-        (`%25` es un `%` literal). Para la tabla completa, abrí
-        **Notas** (botón en la cabecera). Alertá ante respuestas 200
-        con contenido de `/etc/`, `/proc/` o rutas de Windows.
+        ¿Querés saber más sobre codificación URL? Abrí **Notas**
+        (botón en la cabecera). Alertá ante respuestas 200 con
+        contenido de `/etc/`, `/proc/` o rutas de Windows.
       # Tabla de códigos: ventana flotante "Notas" (enmienda
       # 2026-11-19) — 3 columnas (Carácter | Codificado | Qué
       # significa) con significados en una frase simple. Sólo teoría
-      # pública; la ventana se cierra al salir de la ficha.
+      # pública; la ventana se cierra al salir de la ficha. Ronda 3c:
+      # 22 filas en 2 páginas de 12 (pie con paginación, la ventana
+      # no crece) — página 1 = las del ataque, página 2 = comillas,
+      # HTML, ruta Windows y doble encoding.
       notes:
         - char: "espacio"
           enc: "%20"
@@ -81,6 +82,37 @@ academy:
         - char: "fin de cadena"
           enc: "%00"
           why: "Corta el texto hasta ahí"
+        # ── Página 2 (ronda 3c) ─────────────────────────────────
+        - char: "\""
+          enc: "%22"
+          why: "Cierra un texto entre comillas"
+        - char: "'"
+          enc: "%27"
+          why: "Comilla simple (apóstrofo)"
+        - char: "<"
+          enc: "%3C"
+          why: "Abre una etiqueta HTML"
+        - char: ">"
+          enc: "%3E"
+          why: "Cierra una etiqueta HTML"
+        - char: ";"
+          enc: "%3B"
+          why: "Punto y coma: separa partes de la ruta"
+        - char: ":"
+          enc: "%3A"
+          why: "Dos puntos: separa el puerto"
+        - char: "@"
+          enc: "%40"
+          why: "Arroba: separa el usuario del dominio"
+        - char: "\\"
+          enc: "%5C"
+          why: "Barra invertida de Windows"
+        - char: "tabulador"
+          enc: "%09"
+          why: "Tabulador: no se puede escribir en una URL"
+        - char: "doble encoding"
+          enc: "%252e"
+          why: "Un %2e codificado otra vez: hay que decodificar dos veces"
       practice:
         - snippet:
             - "10.66.4.12  GET /img/logo.png  200  8421"

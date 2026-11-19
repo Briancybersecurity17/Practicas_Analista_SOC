@@ -1289,6 +1289,16 @@
                 aria-label="Cerrar Notas">✕</button>
       </div>
       <div class="ac-notes-body"></div>
+      <!-- Pie del paginador (ronda 3c): 12 filas por página, fuera
+           del scroll para que siempre se vea. Nace oculto: sólo se
+           muestra cuando la ficha tiene más de una página. -->
+      <div class="ac-notes-foot" hidden>
+        <button class="small ghost" data-ac-notes-prev
+                aria-label="Página anterior de Notas">◀</button>
+        <span class="ac-notes-page">Página 1/1</span>
+        <button class="small ghost" data-ac-notes-next
+                aria-label="Página siguiente de Notas">▶</button>
+      </div>
     </div>
     <div class="ref-body" id="academia-body"></div>
   </div>

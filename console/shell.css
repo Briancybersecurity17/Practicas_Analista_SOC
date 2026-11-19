@@ -2277,6 +2277,25 @@ button.cred-save:hover:not(:disabled) {
   overflow: auto;
   max-height: 46vh;
 }
+/* Pie del paginador (ronda 3c): 12 filas por página, fuera del
+   scroll para que siempre se vea. Nace oculto: sólo aparece cuando
+   la ficha tiene más de una página. */
+.ac-notes-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 12px 8px;
+  border-top: 1px solid var(--line, #262e3a);
+  font: 600 11px var(--mono, ui-monospace, monospace);
+  color: var(--fg-dim, #8b97a6);
+}
+.ac-notes-foot[hidden] { display: none; }
+.ac-notes-page { min-width: 90px; text-align: center; }
+/* Deshabilitado con el molde de .ac-nav (opacity): --fg-faint está
+   reservado por el barrido de contraste para .tab:disabled. */
+.ac-notes-foot button:disabled { opacity: .35; cursor: default; }
+.ac-notes-foot button:disabled:hover { background: none; }
 .ac-notes-table {
   width: 100%;
   margin-top: 10px;

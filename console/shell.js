@@ -3856,16 +3856,44 @@ async function judgeAcademia() {
 // #academia-body, así que cambiar unidad/modo no la toca; se cierra
 // al volver a la lista o al cerrar el overlay entero.
 
-function acNotesHtml(ataque) {
-  const rows = (((ataque || {}).notes) || []).map((p) =>
-    `<tr><td class="ac-notes-ch">${acEsc(String(p.char || ""))}</td>`
-    + `<td><code>${acEsc(String(p.enc || ""))}</code></td>`
-    + `<td>${acEsc(String(p.why || ""))}</td></tr>`).join("");
+// Paginación (ronda 3c): 12 filas por página para sumar codificaciones
+// SIN agrandar la ventana. El estado vive acá; el pie está en el HTML.
+const AC_NOTES_PAGE_SIZE = 12;
+let acNotesPage = 0;
+
+function acNotesHtml(ataque, page) {
+  const all = (((ataque || {}).notes) || []);
+  const pages = Math.max(1, Math.ceil(all.length / AC_NOTES_PAGE_SIZE));
+  const pg = Math.min(Math.max(page || 0, 0), pages - 1);
+  const rows = all.slice(pg * AC_NOTES_PAGE_SIZE, (pg + 1) * AC_NOTES_PAGE_SIZE)
+    .map((p) =>
+      `<tr><td class="ac-notes-ch">${acEsc(String(p.char || ""))}</td>`
+      + `<td><code>${acEsc(String(p.enc || ""))}</code></td>`
+      + `<td>${acEsc(String(p.why || ""))}</td></tr>`).join("");
   if (!rows) return "";
   return `<table class="ac-notes-table">`
     + `<thead><tr><th>Carácter</th><th>Codificado</th>`
     + `<th>Qué significa</th></tr></thead>`
     + `<tbody>${rows}</tbody></table>`;
+}
+
+// Pie del paginador: pinta la página actual y actualiza el estado del
+// pie (etiqueta N/M, oculto si hay una sola página, botones al tope).
+function renderAcademiaNotesPager(ataque) {
+  const win = q("#ac-notes");
+  if (!win) return;
+  const all = (((ataque || {}).notes) || []);
+  const pages = Math.max(1, Math.ceil(all.length / AC_NOTES_PAGE_SIZE));
+  if (acNotesPage > pages - 1) acNotesPage = pages - 1;
+  win.querySelector(".ac-notes-body").innerHTML =
+    acNotesHtml(ataque, acNotesPage);
+  const foot = win.querySelector(".ac-notes-foot");
+  foot.hidden = pages <= 1;
+  win.querySelector(".ac-notes-page").textContent =
+    `Página ${acNotesPage + 1}/${pages}`;
+  win.querySelector("[data-ac-notes-prev]").disabled = acNotesPage === 0;
+  win.querySelector("[data-ac-notes-next]").disabled =
+    acNotesPage >= pages - 1;
 }
 
 function closeAcademiaNotes() {
@@ -3882,12 +3910,12 @@ function toggleAcademiaNotes() {
     .find((a) => a.id === ACADEMIA.id);
   if (!ataque) return;
   if (win.hidden) {
-    const html = acNotesHtml(ataque);
-    if (!html) {
+    if (!(((ataque || {}).notes) || []).length) {
       window.SOCConsole.toast("Esta ficha todavía no tiene notas", true);
       return;
     }
-    win.querySelector(".ac-notes-body").innerHTML = html;
+    acNotesPage = 0; // al abrir la ventana, siempre página 1
+    renderAcademiaNotesPager(ataque);
     win.hidden = false;
     const btn = q("[data-ac-notes]");
     if (btn) btn.setAttribute("aria-expanded", "true");
@@ -3938,13 +3966,33 @@ function wireAcademiaNotesDrag() {
   });
 }
 
+// Paginador del pie: los botones viven en el HTML (nunca se
+// reemplazan), así que se conectan una sola vez al arrancar.
+function wireAcademiaNotesPager() {
+  const win = q("#ac-notes");
+  if (!win) return;
+  const actual = () => (((SH.academia || {}).attacks) || [])
+    .find((a) => a.id === ACADEMIA.id);
+  win.querySelector("[data-ac-notes-prev]").addEventListener("click", () => {
+    if (acNotesPage > 0) acNotesPage -= 1;
+    const a = actual();
+    if (a) renderAcademiaNotesPager(a);
+  });
+  win.querySelector("[data-ac-notes-next]").addEventListener("click", () => {
+    acNotesPage += 1;
+    const a = actual();
+    if (a) renderAcademiaNotesPager(a);
+  });
+}
+
 function wireAcademia() {
   q("#btn-academia-close").addEventListener("click", closeAcademia);
 
-  // Notas: botón de la cabecera, ✕ de la ventana y arrastre.
+  // Notas: botón de la cabecera, ✕ de la ventana, arrastre y paginador.
   q("[data-ac-notes]").addEventListener("click", toggleAcademiaNotes);
   q("[data-ac-notes-close]").addEventListener("click", closeAcademiaNotes);
   wireAcademiaNotesDrag();
+  wireAcademiaNotesPager();
 
   document.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-academia-open]")) openAcademia();
