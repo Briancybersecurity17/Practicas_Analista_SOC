@@ -2218,28 +2218,31 @@ button.cred-save:hover:not(:disabled) {
   fill: none;
   marker-end: url(#arw);
 }
-/* Segmento secuencial — variante D del boceto aprobado (reemplaza a las
+/* Relleno fluido — variante A del boceto aprobado (reemplaza a las
    bolitas .pk): .arf es la línea doble sobre el riel .ar con las MISMAS
-   coords (16px exactos en los 10 SVG). Un segmento de 4px (25% del riel)
-   entra por x1, recorre y sale por x2 dentro de SU ranura de 0.9s; los
-   delays 0/.9/1.8 encadenan las 3 flechas sin solape — una luz a la vez.
-   .arf lleva el MISMO grosor que .ar (2): los markers miden
-   stroke × markerWidth, así la punta encendida (#arwb) sienta igual que
-   la apagada (#arw). El 4/40/16 y las ventanas de arwPulse van
-   hardcodeados: si cambia la
-   geometría de las flechas, mover dasharray, keyframes y delays (mismo
-   acoplamiento comentado que url(#arw) — van juntos). Estado estático
-   (offset 4, marker none): riel tenue sin luz ni punta encendida —
-   reduced-motion queda estático. */
+   coords (16px exactos en los 10 SVG). UNA sola región luminosa: el
+   cuerpo se rellena de izquierda a derecha (stroke-dasharray 0→16px) y
+   la punta — marker #arwb SIEMPRE presente, nunca "encendida aparte" —
+   se llena como continuación porque el clip-path la corta en la MISMA
+   línea de avance. Geometría acoplada: markers de 6px con refX 8/10 →
+   la base de la punta cae en 11.2px y el ápice en 17.2px; al cruzar la
+   base, el corte acelera 1.25× para que cuerpo y punta completen
+   juntos (sin salto). Delays 0/.9/1.8: cada ranura cabe un llenado
+   entero (31.5% del ciclo) — uno a uno estricto. Estado estático
+   (dasharray 0, clip vacío): riel tenue sin luz — reduced-motion queda
+   estático. El 0/16/11.2/17.2 y los % de arwFill van hardcodeados: si
+   cambia la geometría de las flechas, moverlos (mismo acoplamiento
+   comentado que url(#arw) — van juntos). */
 .dg .arf {
   stroke: var(--accent, #4da3ff);
   stroke-width: 2;
   fill: none;
-  stroke-dasharray: 4 40;
-  stroke-dashoffset: 4;
-  marker-end: none;
+  stroke-dasharray: 0px 44px;
+  stroke-dashoffset: 0;
+  marker-end: url(#arwb);
+  clip-path: polygon(0px -10px, 0px -10px, 0px 10px, 0px 10px);
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent, #4da3ff) 80%, transparent));
-  animation: arwPulse 2.7s linear infinite;
+  animation: arwFill 2.7s linear infinite;
 }
 .dg .arf.f2 { animation-delay: .9s; }
 .dg .arf.f3 { animation-delay: 1.8s; }
@@ -2331,20 +2334,26 @@ button.cred-save:hover:not(:disabled) {
 .dg .st4 .srow:nth-child(3) { animation-delay: .28s; }
 .dg .st4 .srow:nth-child(4) { animation-delay: .42s; }
 
-/* Ranura = 33.3% del ciclo (0.9s): de offset 4 (segmento antes de x1) a
-   -16 (fuera de x2) en lineal constante (pendiente -0.6%/de ciclo). La
-   punta se enciende con el marker accent #arwb exactamente cuando la
-   cabeza del segmento toca su base (offset -7.2 = 18.7%; markers a 6px
-   dejan 11.2px de riel libre) y se apaga justo al salir — nunca hay luz
-   cruzando una punta apagada; una sola flecha iluminada por ranura y,
-   como las ranuras son contiguas, el pulso "salta" a la siguiente. */
-@keyframes arwPulse {
-  0%    { stroke-dashoffset: 4;     marker-end: none; }
-  18.6% { stroke-dashoffset: -7.17; marker-end: none; }
-  18.7% { stroke-dashoffset: -7.23; marker-end: url(#arwb); }
-  33.3% { stroke-dashoffset: -16;   marker-end: url(#arwb); }
-  33.4% { stroke-dashoffset: -16;   marker-end: none; }
-  100%  { stroke-dashoffset: -16;   marker-end: none; }
+/* Timeline por flecha (2.7s) — una caja de clip [izq, der] × ±10px
+   sobre el fill-box (coords en px del usuario; el bbox de <line> tiene
+   alto 0, así que el eje y va absoluto):
+   - relleno [0,16.7%]: el frente avanza a 0.96px/% hasta la base de la
+     punta (11.2px = 11.69%) y acelera 1.25× hasta el ápice (17.2px =
+     16.7%) — cuerpo y punta completan juntos, sin salto;
+   - hold [16.7,20.4%]: la flecha queda entera encendida;
+   - vaciado [20.4,31.5%]: el corte izquierdo va al ritmo del cuerpo
+     (dashoffset 0→−16) y, pasado la base, 1.25× hasta el ápice — la
+     punta es lo ÚLTIMO en apagarse;
+   - oscura [31.5,100%]: todo cortado hasta el siguiente ciclo.
+   Las tres ranuras 0/.9/1.8 encadenan sin solape: una flecha a la vez. */
+@keyframes arwFill {
+  0%     { stroke-dasharray: 0px 44px;    stroke-dashoffset: 0;       clip-path: polygon(0px -10px, 0px -10px, 0px 10px, 0px 10px); }
+  11.69% { stroke-dasharray: 11.2px 44px; stroke-dashoffset: 0;       clip-path: polygon(0px -10px, 11.2px -10px, 11.2px 10px, 0px 10px); }
+  16.7%  { stroke-dasharray: 16px 44px;   stroke-dashoffset: 0;       clip-path: polygon(0px -10px, 17.2px -10px, 17.2px 10px, 0px 10px); }
+  20.4%  { stroke-dasharray: 16px 44px;   stroke-dashoffset: 0;       clip-path: polygon(0px -10px, 17.2px -10px, 17.2px 10px, 0px 10px); }
+  28.17% { stroke-dasharray: 16px 44px;   stroke-dashoffset: -11.2px; clip-path: polygon(11.2px -10px, 17.2px -10px, 17.2px 10px, 11.2px 10px); }
+  31.5%  { stroke-dasharray: 16px 44px;   stroke-dashoffset: -16px;   clip-path: polygon(17.2px -10px, 17.2px -10px, 17.2px 10px, 17.2px 10px); }
+  100%   { stroke-dasharray: 16px 44px;   stroke-dashoffset: -16px;   clip-path: polygon(17.2px -10px, 17.2px -10px, 17.2px 10px, 17.2px 10px); }
 }
 @keyframes glowP {
   0, 100% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--alta, #fb8500) 35%, transparent)); }
