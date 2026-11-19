@@ -2223,14 +2223,17 @@ button.cred-save:hover:not(:disabled) {
    coords (16px exactos en los 10 SVG). Un segmento de 4px (25% del riel)
    entra por x1, recorre y sale por x2 dentro de SU ranura de 0.9s; los
    delays 0/.9/1.8 encadenan las 3 flechas sin solape — una luz a la vez.
-   El 4/40/16 y las ventanas de arwPulse van hardcodeados: si cambia la
+   .arf lleva el MISMO grosor que .ar (2): los markers miden
+   stroke × markerWidth, así la punta encendida (#arwb) sienta igual que
+   la apagada (#arw). El 4/40/16 y las ventanas de arwPulse van
+   hardcodeados: si cambia la
    geometría de las flechas, mover dasharray, keyframes y delays (mismo
    acoplamiento comentado que url(#arw) — van juntos). Estado estático
    (offset 4, marker none): riel tenue sin luz ni punta encendida —
    reduced-motion queda estático. */
 .dg .arf {
   stroke: var(--accent, #4da3ff);
-  stroke-width: 2.5;
+  stroke-width: 2;
   fill: none;
   stroke-dasharray: 4 40;
   stroke-dashoffset: 4;
@@ -2330,17 +2333,18 @@ button.cred-save:hover:not(:disabled) {
 
 /* Ranura = 33.3% del ciclo (0.9s): de offset 4 (segmento antes de x1) a
    -16 (fuera de x2) en lineal constante (pendiente -0.6%/de ciclo). La
-   punta se enciende con el marker accent #arwb recién cuando la cabeza
-   del segmento toca el final del riel (offset -12 = 26.7%) y se apaga
-   justo al salir — una sola flecha iluminada por ranura; las ranuras son
-   contiguas, así que el pulso "salta" de una flecha a la siguiente. */
+   punta se enciende con el marker accent #arwb exactamente cuando la
+   cabeza del segmento toca su base (offset -7.2 = 18.7%; markers a 6px
+   dejan 11.2px de riel libre) y se apaga justo al salir — nunca hay luz
+   cruzando una punta apagada; una sola flecha iluminada por ranura y,
+   como las ranuras son contiguas, el pulso "salta" a la siguiente. */
 @keyframes arwPulse {
-  0%    { stroke-dashoffset: 4;      marker-end: none; }
-  26.6% { stroke-dashoffset: -11.98; marker-end: none; }
-  26.7% { stroke-dashoffset: -12.04; marker-end: url(#arwb); }
-  33.3% { stroke-dashoffset: -16;    marker-end: url(#arwb); }
-  33.4% { stroke-dashoffset: -16;    marker-end: none; }
-  100%  { stroke-dashoffset: -16;    marker-end: none; }
+  0%    { stroke-dashoffset: 4;     marker-end: none; }
+  18.6% { stroke-dashoffset: -7.17; marker-end: none; }
+  18.7% { stroke-dashoffset: -7.23; marker-end: url(#arwb); }
+  33.3% { stroke-dashoffset: -16;   marker-end: url(#arwb); }
+  33.4% { stroke-dashoffset: -16;   marker-end: none; }
+  100%  { stroke-dashoffset: -16;   marker-end: none; }
 }
 @keyframes glowP {
   0, 100% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--alta, #fb8500) 35%, transparent)); }
