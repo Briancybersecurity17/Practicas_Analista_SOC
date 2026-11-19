@@ -1363,8 +1363,44 @@ academy:
         a deshoras. Un `.jpg` de 480 MB o un PUT con Content-Length
         de cientos de megabytes.
       what_to_search: |
-        Top de bytes salientes por destino y hora. Un destino sin
-        historial con gigabytes = investigar.
+        Top de bytes salientes por destino y hora. ¿Querés saber
+        más sobre cómo se ven los datos por dentro? Abrí **Notas**
+        (botón en la cabecera). Un destino sin historial con
+        gigabytes = investigar.
+      # Tabla de códigos (ronda 4): cómo se ven los datos volcados
+      # por dentro y cómo viajan codificados. Sólo teoría pública;
+      # la ventana "Notas" pagina si pasa de 12 filas.
+      notes:
+        - char: "letras"
+          enc: "A-Z a-z"
+          why: "Así se ven los datos: texto plano"
+        - char: "dígitos"
+          enc: "0-9"
+          why: "Números: también viajan tal cual"
+        - char: "+"
+          enc: "%2B"
+          why: "Más: parte del bloque codificado"
+        - char: "/"
+          enc: "%2F"
+          why: "Barra: separa partes del bloque"
+        - char: "="
+          enc: "%3D"
+          why: "Relleno al final del bloque"
+        - char: "salto de línea"
+          enc: "%0A"
+          why: "Fin de línea: separa un registro del otro"
+        - char: "."
+          enc: "%2E"
+          why: "Punto: separa la extensión del archivo"
+        - char: ";"
+          enc: "%3B"
+          why: "Punto y coma: separa campos"
+        - char: "espacio"
+          enc: "%20"
+          why: "No se puede escribir en una URL: viaja codificado"
+        - char: "-"
+          enc: "%2D"
+          why: "Guion: así un dominio se parece a otro"
       practice:
         - snippet:
             - "sal 443 → app.test  12MB  · 14:22  · normal"
@@ -1383,6 +1419,109 @@ academy:
             options: ["Exfiltration", "Discovery",
                       "Collection", "Defense Evasion"]
             answer: 0
+          # Avanzado: respaldos y sincronizaciones grandes compiten —
+          # el tamaño solo no delata.
+          adv_snippet:
+            - "sal 443 → app.test  12MB  · 14:22  · normal"
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo nocturno"
+            - "sal 443 → 10.66.9.31  480MB  · 03:14  · destino sin historial"
+            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → sync.test  96MB  · 14:25  · sincronización"
+            - "sal 443 → app.test  11MB  · 14:31  · normal"
+            - "sal 80 → app.test  2MB  · 14:33  · normal"
+          adv_suspicious: [2]
+          adv_teach: |
+            El respaldo de 210MB y la sync de 96MB van a destinos
+            declarados (`backup.test`, `sync.test`) en su horario:
+            volumen grande solo no es ataque. La de 480MB va a un
+            host SIN historial a las 03:14. El tell no es el tamaño:
+            es tamaño + destino nuevo + hora rara, los tres juntos.
+
+        # Unidad: el tell son los destinos — dos grandes declarados
+        # y uno sin historial a deshoras.
+        - snippet:
+            - "sal 443 → backup.test  350MB  · 02:00  · respaldo"
+            - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
+            - "sal 443 → 10.66.9.44  480MB  · 03:22  · destino sin historial"
+            - "ent 443 ← app.test  3MB  · 09:16"
+            - "sal 443 → backup.test  190MB  · 02:03  · respaldo"
+            - "sal 443 → app.test  9MB  · 11:40  · normal"
+            - "sal 80 → app.test  2MB  · 11:42  · normal"
+          suspicious: [2]
+          teach: |
+            Los 350MB y 190MB van a `backup.test` con horario de
+            respaldo y los 88MB a `sync.test` en hora laboral:
+            grandes, pero declarados. La de 480MB va a 10.66.9.44 —
+            un destino que no aparece en el historial — a las 03:22.
+            El tell no es el bytes: es EL DESTINO.
+          junior:
+            question: "¿Qué convierte el gran volumen en ataque?"
+            options: ["Que backup.test reciba 350MB de madrugada",
+                      "El destino sin historial con 480MB a deshoras",
+                      "Que sync.test sincronice 88MB",
+                      "El 3MB que entra desde app.test"]
+            answer: 1
+          # Avanzado: dos respaldos y dos syncs compitiendo por el
+          # volumen; sólo uno no tiene dónde encajar.
+          adv_snippet:
+            - "sal 443 → backup.test  350MB  · 02:00  · respaldo"
+            - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
+            - "sal 443 → 10.66.9.44  480MB  · 03:22  · destino sin historial"
+            - "sal 443 → backup.test  190MB  · 02:03  · respaldo"
+            - "ent 443 ← app.test  3MB  · 09:16"
+            - "sal 443 → app.test  9MB  · 11:40  · normal"
+            - "sal 443 → sync.test  64MB  · 17:05  · sincronización"
+          adv_suspicious: [2]
+          adv_teach: |
+            Hay cuatro líneas grandes: dos respaldos a `backup.test`
+            (02:00 y 02:03) y dos syncs a `sync.test` — destinos con
+            historial y horario propio. La de 10.66.9.44 es la única
+            sin historial y a deshoras. El tell se movió: el tamaño
+            quedó empatado; lo que decide es a DÓNDE va.
+
+        # Unidad exigente: la exfiltración va en chunks chicos hacia
+        # un dominio lookalike — ninguno de los dos tell suelta.
+        - snippet:
+            - "sal 443 → app.test  12MB  · 14:22  · normal"
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "sal 443 → sync.test.mirror-host.test  14MB  · 03:31  · 48 chunks"
+            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → sync.test  64MB  · 17:05  · sincronización"
+            - "sal 443 → app.test  9MB  · 11:40  · normal"
+            - "sal 80 → app.test  2MB  · 14:33  · normal"
+          suspicious: [2]
+          teach: |
+            Los grandes van a dominios declarados (`backup.test`,
+            `sync.test`). La sospechosa pesa sólo 14MB — parecen
+            normales — pero son 48 chunks que suman ~672MB a las
+            03:31, y el host es `sync.test` EN MEDIO de otro dominio:
+            el raíz es `mirror-host.test`. El tell no es el tamaño
+            ni el nombre: es el dominio RAÍZ + la suma de los chunks.
+          junior:
+            question: "¿Qué delata la línea de los chunks?"
+            options: ["Que cada chunk pese sólo 14MB",
+                      "El host: el dominio raíz es mirror-host.test",
+                      "El respaldo de 210MB de backup.test",
+                      "El 3MB que entra desde app.test"]
+            answer: 1
+          # Avanzado: los benignos siguen grandes y declarados; la
+          # sospechosa chica se disfraza del sync oficial.
+          adv_snippet:
+            - "sal 443 → app.test  12MB  · 14:22  · normal"
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "sal 443 → sync.test.mirror-host.test  14MB  · 03:31  · 48 chunks"
+            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → sync.test  64MB  · 17:05  · sincronización"
+            - "sal 443 → backup.test  175MB  · 02:04  · respaldo"
+            - "sal 443 → app.test  9MB  · 11:40  · normal"
+          adv_suspicious: [2]
+          adv_teach: |
+            Dos respaldos y un sync a sus dominios — grandes y
+            declarados. La de 14MB parece la más chica de todas, pero
+            son 48 chunks (~672MB en total) a las 03:31 y su host
+            lleva `sync.test` en medio: seguí leyendo hasta el raíz
+            (`mirror-host.test`). El tell se afinó: leé el dominio
+            entero y SUMÁ los chunks antes de descartar.
 
     - id: mfa-fatigue
       name: MFA fatigue
@@ -1399,8 +1538,44 @@ academy:
         Ráfaga de desafíos MFA denegados en minutos, seguida de una
         aprobación y un sign-in desde la IP del atacante.
       what_to_search: |
-        Contá desafíos MFA por cuenta en ventanas cortas. Denegados
-        ×N + aprobación inmediata = fatigue.
+        Contá desafíos MFA por cuenta en ventanas cortas. ¿Querés
+        saber más sobre la URL donde se aprueba el push? Abrí
+        **Notas** (botón en la cabecera). Denegados ×N + aprobación
+        inmediata = fatigue.
+      # Tabla de códigos (ronda 4): anatomía de la URL de login
+      # donde aterriza el push, codificada. Sólo teoría pública;
+      # la ventana "Notas" pagina si pasa de 12 filas.
+      notes:
+        - char: "?"
+          enc: "%3F"
+          why: "Marca dónde empiezan los parámetros"
+        - char: "&"
+          enc: "%26"
+          why: "Separa un parámetro de otro"
+        - char: "="
+          enc: "%3D"
+          why: "Une el nombre con su valor"
+        - char: "+"
+          enc: "%2B"
+          why: "Más: en la query significa espacio"
+        - char: "espacio"
+          enc: "%20"
+          why: "Separa las palabras del valor"
+        - char: "/"
+          enc: "%2F"
+          why: "Termina el host y empieza la ruta"
+        - char: ":"
+          enc: "%3A"
+          why: "Separa el protocolo del host"
+        - char: "@"
+          enc: "%40"
+          why: "Arroba: separa el usuario del dominio"
+        - char: "#"
+          enc: "%23"
+          why: "Empieza el fragmento: no viaja al servidor"
+        - char: "."
+          enc: "%2E"
+          why: "Punto: separa los niveles del dominio"
       practice:
         - snippet:
             - "MFA denied · l.vega@empresa.test · 14:02"
@@ -1419,6 +1594,114 @@ academy:
             options: ["Adversary-in-the-Middle", "Brute Force",
                       "MFA Fatigue", "Credential Stuffing"]
             answer: 2
+          # Avanzado: un push normal de la mañana compite con la
+          # ráfaga — el tell son los denegados previos.
+          adv_snippet:
+            - "MFA approved · l.vega@empresa.test · 09:14 (1er intento)"
+            - "MFA denied · l.vega@empresa.test · 14:02"
+            - "MFA denied · l.vega@empresa.test · 14:03"
+            - "MFA denied · l.vega@empresa.test · 14:05"
+            - "MFA approved · l.vega@empresa.test · 14:06 (tras 9 denegados)"
+            - "Sign-in success · IP 10.66.4.91 · 14:06"
+            - "MFA denied · p.sosa@empresa.test · 15:11"
+          adv_suspicious: [4]
+          adv_teach: |
+            El approved de 09:14 es un login normal: primer intento,
+            sin denegados previos. La secuencia de las 14:02-14:05
+            son tres denegados seguidos y el approved "tras 9
+            denegados" con sign-in desde IP nueva. El tell no es el
+            approved: son los DENEGADOS PREVIOS en la misma ventana.
+
+        # Unidad: pushes legítimos a primera compiten con la ráfaga
+        # — un denied suelto también es legítimo.
+        - snippet:
+            - "MFA approved · m.rios@empresa.test · 09:31 (1er intento)"
+            - "MFA denied · l.vega@empresa.test · 10:12 (rechazado, no reconocido)"
+            - "MFA denied · l.vega@empresa.test · 14:02"
+            - "MFA denied · l.vega@empresa.test · 14:03"
+            - "MFA approved · l.vega@empresa.test · 14:04 (tras 6 denegados)"
+            - "Sign-in success · IP 10.66.4.91 · 14:04"
+            - "MFA approved · m.rios@empresa.test · 16:20 (1er intento)"
+          suspicious: [4]
+          teach: |
+            Los approved de 09:31 y 16:20 van sin denegados previos
+            — primer intento, hora laboral, login normal. El denied
+            de 10:12 es un rechazo suelto: la víctima no reconoció
+            el push y listo. La ráfaga 14:02-14:03 seguida de
+            approved "tras 6 denegados" e IP nueva sí es fatigue. El
+            tell no es "hay denegados": es DENEGADOS EN RÁFAGA +
+            aprobación inmediata.
+          junior:
+            question: "¿Qué distingue al ataque?"
+            options: ["Los approved a primera de m.rios (09:31 y 16:20)",
+                      "La ráfaga de denegados seguida de aprobación inmediata",
+                      "El denied suelto de 10:12 (rechazo normal)",
+                      "Que haya denegados en la lista"]
+            answer: 1
+          # Avanzado: más benignos alrededor — la secuencia completa
+          # es la única que cierra.
+          adv_snippet:
+            - "MFA approved · m.rios@empresa.test · 09:31 (1er intento)"
+            - "MFA denied · l.vega@empresa.test · 10:12 (rechazado, no reconocido)"
+            - "MFA denied · l.vega@empresa.test · 14:02"
+            - "MFA denied · l.vega@empresa.test · 14:03"
+            - "MFA denied · l.vega@empresa.test · 14:04"
+            - "MFA approved · l.vega@empresa.test · 14:05 (tras 6 denegados)"
+            - "Sign-in success · IP 10.66.4.91 · 14:05"
+          adv_suspicious: [5]
+          adv_teach: |
+            Tres señales benignas alrededor: dos approved a primera
+            (m.rios) y un denied esporádico de 10:12. La secuencia
+            de l.vega es otra cosa — tres denegados en minutos
+            consecutivos, approved "tras 6 denegados" y sign-in
+            desde IP nueva. El tell es la SECUENCIA completa, no
+            ninguna línea suelta.
+
+        # Unidad exigente: el ataque va lento — denegados repartidos
+        # en horas, sin ráfaga que salte en la ventana corta.
+        - snippet:
+            - "MFA denied · l.vega@empresa.test · 09:12"
+            - "MFA denied · l.vega@empresa.test · 11:47"
+            - "MFA denied · l.vega@empresa.test · 14:33"
+            - "MFA approved · l.vega@empresa.test · 16:02 (tras 5 denegados repartidos)"
+            - "Sign-in success · IP 10.66.4.91 · 16:02"
+            - "MFA approved · m.rios@empresa.test · 10:05 (1er intento)"
+            - "MFA denied · p.sosa@empresa.test · 15:11 (rechazado)"
+          suspicious: [3]
+          teach: |
+            Los denegados de 09:12, 11:47 y 14:33 parecen
+            rechazos normales si los mirás uno por uno — van
+            repartidos en horas para no saltar la ventana corta. El
+            approved de 16:02 dice "tras 5 denegados repartidos" y
+            llega el sign-in desde IP nueva: el atacante insistió
+            todo el día hasta que cedió. El tell: ventana LARGA
+            también cuenta — contá por cuenta, no por minuto.
+          junior:
+            question: "¿Por qué este ataque pasa desapercibido?"
+            options: ["Porque los denegados van repartidos en horas, no en ráfaga",
+                      "Porque la víctima no tiene MFA",
+                      "Porque el approved fue a primera",
+                      "Porque la IP del atacante es la habitual"]
+            answer: 0
+          # Avanzado: un approved benigno se infiltra en medio — la
+          # cuenta sigue siendo la misma historia.
+          adv_snippet:
+            - "MFA denied · l.vega@empresa.test · 09:12"
+            - "MFA approved · m.rios@empresa.test · 10:05 (1er intento)"
+            - "MFA denied · l.vega@empresa.test · 11:47"
+            - "MFA approved · l.vega@empresa.test · 16:02 (tras 5 denegados repartidos)"
+            - "Sign-in success · IP 10.66.4.91 · 16:02"
+            - "MFA denied · l.vega@empresa.test · 14:33"
+            - "MFA denied · p.sosa@empresa.test · 15:11 (rechazado, no reconocido)"
+          adv_suspicious: [3]
+          adv_teach: |
+            El approved de 10:05 de m.rios está en medio y es
+            legítimo (primer intento). La historia sigue siendo de
+            l.vega: tres denegados repartidos entre 09:12 y 14:33,
+            approved "tras 5 denegados repartidos" y sign-in IP nueva
+            — y hasta p.sosa rechaza uno sin consecuencias. El tell
+            se afinó: agrupá POR CUENTA a lo largo del día, no por
+            ventana de minutos.
 
     - id: cred-dump
       name: Robo de credenciales
@@ -1437,8 +1720,44 @@ academy:
         temporal.
       what_to_search: |
         Alertá ante cualquier `lsass.exe` como target de acceso a
-        memoria salvo los procesos firmados de Microsoft. Vigilá la
-        creación de `.dmp` fuera de las herramientas oficiales.
+        memoria salvo los procesos firmados de Microsoft. ¿Querés
+        saber más sobre cómo se ven las credenciales volcadas? Abrí
+        **Notas** (botón en la cabecera). Vigilá la creación de
+        `.dmp` fuera de las herramientas oficiales.
+      # Tabla de códigos (ronda 4): cómo se ven las credenciales
+      # volcadas y las rutas donde caen. Sólo teoría pública;
+      # la ventana "Notas" pagina si pasa de 12 filas.
+      notes:
+        - char: ":"
+          enc: "%3A"
+          why: "Dos puntos: separa el usuario del hash"
+        - char: "*"
+          enc: "%2A"
+          why: "Asterisco: máscara de comodín"
+        - char: "$"
+          enc: "%24"
+          why: "Dólar: final de nombre en Windows"
+        - char: "/"
+          enc: "%2F"
+          why: "Barra: separa partes de la ruta"
+        - char: "\\"
+          enc: "%5C"
+          why: "Barra invertida de Windows"
+        - char: "."
+          enc: "%2E"
+          why: "Punto: separa la extensión del archivo"
+        - char: "#"
+          enc: "%23"
+          why: "Almohadilla: comenta el resto de la línea"
+        - char: "fin de cadena"
+          enc: "%00"
+          why: "Corta el texto hasta ahí"
+        - char: "espacio"
+          enc: "%20"
+          why: "Separa los argumentos del comando"
+        - char: "="
+          enc: "%3D"
+          why: "Une el nombre con su valor"
       practice:
         - snippet:
             - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
@@ -1457,3 +1776,107 @@ academy:
             options: ["Pass-the-Hash", "OS Credential Dumping",
                       "Process Injection", "Scheduled Task"]
             answer: 1
+          # Avanzado: el antivirus también lee lsass — la firma es
+          # el filtro, no el ACCESS_VM_READ.
+          adv_snippet:
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - "Sysmon 10 · msmpeng.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - "Sysmon 10 · volcador.exe → lsass.exe · ACCESS_VM_READ"
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+          adv_suspicious: [3]
+          adv_teach: |
+            `svchost.exe` (Windows) y `msmpeng.exe` (antivirus) leen
+            lsass firmados: lectura legítima, ambos con
+            `ACCESS_VM_READ`. `volcador.exe` no está en ninguna lista
+            de firmados. El tell no es "alguien leyó lsass" — es
+            QUIÉN lo leyó: ¿el proceso está firmado?
+
+        # Unidad: el tell son los lectores — dos firmados vs uno
+        # sin firma con nombre raro.
+        - snippet:
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - "Sysmon 10 · msmpeng.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - "Sysmon 10 · kbgdumper.exe → lsass.exe · ACCESS_VM_READ"
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+          suspicious: [2]
+          teach: |
+            `svchost.exe` es un proceso de Windows y `msmpeng.exe` el
+            antivirus: ambos firmados, ambos leen lsass para su
+            trabajo. `kbgdumper.exe` no firma nadie y el nombre
+            habla solo. La pregunta no es "¿leyó lsass?" — todos lo
+            leen — es "¿QUIÉN lo leyó?".
+          junior:
+            question: "¿Cuál es la lectura de lsass sospechosa?"
+            options: ["svchost.exe (proceso de Windows)",
+                      "msmpeng.exe (antivirus firmado)",
+                      "kbgdumper.exe (sin firma, nombre raro)",
+                      "Ninguna: todos leen lsass"]
+            answer: 2
+          # Avanzado: tres lectores firmados compiten — el ACCESS_VM_READ
+          # ya no distingue nada.
+          adv_snippet:
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - "Sysmon 10 · msmpeng.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - "Sysmon 10 · senseir.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - "Sysmon 10 · kbgdumper.exe → lsass.exe · ACCESS_VM_READ"
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
+          adv_suspicious: [3]
+          adv_teach: |
+            Tres lectores firmados ahora: servicio de Windows, EDR y
+            antivirus — todos con `ACCESS_VM_READ`, todos legítimos.
+            El campo quedó lleno y el acceso ya no distingue nada:
+            el único sin firma sigue siendo `kbgdumper.exe`. El tell
+            se movió: filtra por FIRMADO, no por el flag.
+
+        # Unidad exigente: el dump se disfraza de herramienta de
+        # auditoría — el nombre imita lo legítimo.
+        - snippet:
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 1 · C:\Windows\System32\wbem\wmiprvse.exe · creado · ok'
+            - "Sysmon 10 · msmpeng.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - "Sysmon 10 · auditool.exe → lsass.exe · ACCESS_VM_READ"
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 11 · file created: C:\Windows\Temp\informe.txt · 2KB'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+          suspicious: [3]
+          teach: |
+            `wmiprvse.exe` es el host normal de WMI y los lectores
+            firmados siguen en lo suyo. `auditool.exe` SUENA a
+            herramienta de auditoría, pero una auditoría no necesita
+            `ACCESS_VM_READ` sobre lsass — eso es volcado de
+            credenciales con el nombre disfrazado. El tell no es el
+            acceso: es el acceso SIN firma tras un nombre de
+            herramienta.
+          junior:
+            question: "¿Qué delata al dump?"
+            options: ["Que svchost.exe lea lsass (proceso de Windows)",
+                      "El ACCESS_VM_READ de auditool.exe sin firma",
+                      "El informe de 2KB en Temp",
+                      "La sesión de red abierta"]
+            answer: 1
+          # Avanzado: tres lectores firmados — el nombre de
+          # herramienta no alcanza como disfraz.
+          adv_snippet:
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 1 · C:\Windows\System32\wbem\wmiprvse.exe · creado · ok'
+            - "Sysmon 10 · msmpeng.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - "Sysmon 10 · auditool.exe → lsass.exe · ACCESS_VM_READ"
+            - "Sysmon 10 · senseir.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 11 · file created: C:\Windows\Temp\informe.txt · 2KB'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+          adv_suspicious: [3]
+          adv_teach: |
+            Tres lectores firmados (Windows, antivirus y EDR) leen
+            lsass con el mismo flag — legítimos. `auditool.exe` imita
+            el nombre de una herramienta, pero el flag lo traen
+            todos; lo que NO tiene es firma. El tell se afinó: ni el
+            nombre de herramienta ni el ACCESS_VM_READ alcanzan —
+            queda la firma.
