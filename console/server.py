@@ -2272,7 +2272,8 @@ def api_academy_judge(payload):
         except ValueError as e:
             return {"ok": False, "error": str(e), "__status__": 400}
 
-    progress = academy.record(PROGRESS, aid, mode, res["correct"])
+    progress = academy.record(PROGRESS, aid, mode, unit, res["correct"],
+                              len(attack["practice"]))
     return {"ok": True, "correct": res["correct"], "teach": res["teach"],
             "suspicious": exercise["suspicious"], "progress": progress}
 

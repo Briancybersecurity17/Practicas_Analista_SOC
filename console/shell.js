@@ -3565,19 +3565,33 @@ function acSolved(id, mode) {
 
 function academiaCounts() {
   const attacks = ((SH.academia || {}).attacks) || [];
-  const out = { junior: 0, advanced: 0 };
+  const prog = ((SH.academia || {}).progress) || {};
+  const out = { junior: 0, advanced: 0, units: 0 };
   for (const a of attacks) {
-    if (acSolved(a.id, "junior")) out.junior++;
-    if (acSolved(a.id, "advanced")) out.advanced++;
+    const n = a.practice ? a.practice.length : 0;
+    out.units += n;
+    for (const mode of ["junior", "advanced"]) {
+      const m = (prog[a.id] || {})[mode];
+      if (!m) continue;
+      if (m.units) {
+        // Cuenta UNIDADES resueltas, no fichas: con 3 por ficha el
+        // contador de la lista pasa a X/30.
+        for (let i = 0; i < n; i++) {
+          const u = m.units[String(i)];
+          if (u && u.solved) out[mode]++;
+        }
+      } else if (m.solved) {
+        out[mode] += 1;   // academia.json v1 (sin units): 1 resuelta
+      }
+    }
   }
   return out;
 }
 
 function acCountHtml() {
-  const n = (((SH.academia || {}).attacks) || []).length;
   const c = academiaCounts();
-  return `<span>Junior <b>${c.junior}/${n}</b></span>`
-    + `<span>Avanzado <b>${c.advanced}/${n}</b></span>`;
+  return `<span>Junior <b>${c.junior}/${c.units}</b></span>`
+    + `<span>Avanzado <b>${c.advanced}/${c.units}</b></span>`;
 }
 
 function setAcademiaCrumb(parts) {
@@ -3716,6 +3730,36 @@ function acSnippetHtml(unit, mode) {
   return `<div class="ac-snip${pick}">${rows}</div>`;
 }
 
+function acNavHtml(ataque) {
+  const n = ataque.practice ? ataque.practice.length : 0;
+  if (n < 2) return "";
+  const i = ACADEMIA.unit || 0;
+  const prev = i > 0 ? "" : " disabled";
+  const next = i < n - 1 ? "" : " disabled";
+  return `<div class="ac-nav">`
+    + `<button class="small ghost" data-ac-unit-prev${prev}`
+    + ` aria-label="Ejercicio anterior">◀</button>`
+    + `<span class="ac-unit">Ejercicio ${i + 1}/${n}</span>`
+    + `<button class="small ghost" data-ac-unit-next${next}`
+    + ` aria-label="Ejercicio siguiente">▶</button>`
+    + `</div>`;
+}
+
+function goAcademiaUnit(delta) {
+  const ataque = (((SH.academia || {}).attacks) || [])
+    .find((a) => a.id === ACADEMIA.id);
+  if (!ataque) return;
+  const n = ataque.practice ? ataque.practice.length : 0;
+  const next = (ACADEMIA.unit || 0) + delta;
+  if (next < 0 || next > n - 1) return;   // sin wrap-around
+  ACADEMIA.unit = next;
+  // Cada unidad es una práctica independiente: la selección de línea y
+  // el veredicto de la anterior no se trasladan.
+  ACADEMIA.sel = null;
+  ACADEMIA.judged = null;
+  renderPractice();
+}
+
 function renderPractice() {
   const ataque = (((SH.academia || {}).attacks) || [])
     .find((a) => a.id === ACADEMIA.id);
@@ -3726,6 +3770,7 @@ function renderPractice() {
   const judged = ACADEMIA.judged;
   const parts = [];
 
+  parts.push(acNavHtml(ataque));
   parts.push(acSnippetHtml(unit, mode));
 
   if (!judged && mode === "junior") {
@@ -3801,6 +3846,8 @@ function wireAcademia() {
     const t = ev.target;
     if (!t) return;
     if (t.closest("[data-ac-back]")) { renderAcademiaList(); return; }
+    if (t.closest("[data-ac-unit-prev]")) { goAcademiaUnit(-1); return; }
+    if (t.closest("[data-ac-unit-next]")) { goAcademiaUnit(1); return; }
     const card = t.closest(".ac-card");
     if (card && card.dataset.ac) { renderAcademiaDetail(card.dataset.ac); return; }
     const row = t.closest(".ac-row");

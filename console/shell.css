@@ -2194,6 +2194,22 @@ button.cred-save:hover:not(:disabled) {
 }
 .ac-actions { display: flex; gap: 10px; align-items: center; }
 
+/* Barra de unidades (3 por ficha): centrada, sin pill (regla de casa),
+   el contador al medio y las flechas deshabilitadas en los extremos. */
+.ac-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  font: 600 11px var(--mono, ui-monospace, monospace);
+  letter-spacing: .1em;
+  color: var(--fg-dim, #8b97a6);
+}
+.ac-nav .ac-unit { min-width: 104px; text-align: center; }
+.ac-nav button:disabled { opacity: .35; cursor: default; }
+.ac-nav button:disabled:hover { background: none; }
+
 /* ── diagramas .dg (boceto de familia v3.1 → tokens) ──────────────────────
    Mapeo idéntico al del extractor: los hex que el markup ya no trae
    viven acá como var(--…) y el tema claro/oscuro se hereda de una

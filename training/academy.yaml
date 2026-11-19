@@ -56,6 +56,63 @@ academy:
                       "Local File Inclusion", "Server-Side Request Forgery"]
             answer: 2
 
+        # Unidad exigente: el tell `../` aparece 3 veces, pero dos son
+        # normalización de rutas de assets (benigna) y sólo una es
+        # traversal en un parámetro que devuelve contenido del sistema.
+        - snippet:
+            - "10.66.4.15  GET /static/../img/logo.png  200  8421"
+            - "10.66.4.17  GET /api/perfil  200  1204"
+            - "10.66.4.15  GET /docs/../docs/indice.html  200  4102"
+            - "10.66.4.17  GET /descarga?ruta=../../../../etc/shadow  200  1789"
+            - "10.66.4.15  POST /login  302  512"
+            - "10.66.4.17  GET /api/productos  200  3477"
+            - "10.66.4.15  GET /img/banner.jpg  200  15330"
+          suspicious: [3]
+          teach: |
+            Los `../` de `/static/../` y `/docs/../` son normalización
+            de rutas: el path resuelve dentro del sitio y por eso el
+            200. La que importa es la del parámetro `ruta` — `../`
+            repetido sale del directorio previsto y el 200 devuelve
+            1789 bytes de `/etc/shadow`. El tell no es el `../` solo:
+            es traversal EN un parámetro con respuesta de contenido
+            del sistema.
+          junior:
+            question: "¿Cuál de estas líneas es la sospechosa?"
+            options:
+              - "GET /static/../img/logo.png  200  8421"
+              - "GET /docs/../docs/indice.html  200  4102"
+              - "GET /descarga?ruta=../../../../etc/shadow  200  1789"
+              - "GET /api/productos  200  3477"
+            answer: 2
+
+        # Unidad más exigente todavía: el traversal va codificado
+        # (%2e%2e%2f) y hay otra línea con `/etc/` legítimo (config del
+        # propio servicio) compitiendo por la atención.
+        - snippet:
+            - "10.66.4.31  GET /api/salud  200  96"
+            - "10.66.4.33  GET /cfg?archivo=/etc/hostname  200  118"
+            - "10.66.4.31  GET /img/logo.png  200  8421"
+            - "10.66.4.33  GET /export?plantilla=%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fshadow  200  1789"
+            - "10.66.4.31  POST /api/ajustes  204  0"
+            - "10.66.4.33  GET /api/inventario  200  5612"
+            - "10.66.4.31  GET /api/turnos  200  890"
+          suspicious: [3]
+          teach: |
+            `/cfg?archivo=/etc/hostname` es una lectura de config
+            declarada: 118 bytes, un archivo chico y esperado. La del
+            `plantilla` es el mismo LFI de la u0 pero codificado:
+            `%2e%2e%2f` es `../`, así que sale tres niveles y llega a
+            `/etc/shadow` — 1789 bytes de un archivo que la app nunca
+            debería servir. Si decodificás el parámetro, la línea se
+            revela; sin decodificar, sólo destaca el tamaño raro.
+          junior:
+            question: "¿Qué campo delata el ataque?"
+            options: ["El método HTTP de la petición",
+                      "El parámetro plantilla, con traversal codificado",
+                      "El código de estado 200 de la respuesta",
+                      "El tamaño de la respuesta del banner"]
+            answer: 1
+
     - id: sqli
       name: SQL Injection
       full: Inyección SQL

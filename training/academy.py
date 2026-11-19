@@ -161,13 +161,23 @@ def _load_dir(profile_dir):
     return data if isinstance(data, dict) else {}
 
 
-def record(profile_dir, attack_id, mode, correct):
+def record(profile_dir, attack_id, mode, unit, correct, units_total):
     """
-    Un intento en `<perfil>/academia.json` — devuelve el progreso
-    completo. Forma de la spec §3.4 (autoridad vinculante):
+    Un intento de la UNIDAD `unit` (0-based) en `<perfil>/academia.json`
+    — devuelve el progreso completo.
+
+    Forma de la spec §3.4 (autoridad vinculante):
     `{"<ataque>": {"junior"|"advanced": {attempts, solved, solved_at,
-    first_try}}}`. Semántica calcada de progress_track: solved pegajoso,
-    first_try sólo en el acierto del intento 1.
+    first_try, units: {"0": {...}, ...}}}}` — cada unidad lleva su
+    propio registro con la semántica calcada de progress_track (solved
+    pegajoso, first_try sólo en el acierto del intento 1).
+
+    El AGREGADO del modo sólo se completa cuando las `units_total`
+    unidades quedaron resueltas: `attempts` es la suma de todas, y
+    `first_try` sólo es True si cada unidad se resolvió a la primera.
+
+    `units_total` es obligatorio (no tiene default): adivinarlo haría
+    que un archivo de 3 unidades contara como resuelto con sólo una.
     """
     base = Path(profile_dir)
     base.mkdir(parents=True, exist_ok=True)
@@ -175,11 +185,32 @@ def record(profile_dir, attack_id, mode, correct):
     modes = data.setdefault(attack_id, {})
     e = modes.setdefault(mode, {"attempts": 0, "solved": False,
                                 "solved_at": None, "first_try": False})
+    units = e.setdefault("units", {})
+    # academia.json escrito por la v1 (sin `units`): el agregado viejo se
+    # atribuye a la unidad 0 para no perder ni los intentos ni el solved.
+    if not units and e.get("attempts"):
+        units["0"] = {"attempts": e["attempts"],
+                      "solved": bool(e.get("solved")),
+                      "solved_at": e.get("solved_at"),
+                      "first_try": bool(e.get("first_try"))}
+    u = units.setdefault(str(unit), {"attempts": 0, "solved": False,
+                                     "solved_at": None, "first_try": False})
     e["attempts"] += 1
-    if correct and not e["solved"]:
+    u["attempts"] += 1
+    if correct and not u["solved"]:
+        u["solved"] = True
+        u["solved_at"] = now()
+        u["first_try"] = u["attempts"] == 1
+    # El agregado se completa recién con TODAS las unidades (pegajoso:
+    # una vez True nunca vuelve a False, ni un intento posterior lo
+    # deshace ni reescribe solved_at).
+    if (not e["solved"] and units_total > 0
+            and all(units.get(str(i), {}).get("solved")
+                    for i in range(units_total))):
         e["solved"] = True
         e["solved_at"] = now()
-        e["first_try"] = e["attempts"] == 1
+        e["first_try"] = all(units.get(str(i), {}).get("first_try")
+                             for i in range(units_total))
     (base / "academia.json").write_text(
         json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     return data
