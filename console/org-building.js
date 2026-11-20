@@ -245,14 +245,32 @@ function paintLabel(st) {
 // crecía con la longitud del nombre (len×.165) — WS-FIN-* tiene 9
 // chars contra 8 de HR/IT/SRV y FINANZAS se veía +12.1% más grande
 // (1.480 vs 1.320), estando además al tope de su propio maxW.
-// LABEL_W fija el ancho al que hoy usa FIN para TODOS; maxW sigue
-// mandando donde el modelo no da espacio (Recepción, .73: la regla
-// original anti-pisada queda intacta) y el while de paintLabel sigue
-// encogiendo la fuente si un nombre largo no cabe en la placa.
+// LABEL_W fija el ancho al que hoy usa FIN para TODOS.
+// Pase 2 (2026-11-20, captura de Brian: "los nombres de los endpoints
+// de recepcion sus fuentes son muy pequeñas a comparación de finanzas"):
+// el techo por piso (slotMaxW = dmin − .12) dejó a Recepción en .73 =
+// 49% de Finanzas — su fila de 3 slots a .85 es el único piso cuya
+// separación real no llega a LABEL_W. La fila no cabe en horizontal, así
+// que el techo se reemplaza por ESCALERA VERTICAL: todas las placas usan
+// LABEL_W y en los pisos congestos las de rango alterno suben STAIR_RISE.
+// Con el modelo real (dmin ≥ .85) las dos del mismo rango quedan a 1.7,
+// más ancho que la placa (1.48), así que ninguna se pisa. El while de
+// paintLabel sigue encogiendo la fuente si un nombre largo no cabe.
 const LABEL_W = 1.48;
-function labelScale(maxW) {
-  const w = Math.min(maxW, LABEL_W);
-  return [w, w * .187, 1];
+// Pase 3 (2026-11-20, "se ven separadas de sus endpoints"): alturas
+// medidas sobre el GLB — el techo del monitor queda en ancla + .22 (REC
+// y FIN idénticos). STAIR_OFF apoya la fila en su monitor (aire .04 en
+// vez de .12); STAIR_RISE baja al mínimo que separa los CONTENIDOS
+// (.225 de texto + colchón) sin pisarse en ninguna órbita; STAIR_FAN
+// corre las placas de rango de fila hacia afuera ("izquierda con su
+// izquierda") — el fan sólo se sostiene de frente, porque la proyección
+// estrecha distancias y no el ancho del sprite: la separación vertical
+// sigue siendo la que aguanta cualquier giro de cámara.
+const STAIR_RISE = .28;
+const STAIR_FAN = .2;
+const STAIR_OFF = .37;
+function labelScale() {
+  return [LABEL_W, LABEL_W * .187, 1];
 }
 
 // Cartel flotante de planta: nombre + contador + estado, borde y
@@ -365,10 +383,12 @@ function floorSlots(floorName) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// Ancho máximo del rótulo: la separación REAL entre slots del piso
-// (distancia 2D mínima del manifiesto) menos el colchón — la regla
-// heredada de la torre (spacing − .12), ahora medida sobre el modelo.
-function slotMaxW(floorName) {
+// ¿La fila de este piso cabe en horizontal? La separación REAL entre
+// slots del piso (distancia 2D mínima del manifiesto) menos el colchón —
+// la regla heredada de la torre (spacing − .12), ahora medida sobre el
+// modelo. Si no cabe (dmin − .12 < LABEL_W, hoy sólo Recepción), el piso
+// se pinta en escalera vertical: placas de rango alterno suben STAIR_RISE.
+function floorStair(floorName) {
   const pts = floorSlots(floorName).map((e) => e.position);
   let dmin = Infinity;
   for (let i = 0; i < pts.length; i++) {
@@ -376,7 +396,7 @@ function slotMaxW(floorName) {
       dmin = Math.min(dmin, Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y));
     }
   }
-  return Math.max(.7, dmin - .12);
+  return dmin - .12 < LABEL_W;
 }
 
 // Mesh del GLB que pertenece a un slot: su nombre es el id o el id + "-".
@@ -397,7 +417,11 @@ function loadGltf(url) {
 // guardados en userData (hover y contención los restauran), hostname en
 // el mesh (la búsqueda camina padres por si el GLB lo anida en un grupo)
 // y su placa con nombre en coordenadas mundo.
-function bindSlot(slotId, dev, floor, slotMeshes, maxW) {
+// opts.stair: piso congesto → la fila se apoya en el monitor (STAIR_OFF);
+// opts.rise: escalera vertical (rango alterno sube STAIR_RISE);
+// opts.fan: placa de rango de fila corre hacia afuera (signo de x mundo).
+function bindSlot(slotId, dev, floor, slotMeshes,
+                  { stair = false, rise = 0, fan = false } = {}) {
   const ep = ENDPOINTS.get(slotId);
   if (!ep) return; // id inventado por el prefijo: no existe en el modelo
   const meshes = [...(slotMeshes.get(slotId) || [])];
@@ -425,10 +449,13 @@ function bindSlot(slotId, dev, floor, slotMeshes, maxW) {
   // Placa en coordenadas mundo del wrapper: glb (x,y,z) → three (−x, z, y).
   // Offset por tipo: sobre el monitor (+.45) o sobre el rack (+1).
   const label = makeLabel(dev.name, floor.color, { led: true, contained: dev.contained });
-  const off = dev.name.toUpperCase().startsWith("SRV-") ? 1 : .45;
-  label.position.set(-ep.position.x, ep.position.z + off, ep.position.y);
+  const off = dev.name.toUpperCase().startsWith("SRV-") ? 1
+    : (stair ? STAIR_OFF : .45);
+  const x = -ep.position.x;
+  label.position.set(x + (fan ? Math.sign(x) * STAIR_FAN : 0),
+                     ep.position.z + off + rise, ep.position.y);
   label.userData.floorId = floor.id; // vista de planta: placa solo de su piso
-  label.scale.set(...labelScale(maxW));
+  label.scale.set(...labelScale());
   building.add(label);
   deviceGroups[dev.name] = { meshes, tint, label, contained: !!dev.contained };
   if (dev.contained) { // llegó ya aislado: el tinte se aplica en frío
@@ -447,11 +474,17 @@ function bindFloorDevices(floor, slotMeshes) {
   if (!prefix) return; // depto sin nivel en el edificio ("Otros")
   const slots = floorSlots(floor.name);
   if (!slots.length) return;
-  const maxW = slotMaxW(floor.name);
+  const stair = floorStair(floor.name);
   const devs = [...floor.devices].sort((a, b) => a.name.localeCompare(b.name));
   devs.forEach((dev, i) => {
     if (i >= slots.length) return;
-    bindSlot(prefix + String(i + 1).padStart(2, "0"), dev, floor, slotMeshes, maxW);
+    // Rango de fila (par): fan lateral; rango impar: escalera vertical.
+    // Nunca los dos — el subido ya está separado en Y.
+    bindSlot(prefix + String(i + 1).padStart(2, "0"), dev, floor, slotMeshes, {
+      stair,
+      rise: stair && (i % 2) ? STAIR_RISE : 0,
+      fan: stair && !(i % 2),
+    });
   });
 }
 
