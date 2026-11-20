@@ -265,6 +265,14 @@ const LABEL_W = 1.48;
 // (aire = .30 − (.73×.187)/2 − .22 = .012; en FIN, con .45 y placa
 // 1.48, el aire es .09) — las tres parejas REC quedan al toque.
 const TIGHT_OFF = .30;
+// Traslado en Z mundo de los muebles de Recepción contra el muro
+// (feedback 2026-10-17/18, bloque aplicado en build()). Vive en scope de
+// módulo porque lo comparten DOS consumidores: build() corre los muebles
+// y bindSlot corre las PLACAS de REC el mismo delta — el manifiesto
+// trae la posición PRE-shift (medido en vivo 2026-11-20: REC-PC-01 placa
+// en z 1.60 vs monitor real en −1.00 = ΔZ −2.60 exacto; FIN, sin shift,
+// calzaba en 0). Los demás pisos no lo pagan (delta 0).
+const REC_SHIFT = -2.6;
 function labelScale(w = LABEL_W) {
   return [w, w * .187, 1];
 }
@@ -446,11 +454,15 @@ function bindSlot(slotId, dev, floor, slotMeshes,
   }
   // Placa en coordenadas mundo del wrapper: glb (x,y,z) → three (−x, z, y).
   // Offset por tipo: sobre el monitor (+.45; +.30 en piso congesto, al
-  // toque) o sobre el rack (+1).
+  // toque) o sobre el rack (+1). Sólo Recepción corre REC_SHIFT en Z
+  // (tercera componente) — los muebles de REC ya viajaron ese delta al
+  // cargar y el manifiesto guarda la posición pre-shift: sin esto la
+  // placa marca el lugar donde estaba el monitor (ΔZ −2.60 en vivo).
   const label = makeLabel(dev.name, floor.color, { led: true, contained: dev.contained });
   const off = dev.name.toUpperCase().startsWith("SRV-") ? 1
     : (tight ? TIGHT_OFF : .45);
-  label.position.set(-ep.position.x, ep.position.z + off, ep.position.y);
+  const shiftZ = /^REC-/.test(slotId) ? REC_SHIFT : 0;
+  label.position.set(-ep.position.x, ep.position.z + off, ep.position.y + shiftZ);
   label.userData.floorId = floor.id; // vista de planta: placa solo de su piso
   label.scale.set(...labelScale(labelW));
   building.add(label);
@@ -596,8 +608,8 @@ async function build() {
     // extremo +x) cruza LOUNGE_SOFA_DX al lado -x, quedando espejo de
     // SOFA-1 respecto al centro de la mesa (x 0): gaps de 0.87 a cada
     // lado. Traslado puro — sin rotar: ambos sofás siguen mirando al
-    // mostrador (-z), como en la fila original.
-    const REC_SHIFT = -2.6;
+    // mostrador (-z), como en la fila original. REC_SHIFT es la constante
+    // de módulo (la comparten los muebles y las placas de REC).
     const LOUNGE_SOFA_DX = -5; // SOFA-0: de x 2.62..3.58 a x -2.38..-1.42
     model.updateMatrixWorld(true);
     const recDelta = new THREE.Vector3(0, 0, REC_SHIFT);
@@ -1260,7 +1272,12 @@ export function initBuilding(opts) {
   scene.add(building);
   scene.add(calloutGroup); // carteles HUD (ocultos al entrar a una planta)
 
-  scene.add(new THREE.GridHelper(40, 40, 0x1d607a, 0x123146)).position.y = -.42;
+  // La grilla se posiciona ANTES de agregarla: scene.add() devuelve la
+  // ESCENA, así que `scene.add(g).position.y = -.42` movía TODO el
+  // edificio −0.42 en Y (medido en vivo 2026-11-20) en vez de la grilla.
+  const grid = new THREE.GridHelper(40, 40, 0x1d607a, 0x123146);
+  grid.position.y = -.42;
+  scene.add(grid);
 
   new ResizeObserver(() => {
     const w = stage.clientWidth, h = stage.clientHeight;
