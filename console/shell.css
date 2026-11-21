@@ -4054,6 +4054,25 @@ tr.mon-detail > td::after {
   border-bottom: 1px solid var(--line, #262e3a);
   word-break: break-all;
 }
+/* Desplegable de las tablas de eventos de la ficha de dispositivo (bug
+   2026-11-21, Brian: "el desplegable no sale nada"). El ▾ lo pinta
+   createEventTable desde c59df10 y ÉSTE era el otro lado del bug: no
+   existía ni una regla .org-ev-* en la casa, así que la clase .open que
+   pone el handler no la leía nadie — el triángulo no giraba y la fila ni
+   cursor pointer tenía. Mismo lenguaje que .mon-chev de Monitoring. */
+.org-ev-toggle {
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--fg-dim, #8b97a6);
+  transition: transform .16s ease, color .16s ease;
+}
+.org-ev-toggle.open {
+  transform: rotate(180deg);
+  color: var(--accent, #4da3ff);
+}
+/* Sólo la fila QUE TIENE ▾ se ofrece como clicable: la que quedó sin
+   desplegable (sin campos extra) no debe mentir con pointer. */
+tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
 .org-empty {
   font: 400 12px/1.5 var(--sans, sans-serif);
   /* `--fg-faint` daba 3.58:1 (barrido de contraste 2026-11-11). */

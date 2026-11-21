@@ -4124,10 +4124,8 @@ function createEventTable(data, columns) {
   const tbody = node("tbody", "org-ev-body");
   data.forEach(row => {
     const tr = node("tr", "org-ev-main");
-    const toggle = node("span", "org-ev-toggle", "▾");
     const firstCol = columns[0];
     const firstTd = node("td", null, "");
-    firstTd.prepend(toggle);
     firstTd.append(document.createTextNode(row[firstCol[0]] || "-"));
     tr.append(firstTd);
     for (let i = 1; i < columns.length; i++) {
@@ -4151,10 +4149,14 @@ function createEventTable(data, columns) {
     }
     tbody.append(tr);
 
-    const detailTr = node("tr", "org-ev-detail");
-    detailTr.hidden = true;
-    const detailTd = node("td", null, "");
-    detailTd.colSpan = columns.length;
+    // El detalle se mide ANTES de decidir si hay ▾ que pintar (bug
+    // 2026-11-21, Brian: "el desplegable no sale nada"): el panel sólo
+    // lista las claves de la fila que NO están entre las columnas
+    // visibles, y en los hosts baseline (edr_baseline) y en TODA la
+    // pestaña Navegador las claves son exactamente esas columnas — 0
+    // hijos. Ahí la fila no promete lo que no existe: sin toggle, sin
+    // detalle y sin handler. Las filas con extras (DeviceName,
+    // AccountName, SHA256…) siguen desplegando igual.
     const detailContent = node("div", "org-ev-content");
     const mainKeys = columns.map(c => c[0]);
     Object.entries(row).forEach(([key, val]) => {
@@ -4171,25 +4173,35 @@ function createEventTable(data, columns) {
         label.style.color = "var(--accent, #4da3ff)";
         label.style.fontSize = "10px";
         label.style.textTransform = "uppercase";
-        
+
         const valDiv = node("span", "org-ev-detail-val", val);
         valDiv.style.fontFamily = "var(--mono, monospace)";
         valDiv.style.wordBreak = "break-all";
-        
+
         rowDiv.append(label);
         rowDiv.append(valDiv);
         detailContent.append(rowDiv);
       }
     });
-    detailTd.append(detailContent);
-    detailTr.append(detailTd);
-    tbody.append(detailTr);
 
-    tr.addEventListener("click", () => {
-      const isOpen = !detailTr.hidden;
-      detailTr.hidden = isOpen;
-      toggle.classList.toggle("open", !isOpen);
-    });
+    if (detailContent.childElementCount > 0) {
+      const toggle = node("span", "org-ev-toggle", "▾");
+      firstTd.prepend(toggle);
+
+      const detailTr = node("tr", "org-ev-detail");
+      detailTr.hidden = true;
+      const detailTd = node("td", null, "");
+      detailTd.colSpan = columns.length;
+      detailTd.append(detailContent);
+      detailTr.append(detailTd);
+      tbody.append(detailTr);
+
+      tr.addEventListener("click", () => {
+        const isOpen = !detailTr.hidden;
+        detailTr.hidden = isOpen;
+        toggle.classList.toggle("open", !isOpen);
+      });
+    }
   });
   table.append(tbody);
   return table;
