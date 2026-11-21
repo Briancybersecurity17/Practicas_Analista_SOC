@@ -581,6 +581,14 @@ async function build() {
         mat(floor.color, .5, 0, true, .015));
       hit.position.set(0, y + 1.625, 0);
       hit.material.side = THREE.DoubleSide;
+      // depthWrite OFF: la caja empieza en la cima de SU losa y termina
+      // en la de la de arriba — sus caras horizontales quedan exactamente
+      // coplanares con los TOP-TINT de ambas, y con depthWrite el GPU
+      // peleaba por el depth buffer píxel a píxel (z-fighting): el tinte
+      // del suelo se recortaba en bandas y el piso se veía manchado y
+      // rayado. La hitbox es sólo volumen de clic: ni el rayo de pick ni
+      // la oclusión de placas (puerta CPU de envelopeBoxes) lo leen.
+      hit.material.depthWrite = false;
       hit.castShadow = false;
       hit.receiveShadow = false;
       hit.userData.deptId = floor.id;
