@@ -254,17 +254,27 @@ function paintLabel(st) {
 // miden .67 y las placas miden 1.48 (2.2×) — en Finanzas (dmin 3.7) el
 // sobrante cae sobre escritorio vacío y cada placa queda CENTRADA y
 // AISLADA sobre SU monitor; en Recepción (dmin .85) la misma placa se
-// mete .23 sobre el monitor vecino y ninguna se lee como "la de SU
-// monitor". El piso congesto vuelve a su techo por piso: ancho =
-// dmin − .12 (floorLabelW, .73 en REC; el resto de las filas da ≥ 1.48
-// y conserva LABEL_W) y toda la fila va a una sola altura al toque del
-// monitor. El while de paintLabel sigue encogiendo la fuente si un
-// nombre largo no cabe.
+// mete .23 sobre el monitor vecino. El techo por piso (.73 en REC) fue
+// la respuesta del pase 5 y en el 6 se reemplazó por el boceto de
+// Brian (Variante A): las tres al tamaño de FIN.
+// Pase 6 (2026-11-20): la fila congesta se ESTIRA en vez de encoger la
+// placa. Las tres a LABEL_W; las laterales corren REC_SPREAD .75
+// afuera (±1.60 = .85 + .75; hueco .12 con la del medio, el mismo que
+// separa las de Finanzas) y bajan al centro de SU monitor (off 0:
+// cubren la mitad externa de su pantalla); la del medio sube a off .30
+// (y 2.64). El boceto la pedía a .45 (aire de FIN), pero medida en vivo
+// el 2026-11-21 replicando updateLabelOcclusion: la cámara de REC
+// queda arriba del techo y el rayo cámara→placa cruza la losa-1 (y
+// 3.75–3.937, frontis hasta z 5.557) a partir de y 2.65 — .45 salía
+// INVISIBLE (2.64 sigue visible, 2.65 choca en [0, 3.752, 5.557]) y
+// encima caería dentro de la banda de neón (px 205 ∈ 197–209). Los
+// demás pisos conservan .45 (FIN 14/14). El while de paintLabel
+// sigue encogiendo la fuente si un nombre largo no cabe.
 const LABEL_W = 1.48;
-// Piso congesto: borde inferior de la placa a .01 del techo del monitor
-// (aire = .30 − (.73×.187)/2 − .22 = .012; en FIN, con .45 y placa
-// 1.48, el aire es .09) — las tres parejas REC quedan al toque.
-const TIGHT_OFF = .30;
+// Traslado lateral de las placas laterales de Recepción: de ±.85 (su
+// endpoint) a ±1.60, para que la fila de 3 a ancho pleno (1.48) quepa
+// con el mismo hueco .12 que separa entre sí las placas de Finanzas.
+const REC_SPREAD = .75;
 // Traslado en Z mundo de los muebles de Recepción contra el muro
 // (feedback 2026-10-17/18, bloque aplicado en build()). Vive en scope de
 // módulo porque lo comparten DOS consumidores: build() corre los muebles
@@ -387,23 +397,6 @@ function floorSlots(floorName) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// Ancho de placa que le cabe a la fila de este piso: la separación REAL
-// entre slots del piso (distancia 2D mínima del manifiesto) menos el
-// colchón — la regla heredada de la torre (spacing − .12), ahora medida
-// sobre el modelo — topeado en LABEL_W. Hoy sólo Recepción no llega
-// (dmin .85 → .73): ahí la placa va angosta y la fila entera a una
-// sola altura; los demás pisos dan ≥ 1.48 y conservan LABEL_W.
-function floorLabelW(floorName) {
-  const pts = floorSlots(floorName).map((e) => e.position);
-  let dmin = Infinity;
-  for (let i = 0; i < pts.length; i++) {
-    for (let j = i + 1; j < pts.length; j++) {
-      dmin = Math.min(dmin, Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y));
-    }
-  }
-  return Math.min(LABEL_W, dmin - .12);
-}
-
 // Mesh del GLB que pertenece a un slot: su nombre es el id o el id + "-".
 const slotIdOf = (name) => {
   for (const id of SLOT_IDS) if (name === id || name.startsWith(id + "-")) return id;
@@ -422,12 +415,11 @@ function loadGltf(url) {
 // guardados en userData (hover y contención los restauran), hostname en
 // el mesh (la búsqueda camina padres por si el GLB lo anida en un grupo)
 // y su placa con nombre en coordenadas mundo.
-// opts.tight: piso congesto → placa a su ancho de fila (labelW) y toda
-// la fila a una sola altura al toque del monitor (TIGHT_OFF). Toda
-// placa queda en X sobre su endpoint y sin escalera ni fan (los dos,
-// probados y rechazados en vivo, pase 5).
-function bindSlot(slotId, dev, floor, slotMeshes,
-                  { tight = false, labelW = LABEL_W } = {}) {
+// Toda placa queda en X sobre su endpoint y sin escalera ni fan (los
+// dos, probados y rechazados en vivo, pase 5); en el piso congesto la
+// fila se ESTIRA: recSide corre las laterales ±REC_SPREAD y las baja a
+// off 0 — la del medio sube a .30, su techo medido (pase 6).
+function bindSlot(slotId, dev, floor, slotMeshes) {
   const ep = ENDPOINTS.get(slotId);
   if (!ep) return; // id inventado por el prefijo: no existe en el modelo
   const meshes = [...(slotMeshes.get(slotId) || [])];
@@ -453,18 +445,23 @@ function bindSlot(slotId, dev, floor, slotMeshes,
     if (m0) tint.push(m0);
   }
   // Placa en coordenadas mundo del wrapper: glb (x,y,z) → three (−x, z, y).
-  // Offset por tipo: sobre el monitor (+.45; +.30 en piso congesto, al
-  // toque) o sobre el rack (+1). Sólo Recepción corre REC_SHIFT en Z
-  // (tercera componente) — los muebles de REC ya viajaron ese delta al
-  // cargar y el manifiesto guarda la posición pre-shift: sin esto la
-  // placa marca el lugar donde estaba el monitor (ΔZ −2.60 en vivo).
+  // Offset por tipo: sobre el monitor (+.45; +.30 en la central de REC,
+  // donde el techo del rayo llega a y 2.65) o sobre el rack (+1); en el
+  // piso congesto la placa LATERAL de REC baja a 0 (centro de SU
+  // monitor). Sólo Recepción corre REC_SHIFT en Z (tercera componente) —
+  // los muebles de REC ya viajaron ese delta al cargar y el manifiesto
+  // guarda la posición pre-shift: sin esto la placa marca el lugar donde
+  // estaba el monitor (ΔZ −2.60 en vivo).
   const label = makeLabel(dev.name, floor.color, { led: true, contained: dev.contained });
+  const recSide = /^REC-/.test(slotId) && ep.position.x !== 0;
+  const recMid = /^REC-/.test(slotId) && ep.position.x === 0;
   const off = dev.name.toUpperCase().startsWith("SRV-") ? 1
-    : (tight ? TIGHT_OFF : .45);
+    : (recSide ? 0 : recMid ? .30 : .45);
   const shiftZ = /^REC-/.test(slotId) ? REC_SHIFT : 0;
-  label.position.set(-ep.position.x, ep.position.z + off, ep.position.y + shiftZ);
+  label.position.set(-ep.position.x + (recSide ? Math.sign(-ep.position.x) * REC_SPREAD : 0),
+                     ep.position.z + off, ep.position.y + shiftZ);
   label.userData.floorId = floor.id; // vista de planta: placa solo de su piso
-  label.scale.set(...labelScale(labelW));
+  label.scale.set(...labelScale());
   building.add(label);
   deviceGroups[dev.name] = { meshes, tint, label, contained: !!dev.contained };
   if (dev.contained) { // llegó ya aislado: el tinte se aplica en frío
@@ -483,17 +480,13 @@ function bindFloorDevices(floor, slotMeshes) {
   if (!prefix) return; // depto sin nivel en el edificio ("Otros")
   const slots = floorSlots(floor.name);
   if (!slots.length) return;
-  const labelW = floorLabelW(floor.name);
-  const tight = labelW < LABEL_W; // congesto: placa angosta + fila al toque
   const devs = [...floor.devices].sort((a, b) => a.name.localeCompare(b.name));
   devs.forEach((dev, i) => {
     if (i >= slots.length) return;
-    // Sin escalera ni fan: la placa angosta ya no pisa a su vecina, así
-    // que toda la fila va a la misma altura sobre SU monitor (pase 5).
-    bindSlot(prefix + String(i + 1).padStart(2, "0"), dev, floor, slotMeshes, {
-      tight,
-      labelW,
-    });
+    // Sin escalera ni fan: la fila va a ancho pleno y, en el piso
+    // congesto, estirada — las laterales corren afuera y bajan al
+    // centro de SU monitor (pase 6).
+    bindSlot(prefix + String(i + 1).padStart(2, "0"), dev, floor, slotMeshes);
   });
 }
 
