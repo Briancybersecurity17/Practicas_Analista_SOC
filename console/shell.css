@@ -844,6 +844,9 @@ button.cred-save:hover:not(:disabled) {
   border: 1px solid var(--line, #262e3a);
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
+  /* Aura de la barra (7veintidos): el glow del banner a 8% — un halo,
+     no un neón. color-mix sobre el token: aplica en HUD y Sobrio. */
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent, #4da3ff) 8%, transparent);
 }
 /* El encabezado del bloque es un <button>: es lo que lo vuelve acordeón. Se
    resetea su estilo nativo (fondo, borde, fuente) para que se lea igual que
@@ -876,6 +879,19 @@ button.cred-save:hover:not(:disabled) {
   font: 700 13px/1 var(--display, var(--mono, monospace));
   color: var(--accent, #4da3ff);
   letter-spacing: .08em;
+}
+/* El rombo del chip ENTRENAMIENTO de la barra (7veintidos): la firma
+   visual de la cabecera, ahora encabezando cada bloque del mapa. */
+.tr-block-k::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  transform: rotate(45deg);
+  vertical-align: middle;
 }
 .tr-block-t {
   font: 700 12px/1.2 var(--display, var(--sans, sans-serif));
@@ -1001,6 +1017,9 @@ button.cred-save:hover:not(:disabled) {
   color: var(--fg, #d6dde6);
   background: var(--bg-raised, #1b222c);
   border-color: var(--accent, #4da3ff);
+  /* La fila que estás cursando se ilumina como el chip ENTRENAMIENTO
+     de la barra (7veintidos). */
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent, #4da3ff) 15%, transparent);
 }
 
 /* El borde izquierdo codifica el tipo, y el color es la TERCERA señal, no la
@@ -1023,7 +1042,10 @@ button.cred-save:hover:not(:disabled) {
 .tr-item-id { font-weight: 700; letter-spacing: .04em; }
 
 /* La etiqueta del tipo. El nivel (T0/T1/T2) sigue acá para los ejercicios:
-   es la dificultad, y saberla antes de abrir el paso es útil. */
+   es la dificultad, y saberla antes de abrir el paso es útil. Chip al molde
+   de la barra (7veintidos): fondo tintado con EL COLOR DEL TIPO y borde del
+   mismo color — el color sigue codificando el tipo, sólo cambia el cromo.
+   Sin glow: son ~84 filas, el halo en cada una sería ruido. */
 .tr-item-kind {
   padding: 2px 3px;
   text-align: center;
@@ -1032,8 +1054,8 @@ button.cred-save:hover:not(:disabled) {
   letter-spacing: .04em;
   text-transform: uppercase;
   color: var(--fg-dim, #8b97a6);
-  background: var(--bg-input, #0a0e14);
-  border: 1px solid var(--line-soft, #1d242e);
+  background: color-mix(in srgb, currentColor 10%, var(--bg-input, #0a0e14));
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
   border-radius: 0;
   white-space: nowrap;
 }
@@ -1067,6 +1089,8 @@ button.cred-save:hover:not(:disabled) {
   border: 1px solid var(--line, #262e3a);
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
+  /* Aura de la barra (7veintidos), igual que .tr-block. */
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent, #4da3ff) 8%, transparent);
 }
 /* `display: grid`/`flex` de arriba le gana a la regla `[hidden] { display:
    none }` del navegador, que es de la hoja del user-agent. Sin esto, ocultar
@@ -1105,24 +1129,30 @@ button.cred-save:hover:not(:disabled) {
   border: 1px solid var(--line, #262e3a);
   border-radius: 0;
   clip-path: var(--chamfer, none);
+  /* Aura de la barra (7veintidos), igual que .tr-block. */
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent, #4da3ff) 8%, transparent);
 }
 
 /* La etiqueta del tipo de paso, en el encabezado de la vista. Responde
-   "¿qué se me pide acá?" antes de leer el enunciado. */
+   "¿qué se me pide acá?" antes de leer el enunciado. Chip al molde del
+   chip ENTRENAMIENTO de la barra (7veintidos): tinte + borde + glow en
+   EL COLOR DEL TIPO — el color sigue codificando el tipo. */
 .tr-kind {
   padding: 4px 9px;
   font: 700 10px/1 var(--mono, monospace);
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--fg-dim, #8b97a6);
-  background: var(--bg-input, #0a0e14);
-  border: 1px solid var(--line, #262e3a);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, currentColor 14%, transparent),
+    color-mix(in srgb, currentColor 4%, transparent));
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 20%, transparent);
 }
 .tr-kind[data-kind="card"]       { color: var(--fg-dim, #8b97a6); }
-.tr-kind[data-kind="exercise"]   { color: var(--accent, #4da3ff);
-                                   border-color: var(--accent-dim, #2a4866); }
+.tr-kind[data-kind="exercise"]   { color: var(--accent, #4da3ff); }
 .tr-kind[data-kind="drill"]      { color: var(--magenta, var(--fg-dim, #8b97a6)); }
 .tr-kind[data-kind="escalation"] { color: var(--media, #e3b341); }
 .tr-kind[data-kind="simulation"] { color: var(--baja, #3fb950); }
@@ -1140,6 +1170,8 @@ button.cred-save:hover:not(:disabled) {
   font: 700 15px/1 var(--display, var(--mono, monospace));
   letter-spacing: .08em;
   color: var(--accent, #4da3ff);
+  /* Mismo glow de texto que el chip ENTRENAMIENTO de la barra. */
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
 }
 /* El encabezado es UNA fila. `teaches` puede traer un párrafo entero y en
    versalitas ocupaba tres renglones, empujando el badge fuera de la línea: se
@@ -1164,15 +1196,21 @@ button.cred-save:hover:not(:disabled) {
    `summary` (T1/T2, cuyo `teaches` es un párrafo) manda la regla de
    arriba y la fila sigue siendo una sola. */
 .tr-teaches[data-summary="1"] { flex: 1 1 auto; }
+/* Badge de estado (LEÍDA / RESUELTA): mismo molde que el chip de la
+   barra (7veintidos) — el color del estado tiñe tinte, borde y glow. */
 .tr-badge {
   margin-left: auto;
   padding: 4px 10px;
   font: 700 10px/1 var(--mono, monospace);
   letter-spacing: .12em;
   text-transform: uppercase;
-  border: 1px solid currentColor;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, currentColor 14%, transparent),
+    color-mix(in srgb, currentColor 4%, transparent));
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 20%, transparent);
 }
 .tr-badge[data-state="solved"]   { color: var(--ok, #3fb950); }
 .tr-badge[data-state="revealed"] { color: var(--media, #e3b341); }
