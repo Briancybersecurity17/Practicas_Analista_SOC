@@ -4320,12 +4320,6 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ti-feed-ref {
-  flex: 0 0 auto;
-  font: 400 11px/1.4 var(--mono, monospace);
-  color: var(--accent, #4da3ff);
-}
-.ti-feed-ref:hover { text-decoration: underline; }
 .ti-feed-empty {
   padding: 8px;
   font: 400 11px/1.5 var(--mono, monospace);

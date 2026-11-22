@@ -56,7 +56,7 @@ import sys
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -1795,6 +1795,15 @@ def api_threat_intel_lookup(payload):
             if isinstance(ref, str) and ref.startswith(
                     "https://urlhaus.abuse.ch/"):
                 report_url = ref
+            else:
+                # 2026-11-22: los hashes del snapshot no traen
+                # `reference` (los payloads de la API no la aportan) y su
+                # tarjeta quedaba sin link. Caemos a la URL de BÚSQUEDA
+                # de urlhaus (página segura que describe el indicador).
+                # Sólo para feed urlhaus: los IOC de caso (curated, sin
+                # report) siguen sin link (B).
+                report_url = ("https://urlhaus.abuse.ch/search/?search="
+                              + quote(str(match.get("value", ""))))
         if report_url:
             resp["report_url"] = report_url
         if isinstance(match.get("tags"), list):

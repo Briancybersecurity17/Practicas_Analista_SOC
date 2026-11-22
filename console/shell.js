@@ -5269,15 +5269,10 @@ function renderTIFeed(resp) {
       runTILookup();
     });
     li.append(hit);
-    // El único link de la fila: la página de urlhaus (segura de abrir),
-    // nunca el indicador malicioso.
-    if (ind.reference) {
-      const a = node("a", "ti-feed-ref", "urlhaus");
-      a.href = ind.reference;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      li.append(a);
-    }
+    // Sin link en la fila (2026-11-22): antes cada fila traía la
+    // referencia de urlhaus, un atajo que dejaba al alumno abrir urlhaus
+    // sin investigar. El link a la URL vive sólo en la tarjeta del
+    // resultado (renderTIResult), ganado con el lookup.
     box.append(li);
   }
 }
