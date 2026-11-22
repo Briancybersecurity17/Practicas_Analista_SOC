@@ -355,3 +355,44 @@ alerts:
     summary: "La cuenta it-notificaciones fue agregada a un grupo con privilegios elevados, sin ticket de cambio asociado"
     user: "it-notificaciones"
     is_case: false
+
+  # HUECO DE RECEPCIÓN (2026-11-22, auditoría de coherencia): los 3
+  # endpoints REC-PC-* no tenían ninguna alerta. Estas 3 (decisión de
+  # Brian: 2 FP + 1 TP; la verdad TP/FP vive en training/, fuera de
+  # este archivo) son de phishing y denuncian correos REALES de
+  # detection/email-security/inbox.yaml: el IOC de cada una es el
+  # dominio del link de su correo — verificable en Email Security y en
+  # el pivot a Threat Intel. El lazo alerta↔registros queda fijado en
+  # console/test_monitoring_http.py.
+  - id: ALERT-34
+    rule: "SOC-125 — Link de phishing con adjunto de doble extensión"
+    severity: Alta
+    alert_type: Phishing
+    mitre: [T1566.002]
+    summary: "Correo con link a 'cdn.discordapp.com' y adjunto con doble extensión recibido por s.lucero@acme.local (Recepción)"
+    hostname: "REC-PC-03"
+    user: "s.lucero"
+    domain: "cdn.discordapp.com"
+    is_case: false
+
+  - id: ALERT-35
+    rule: "SOC-126 — Link externo marcado por el gateway"
+    severity: Media
+    alert_type: Phishing
+    mitre: [T1566.002]
+    summary: "Correo con link a 'beneficios-empleados.cl' (dominio externo no conocido) recibido por c.ibarra@acme.local (Recepción)"
+    hostname: "REC-PC-01"
+    user: "c.ibarra"
+    domain: "beneficios-empleados.cl"
+    is_case: false
+
+  - id: ALERT-36
+    rule: "SOC-127 — Notificación con link de portal externo"
+    severity: Baja
+    alert_type: Phishing
+    mitre: [T1566.002]
+    summary: "Correo con link a 'mensajeria-express.com' recibido por m.quiroga@acme.local (Recepción)"
+    hostname: "REC-PC-02"
+    user: "m.quiroga"
+    domain: "mensajeria-express.com"
+    is_case: false

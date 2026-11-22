@@ -135,3 +135,58 @@
     IT ACME
   phishing: false
   url: "https://intranet.acme.local/seguridad/politica-contrasenas"
+
+# Hueco de Recepción (2026-11-22): los 3 endpoints REC-PC-* no tenían
+# ningún correo. Estos 3 son la evidencia de las alertas de phishing
+# de Recepción en training/monitoring-alerts.yaml (ALERT-34/35/36) —
+# el IOC de cada alerta es el dominio del link de su correo. Los 3
+# remitentes son externos a propósito: ninguno contiene "acme.local"
+# (filtros de engine/test_email_security.py).
+
+- id: "email-08"
+  from: "documentos@acme-firmas-digitales.com"
+  to: "s.lucero@acme.local"
+  subject: "Documento pendiente de firma — gestión 8823"
+  date: "2026-03-11T10:20:00Z"
+  body: |
+    Estimado usuario,
+
+    Hay un documento pendiente de tu firma asociado a la gestión 8823.
+    Ingresá al enlace para revisarlo y firmarlo antes del vencimiento.
+
+    Gestión Documental
+  phishing: true
+  url: "hxxps://cdn.discordapp.com/attachments/998877665544332211/Gestion_8823.html"
+  attachment: "Gestion_8823.pdf.exe"
+
+- id: "email-09"
+  from: "bienestar@empresa-beneficios.cl"
+  to: "c.ibarra@acme.local"
+  subject: "Campaña de bienestar — activá tu beneficio anual"
+  date: "2026-03-12T09:10:00Z"
+  body: |
+    Hola,
+
+    Ya está abierta la campaña de bienestar de este año. Podés activar
+    tu beneficio anual desde el portal de beneficios antes del 31/03.
+
+    Saludos,
+    Equipo de Bienestar
+  phishing: false
+  url: "https://beneficios-empleados.cl/campana/2026"
+
+- id: "email-10"
+  from: "avisos@mensajeria-express.com"
+  to: "m.quiroga@acme.local"
+  subject: "Paquete en recepción — confirmá la dirección de entrega"
+  date: "2026-03-13T16:45:00Z"
+  body: |
+    Buenas,
+
+    Tenemos un paquete a tu nombre en la recepción. Confirmá la
+    dirección de entrega desde el enlace de seguimiento para que
+    podamos reenviarlo.
+
+    Mensajería Express
+  phishing: false
+  url: "https://portal.mensajeria-express.com/seguir/PA-2291"

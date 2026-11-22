@@ -1,4 +1,4 @@
-# F15 (2026-11-16): verdad TP/FP de las 26 alertas genéricas de
+# F15 (2026-11-16): verdad TP/FP de las 29 alertas genéricas de
 # Monitoring — la señal "esto era real o era ruido" que en LetsDefend
 # queda implícita en la investigación. Espec:
 # docs/superpowers/specs/2026-10-14-monitoring-casos-playbook-design.md
@@ -22,7 +22,7 @@
 # La severidad NO determina la verdad: hay FPs en Alta (04/11/14) y
 # TPs en Baja (21) — el ruido del SIEM no respeta la escala.
 #
-# ── Matriz HIT/MISS por alerta con IOC (15 de 26) ────────────────────
+# ── Matriz HIT/MISS por alerta con IOC (18 de 29) ────────────────────
 # ALERT-02  HIT   106.55.45.162 curada (F15)          → TP
 # ALERT-03  MISS  IPs internas, nunca en un feed       → FP
 # ALERT-04  MISS  rango de documentación 198.51.x      → FP
@@ -38,10 +38,13 @@
 # ALERT-29  HIT   125.41.228.202 (snapshot urlhaus)    → TP
 # ALERT-30  HIT   125.25.101.114 (snapshot urlhaus)    → TP
 # ALERT-31  HIT   185.220.101.45 curada (F15)          → TP
+# ALERT-34  HIT   cdn.discordapp.com (urlhaus)         → TP
+# ALERT-35  MISS  domain beneficios-empleados.cl        → FP
+# ALERT-36  MISS  domain mensajeria-express.com         → FP
 # Las 11 restantes no traen IOC consultable: su verdad no depende de
 # Threat Intel y se decide por la evidencia de la propia alerta.
 #
-# Conteos: 26 entradas (18 TP / 8 FP). Los `rationale` explican por qué
+# Conteos: 29 entradas (19 TP / 9 FP). Los `rationale` explican por qué
 # — para el evaluador y para quien mantenga el catálogo, jamás para el
 # alumno.
 
@@ -224,3 +227,25 @@ ALERT-33:
     El alta en grupo elevado fue un break-glass del incidente del
     jueves, aprobado por teléfono y con el ticket abierto después.
     Cambio de emergencia documentado, no persistencia de un atacante.
+
+ALERT-34:
+  verdict: TP
+  rationale: >-
+    El link apunta a un host de CDN reportado por urlhaus con historia
+    de alojamiento de adjuntos maliciosos, y el archivo llega con doble
+    extensión ejecutable. Phishing confirmado contra la bandeja de
+    Recepción.
+
+ALERT-35:
+  verdict: FP
+  rationale: >-
+    La campaña de bienestar salió de RRHH con aprobación de Comunicaciones:
+    el dominio del portal de beneficios es externo pero esperado, sin
+    indicador reportado. Sobre-reacción del gateway por dominio desconocido.
+
+ALERT-36:
+  verdict: FP
+  rationale: >-
+    Notificación legítima de un envío en curso: el remitente coincide con
+    el operador que usa la recepción para recibir paquetes y el link lleva
+    al portal público de seguimiento, sin reporte en Threat Intel.
