@@ -1814,41 +1814,6 @@ def api_threat_intel_lookup(payload):
     return {"ok": True, "found": False, "type": detected_type}
 
 
-# F14: browse del snapshot. Acotado -- la UI lista una ventana, no el
-# archivo entero.
-TI_FEED_LIMIT = 100
-
-
-def api_threat_intel_feed(payload):
-    """
-    Browse del snapshot local de urlhaus (F14). Sin Auth-Key de por
-    medio: el snapshot ya está ingerido en disco, esto solo lo lee.
-
-    Robustez (code review 2026-11-16): un YAML corrupto responde
-    ok:false con mensaje accionable en vez de reventar el handler, y
-    `reference` se filtra a http(s) antes de salir -- la UI lo pinta
-    como <a href>, y un javascript: que llegara del feed sería un link
-    clickeable en la consola (la capa de archivo la barre
-    engine/test_urlhaus.py).
-    """
-    try:
-        snap = threat_intel.load_snapshot()
-        meta = threat_intel.snapshot_meta()
-    except yaml.YAMLError:
-        return {"ok": False,
-                "error": "El snapshot de urlhaus está ilegible: "
-                         "re-corré la ingesta (python engine/urlhaus.py)."}
-    rows = []
-    for ind in snap[:TI_FEED_LIMIT]:
-        row = dict(ind)
-        ref = row.get("reference")
-        if not (isinstance(ref, str)
-                and ref.startswith(("http://", "https://"))):
-            row.pop("reference", None)
-        rows.append(row)
-    return {"ok": True, "meta": meta, "indicators": rows}
-
-
 def api_email_inbox(payload):
     session = LAB.load_session()
     deleted = set(session.get("email_deleted", []))
@@ -2339,8 +2304,6 @@ ROUTES = {
     "/api/logmgmt/run": api_logmgmt_run,
     # v2.5 — Organización ACME / Threat Intel
     "/api/threat-intel/lookup": api_threat_intel_lookup,
-    # F14 — browse del snapshot local de urlhaus
-    "/api/threat-intel/feed": api_threat_intel_feed,
     # v2.5 — Organización ACME / Email Security
     "/api/email/inbox": api_email_inbox,
     "/api/email/delete": api_email_delete,
@@ -2395,7 +2358,6 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/edr/devices", "/api/edr/device",
              "/api/logmgmt/sources", "/api/logmgmt/fields",
              "/api/threat-intel/lookup",
-             "/api/threat-intel/feed",
              "/api/email/inbox",
              "/api/newsletter/list",
              "/api/options/ai-status",

@@ -5167,8 +5167,6 @@ function openThreatIntel() {
     node("p", "org-empty",
       "Ingresá un indicador para buscarlo en la lista curada y el snapshot de urlhaus.")
   );
-  // F14: el browse del snapshot se carga al entrar (sin bloquear).
-  loadTIFeed();
 }
 
 function renderTIResult(resp) {
@@ -5235,45 +5233,6 @@ function renderTIResult(resp) {
     card.append(node("p", "ti-no-match-note",
       "La ausencia no descarta malicia: ni la lista curada ni el snapshot son exhaustivos."));
     box.append(card);
-  }
-}
-
-/* F14: browse del snapshot local de urlhaus. Sin payload -> GET (el
- * snapshot ya está ingerido en disco, esto solo lo lista). */
-async function loadTIFeed() {
-  const r = await api("/api/threat-intel/feed");
-  renderTIFeed(r);
-}
-
-function renderTIFeed(resp) {
-  const box = q("#ti-feed-list");
-  if (!box) return;
-  box.replaceChildren();
-  if (!resp || !resp.ok || !Array.isArray(resp.indicators)
-      || !resp.indicators.length) {
-    // Code review: si el snapshot falló (ok:false con error), el copy
-    // genérico de "Sin indicadores" esconde la causa real.
-    box.append(node("li", "ti-feed-empty",
-      (resp && resp.error) || "Sin indicadores: corré la ingesta de urlhaus."));
-    return;
-  }
-  for (const ind of resp.indicators) {
-    const li = node("li", "ti-feed-item");
-    // El indicador es TEXTO: un host/hash malicioso nunca clicable.
-    const hit = node("button", "ti-feed-hit");
-    hit.type = "button";
-    hit.append(node("span", "ti-feed-type", ind.type));
-    hit.append(node("span", "ti-feed-value", ind.value));
-    hit.addEventListener("click", () => {
-      q("#ti-input").value = ind.value;
-      runTILookup();
-    });
-    li.append(hit);
-    // Sin link en la fila (2026-11-22): antes cada fila traía la
-    // referencia de urlhaus, un atajo que dejaba al alumno abrir urlhaus
-    // sin investigar. El link a la URL vive sólo en la tarjeta del
-    // resultado (renderTIResult), ganado con el lookup.
-    box.append(li);
   }
 }
 

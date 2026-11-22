@@ -131,13 +131,6 @@ def load_snapshot():
             if isinstance(i, dict) and "value" in i]
 
 
-def snapshot_meta():
-    """meta del snapshot (feed, fecha de traída, endpoints) o {}."""
-    data = _read_yaml(SNAPSHOT_FILE) or {}
-    meta = data.get("meta") if isinstance(data, dict) else None
-    return dict(meta) if isinstance(meta, dict) else {}
-
-
 def normalize(value):
     """
     Limpieza antes de comparar: strip, desofuscar notación "defanged"
