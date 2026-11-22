@@ -317,6 +317,20 @@ for g in gen_process_noise(noise_rng, HOSTS, USERS, day=day_label):
     g["id"] = f"nz-12-{g['id']}"
     nz(**g)
 
+# 11. El script de inventario invocó net user /domain — evidencia benigna
+#     que sostiene el FP diseñado de ALERT-18 (auditoría de coherencia
+#     2026-11-22: el summary "net user /domain" no tenía respaldo en
+#     registros de WS-FIN-07; el único `net` registrado era el `net group
+#     "Domain Admins"` de la cadena, que no es el indicador de esta
+#     alerta). El script de inventario ya corre en este host (nz-0106/
+#     0107/0111): acá el usuario de Finanzas lo ejecuta a pedido del
+#     equipo de soporte y el script invoca net.exe. Valores literales,
+#     SIN consumo de la semilla — el resto del dataset no se mueve.
+nz(id="nz-1300", ts=ts(11, 12, 4), type="process_creation", host=VICTIM,
+   user=USER, parent={"image": POWERSHELL, "pid": 5544},
+   process={"image": NET, "pid": 5560, "cmdline": "net user /domain"},
+   integrity="Medium")
+
 
 # ── Escritura ─────────────────────────────────────────────────────────
 

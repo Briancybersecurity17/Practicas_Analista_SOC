@@ -111,6 +111,16 @@ alerts:
     hostname: "IT-PC-03"
     is_case: false
 
+  # AUDITORÍA DE COHERENCIA (2026-11-22): ningún endpoint registra
+  # schtasks/WindowsUpdateCheck/zero.exe — y es DELIBERADO, no un hueco.
+  # Es el gap de telemetría que agents/evaluator.md §1 y la rúbrica L2
+  # dimensión 8 enseñan a matizar: "una consulta sin resultados no es lo
+  # mismo que descartado; Sysmon podría no estar capturando schtasks".
+  # Descartar esta alerta porque "no está en el EDR" es exactamente el
+  # error que la rúbrica castiga. El TP se sostiene con la tarjeta y el
+  # match de zero.exe en Threat Intel (CTI-001, matriz EXPECTED_TI de
+  # console/test_monitoring_http.py). NO agregar el evento al dataset:
+  # sería rediseño de la cadena de SC-001 (decisión 2026-11-22).
   - id: ALERT-12
     rule: "SOC-202 — Creación de tarea programada con nombre sospechoso"
     severity: Media
@@ -167,6 +177,14 @@ alerts:
     hostname: "SRV-03"
     is_case: false
 
+  # AUDITORÍA DE COHERENCIA (2026-11-22): el `net user /domain` del
+  # summary está corroborado por registros benignos en WS-FIN-07 — el
+  # script de inventario lo invocó a pedido del equipo de soporte
+  # (ruido de scenarios/SC-001-macro-to-c2/noise.yaml, check 25 de
+  # test_scenario.py). Sin ese ruido, el único `net` registrado en el
+  # host era el `net group "Domain Admins"` de la cadena: indicador
+  # distinto, de contenido del caso, que contradecía el tratamiento
+  # diseñado de esta alerta.
   - id: ALERT-18
     rule: "SOC-208 — Enumeración de cuentas de dominio"
     severity: Media

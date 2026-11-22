@@ -21842,3 +21842,17 @@
   hashes:
     sha256: e21a9be37d3782a28ff1144d6cd44a5c32b3f7a187e66b6995f56e0faca32041
   noise: true
+- id: nz-1300
+  ts: '2026-03-14T11:12:04Z'
+  type: process_creation
+  host: WS-FIN-07
+  user: ACME\j.morales
+  parent:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5544
+  process:
+    image: C:\Windows\System32\net.exe
+    pid: 5560
+    cmdline: net user /domain
+  integrity: Medium
+  noise: true
