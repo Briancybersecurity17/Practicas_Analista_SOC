@@ -81,8 +81,22 @@
         <span class="menu-item-go" aria-hidden="true">▸</span>
       </button>
 
-      <button class="menu-item" data-go="org">
+      <!-- Academia como modo propio (rediseño 2026-11-23): antes era un
+           botón fantasma en el header de Entrenamiento. El motor es el
+           mismo overlay — go("academia") lo abre encima del menú. -->
+      <button class="menu-item" data-go="academia">
         <span class="menu-item-k">03</span>
+        <span class="menu-item-body">
+          <span class="menu-item-t">Aprende a detectar ataques</span>
+          <span class="menu-item-d">Fichas de ataques reales con práctica
+            guiada en dos niveles: Junior con apoyo, Avanzado a secas.</span>
+          <span class="menu-item-meta" id="menu-academia-meta"></span>
+        </span>
+        <span class="menu-item-go" aria-hidden="true">▸</span>
+      </button>
+
+      <button class="menu-item" data-go="org">
+        <span class="menu-item-k">04</span>
         <span class="menu-item-body">
           <span class="menu-item-t">Organización ACME</span>
           <span class="menu-item-d">Dispositivos, logs y herramientas de
@@ -93,7 +107,7 @@
       </button>
 
       <button class="menu-item" data-go="options">
-        <span class="menu-item-k">04</span>
+        <span class="menu-item-k">05</span>
         <span class="menu-item-body">
           <span class="menu-item-t">Opciones</span>
           <span class="menu-item-d">Stack, tema visual, andamiaje.</span>
@@ -103,7 +117,7 @@
       </button>
 
       <button class="menu-item" data-go="interview">
-        <span class="menu-item-k">05</span>
+        <span class="menu-item-k">06</span>
         <span class="menu-item-body">
           <span class="menu-item-t">Entrevista técnica</span>
           <span class="menu-item-d">Simulacro de entrevista: una alerta en
@@ -607,8 +621,6 @@
       <button class="small" id="btn-tr-resume-top">Seguir ▸</button>
       <button class="small ghost" data-ref-open
               title="Referencias — se abre con click, se cierra con Esc">◆ Referencias</button>
-      <button class="small ghost" data-academia-open
-              title="Academia — se abre con click, se cierra con Esc">◆ Academia</button>
       <!-- Al final del header y no después del título: con `margin-left:auto`
            esto lo empuja al borde derecho de SU fila. Antes iba junto al
            badge y, como el header tiene 6 ítems, terminaba en el medio de la
@@ -1247,14 +1259,15 @@
 <!-- ══ ◆ ACADEMIA (spec Academia §3.3) ═════════════════════════════════════
      Mismo molde que #ref-overlay (clases .ref-* reutilizadas, cero CSS
      duplicado del overlay): catálogo de las 10 fichas con la práctica
-     integrada. Se abre con click en "◆ Academia" y se cierra con Esc
-     (jerárquico, Task 7). El radio del modo lo pone el JS en cada
-     apertura (localStorage "soc-academia-mode"). -->
+     integrada. Se abre desde el ítem 03 del menú ("Aprende a detectar
+     ataques") y se cierra con Esc (jerárquico, Task 7). El radio del
+     modo lo pone el JS en cada apertura (localStorage
+     "soc-academia-mode"). -->
 <div class="ref-overlay" id="academia-overlay" hidden role="dialog"
      aria-modal="true" aria-labelledby="academia-title">
   <div class="ref-sheet ac-sheet">
     <header class="ref-head">
-      <h2 id="academia-title" class="ref-crumb">Academia</h2>
+      <h2 id="academia-title" class="ref-crumb">Aprende a detectar ataques</h2>
       <div class="ac-mode" role="radiogroup" aria-label="Modo de práctica">
         <label class="ac-pill">
           <input type="radio" name="ac-mode" value="junior">

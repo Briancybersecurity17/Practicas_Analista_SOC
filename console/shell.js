@@ -214,6 +214,11 @@ const SCREENS = {
 /* ── Navegación ──────────────────────────────────────────────────────── */
 
 async function go(name) {
+  // Academia es un OVERLAY, no una pantalla: no hay SCREENS.academia.
+  // Se abre encima del menú (que queda debajo) y Esc/✕ devuelve el
+  // foco al ítem — por eso el return antes del chequeo de SCREENS:
+  // no se cambia de pantalla ni se toca SH.screen/saveNav.
+  if (name === "academia") { await openAcademia(); return; }
   if (!SCREENS[name]) return;
 
   // El modo análisis arranca su propia máquina la primera vez. Si falla,
@@ -411,6 +416,18 @@ async function refreshMenu() {
     const contained = r.devices.filter((d) => d.contained).length;
     m.textContent = `${r.devices.length} dispositivos · ${depts.size} deptos`
       + ` · ${contained} contenidos`;
+  });
+
+  // Sin await: el progreso de Academia tampoco debe demorar el menú.
+  // Mismo origen que el overlay (SH.academia, GET /api/academy): el
+  // número del menú y el conteo de la lista salen de la misma query,
+  // y cachear en SH deja el ítem 03 listo para abrir al instante.
+  api("/api/academy", {}).then((r) => {
+    const m = q("#menu-academia-meta");
+    if (!m || !r || !r.ok || !(r.attacks || []).length) return;
+    SH.academia = r;
+    const c = academiaCounts();
+    m.textContent = `Junior ${c.junior}/${c.units} · Avanzado ${c.advanced}/${c.units}`;
   });
 
   // Piel y tema ACTUALES (los chips del header cubren stack y
@@ -3695,7 +3712,7 @@ function renderAcademiaList() {
   ACADEMIA.unit = null;
   ACADEMIA.sel = null;
   ACADEMIA.judged = null;
-  setAcademiaCrumb(["Entrenamiento", "Academia"]);
+  setAcademiaCrumb(["Aprende a detectar ataques"]);
 
   const cards = attacks.map((a) => {
     const j = acSolved(a.id, "junior");
@@ -3725,7 +3742,7 @@ function renderAcademiaDetail(id) {
   ACADEMIA.sel = null;
   ACADEMIA.judged = null;
   ACADEMIA_EVENTS.back = renderAcademiaList;
-  setAcademiaCrumb(["Entrenamiento", "Academia", ataque.name]);
+  setAcademiaCrumb(["Aprende a detectar ataques", ataque.name]);
   // El botón de Notas es sólo del detalle de la ficha; el rótulo es
   // el nombre de la sección ("Notas - LFI") — con el genérico, las
   // 10 fichas parecían tener la misma ventana de Notas de LFI.
@@ -4039,10 +4056,6 @@ function wireAcademia() {
   q("[data-ac-notes-close]").addEventListener("click", closeAcademiaNotes);
   wireAcademiaNotesDrag();
   wireAcademiaNotesPager();
-
-  document.addEventListener("click", (ev) => {
-    if (ev.target.closest("[data-academia-open]")) openAcademia();
-  });
 
   // Delegación sobre el body: lista (tarjeta → detalle), detalle
   // (← Academia), filas del snippet (selección en Avanzado) y juez.
