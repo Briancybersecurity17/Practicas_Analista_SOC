@@ -582,6 +582,36 @@ def api_playbook_advance(payload):
     return result
 
 
+# ── Gate del modo análisis (umbral de L2) ─────────────────────────────
+# El candado del menú "Analizar alertas" bloquea de VERDAD desde
+# 2026-11-23 (pedido de Brian: antes era sólo opacidad en CSS — ni el
+# cliente ni el server rechazaban nada). Con el gate cerrado (B0–B3
+# incompletos) los endpoints del módulo responden el `why` del gate,
+# salvo con el header X-Soc-Admin: 1 — el MODO ADMIN TEMPORARIO
+# (Opciones → localStorage "soc-admin") pedido para revisar el módulo
+# con el candado puesto. Fail-open: si el gate no se puede computar no
+# se bloquea; el módulo tiene sus propios errores.
+ANALYSIS_GATED = ("/api/monitoring/alerts", "/api/monitoring/create-ticket",
+                  "/api/playbook/get", "/api/playbook/advance")
+
+
+def _analysis_gate_error(path, headers):
+    """None = puede pasar; dict = respuesta JSON del rechazo."""
+    if path not in ANALYSIS_GATED:
+        return None
+    if (headers.get("X-Soc-Admin") or "") == "1":
+        return None
+    try:
+        doc, ctx = _pathway()
+        mapped = pathway.block_map(doc, ctx, _progress().done)
+        gate = pathway.gate(mapped)
+    except Exception:  # noqa: BLE001
+        return None
+    if gate.get("open"):
+        return None
+    return {"ok": False, "error": gate.get("why") or "Gate cerrado."}
+
+
 def api_report_save(payload):
     """
     Guarda el informe donde close.py y el evaluador ya lo buscan.
@@ -2481,6 +2511,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
 
         if path in ROUTES:
+            gate_err = _analysis_gate_error(path, self.headers)
+            if gate_err is not None:
+                return self._json(200, gate_err)
             if path in READ_ONLY:
                 try:
                     return self._json(200, ROUTES[path]({}))
@@ -2514,6 +2547,10 @@ class Handler(BaseHTTPRequestHandler):
         handler = ROUTES.get(path)
         if handler is None:
             return self._json(404, {"ok": False, "error": "No existe."})
+
+        gate_err = _analysis_gate_error(path, self.headers)
+        if gate_err is not None:
+            return self._json(200, gate_err)
 
         try:
             length = int(self.headers.get("Content-Length") or 0)

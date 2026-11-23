@@ -219,6 +219,19 @@ async function go(name) {
   // foco al ítem — por eso el return antes del chequeo de SCREENS:
   // no se cambia de pantalla ni se toca SH.screen/saveNav.
   if (name === "academia") { await openAcademia(); return; }
+
+  // Gate del modo análisis (umbral de L2): con el gate cerrado no se
+  // entra — el candado del menú y la acción dicen lo mismo. adminOn()
+  // lo salta (modo revisión temporal, Opciones → "soc-admin").
+  if (name === "monitoring" && !adminOn()) {
+    if (!SH.path) await loadPath(true);
+    const g = (SH.path || {}).gate;
+    if (g && !g.open) {
+      window.SOCConsole.toast(gateLacks(SH.path), true);
+      return;
+    }
+  }
+
   if (!SCREENS[name]) return;
 
   // El modo análisis arranca su propia máquina la primera vez. Si falla,
@@ -373,6 +386,25 @@ function clipTitle(text) {
   return text.length > 40 ? text.slice(0, 39) + "…" : text;
 }
 
+/* ── Gate de "Analizar alertas" + modo admin (2026-11-23) ──────────────
+ * El candado bloquea de verdad: con el gate cerrado, go("monitoring")
+ * no cambia de pantalla y el toast dice qué falta — mismo texto que el
+ * meta del menú (gateLacks recibe el payload COMPLETO para que
+ * §7veintiseis siga pineando el literal `${t.gate.…}`). El modo admin
+ * TEMPORARIO (Opciones → "soc-admin") salta el guard del cliente y
+ * hace que console.js mande X-Soc-Admin al server: es para REVISAR el
+ * módulo con el candado puesto, no un atajo del alumno. */
+function adminOn() {
+  try { return localStorage.getItem("soc-admin") === "1"; }
+  catch (e) { return false; }
+}
+
+function gateLacks(t) {
+  return `Faltan ${t.gate.required - t.gate.done} de ${t.gate.required} pasos `
+    + `en ${t.gate.blocks[0]}–${t.gate.blocks[t.gate.blocks.length - 1]} `
+    + "· hacelos en Entrenamiento (01)";
+}
+
 async function refreshMenu() {
   const t = await loadPath(true);
 
@@ -464,17 +496,21 @@ async function refreshMenu() {
     delete item.dataset.locked;
     delete aMeta.dataset.locked;
     aMeta.textContent = "SC-001 · macro a C2 · listo para investigar";
+  } else if (adminOn()) {
+    // Modo admin (Opciones): el candado no aplica, pero la verdad del
+    // conteo sí — y se dice que el modo está encendido, a la vista.
+    delete item.dataset.locked;
+    delete aMeta.dataset.locked;
+    aMeta.textContent = gateLacks(t) + " · modo admin";
   } else {
     item.dataset.locked = "1";
     aMeta.dataset.locked = "1";
     // "Falta + dónde" (7veintiseis): el número primero, computado del
     // payload — el alumno no tiene que restar. El rango del gate (B0–B3)
     // en vez de la cadena de "y" de los cuatro títulos, y el destino:
-    // el modo donde se completa está arriba, en el ítem 01.
-    aMeta.textContent =
-      `Faltan ${t.gate.required - t.gate.done} de ${t.gate.required} pasos `
-      + `en ${t.gate.blocks[0]}–${t.gate.blocks[t.gate.blocks.length - 1]} `
-      + "· hacelos en Entrenamiento (01)";
+    // el modo donde se completa está arriba, en el ítem 01. El texto es
+    // gateLacks(t) para que el toast del guard diga exactamente lo mismo.
+    aMeta.textContent = gateLacks(t);
   }
 }
 
@@ -569,6 +605,15 @@ function renderOptions() {
      ["S1", "S1 · intención"], ["S0", "S0 · sin ayuda"]],
     SH.scaffold,
     (v) => { SH.scaffold = v; savePref("soc-scaffold", v); });
+
+  // Modo admin TEMPORARIO (gate de Analizar alertas): pedido de Brian
+  // el 2026-11-23 para revisar el módulo con el candado cerrado. La
+  // misma clave "soc-admin" lee el guard de go() y el header que
+  // manda console.js al server.
+  choiceRow(q("#opt-admin"),
+    [["off", "No"], ["on", "Sí · salta el gate"]],
+    adminOn() ? "on" : "off",
+    (v) => { savePref("soc-admin", v === "on" ? "1" : "0"); });
 
   const note = q("#opt-note");
   note.textContent = window.SOCConsole.currentSkin() === "hud"
