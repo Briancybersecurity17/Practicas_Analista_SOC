@@ -840,7 +840,10 @@ button.cred-save:hover:not(:disabled) {
    redondeados de la pantalla. */
 .tr-block {
   padding: 13px 15px;
-  background: var(--bg-panel, #141a22);
+  /* Mismo navy que el banner de la barra (7veintitres): el panel de los
+     bloques habla el mismo idioma que la cabecera. Casi opaco (.97/.96)
+     para que corte con la foto del SOC de atrás. */
+  background: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
   border: 1px solid var(--line, #262e3a);
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
@@ -1456,7 +1459,9 @@ button.cred-save:hover:not(:disabled) {
 .gate-note {
   padding: 16px 18px;
   margin-top: 20px;
-  background: var(--bg-panel, #141a22);
+  /* Mismo navy que el banner de la barra (7veintitres). El borde ámbar
+     queda: es señal de "falta completar", no cromo. */
+  background: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
   border: 1px solid var(--media, #e3b341);
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);
