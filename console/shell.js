@@ -403,9 +403,14 @@ async function refreshMenu() {
   } else {
     item.dataset.locked = "1";
     aMeta.dataset.locked = "1";
+    // "Falta + dónde" (7veintiseis): el número primero, computado del
+    // payload — el alumno no tiene que restar. El rango del gate (B0–B3)
+    // en vez de la cadena de "y" de los cuatro títulos, y el destino:
+    // el modo donde se completa está arriba, en el ítem 01.
     aMeta.textContent =
-      `Se abre al completar ${t.gate.titles.join(" y ")} `
-      + `(${t.gate.done}/${t.gate.required} pasos)`;
+      `Faltan ${t.gate.required - t.gate.done} de ${t.gate.required} pasos `
+      + `en ${t.gate.blocks[0]}–${t.gate.blocks[t.gate.blocks.length - 1]} `
+      + "· hacelos en Entrenamiento (01)";
   }
 }
 
