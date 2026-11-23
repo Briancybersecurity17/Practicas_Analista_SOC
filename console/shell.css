@@ -1468,32 +1468,6 @@ button.cred-save:hover:not(:disabled) {
 
 .tr-nav { display: flex; justify-content: flex-end; }
 
-/* La puerta cerrada, explicada ---------------------------------------- */
-
-.gate-note {
-  padding: 16px 18px;
-  margin-top: 20px;
-  /* Mismo navy que el banner de la barra (7veintitres). El borde ámbar
-     queda: es señal de "falta completar", no cromo. */
-  background: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
-  border: 1px solid var(--media, #e3b341);
-  border-radius: 0;
-  clip-path: var(--chamfer-sm, none);
-}
-.gate-note h3 {
-  margin: 0 0 8px;
-  font: 700 11px/1 var(--mono, monospace);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--media, #e3b341);
-}
-.gate-note p {
-  margin: 0 0 8px;
-  font: 400 12px/1.6 var(--sans, sans-serif);
-  color: var(--fg-dim, #8b97a6);
-}
-.gate-note p:last-child { margin-bottom: 0; }
-
 /* ── Markdown de bloque: tablas y listas ─────────────────────────────────
    El cuerpo de una ficha y el `detail` de un Event ID traen tablas de pipes.
    Sin estas reglas, `mdBlock` genera la tabla y el navegador la pinta con el

@@ -707,20 +707,6 @@ function renderPath() {
       || "";
   }
   for (const block of t.blocks) map.append(blockBox(block));
-
-  // La puerta, explicada. Va en el mapa del entrenamiento porque es acá donde
-  // se abre, y dice QUÉ falta: un candado sin explicación es el mismo
-  // problema de onboarding con otra cara.
-  if (!t.gate.open) {
-    const g = node("div", "gate-note");
-    g.append(node("h3", null, "Modo análisis"));
-    g.append(node("p", null, t.gate.why));
-    g.append(node("p", null,
-      `Faltan ${t.gate.required - t.gate.done} de ${t.gate.required}: `
-      + t.gate.missing.slice(0, 8).join(", ")
-      + (t.gate.missing.length > 8 ? "…" : "")));
-    map.append(g);
-  }
 }
 
 function blockBox(block) {
