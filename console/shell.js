@@ -361,6 +361,13 @@ function wireSplash() {
 
 /* ── Menú ────────────────────────────────────────────────────────────── */
 
+/* El título de un paso es su enunciado (hasta 90 caracteres). En la
+   meta del menú se recorta con "…": la línea ya lleva pasos, bloques
+   y bloque actual, y sin recorte un título largo la desborda. */
+function clipTitle(text) {
+  return text.length > 40 ? text.slice(0, 39) + "…" : text;
+}
+
 async function refreshMenu() {
   const t = await loadPath(true);
 
@@ -375,11 +382,49 @@ async function refreshMenu() {
     const m = q("#menu-interview-meta");
     if (!m || !h || !h.ok) return;
     const n = h.rounds.reduce((acc, r) => acc + r.answers.length, 0);
-    m.textContent = n
-      ? `${n} ${n === 1 ? "respuesta" : "respuestas"} en ${h.rounds.length} `
-        + (h.rounds.length === 1 ? "ronda" : "rondas")
-      : "Sin respuestas todavía";
+    if (!n) {
+      m.textContent = "Sin respuestas todavía";
+      return;
+    }
+    const rounds = h.rounds.length;
+    let text = `${n} ${n === 1 ? "respuesta" : "respuestas"} en ${rounds} `
+      + (rounds === 1 ? "ronda" : "rondas");
+    // El auto-chequeo de la ÚLTIMA ronda. `progression` da 0 tanto
+    // para "0%" como para "sin marcas" (self_check vacío): si la
+    // ronda no se auto-chequeó, se dice "pendiente" — enseñar un 0
+    // sería mentir con un número.
+    const last = h.progression[h.progression.length - 1];
+    const marked = h.rounds[rounds - 1].answers.some(
+      (a) => a.self_check && Object.keys(a.self_check).length);
+    m.textContent = text + (marked && last
+      ? ` · ${last.rate}% auto-chequeo`
+      : " · auto-chequeo pendiente");
   });
+
+  // Sin await: el recuento de la organización tampoco debe demorar el
+  // menú. Mismo origen que la pantalla (el motor, vía /api/edr/devices):
+  // el número del menú y el de la pantalla salen de la misma query.
+  api("/api/edr/devices", {}).then((r) => {
+    const m = q("#menu-org-meta");
+    if (!m || !r || !r.ok) return;
+    const depts = new Set(r.devices.map((d) => d.department));
+    const contained = r.devices.filter((d) => d.contained).length;
+    m.textContent = `${r.devices.length} dispositivos · ${depts.size} deptos`
+      + ` · ${contained} contenidos`;
+  });
+
+  // Piel y tema ACTUALES (los chips del header cubren stack y
+  // andamiaje). El HUD es oscuro por definición: su tema efectivo es
+  // oscuro aunque la pref diga light, así que "claro" sólo se muestra
+  // con el sobrio encendido.
+  const oMeta = q("#menu-options-meta");
+  if (oMeta) {
+    const skin = window.SOCConsole.currentSkin();
+    const light = skin === "sobrio"
+      && document.documentElement.dataset.theme === "light";
+    oMeta.textContent = `${skin === "hud" ? "Operator HUD" : "Sobrio"} · `
+      + (light ? "claro" : "oscuro");
+  }
 
   if (!t) return;
 
@@ -388,8 +433,10 @@ async function refreshMenu() {
   const meta = q("#menu-training-meta");
   const blocksDone = t.blocks.filter((b) => b.complete).length;
   const blocksReal = t.blocks.filter((b) => !b.pending).length;
+  // El id "T0-5" no le dice nada a nadie: el título del paso (qué se
+  // está por hacer), recortado para que la línea no desborde.
   meta.textContent = `${t.done}/${t.total} pasos · ${blocksDone}/${blocksReal} bloques`
-    + (t.resume ? ` · seguís en ${t.resume.block} · ${t.resume.id}`
+    + (t.resume ? ` · seguís en ${t.resume.block} · ${clipTitle(t.resume.title)}`
                 : " · camino completo");
   if (t.done === t.total) meta.dataset.done = "1";
   else delete meta.dataset.done;
