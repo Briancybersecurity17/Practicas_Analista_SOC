@@ -765,6 +765,33 @@ label.field { display: block; font-size: 11px; color: var(--fg-dim); margin-bott
   --line:      #12456a;
 }
 
+/* Cuerpo de Entrenamiento en light (7veinticuatro): la sección vive
+   sobre la foto del SOC y sus paneles son OSCUROS por diseño — el navy
+   de la barra. Igual que la placa del banner de arriba, el subárbol se
+   resuelve con la PALETA del tema oscuro (los valores de hud.css):
+   texto, acento, líneas, inputs y severidades. Sin esto, en light los
+   tokens claros caen sobre panel navy y el camino queda ilegible.
+   Sólo paleta: geometría y tipografía siguen siendo las sobrias. */
+#screen-training .tr-body {
+  --fg:          #bfefff;
+  --fg-dim:      #5c8bad;
+  --fg-faint:    #3f6b88;
+  --accent:      #1fc8ff;
+  --accent-soft: #0a2e44;
+  --accent-dim:  #0b7fb5;
+  --line:        #12456a;
+  --line-soft:   #0b2740;
+  --bg:          #050212;
+  --bg-input:    #040f1f;
+  /* Severidades: las del bloque OSCURO de console.css — brights sobre
+     navy, y sin pisar el --ok de este archivo (#3fb950 = su --baja). */
+  --crit:        #f85149;
+  --alta:        #fb8500;
+  --media:       #e3b341;
+  --baja:        #4ade80;
+  --ok:          #3fb950;
+}
+
 .sr-only {
   position: absolute; width: 1px; height: 1px;
   padding: 0; margin: -1px; overflow: hidden;

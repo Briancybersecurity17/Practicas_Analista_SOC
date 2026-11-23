@@ -811,6 +811,20 @@ button.cred-save:hover:not(:disabled) {
   white-space: nowrap;
 }
 
+/* Escala de fondos del cuerpo (7veinticuatro): TODA la sección habla el
+   navy de la barra. Este override cubre .tr-body entero (mapa, gate,
+   ficha, vacío) y las ~16 reglas .tr-* que leen var(--bg-*) lo heredan
+   sin tocarse una por una — mismo molde que .ac-sheet. panel = el
+   gradiente del banner (casi opaco: corta con la foto); raised/hover =
+   blanco por encima, así las cajas internas y los estados se distinguen
+   por CAPA y no por tono violeta. El sub-head queda fuera a propósito:
+   el violeta de "Seguir" es el de la barra de referencia. */
+#screen-training .tr-body {
+  --bg-panel: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
+  --bg-raised: rgba(255, 255, 255, .07);
+  --bg-hover: rgba(255, 255, 255, .13);
+}
+
 /* El mapa pide más ancho que los 290px de los tres niveles: ahora cada paso
    lleva cuatro columnas (marca, id, tipo, título) y con 290px el título
    quedaba cortado en la cuarta palabra. Un mapa que no se puede leer sin
