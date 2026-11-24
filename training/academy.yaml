@@ -311,53 +311,8 @@ academy:
         En los logs: payloads SQL en la query string.
       what_to_search: |
         Buscá comillas, `UNION SELECT` y `OR '1'='1` en parámetros.
-        ¿Querés saber más sobre los caracteres que rompen una
-        consulta? Abrí **Notas** (botón en la cabecera). Alertá ante
-        respuestas 200 con conteo de filas anómalo o 500 con
-        stacktrace de base de datos.
-      # Notas = teoría de la sección (ronda 5): los payloads que
-      # rompen la consulta y cómo se ven en la respuesta y en el
-      # log. Sólo teoría pública; la ventana pagina si pasa de 12.
-      notes:
-        - char: "'"
-          enc: "%27"
-          why: "Cierra el texto y deja la consulta sin sentido"
-        - char: "\""
-          enc: "%22"
-          why: "Comilla doble: también rompe la consulta"
-        - char: "espacio"
-          enc: "%20"
-          why: "Separa las palabras del payload en la URL"
-        - char: "OR '1'='1"
-          enc: "%20OR%20%271%27%3D%271"
-          why: "Condición siempre verdadera: devuelve todas las filas"
-        - char: "UNION SELECT"
-          enc: "UNION%20SELECT"
-          why: "Pega otra consulta y agrega filas a la respuesta"
-        - char: "--"
-          enc: "%2D%2D"
-          why: "Comentario: tapa el resto de la consulta"
-        - char: "#"
-          enc: "%23"
-          why: "Comentario en MySQL: tapa lo que sigue"
-        - char: "/* */"
-          enc: "%2F%2A / %2A%2F"
-          why: "Comentario multilinea: parte el payload en trozos"
-        - char: ";"
-          enc: "%3B"
-          why: "Termina la consulta y empieza otra"
-        - char: "( )"
-          enc: "%28 / %29"
-          why: "Abren y cierran funciones como SLEEP() o CONCAT()"
-        - char: "="
-          enc: "%3D"
-          why: "Compara valores en la condición"
-        - char: "filas de más"
-          enc: "200 · 37 filas"
-          why: "La respuesta trae más filas: el SELECT cambió de sentido"
-        - char: "SQLSTATE"
-          enc: "error 500"
-          why: "La BD escupe el error y delata la consulta rota"
+        Alertá ante respuestas 200 con conteo de filas anómalo o 500
+        con stacktrace de base de datos.
       practice:
         - snippet:
             - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila"
@@ -504,49 +459,8 @@ academy:
         respuesta no trae HTML: trae salida cruda de terminal.
       what_to_search: |
         Buscá POST a archivos `.php` estáticos con parámetros de
-        comando y respuestas sin cuerpo HTML. ¿Querés saber más
-        sobre los caracteres de comando? Abrí **Notas**
-        (botón en la cabecera). Contrastá los directorios de upload
-        contra los archivos creados.
-      # Notas = teoría de la sección (ronda 5): el código de la
-      # shell y las órdenes del POST. Sólo teoría pública.
-      notes:
-        - char: "<?php"
-          enc: "%3C%3Fphp"
-          why: "Abre el código PHP: así empieza la shell"
-        - char: "?>"
-          enc: "%3F%3E"
-          why: "Cierra el código PHP"
-        - char: "cmd="
-          enc: "cmd%3D"
-          why: "El parámetro que lleva la orden al servidor"
-        - char: "id / whoami"
-          enc: "cmd=id"
-          why: "Primeras órdenes: quién sos y qué hay"
-        - char: ";"
-          enc: "%3B"
-          why: "Separa un comando de otro"
-        - char: "|"
-          enc: "%7C"
-          why: "Tubería: pasa la salida de un comando a otro"
-        - char: "&"
-          enc: "%26"
-          why: "Ejecuta comandos uno atrás del otro"
-        - char: "`"
-          enc: "%60"
-          why: "Ejecuta lo que está adentro como comando"
-        - char: "../"
-          enc: "%2E%2E%2F"
-          why: "Sube de carpetas desde el directorio de upload"
-        - char: "/uploads/"
-          enc: "%2Fuploads%2F"
-          why: "Dónde cae el archivo subido en el servidor"
-        - char: "espacio"
-          enc: "%20"
-          why: "Separa el comando de sus argumentos"
-        - char: "salida cruda"
-          enc: "sin HTML"
-          why: "La respuesta no trae página: es texto de terminal"
+        comando y respuestas sin cuerpo HTML. Contrastá los
+        directorios de upload contra los archivos creados.
       practice:
         - snippet:
             - "10.66.4.12  GET /uploads/img.php  200  842"
@@ -690,42 +604,9 @@ academy:
         remitentes que no coinciden con el dominio real y un POST de
         credenciales a un host que nunca fue el oficial.
       what_to_search: |
-        Buscá dominios nuevos que parezcan oficiales. ¿Querés saber
-        más sobre los trucos de URL que usa el phishing? Abrí
-        **Notas** (botón en la cabecera). Contrastá el host de cada
-        POST de login contra la lista de dominios oficiales de la
-        empresa.
-      # Notas = teoría de la sección (ronda 5): los trucos de URL,
-      # el dominio typosquatting y el remitente que no coincide.
-      # Sólo teoría pública; la ventana pagina si pasa de 12 filas.
-      notes:
-        - char: "@"
-          enc: "%40"
-          why: "El dominio real es el que viene después del @"
-        - char: "//"
-          enc: "%2F%2F"
-          why: "Todo lo que está antes se lee como el sitio real"
-        - char: "letra cambiada"
-          enc: "paypa1.com"
-          why: "Una letra distinta y el dominio ya no es el oficial"
-        - char: "guion extra"
-          enc: "pay-pal.com"
-          why: "Un guion de más y el dominio es otro (typosquatting)"
-        - char: "subdominio"
-          enc: "paypal.evil.com"
-          why: "El dominio falso se come al verdadero como subdominio"
-        - char: "remitente"
-          enc: "From: soporte@falso.com"
-          why: "El remitente no coincide con el dominio que aparenta"
-        - char: "espacio"
-          enc: "%20"
-          why: "Rota la URL: el navegador corta en el espacio"
-        - char: "tabulador"
-          enc: "%09"
-          why: "Tabulador: corta la URL como el espacio"
-        - char: "POST de login"
-          enc: "user y pass"
-          why: "La contraseña viaja al host falso, no al oficial"
+        Buscá dominios nuevos que parezcan oficiales. Contrastá el
+        host de cada POST de login contra la lista de dominios
+        oficiales de la empresa.
       practice:
         - snippet:
             - "10.66.4.12  GET /  host=app.test  200"
@@ -868,40 +749,8 @@ academy:
         correcto (proxy transparente) o uno apuntando al atacante.
       what_to_search: |
         Buscá sesiones que viajen de IP en IP con la misma cookie.
-        ¿Querés saber más sobre los parámetros de una URL de login?
-        Abrí **Notas** (botón en la cabecera). Contrastá la IP del
-        sign-in con la geolocalización habitual del usuario.
-      # Notas = teoría de la sección (ronda 5): los parámetros que
-      # secuestra el intermediario (redirect_uri, state, code) y la
-      # cookie que se queda. Sólo teoría pública.
-      notes:
-        - char: "redirect_uri"
-          enc: "redirect_uri%3D"
-          why: "El parámetro que decide a dónde va el código"
-        - char: "state"
-          enc: "state%3D"
-          why: "Token que el intermediario cambia sin que nadie note"
-        - char: "code"
-          enc: "code%3D"
-          why: "El código de un solo uso que el intermediario se queda"
-        - char: "password"
-          enc: "pass%3D"
-          why: "La contraseña reenviada: el intermediario la lee"
-        - char: "MFA"
-          enc: "otp%3D"
-          why: "El código del segundo factor también pasa por él"
-        - char: "cookie"
-          enc: "SessionId"
-          why: "La sesión ya autenticada: el premio del ataque"
-        - char: "IP nueva"
-          enc: "login 200"
-          why: "Login exitoso desde una IP que no se veía antes"
-        - char: "cookie reutilizada"
-          enc: "otro lugar"
-          why: "La misma cookie usada desde otra ubicación"
-        - char: "dominio del proxy"
-          enc: "apunta al atacante"
-          why: "O es el dominio real (proxy transparente) o uno del atacante"
+        Contrastá la IP del sign-in con la geolocalización habitual
+        del usuario.
       practice:
         - snippet:
             - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
@@ -1046,40 +895,7 @@ academy:
         auth.log: `Failed password` ×N seguido de `Accepted password`.
       what_to_search: |
         Contá fallos de login por usuario en ventanas de 60 segundos.
-        ¿Querés saber más sobre los caracteres que llevan las
-        contraseñas? Abrí **Notas** (botón en la cabecera). Un pico
-        de fallos con un éxito al final es la firma.
-      # Notas = teoría de la sección (ronda 5): la ráfaga de
-      # intentos — Failed password ×N seguido de Accepted password
-      # — y las contraseñas previsibles. Sólo teoría pública.
-      notes:
-        - char: "Failed password"
-          enc: "auth.log"
-          why: "Cada intento fallido deja una línea en el log"
-        - char: "ráfaga"
-          enc: "pocos segundos"
-          why: "Cientos de intentos contra la misma cuenta seguidos"
-        - char: "ventana"
-          enc: "60 segundos"
-          why: "Contá los fallos por cuenta en ventanas de 60 s"
-        - char: "misma cuenta"
-          enc: "mismo usuario"
-          why: "Todos los intentos apuntan a un solo usuario"
-        - char: "wordlist"
-          enc: "rockyou"
-          why: "Las listas conocidas alimentan los cientos de intentos"
-        - char: "Company123!"
-          enc: "estación + número"
-          why: "Contraseña típica de empresa: previsible"
-        - char: "Winter2026!"
-          enc: "estación + año"
-          why: "Otra previsible: cambia con el calendario"
-        - char: "P@ssw0rd"
-          enc: "P%40ssw0rd"
-          why: "La más usada, con el símbolo que pide la política"
-        - char: "Accepted password"
-          enc: "auth.log"
-          why: "El final de la ráfaga: una contraseña entró"
+        Un pico de fallos con un éxito al final es la firma.
       practice:
         - snippet:
             - "10.66.4.19  GET /api/perfil  200  1204"
@@ -1225,43 +1041,8 @@ academy:
         a un dominio poco común.
       what_to_search: |
         Histogramá el tiempo entre peticiones al mismo destino.
-        ¿Querés saber más sobre cómo viajan codificados los
-        comandos? Abrí **Notas** (botón en la cabecera). Período
-        constante = beacon. Revisá los dominios con consultas de
-        longitud inusual.
-      # Notas = teoría de la sección (ronda 5): el beacon —período
-      # casi perfecto, jitter 0%— y el túnel DNS. Sólo teoría pública.
-      notes:
-        - char: "beacon"
-          enc: "cada 60.0s"
-          why: "El malware avisa a su dueño en período casi perfecto"
-        - char: "intervalo"
-          enc: "60.0s entre líneas"
-          why: "Restá un timestamp al siguiente: siempre da lo mismo"
-        - char: "jitter 0%"
-          enc: "sin variación"
-          why: "0% = reloj; el tráfico humano nunca es tan parejo"
-        - char: "telemetría"
-          enc: "jitter 26%"
-          why: "El tráfico real del mismo destino sí varía (24-35%)"
-        - char: "base64"
-          enc: "A-Z a-z 0-9"
-          why: "Así viajan los comandos codificados"
-        - char: "DNS raro"
-          enc: "dominio largo"
-          why: "Un nombre largo y raro esconde datos en la consulta"
-        - char: "dominio poco común"
-          enc: "sin historial"
-          why: "Casi nadie lo visita en la empresa: sospechoso"
-        - char: "checkin"
-          enc: "POST periódico"
-          why: "La orden que el malware pide a su dueño"
-        - char: "mismo destino"
-          enc: "misma cadencia"
-          why: "Mismo host a la misma cadencia: un reloj, no una persona"
-        - char: "histograma"
-          enc: "tiempo entre peticiones"
-          why: "Barras parejas en el tiempo: así se ve un beacon"
+        Período constante = beacon. Revisá los dominios con
+        consultas de longitud inusual.
       practice:
         - snippet:
             - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
@@ -1400,44 +1181,8 @@ academy:
         a deshoras. Un `.jpg` de 480 MB o un PUT con Content-Length
         de cientos de megabytes.
       what_to_search: |
-        Top de bytes salientes por destino y hora. ¿Querés saber
-        más sobre cómo se ven los datos por dentro? Abrí **Notas**
-        (botón en la cabecera). Un destino sin historial con
-        gigabytes = investigar.
-      # Notas = teoría de la sección (ronda 5): los volúmenes
-      # salientes —Content-Length, el .jpg de 480 MB— y el disfraz
-      # con que salen. Sólo teoría pública.
-      notes:
-        - char: "Content-Length"
-          enc: "480 MB"
-          why: "El tamaño declarado: cuántos bytes lleva el PUT"
-        - char: ".jpg"
-          enc: "480 MB"
-          why: "Un archivo de imagen gigante: adentro van los datos"
-        - char: "disfraz"
-          enc: "renombrado"
-          why: "Los datos salen con nombre de archivo inofensivo"
-        - char: "destino nuevo"
-          enc: "sin historial"
-          why: "Hacia un host que nadie visita en la empresa"
-        - char: "03:14"
-          enc: "a deshoras"
-          why: "Salidas grandes cuando nadie las mira"
-        - char: "PUT"
-          enc: "método"
-          why: "El método HTTP que sube el archivo al servidor"
-        - char: "base64"
-          enc: "A-Z a-z 0-9"
-          why: "Los datos empaquetados salen así, en texto plano"
-        - char: "sal 443"
-          enc: "hacia afuera"
-          why: "Puerto común: el log parece tráfico normal"
-        - char: "volúmen enorme"
-          enc: "cientos de MB"
-          why: "El volumen es el tell: no es una foto normal"
-        - char: "top de bytes"
-          enc: "destino y hora"
-          why: "El ranking que mirás: bytes salientes por destino y hora"
+        Top de bytes salientes por destino y hora. Un destino sin
+        historial con gigabytes = investigar.
       practice:
         - snippet:
             - "sal 443 → app.test  12MB  · 14:22  · normal"
@@ -1575,40 +1320,8 @@ academy:
         Ráfaga de desafíos MFA denegados en minutos, seguida de una
         aprobación y un sign-in desde la IP del atacante.
       what_to_search: |
-        Contá desafíos MFA por cuenta en ventanas cortas. ¿Querés
-        saber más sobre la URL donde se aprueba el push? Abrí
-        **Notas** (botón en la cabecera). Denegados ×N + aprobación
-        inmediata = fatigue.
-      # Notas = teoría de la sección (ronda 5): la ráfaga de
-      # desafíos MFA y su rastro en el log. Sólo teoría pública.
-      notes:
-        - char: "MFA denied"
-          enc: "×9 en minutos"
-          why: "Cada rechazo deja una línea en el log"
-        - char: "firma"
-          enc: "×N + aprobación"
-          why: "Varios denegados, uno aprueba y entra el login"
-        - char: "MFA approved"
-          enc: "1 tras 9"
-          why: "Al décimo —cansada— aprueba el desafío"
-        - char: "sign-in"
-          enc: "IP del atacante"
-          why: "El login entra apenas da el consentimiento"
-        - char: "misma cuenta"
-          enc: "agrupar por cuenta"
-          why: "Contá por cuenta a lo largo del día, no por ventana"
-        - char: "día completo"
-          enc: "repartidos"
-          why: "Los denegados se reparten a lo largo del día"
-        - char: "push"
-          enc: "al teléfono"
-          why: "Cada desafío llega como aviso en el móvil"
-        - char: "contraseña en mano"
-          enc: "ataque previo"
-          why: "Sin la contraseña no puede disparar los desafíos"
-        - char: "segundo factor"
-          enc: "MFA"
-          why: "Lo que el atacante quiere saltarse con la ráfaga"
+        Contá desafíos MFA por cuenta en ventanas cortas. Denegados
+        ×N + aprobación inmediata = fatigue.
       practice:
         - snippet:
             - "MFA denied · l.vega@empresa.test · 14:02"
@@ -1753,44 +1466,8 @@ academy:
         temporal.
       what_to_search: |
         Alertá ante cualquier `lsass.exe` como target de acceso a
-        memoria salvo los procesos firmados de Microsoft. ¿Querés
-        saber más sobre cómo se ven las credenciales volcadas? Abrí
-        **Notas** (botón en la cabecera). Vigilá la creación de
-        `.dmp` fuera de las herramientas oficiales.
-      # Notas = teoría de la sección (ronda 5): cómo se ven las
-      # credenciales volcadas —formatos de hash— y las rutas donde
-      # caen. Sólo teoría pública.
-      notes:
-        - char: "usuario:hash"
-          enc: "user:hash"
-          why: "El volcado trae usuario y hash juntos, separados por \":\""
-        - char: "hash"
-          enc: "32 hex"
-          why: "Así se ve un hash: 32 caracteres sin sentido"
-        - char: "en claro"
-          enc: "contraseña"
-          why: "La contraseña guardada tal cual en memoria"
-        - char: "lsass.exe"
-          enc: "Sysmon 10"
-          why: "El proceso donde Windows guarda hashes y contraseñas"
-        - char: "ACCESS_VM_READ"
-          enc: "permiso"
-          why: "El permiso que pide leer la memoria de otro proceso"
-        - char: "sin firma"
-          enc: "binario"
-          why: "El proceso que lee lsass no es de Microsoft"
-        - char: ".dmp"
-          enc: "volcado"
-          why: "El archivo donde cae la memoria extraída"
-        - char: "carpeta temporal"
-          enc: "C:\\Temp"
-          why: "Dónde suele aparecer el .dmp grande"
-        - char: "procdump.exe"
-          enc: "herramienta oficial"
-          why: "También leen lsass: la firma marca la diferencia"
-        - char: "Sysmon 11"
-          enc: "file created"
-          why: "El evento que registra la creación del .dmp"
+        memoria salvo los procesos firmados de Microsoft. Vigilá la
+        creación de `.dmp` fuera de las herramientas oficiales.
       practice:
         - snippet:
             - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"

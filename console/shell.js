@@ -3793,7 +3793,11 @@ function renderAcademiaDetail(id) {
   // 10 fichas parecían tener la misma ventana de Notas de LFI.
   const notesBtn = q("[data-ac-notes]");
   if (notesBtn) {
-    notesBtn.hidden = false;
+    // Sólo LFI conserva la ventana (limpieza 2026-11-24): sin notes
+    // no hay botón — en las 9 fichas restantes se abriría una
+    // ventana vacía.
+    const hasNotes = Array.isArray(ataque.notes) && ataque.notes.length > 0;
+    notesBtn.hidden = !hasNotes;
     notesBtn.textContent = `Notas - ${ataque.name}`;
   }
 
