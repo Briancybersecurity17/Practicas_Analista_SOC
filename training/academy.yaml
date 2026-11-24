@@ -1149,6 +1149,90 @@ academy:
             `app-test.evil-corp.test`. Codificar o imitar parámetros
             no es ataque: el ataque es QUIÉN recibe el redirect.
 
+        # Unidad variante (round 6): el token lo emite el proxy — el
+        # emisor del token es tan revelador como el host del redirect.
+        - snippet:
+            - "Token issued · via sso.test · TTL 1h"
+            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Token issued · via auth.evil-corp.test · TTL 1h"
+            - "Token refresh · via sso.test · IP 10.66.4.12"
+            - "Sign-out · IP 10.66.4.12"
+            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+          suspicious: [2]
+          teach: |
+            Todo el sistema emite tokens vía `sso.test`: el primero y
+            el refresh. La línea 3 emite un token vía
+            `auth.evil-corp.test` — el emisor no es el SSO de la
+            empresa. El tell no es que haya token (siempre los hay):
+            es QUIÉN lo emite.
+          junior:
+            question: "¿Qué delata el registro?"
+            options: ["El token emitido por auth.evil-corp.test",
+                      "El TTL de 1 hora del token",
+                      "El sign-out de 10.66.4.12",
+                      "El refresh vía sso.test"]
+            answer: 0
+          # Avanzado: el emisor malo lleva el nombre del SSO — el
+          # raíz del dominio sigue siendo el que manda.
+          adv_snippet:
+            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Token issued · via sso.test · TTL 1h"
+            - "Token issued · via login-sso.evil-corp.test · TTL 1h"
+            - "Token refresh · via sso.test · IP 10.66.4.19"
+            - "Sign-out · IP 10.66.4.19"
+            - "Token refresh · via sso.test · IP 10.66.4.12"
+            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+          adv_suspicious: [2]
+          adv_teach: |
+            Los tokens de las líneas 2, 5 y 6 salen de `sso.test` —
+            el emisor oficial — con el mismo TTL. El de la línea 3
+            emite `login-sso.evil-corp.test`: lleva el nombre del
+            SSO pero el dominio raíz es otro. El TTL idéntico no lo
+            salva: el tell es el EMISOR del token, no su duración.
+
+        # Unidad variante (round 6): el login del atacante con el
+        # MFA de la víctima — la distancia no se cubre en 35 segundos.
+        - snippet:
+            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-out · IP 10.66.4.12"
+            - "Sign-in ok · IP 10.66.4.77 · BR · MFA · 00:35 después"
+            - "Token refresh · IP 10.66.4.12"
+            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "MFA satisfied · 00:04 s después"
+          suspicious: [2]
+          teach: |
+            De MX a BR en 35 segundos: no hay vuelo que lo explique
+            — alguien más está usando la cuenta y completó el MFA
+            con el código de la víctima (el proxy delante). A
+            diferencia de la cookie reutilizada, acá hay un sign-in
+            NUEVO con MFA entero. El tell no es la IP nueva sola: es
+            la DISTANCIA recorrida en minutos.
+          junior:
+            question: "¿Qué es imposible en este log?"
+            options: ["El mismo usuario en dos países en 35 segundos",
+                      "El sign-out antes de volver a entrar",
+                      "El MFA satisfied en 4 segundos",
+                      "El token refresh de la sesión"]
+            answer: 0
+          # Avanzado: los sign-ins seguidos en el MISMO país son
+          # normales — sólo la línea que cruza frontera destaca.
+          adv_snippet:
+            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-out · IP 10.66.4.12"
+            - "Sign-in ok · IP 10.66.4.77 · BR · MFA · 00:35 después"
+            - "Token refresh · IP 10.66.4.12"
+            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "MFA satisfied · 00:04 s después"
+            - "Sign-out · IP 10.66.4.19"
+          adv_suspicious: [2]
+          adv_teach: |
+            El sign-in de 10.66.4.19 en MX sigue a los de
+            10.66.4.12: mismo país, minutos después, con su MFA —
+            normal. El de 10.66.4.77 dice BR 35 s después del
+            sign-out de MX: dos países en el tiempo de un café. El
+            tell no es "aparece una IP nueva": es la DIRECCIÓN y el
+            TIEMPO juntos — salta frontera en segundos.
+
     - id: bruteforce
       name: Fuerza bruta
       full: Brute Force
@@ -1295,6 +1379,96 @@ academy:
             origen más que sus fallos — prueba que la contraseña
             entró. El tell se afinó: mirá minutos, no segundos.
 
+        # Unidad variante (round 6): spraying — una contraseña para
+        # MUCHAS cuentas distintas desde el mismo origen.
+        - snippet:
+            - "10.66.4.77  Failed password for ana port 54001  401"
+            - "10.66.4.77  Failed password for luis port 54002  401"
+            - "10.66.4.77  Failed password for mara port 54003  401"
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.77  Failed password for tomas port 54004  401"
+            - "10.66.4.77  Accepted password for ana port 54005  200"
+            - "10.66.4.21  GET /api/salud  200  96"
+          suspicious: [5]
+          teach: |
+            Cuatro cuentas DIFERENTES fallaron en segundos desde el
+            mismo origen — eso no es olvido ni la prueba de una
+            cuenta: es spraying, una contraseña para muchas cuentas.
+            El `Accepted password for ana` cierra: la vuelta contra
+            `ana` entró. El tell no es "hubo fallos": es un bloque
+            de cuentas distintas cayendo juntas.
+          junior:
+            question: "¿Qué patrón muestra este registro?"
+            options: ["Brute Force: una cuenta, muchas contraseñas",
+                      "Password Spraying: una contraseña, muchas cuentas",
+                      "Credential Stuffing de la dark web",
+                      "Pass-the-Hash"]
+            answer: 1
+          # Avanzado: la cuenta que entra YA había fallado antes —
+          # el spray dio la vuelta y encontró la que repetía clave.
+          adv_snippet:
+            - "10.66.4.77  Failed password for ana port 54011  401"
+            - "10.66.4.77  Failed password for luis port 54012  401"
+            - "10.66.4.77  Accepted password for ana port 54013  200"
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.77  Failed password for mara port 54014  401"
+            - "10.66.4.23  GET /img/logo.png  200  8421"
+            - "10.66.4.21  GET /api/salud  200  96"
+          adv_suspicious: [2]
+          adv_teach: |
+            `ana` falla en la línea 1 y ENTRA en la línea 3 con dos
+            puertos de diferencia, mientras `luis` y `mara` siguen
+            fallando desde el mismo origen: una sola contraseña
+            recorrió el bloque de cuentas y la de `ana` era la que
+            la repetía. El tell no es el `Accepted` solo — es que la
+            cuenta que entró convive con OTRAS cuentas cayendo en la
+            misma ventana.
+
+        # Unidad variante (round 6): el sondeo de usuarios (Invalid
+        # user) que se convierte en ataque contra una cuenta real.
+        - snippet:
+            - "10.66.4.77  Invalid user root port 55001  401"
+            - "10.66.4.77  Invalid user test port 55002  401"
+            - "10.66.4.77  Failed password for carlos port 55003  401"
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.77  Accepted password for carlos port 55004  200"
+            - "10.66.4.21  GET /api/salud  200  96"
+            - "10.66.4.23  GET /img/logo.png  200  8421"
+          suspicious: [2]
+          teach: |
+            `Invalid user` dice que la cuenta NO existe: `root` y
+            `test` son sondeo de usuarios desde el mismo origen. La
+            línea 3 cambia de registro — `Failed password for
+            carlos` es la primera cuenta REAL del atacante, con
+            contraseña que probar. El tell no es el fallo solo: es
+            el CAMBIO de cuenta inventada a cuenta real.
+          junior:
+            question: "¿Qué marca el inicio del ataque real?"
+            options: ["El Invalid user de root (cuenta inexistente)",
+                      "El Invalid user de test (cuenta inexistente)",
+                      "El Failed password for carlos (cuenta real)",
+                      "El 200 de /api/perfil"]
+            answer: 2
+          # Avanzado: el sondeo sigue con cuentas típicas y hasta un
+          # healthcheck compite — la cuenta real es la que avanza.
+          adv_snippet:
+            - "10.66.4.77  Invalid user admin port 55011  401"
+            - "10.66.4.77  Invalid user postgres port 55012  401"
+            - "10.66.4.51  GET /api/salud  401  0"
+            - "10.66.4.77  Invalid user oracle port 55013  401"
+            - "10.66.4.77  Failed password for carlos port 55014  401"
+            - "10.66.4.19  GET /api/perfil  200  1204"
+            - "10.66.4.21  GET /img/logo.png  200  8421"
+          adv_suspicious: [4]
+          adv_teach: |
+            Los tres `Invalid user` (admin, postgres, oracle)
+            prueban cuentas que no existen: sondeo desde el mismo
+            origen. El 401 de `/api/salud` es el healthcheck sin
+            cuenta. La línea 5 es la primera que autentica una
+            cuenta REAL — `carlos` existe y su contraseña se está
+            probando. El tell es el cambio de sondeo a ataque:
+            `Invalid user` no autentica nada, `Failed password` sí.
+
     - id: c2
       name: C2
       full: Beaconing y DNS tunneling
@@ -1435,6 +1609,95 @@ academy:
             por sí solo no es ataque — lo que sobra es el reloj. El
             tell se afinó: hasta el mismo path delata recién cuando
             su intervalo no se mueve.
+
+        # Unidad variante (round 6): túnel DNS — los datos viajan en
+        # el nombre de la consulta, que no parece ninguno normal.
+        - snippet:
+            - "DNS lookup → 10.66.4.53  · www.app.test  · 28B"
+            - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
+            - "DNS lookup → 10.66.4.53  · 7f3a9c2e1b58d4f6a0c3e9b72d5f1a84.evil-corp.test  · 58B"
+            - "DNS lookup → 10.66.4.53  · api.app.test  · 30B"
+            - "GET /logo.png → 10.66.4.19  200  · hace 0.6s"
+            - "DNS lookup → 10.66.4.53  · mail.app.test  · 26B"
+            - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
+          suspicious: [2]
+          teach: |
+            Los subdominios normales de `app.test` nombran servicios
+            (`www`, `api`, `mail`) y miden 26-30 bytes. El de la
+            línea 3 es una cadena de 32 caracteres hex sin
+            significado que apunta a `evil-corp.test`: el malware
+            esconde los datos en el nombre de la consulta DNS. El
+            tell no es el destino del DNS — es el NOMBRE consultado:
+            largo y que nadie tipearía.
+          junior:
+            question: "¿Qué delata el túnel DNS?"
+            options: ["El subdominio largo y sin sentido hacia evil-corp.test",
+                      "El lookup de www.app.test (28B)",
+                      "El 200 de /style.css",
+                      "El tamaño del logo.png"]
+            answer: 0
+          # Avanzado: el dominio raíz ajeno en todas las líneas del
+          # patrón — lo que falta es el nombre del subdominio.
+          adv_snippet:
+            - "DNS lookup → 10.66.4.53  · www.app.test  · 28B"
+            - "DNS lookup → 10.66.4.53  · api.app.test  · 30B"
+            - "DNS lookup → 10.66.4.53  · 7f3a9c2e1b58d4f6a0c3e9b72d5f1a84.evil-corp.test  · 58B"
+            - "DNS lookup → 10.66.4.53  · mail.app.test  · 26B"
+            - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
+            - "DNS lookup → 10.66.4.53  · vpn.app.test  · 24B"
+            - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
+          adv_suspicious: [2]
+          adv_teach: |
+            Cinco líneas son consultas DNS a servicios con nombre
+            claro (`www`, `api`, `mail`, `vpn`) de 24-30 bytes y una
+            petición web normal. La línea 3 consulta
+            `7f3a9c2e1b58d4f6a0c3e9b72d5f1a84.evil-corp.test`: 58
+            bytes de hex sin significado. El tell no es "hay DNS"
+            (siempre los hay): es un nombre que nadie tipearía.
+
+        # Unidad variante (round 6): DGA — el dominio cambia y el
+        # reloj no: cada consulta delata por ser de otro host.
+        - snippet:
+            - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
+            - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
+            - "GET /update → k7q2mxe9.test  200  · hace 60.0s · jitter 0%"
+            - "GET /update → p4v8zt1r.test  200  · hace 60.0s · jitter 0%"
+            - "GET /logo.png → 10.66.4.19  200  · hace 0.6s"
+            - "GET /update → w2n6ybk3.test  200  · hace 60.0s · jitter 0%"
+            - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
+          suspicious: [3]
+          teach: |
+            `k7q2mxe9.test` solo podría ser un host raro; la línea
+            siguiente trae `p4v8zt1r.test` — otro nombre generado al
+            azar — con el MISMO período de 60.0s. El host CAMBIA y
+            el intervalo NO: al segundo dominio se confirma el DGA,
+            el generador de nombres que el malware usa para no
+            depender de un dominio fijo.
+          junior:
+            question: "¿Qué confirma el DGA?"
+            options: ["Dos dominios aleatorios distintos con el mismo período",
+                      "El 200 de /style.css",
+                      "El tamaño de /logo.png",
+                      "El jitter 0% de una sola línea"]
+            answer: 0
+          # Avanzado: TRES dominios aleatorios con el mismo reloj —
+          # el patrón se sostiene aunque cada host sea nuevo.
+          adv_snippet:
+            - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
+            - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
+            - "GET /update → r8m3kq0x.test  200  · hace 60.0s · jitter 0%"
+            - "GET /update → t5d9wz2n.test  200  · hace 60.0s · jitter 0%"
+            - "GET /update → h6j1vcl4.test  200  · hace 60.0s · jitter 0%"
+            - "GET /logo.png → 10.66.4.19  200  · hace 0.6s"
+            - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
+          adv_suspicious: [2]
+          adv_teach: |
+            Tres líneas llevan `/update` con 60.0s exactos y jitter
+            0% hacia `r8m3kq0x`, `t5d9wz2n` y `h6j1vcl4`: la misma
+            petición a tres dominios que no significan nada — el
+            host nuevo por sí solo no delata (u2), pero que NACEN Y
+            MUEREN con el mismo reloj sí. El tell es el patrón: el
+            nombre cambia cada60 segundos y el intervalo, nunca.
 
     - id: exfil
       name: Exfiltración de datos
