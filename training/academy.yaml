@@ -1839,6 +1839,95 @@ academy:
             (`mirror-host.test`). El tell se afinó: leé el dominio
             entero y SUMÁ los chunks antes de descartar.
 
+        # Unidad variante (round 6): la fuga sale por el canal de las
+        # alertas — correo con adjunto grande a deshoras.
+        - snippet:
+            - "sal 25 → mail.app.test  2KB  · 09:12  · newsletter"
+            - "sal 443 → app.test  9MB  · 14:31  · normal"
+            - "sal 25 → mail.app.test  38MB  · 23:47  · adjunto: base-2026.zip"
+            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "sal 80 → app.test  2MB  · 14:33  · normal"
+          suspicious: [2]
+          teach: |
+            Las salidas por el puerto 25 pesan KB y salen en horario
+            de envío — newsletters y alertas de sistema. La línea 3
+            usa el MISMO canal con 38MB y un `.zip` a las 23:47: una
+            lista de difusión no adjunta una base. El tell no es el
+            canal (el correo sale siempre por 25): es el VOLUMEN y el
+            adjunto dentro de él, a deshoras.
+          junior:
+            question: "¿Qué delata esta salida?"
+            options: ["El correo de 38MB con .zip a las 23:47",
+                      "La newsletter de 2KB a las 09:12",
+                      "El respaldo nocturno de backup.test",
+                      "El 9MB hacia app.test"]
+            answer: 0
+          # Avanzado: dos correos benignos chicos y un respaldo
+          # grande compiten — ninguno combina los tres tells.
+          adv_snippet:
+            - "sal 25 → mail.app.test  2KB  · 09:12  · newsletter"
+            - "sal 25 → mail.app.test  4KB  · 12:30  · alerta de sistema"
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "sal 25 → mail.app.test  38MB  · 23:47  · adjunto: base-2026.zip"
+            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
+            - "sal 80 → app.test  2MB  · 14:33  · normal"
+          adv_suspicious: [3]
+          adv_teach: |
+            Los dos correos benignos (2KB y 4KB) son el canal
+            natural de las alertas: chicos y en horario. El respaldo
+            de 210MB es más grande, pero va por 443 a su destino
+            declarado en su hora. La línea 4 combina los tres: 38MB
+            + `.zip` + 23:47 por el MISMO canal que las alertas. El
+            tell no es "por 25" ni "es grande" (el respaldo es más):
+            es grande DENTRO del correo y a deshoras.
+
+        # Unidad variante (round 6): low & slow — cada envío parece
+        # la sync de siempre; lo que delata es cuántas veces repite.
+        - snippet:
+            - "sal 443 → sync.test  2MB  · 09:05  · sincronización"
+            - "sal 443 → app.test  12MB  · 14:22  · normal"
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → sync.test  2MB  · 18:50  · sincronización (12ª hoy)"
+            - "sal 80 → app.test  2MB  · 14:33  · normal"
+          suspicious: [4]
+          teach: |
+            El respaldo es grande y va a su hora; app.test es el
+            tráfico normal. La línea 5 pesa sólo 2MB — parece la
+            sync de siempre — pero dice "12ª hoy": doce envíos del
+            MISMO tamaño en un día a un destino que sincroniza una
+            vez por la mañana. El tell no es el bytes de la línea:
+            es la CUÁNTA VEZ se repite el mismo envío.
+          junior:
+            question: "¿Qué convierte este 2MB en exfiltración?"
+            options: ["Que sea la 12ª vez que sube el mismo tamaño hoy",
+                      "Que vaya por el puerto 443",
+                      "Que sync.test esté declarado",
+                      "Que pese menos que el respaldo"]
+            answer: 0
+          # Avanzado: la sync real de la mañana y un respaldo
+          # compiten por el volumen — la repetición es la única que
+          # no tiene explicación.
+          adv_snippet:
+            - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
+            - "sal 443 → app.test  12MB  · 14:22  · normal"
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → sync.test  2MB  · 18:50  · sincronización (12ª hoy)"
+            - "sal 80 → app.test  2MB  · 14:33  · normal"
+            - "sal 443 → sync.test  2MB  · 14:40  · sincronización (11ª hoy)"
+          adv_suspicious: [6]
+          adv_teach: |
+            La sync real sube 88MB una vez a la mañana y el
+            respaldo 210MB en su horario: picos únicos, tamaño
+            distinto cada vez. Las líneas 5 y 7 pesan 2MB IGUALES y
+            van "11ª" y "12ª" en el mismo día — nadie sincroniza
+            doce veces con el mismo contenido. El tell no es el
+            tamaño (empata con el normal): es la REPETICIÓN sin
+            variación hacia el mismo destino.
+
     - id: mfa-fatigue
       name: MFA fatigue
       full: Agotamiento de MFA
@@ -1983,6 +2072,95 @@ academy:
             se afinó: agrupá POR CUENTA a lo largo del día, no por
             ventana de minutos.
 
+        # Unidad variante (round 6): los pushes no distinguen
+        # víctimas — varias cuentas cayendo en la misma ventana.
+        - snippet:
+            - "MFA denied · m.rios@empresa.test · 10:12"
+            - "MFA denied · p.sosa@empresa.test · 10:12"
+            - "MFA denied · l.vega@empresa.test · 10:13"
+            - "MFA denied · l.vega@empresa.test · 10:14"
+            - "MFA approved · l.vega@empresa.test · 10:15 (tras 4 denegados)"
+            - "Sign-in success · IP 10.66.4.91 · 10:15"
+          suspicious: [1]
+          teach: |
+            Dos cuentas DIFERENTES cayendo en el mismo minuto:
+            m.rios y p.sosa no usan la app a la vez ni rechazan
+            juntas — alguien está repartiendo el mismo empujón a
+            todo el equipo. A las 10:13-10:15 la ráfaga se
+            concentra en l.vega y cede. El tell no es la ráfaga de
+            una cuenta: es DENEGADOS DE CUENTAS DISTINTAS en la
+            misma ventana.
+          junior:
+            question: "¿Qué añade esta secuencia al patrón de fatigue?"
+            options: ["Denegados de tres cuentas distintas en el mismo minuto",
+                      "Que l.vega termine aprobando",
+                      "El sign-in desde IP nueva",
+                      "Que haya denegados seguidos"]
+            answer: 0
+          # Avanzado: un approved a primera y un denied suelto
+          # parecen ruido — hasta que se mira la ventana completa.
+          adv_snippet:
+            - "MFA approved · m.rios@empresa.test · 09:31 (1er intento)"
+            - "MFA denied · m.rios@empresa.test · 10:12"
+            - "MFA denied · p.sosa@empresa.test · 10:12"
+            - "MFA denied · l.vega@empresa.test · 10:13"
+            - "MFA denied · l.vega@empresa.test · 10:14"
+            - "MFA approved · l.vega@empresa.test · 10:15 (tras 4 denegados)"
+            - "Sign-in success · IP 10.66.4.91 · 10:15"
+          adv_suspicious: [2]
+          adv_teach: |
+            m.rios aprobó a primera a las 09:31 — su denied de
+            10:12 suelto sería ruido (no reconoció un push y listo).
+            Pero cae en el MISMO minuto que el denied de p.sosa: son
+            DOS cuentas distintas en un minuto, y la tercera
+            (l.vega) empieza a la siguiente. El tell no es el
+            approved de 09:31 ni un denied suelto: es la
+            CONCENTRACIÓN de cuentas distintas en la misma ventana.
+
+        # Unidad variante (round 6): el ataque no termina con el
+        # approved — el alta del método nuevo asegura la cuenta.
+        - snippet:
+            - "MFA denied · l.vega@empresa.test · 14:02"
+            - "MFA denied · l.vega@empresa.test · 14:03"
+            - "MFA approved · l.vega@empresa.test · 14:04 (tras 6 denegados)"
+            - "Sign-in success · IP 10.66.4.91 · 14:04"
+            - "MFA method added · l.vega@empresa.test · phone (número nuevo) · 14:06"
+            - "MFA denied · p.sosa@empresa.test · 15:11"
+          suspicious: [4]
+          teach: |
+            La ráfaga y el approved explican el cansancio; lo que
+            confirma el éxito del ataque es la línea 5: dos minutos
+            después del approved apresurado aparece un método MFA
+            NUEVO con un número que la víctima no registró. El
+            atacante asegura la cuenta para volver sin depender del
+            empujón. El tell no es el approved: es el CAMBIO DE
+            MÉTODO inmediatamente después.
+          junior:
+            question: "¿Qué confirma que el ataque siguió tras el approved?"
+            options: ["El alta de un método MFA nuevo 2 minutos después",
+                      "La ráfaga de denegados 14:02-14:03",
+                      "El sign-in desde IP nueva",
+                      "Que el approved llegó tras 6 denegados"]
+            answer: 0
+          # Avanzado: otra cuenta también agregó un método — la
+          # diferencia es DESPUÉS DE QUÉ y desde qué sesión.
+          adv_snippet:
+            - "MFA approved · m.rios@empresa.test · 09:31 (1er intento)"
+            - "MFA method added · m.rios@empresa.test · app (nueva app) · 09:33"
+            - "MFA denied · l.vega@empresa.test · 14:02"
+            - "MFA denied · l.vega@empresa.test · 14:03"
+            - "MFA approved · l.vega@empresa.test · 14:04 (tras 6 denegados)"
+            - "Sign-in success · IP 10.66.4.91 · 14:04"
+            - "MFA method added · l.vega@empresa.test · phone (número nuevo) · 14:06"
+          adv_suspicious: [6]
+          adv_teach: |
+            m.rios también agregó un método — pero dos minutos tras
+            un approved A PRIMERA, con una app que ella instaló y
+            sin denegados: alta propia. El de l.vega llega tras 6
+            denegados y desde la sesión que entró con IP nueva. El
+            tell no es "se agregó un método" (cambiar de celular es
+            normal): es DESPUÉS DE QUÉ y desde qué sesión.
+
     - id: cred-dump
       name: Robo de credenciales
       full: Volcado de LSASS
@@ -2124,3 +2302,91 @@ academy:
             todos; lo que NO tiene es firma. El tell se afinó: ni el
             nombre de herramienta ni el ACCESS_VM_READ alcanzan —
             queda la firma.
+
+        # Unidad variante (round 6): el tell ya no es quién lee
+        # lsass — es QUÉ archivo se crea y DÓNDE cae el volcado.
+        - snippet:
+            - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2601.dmp · 256KB'
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 11 · file created: C:\Temp\lsass.dmp · 84MB'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 11 · file created: C:\ProgramData\app\cache.bin · 4MB'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+          suspicious: [2]
+          teach: |
+            Los dumps no son raros: Windows volca sus crashes en
+            `C:\Windows\Minidump` con tamaños de KB y `cache.bin` es
+            caché de la app. `C:\Temp\lsass.dmp` pesa 84MB y está en
+            Temp: es el volcado COMPLETO de la memoria de lsass, la
+            que guarda las contraseñas. El tell no es "se creó un
+            .dmp": es QUÉ proceso volcó, DÓNDE y de cuánto.
+          junior:
+            question: "¿Qué delata esta creación de archivo?"
+            options: ["El .dmp de 84MB en C:\\Temp",
+                      "El crash dump de Windows en Minidump",
+                      "La sesión de red abierta",
+                      "cmd.exe creado"]
+            answer: 0
+          # Avanzado: dos crash dumps de Windows compiten — misma
+          # carpeta, tamaños de KB; el de Temp no explica nada.
+          adv_snippet:
+            - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2601.dmp · 256KB'
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2602.dmp · 384KB'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - 'Sysmon 11 · file created: C:\Temp\lsass.dmp · 84MB'
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+          adv_suspicious: [4]
+          adv_teach: |
+            Los dos dumps de Minidump (256KB y 384KB) son cortes de
+            procesos caídos: misma carpeta de Windows, tamaños de
+            KB. El de Temp pesa 84MB — un orden de magnitud más —
+            en una carpeta donde nadie depura. El tell no es "hay
+            dumps" (siempre los hay): es el TAMAÑO y la UBICACIÓN
+            del volcado de lsass.
+
+        # Unidad variante (round 6): Windows copia el SAM en
+        # RegBack — la copia a Temp no la hace nadie legítimo.
+        - snippet:
+            - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SAM · 4MB'
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 11 · file created: C:\Temp\SAM · 4MB'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 11 · file created: C:\ProgramData\app\cache.bin · 4MB'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+          suspicious: [2]
+          teach: |
+            Windows respalda sus propios hives en
+            `System32\config\RegBack` con sus nombres y rutas —
+            la línea 1 es ese respaldo. La línea 3 vuelca el MISMO
+            SAM a `C:\Temp`: mismo archivo, destino que nadie
+            legítimo usa. El tell no es "se copió el SAM" (Windows
+            lo copia solo): es el DESTINO de la copia.
+          junior:
+            question: "¿Qué convierte esta copia en ataque?"
+            options: ["Que SAM se copió a C:\\Temp en vez de RegBack",
+                      "Que RegBack tenga su SAM de 4MB",
+                      "Que svchost lea lsass",
+                      "Que cmd.exe haya sido creado"]
+            answer: 0
+          # Avanzado: RegBack trae SAM y SYSTEM — los respaldos que
+          # Windows hace solo; el de Temp es el mismo sin lugar.
+          adv_snippet:
+            - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SAM · 4MB'
+            - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
+            - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SYSTEM · 8MB'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - 'Sysmon 11 · file created: C:\Temp\SAM · 4MB'
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+          adv_suspicious: [4]
+          adv_teach: |
+            RegBack trae SAM (4MB) y SYSTEM (8MB) en su carpeta de
+            respaldo: las copias que Windows hace solo, con sus
+            nombres y rutas. La línea 5 vuelca el MISMO SAM a
+            C:\Temp — igual tamaño, fuera de lugar. El tell no es
+            "hay una copia del SAM" (siempre la hay): es el
+            DESTINO: Temp no es donde Windows respalda nada.
