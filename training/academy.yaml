@@ -1003,6 +1003,75 @@ academy:
             se movió: no es "dominio que parece la marca", es
             "destino que no debió recibir el login".
 
+        # Round 7 (2026-11-24): árbol de procesos — el junior elige
+        # la LÍNEA (MC Línea N + Ninguna) y el avanzado hace clic.
+        - snippet:
+            - "Sysmon 1 · winword.exe → WINWORD.EXE · pid=1984 · docx de red"
+            - "Sysmon 1 · excel.exe → powershell.exe · pid=4412 · -nop -w hidden -enc UwB0…"
+            - "Sysmon 1 · chrome.exe → chrome.exe · pid=2210 · renderer"
+            - "Sysmon 1 · explorer.exe → searchindexer.exe · pid=812 · ok"
+            - "Sysmon 1 · excel.exe → EXCEL.EXE · pid=1877 · ventas.xlsx"
+            - "Sysmon 1 · svchost.exe → svchost.exe · pid=1204 · netsvcs"
+          suspicious: [1]
+          teach: |
+            La línea 2 es el truco: excel.exe —el padre— lanza
+            powershell.exe con `-nop -w hidden` (sin consola, ventana
+            oculta) y `-enc` (payload codificado). Las líneas 4 y 6
+            son arranques de sistema, no un hijo lanzado por un
+            archivo de Office.
+          junior:
+            question: "¿Cuál de estas líneas muestra al proceso padre lanzando al hijo?"
+            options: ["Línea 2", "Línea 4", "Línea 6", "Ninguna"]
+            answer: 0
+          # Avanzado: el padre cambia (winword) y el hijo es cmd con
+          # recon — sin powershell, sin -enc.
+          adv_snippet:
+            - "Sysmon 1 · outlook.exe → OUTLOOK.EXE · pid=4102 · recycle"
+            - "Sysmon 1 · winword.exe → cmd.exe · pid=5590 · /c whoami & ipconfig"
+            - "Sysmon 1 · chrome.exe → chrome.exe · pid=2233 · renderer"
+            - "Sysmon 1 · excel.exe → EXCEL.EXE · pid=3320 · nomina.xlsx"
+            - "Sysmon 1 · services.exe → svchost.exe · pid=702 · netsvcs"
+            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1410 · ok"
+          adv_suspicious: [1]
+          adv_teach: |
+            winword.exe lanza `cmd.exe /c whoami & ipconfig`: el docx
+            pidió recon (quién sos y qué red tenés) a un intérprete.
+            El padre legítimo nunca debió lanzar cmd.exe — el tell no
+            es el hijo raro, es el PADRE equivocado lanzándolo.
+
+        - snippet:
+            - "Sysmon 1 · outlook.exe → OUTLOOK.EXE · pid=3871 · recycle"
+            - "Sysmon 1 · powershell.exe → powershell.exe · pid=6640 · -ep bypass -w hidden"
+            - "Sysmon 1 · chrome.exe → chrome.exe · pid=2301 · renderer"
+            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1411 · ok"
+            - "Sysmon 1 · svchost.exe → svchost.exe · pid=1189 · netsvcs"
+            - "Sysmon 1 · excel.exe → EXCEL.EXE · pid=1900 · facturas.xlsx"
+          suspicious: [1]
+          teach: |
+            La línea 2 es el hijo del phishing: powershell.exe con
+            `-ep bypass` (salta la política de ejecución), `-w hidden`
+            y sin consola. Las demás son procesos normales de la
+            máquina — el tell son los flags, no el nombre.
+          junior:
+            question: "¿Cuál de estas líneas muestra al proceso hijo del phishing?"
+            options: ["Línea 2", "Línea 3", "Línea 5", "Ninguna"]
+            answer: 0
+          # Avanzado: LOLbin sin powershell — el hijo es mshta con
+          # vbscript, lanzado por excel.
+          adv_snippet:
+            - "Sysmon 1 · outlook.exe → OUTLOOK.EXE · pid=4010 · recycle"
+            - "Sysmon 1 · excel.exe → mshta.exe · pid=6721 · vbscript:Execute"
+            - "Sysmon 1 · chrome.exe → chrome.exe · pid=2350 · renderer"
+            - "Sysmon 1 · explorer.exe → searchindexer.exe · pid=815 · ok"
+            - "Sysmon 1 · services.exe → svchost.exe · pid=711 · netsvcs"
+            - "Sysmon 1 · winword.exe → WINWORD.EXE · pid=2044 · contrato.docx"
+          adv_suspicious: [1]
+          adv_teach: |
+            excel.exe lanza mshta.exe con vbscript: mshta es una
+            herramienta de Windows que ejecuta HTML/VBS — un LOLbin.
+            El hijo NO es powershell ni un ejecutable raro: es una
+            binaria legítima usada para esconder la ejecución.
+
     - id: aitm
       name: AiTM
       full: Robo de sesión
@@ -1698,6 +1767,76 @@ academy:
             host nuevo por sí solo no delata (u2), pero que NACEN Y
             MUEREN con el mismo reloj sí. El tell es el patrón: el
             nombre cambia cada60 segundos y el intervalo, nunca.
+
+        # Round 7 (2026-11-24): árbol de procesos — el junior elige
+        # la LÍNEA (MC Línea N + Ninguna) y el avanzado hace clic.
+        - snippet:
+            - 'Sysmon 1 · explorer.exe → rundll32.exe · pid=4820 · javascript:RunHTMLApplication'
+            - "Sysmon 1 · chrome.exe → chrome.exe · pid=2280 · renderer"
+            - "Sysmon 1 · services.exe → svchost.exe · pid=701 · netsvcs"
+            - "Sysmon 1 · svchost.exe → svchost.exe · pid=1190 · netsvcs"
+            - "Sysmon 1 · excel.exe → EXCEL.EXE · pid=1888 · control.xlsx"
+            - "Sysmon 1 · powershell.exe → powershell.exe · pid=5001 · Get-Process"
+          suspicious: [0]
+          teach: |
+            La línea 1: rundll32.exe ejecuta código vía `javascript:` —
+            un LOLbin. explorer.exe (el gestor de archivos) jamás lanza
+            rundll32 con javascript. Las líneas 3 y 5 son arranques de
+            sistema; el tell es el hijo raro bajo un padre inocente.
+          junior:
+            question: "¿Cuál de estas líneas muestra al hijo ejecutándose?"
+            options: ["Línea 1", "Línea 3", "Línea 5", "Ninguna"]
+            answer: 0
+          # Avanzado: el padre es un servicio de Windows creando una
+          # cuenta — sin LOLbin, sin javascript.
+          adv_snippet:
+            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1420 · ok"
+            - "Sysmon 1 · chrome.exe → chrome.exe · pid=2310 · renderer"
+            - "Sysmon 1 · svchost.exe → cmd.exe · pid=6602 · /c net user soporte /add"
+            - "Sysmon 1 · services.exe → svchost.exe · pid=710 · netsvcs"
+            - "Sysmon 1 · outlook.exe → OUTLOOK.EXE · pid=3910 · recycle"
+            - "Sysmon 1 · powershell.exe → powershell.exe · pid=5100 · Get-NetTCPConnection"
+          adv_suspicious: [1]
+          adv_teach: |
+            svchost.exe —servicio de Windows— lanza
+            `cmd.exe /c net user … /add`: crea una cuenta local desde
+            un servicio. Ningún servicio legítimo crea usuarios así;
+            el tell es el PADRE (un servicio) lanzando un intérprete
+            con un comando de administración.
+
+        - snippet:
+            - 'Sysmon 1 · winlogon.exe → cmd.exe · pid=6710 · reg add …\Run /v sysupd'
+            - "Sysmon 1 · chrome.exe → chrome.exe · pid=2322 · renderer"
+            - "Sysmon 1 · services.exe → svchost.exe · pid=715 · netsvcs"
+            - "Sysmon 1 · excel.exe → EXCEL.EXE · pid=1912 · inventario.xlsx"
+            - "Sysmon 1 · explorer.exe → searchindexer.exe · pid=818 · ok"
+            - "Sysmon 1 · svchost.exe → svchost.exe · pid=1201 · netsvcs"
+          suspicious: [0]
+          teach: |
+            La línea 1: winlogon.exe lanza `cmd.exe /c reg add …\Run`
+            — escribe un valor de autoarranque, el hijo se guarda para
+            la próxima sesión. winlogon sólo gestiona el login; jamás
+            agrega claves de ejecución.
+          junior:
+            question: "¿Cuál de estas líneas muestra al hijo guardándose para la próxima sesión?"
+            options: ["Línea 1", "Línea 4", "Línea 6", "Ninguna"]
+            answer: 0
+          # Avanzado: drive-by — el navegador lanza powershell; sin
+          # reg add, sin winlogon.
+          adv_snippet:
+            - "Sysmon 1 · outlook.exe → OUTLOOK.EXE · pid=3955 · recycle"
+            - "Sysmon 1 · chrome.exe → powershell.exe · pid=6811 · -w hidden -nop -c IEX…"
+            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1433 · ok"
+            - "Sysmon 1 · services.exe → svchost.exe · pid=718 · netsvcs"
+            - "Sysmon 1 · excel.exe → EXCEL.EXE · pid=1930 · presupuesto.xlsx"
+            - "Sysmon 1 · winword.exe → WINWORD.EXE · pid=2110 · informe.docx"
+          adv_suspicious: [1]
+          adv_teach: |
+            chrome.exe lanza powershell.exe: drive-by — el navegador
+            ejecutó código descargado de la web. Chrome nunca debe
+            lanzar powershell; sus hijos legítimos son otros
+            renderers. El tell es el padre (navegador) y el hijo
+            (intérprete de scripts).
 
     - id: exfil
       name: Exfiltración de datos
