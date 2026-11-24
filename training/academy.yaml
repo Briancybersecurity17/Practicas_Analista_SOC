@@ -977,7 +977,7 @@ academy:
             es "parece la marca": es el LOGIN DE LA EMPRESA yendo a
             un servicio que jamás debió recibirlo.
           junior:
-            question: "¿Por qué es phishing esta línea?"
+            question: "¿Qué hace que este tráfico sea phishing?"
             options: ["El login de la empresa va a un form builder de terceros",
                       "El host app.test es el oficial",
                       "El favicon llegó con 200",
@@ -1020,7 +1020,7 @@ academy:
             son arranques de sistema, no un hijo lanzado por un
             archivo de Office.
           junior:
-            question: "¿Cuál de estas líneas muestra al proceso padre lanzando al hijo?"
+            question: "¿Cuál de estas líneas muestra la macro lanzando una carga oculta?"
             options: ["Línea 2", "Línea 4", "Línea 6", "Ninguna"]
             answer: 0
           # Avanzado: el padre cambia (winword) y el hijo es cmd con
