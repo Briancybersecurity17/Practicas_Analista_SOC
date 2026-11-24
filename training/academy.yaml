@@ -506,7 +506,7 @@ academy:
             tell no es "una fila de más": es una consulta AJENA
             unida a la propia.
           junior:
-            question: "¿Qué hace la línea sospechosa?"
+            question: "¿Qué hace la consulta sospechosa?"
             options: ["Une el resultado de usuarios a la consulta original",
                       "Consulta las notas de una categoría",
                       "Crea una nota nueva (201)",
@@ -698,7 +698,7 @@ academy:
             GET — alcanza con la URL. El tell no es el `.php`: es
             `cmd=` en la query string.
           junior:
-            question: "¿Qué muestra esta petición?"
+            question: "¿Qué muestra la petición fuera de lugar?"
             options: ["Una web shell que ejecuta uname por GET",
                       "Una página de contacto con su sección",
                       "La imagen subida al directorio",
