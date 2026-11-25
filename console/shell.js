@@ -3894,6 +3894,15 @@ function renderPractice() {
   const parts = [];
 
   parts.push(acNavHtml(ataque));
+  // Situación del árbol de procesos (2026-11-24): sin decir qué
+  // pasó, las líneas genéricas de Sysmon no se enhebran. Va antes
+  // del snippet, sólo antes de responder — tras el juicio, el teach
+  // hace ese trabajo. El avanzado usa su propio context si lo trae.
+  if (!judged) {
+    const ctx = mode === "advanced"
+      ? (unit.adv_context || unit.context) : unit.context;
+    if (ctx) parts.push(`<p class="ac-jun-invite">${acEsc(ctx)}</p>`);
+  }
   parts.push(acSnippetHtml(unit, mode));
 
   if (!judged && mode === "junior") {

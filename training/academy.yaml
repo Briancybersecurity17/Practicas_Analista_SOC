@@ -1019,6 +1019,7 @@ academy:
             oculta) y `-enc` (payload codificado). Las líneas 4 y 6
             son arranques de sistema, no un hijo lanzado por un
             archivo de Office.
+          context: "Situación: un usuario recibe por correo un archivo y lo ejecuta."
           junior:
             question: "¿Cuál de estas líneas muestra la macro lanzando una carga oculta?"
             options: ["Línea 2", "Línea 4", "Línea 6", "Ninguna"]
@@ -1052,6 +1053,7 @@ academy:
             `-ep bypass` (salta la política de ejecución), `-w hidden`
             y sin consola. Las demás son procesos normales de la
             máquina — el tell son los flags, no el nombre.
+          context: "Situación: un usuario abre un adjunto de correo."
           junior:
             question: "¿Cuál de estas líneas muestra al proceso hijo del phishing?"
             options: ["Línea 2", "Línea 3", "Línea 5", "Ninguna"]
@@ -1783,6 +1785,7 @@ academy:
             un LOLbin. explorer.exe (el gestor de archivos) jamás lanza
             rundll32 con javascript. Las líneas 3 y 5 son arranques de
             sistema; el tell es el hijo raro bajo un padre inocente.
+          context: "Situación: algo raro se ejecuta en la máquina sin que el usuario lo pida."
           junior:
             question: "¿Cuál de estas líneas muestra al hijo ejecutándose?"
             options: ["Línea 1", "Línea 3", "Línea 5", "Ninguna"]
@@ -1817,6 +1820,8 @@ academy:
             — escribe un valor de autoarranque, el hijo se guarda para
             la próxima sesión. winlogon sólo gestiona el login; jamás
             agrega claves de ejecución.
+          context: "Situación: el usuario acaba de iniciar sesión en la máquina."
+          adv_context: "Situación: el usuario navega por un sitio web."
           junior:
             question: "¿Cuál de estas líneas muestra al hijo guardándose para la próxima sesión?"
             options: ["Línea 1", "Línea 4", "Línea 6", "Ninguna"]

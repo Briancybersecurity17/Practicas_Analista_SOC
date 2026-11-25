@@ -323,6 +323,13 @@ def public_view(doc):
             # par junior. Sólo sale post-respuesta, vía el juez.
             if isinstance(u.get("adv_snippet"), list):
                 out_u["adv_snippet"] = list(u["adv_snippet"])
+            # Contexto de situación (árbol de procesos): el alumno lo
+            # ve ANTES de responder en ambos modos — sitúa sin regalar
+            # (sin procesos ni números de línea), no es respuesta.
+            if _text(u.get("context")):
+                out_u["context"] = u["context"]
+            if _text(u.get("adv_context")):
+                out_u["adv_context"] = u["adv_context"]
             units.append(out_u)
         out["practice"] = units
         attacks.append(out)
