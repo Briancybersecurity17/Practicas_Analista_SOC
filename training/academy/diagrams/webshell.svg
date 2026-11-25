@@ -23,7 +23,7 @@
     <rect class="scr" x="213" y="92" width="146" height="114" rx="3"/>
     <rect class="sbar" x="214" y="93" width="144" height="14"/>
     <text class="sapp" x="219" y="103">HTTP REQUEST</text><circle class="sdot" cx="347" cy="99" r="2"/><circle class="sdot" cx="352" cy="99" r="2"/><circle class="sdot" cx="357" cy="99" r="2"/>
-    <g class="st2"><text class="srow" x="219" y="121"><tspan class="s-c">GET /uploads/img.php HTTP/1.1</tspan></text><text class="srow" x="219" y="134"><tspan class="s-o">Host: app.test</tspan></text><text class="srow" x="219" y="147"><tspan class="s-o">content-type: image/png</tspan></text><text class="srow" x="219" y="160"><tspan class="s-h">pero en realidad es PHP</tspan></text></g>
+    <g class="st2"><text class="srow" x="219" y="121"><tspan class="s-c">GET /uploads/img.php</tspan></text><text class="srow" x="219" y="134"><tspan class="s-c">     HTTP/1.1</tspan></text><text class="srow" x="219" y="147"><tspan class="s-o">Host: app.test</tspan></text><text class="srow" x="219" y="160"><tspan class="s-o">content-type: image/png</tspan></text><text class="srow" x="219" y="173"><tspan class="s-h">pero en realidad es PHP</tspan></text></g>
     <polygon class="bx mal" points="401,50 547,50 557,60 557,206 547,216 401,216 391,206 391,60"/>
     <circle class="num mal" cx="407" cy="74" r="11"/><text class="nt mal" x="407" y="78">3</text>
     <text class="ti" x="425" y="78">Comandos</text>

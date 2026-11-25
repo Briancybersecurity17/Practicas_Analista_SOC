@@ -39,7 +39,7 @@
     <rect class="scr" x="589" y="92" width="146" height="114" rx="3"/>
     <rect class="sbar" x="590" y="93" width="144" height="14"/>
     <text class="sapp" x="595" y="103">SESIÓN</text><circle class="sdot" cx="723" cy="99" r="2"/><circle class="sdot" cx="728" cy="99" r="2"/><circle class="sdot" cx="733" cy="99" r="2"/>
-    <g class="st4"><text class="srow" x="595" y="121"><tspan class="s-c">cookie: ESTSSession=eyJhbGci…</tspan></text><text class="srow" x="595" y="134"><tspan class="s-h">copiada por el proxy</tspan></text><text class="srow" x="595" y="147"><tspan class="s-o">el atacante la reenvió</tspan></text><text class="srow" x="595" y="160"><tspan class="s-o">entra él, con MFA ya visto</tspan></text></g>
+    <g class="st4"><text class="srow" x="595" y="121"><tspan class="s-c">cookie: ESTSSession=eyJhbG…</tspan></text><text class="srow" x="595" y="134"><tspan class="s-h">copiada por el proxy</tspan></text><text class="srow" x="595" y="147"><tspan class="s-o">el atacante la reenvió</tspan></text><text class="srow" x="595" y="160"><tspan class="s-o">entra él, con MFA ya visto</tspan></text></g>
     <line class="con" x1="662" y1="216" x2="470" y2="246"/>
     
     <polygon class="pbox" points="206,246 740,246 750,256 750,386 740,396 206,396 196,386 196,256"/>
