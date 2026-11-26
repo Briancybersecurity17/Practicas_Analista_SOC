@@ -308,11 +308,16 @@ academy:
       how_it_looks: |
         Comillas o `OR 1=1` en un parámetro y una respuesta con mucha
         más filas que la esperada — o un 500 con error `SQLSTATE`.
-        En los logs: payloads SQL en la query string.
+        También el retardo a medida: `WAITFOR DELAY` o `SLEEP` en el
+        payload hace que la respuesta tarde exactamente lo pedido
+        (timeout o 504 en lugar de datos). En los logs: payloads SQL
+        en la query string.
       what_to_search: |
-        Buscá comillas, `UNION SELECT` y `OR '1'='1` en parámetros.
-        Alertá ante respuestas 200 con conteo de filas anómalo o 500
-        con stacktrace de base de datos.
+        Buscá comillas, `UNION SELECT`, `OR '1'='1` y
+        `WAITFOR DELAY`/`SLEEP` en parámetros. Alertá ante respuestas
+        200 con conteo de filas anómalo, 500 con stacktrace de base
+        de datos y respuestas que tardan exactamente lo que el
+        payload pidió.
       practice:
         - snippet:
             - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila"
@@ -545,12 +550,15 @@ academy:
         ejecuta lo que le pidan. Cada POST es una orden de la shell.
       how_it_looks: |
         Un upload que devuelve 200 y guarda en `/uploads/`, seguido de
-        POST cortos a ese archivo con un parámetro de comando. La
+        peticiones cortas a ese archivo con un parámetro de comando.
+        La shell acepta GET y POST: cualquier petición con `cmd=` —
+        desde el navegador basta la URL — dispara la orden. La
         respuesta no trae HTML: trae salida cruda de terminal.
       what_to_search: |
-        Buscá POST a archivos `.php` estáticos con parámetros de
-        comando y respuestas sin cuerpo HTML. Contrastá los
-        directorios de upload contra los archivos creados.
+        Buscá peticiones — GET o POST — a archivos `.php` estáticos
+        con parámetro de comando (`cmd=`) y respuestas sin cuerpo
+        HTML. Contrastá los directorios de upload contra los archivos
+        creados.
       practice:
         - snippet:
             - "10.66.4.12  GET /uploads/img.php  200  842"
@@ -784,11 +792,18 @@ academy:
       how_it_looks: |
         Dominios typosquatting (letras cambiadas, guiones extra),
         remitentes que no coinciden con el dominio real y un POST de
-        credenciales a un host que nunca fue el oficial.
+        credenciales a un host que nunca fue el oficial. El FROM se
+        forja, pero el REPLY-TO delata al atacante: mirá a quién
+        responde el correo, no sólo quién lo envía. Con adjunto
+        malicioso, en el árbol de procesos Office no debió lanzar
+        powershell, cmd ni mshta — ni ocultar la ejecución con
+        `-w hidden` o `-enc`.
       what_to_search: |
-        Buscá dominios nuevos que parezcan oficiales. Contrastá el
-        host de cada POST de login contra la lista de dominios
-        oficiales de la empresa.
+        Buscá dominios nuevos que parezcan oficiales y leé cada host
+        hasta su dominio raíz: `login.app.evil-corp.test` termina en
+        `evil-corp.test`, el que hay que contrastar contra la lista
+        de dominios oficiales de la empresa. Con adjunto, mirá en el
+        árbol de procesos quién lanza a quién.
       practice:
         - snippet:
             - "10.66.4.12  GET /  host=app.test  200"
@@ -1092,7 +1107,9 @@ academy:
       what_to_search: |
         Buscá sesiones que viajen de IP en IP con la misma cookie.
         Contrastá la IP del sign-in con la geolocalización habitual
-        del usuario.
+        del usuario y leé cada host hasta su dominio raíz:
+        `login-sso.evil-corp.test` lleva el nombre del SSO pero el
+        dominio raíz es otro.
       practice:
         - snippet:
             - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
@@ -1319,9 +1336,16 @@ academy:
         Una ráfaga de fallos de autenticación del mismo usuario en
         pocos segundos y, al final de la ráfaga, un éxito. En
         auth.log: `Failed password` ×N seguido de `Accepted password`.
+        El sondeo trae `Invalid user`: la cuenta ni existe — el
+        atacante averigua qué nombres acepta el servidor. Y si la
+        misma contraseña se prueba contra cuentas distintas, eso es
+        spraying: una ráfaga por usuario no lo muestra.
       what_to_search: |
-        Contá fallos de login por usuario en ventanas de 60 segundos.
-        Un pico de fallos con un éxito al final es la firma.
+        Contá fallos de login por usuario en ventanas de 60 segundos
+        y a lo largo del día: el ataque lento esquiva la ventana
+        corta repartiendo los fallos. Un pico con un éxito al final
+        es la firma; `Invalid user` en cuentas distintas del mismo
+        período apunta a spraying.
       practice:
         - snippet:
             - "10.66.4.19  GET /api/perfil  200  1204"
@@ -1553,12 +1577,18 @@ academy:
         escondido en DNS. La empresa lo ve como tráfico normal.
       how_it_looks: |
         Mismo destino con intervalo constante — el tráfico humano
-        nunca es tan parejo. Si va por DNS: consultas largas y raras
-        a un dominio poco común.
+        nunca es tan parejo. Si el destino CAMBIA a cada ciclo con
+        el mismo período — nombres aleatorios generados — es DGA: el
+        malware rota dominios para esquivar el bloqueo. Si va por
+        DNS: consultas largas y raras a un dominio poco común.
       what_to_search: |
         Histogramá el tiempo entre peticiones al mismo destino.
-        Período constante = beacon. Revisá los dominios con
-        consultas de longitud inusual.
+        Período constante = beacon; si el destino cambia a cada
+        ciclo, revisá los dominios con consultas de longitud
+        inusual. En el host, mirá el árbol de procesos: un servicio,
+        el gestor del navegador o el propio navegador no debió
+        lanzar intérpretes ni LOLbins como rundll32 con javascript
+        o mshta.
       practice:
         - snippet:
             - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
@@ -1857,10 +1887,17 @@ academy:
       how_it_looks: |
         Volúmenes salientes enormes a un destino nuevo, casi siempre
         a deshoras. Un `.jpg` de 480 MB o un PUT con Content-Length
-        de cientos de megabytes.
+        de cientos de megabytes. Los mismos datos también salen en
+        trozos: archivos del mismo tamaño que hay que sumar, y el
+        mismo tamaño repetido muchas veces al día disfrazado de
+        tráfico normal.
       what_to_search: |
         Top de bytes salientes por destino y hora. Un destino sin
-        historial con gigabytes = investigar.
+        historial con gigabytes = investigar, y leé cada host hasta
+        su dominio raíz: `sync.test` en medio de
+        `mirror-host.test` no es el dominio que espera la empresa.
+        Si el volumen llega en trozos chicos, sumá el día antes de
+        descartar: 14 MB × 48 salidas es un terabyte.
       practice:
         - snippet:
             - "sal 443 → app.test  12MB  · 14:22  · normal"
@@ -2085,10 +2122,15 @@ academy:
         cansada— aprueba. El segundo factor queda salteado.
       how_it_looks: |
         Ráfaga de desafíos MFA denegados en minutos, seguida de una
-        aprobación y un sign-in desde la IP del atacante.
+        aprobación y un sign-in desde la IP del atacante. Tras la
+        aprobación, mirá si se da de alta un método MFA nuevo: el
+        atacante asegura la cuenta para volver sin despertar dudas.
       what_to_search: |
-        Contá desafíos MFA por cuenta en ventanas cortas. Denegados
-        ×N + aprobación inmediata = fatigue.
+        Contá desafíos MFA por cuenta en ventanas cortas y también
+        a lo largo del día: los denegados repartidos cuentan.
+        Denegados ×N + aprobación inmediata = fatigue. Si en la
+        misma ventana aparecen denegados de cuentas distintas, son
+        objetivos del mismo atacante trabajando en el equipo.
       practice:
         - snippet:
             - "MFA denied · l.vega@empresa.test · 14:02"
@@ -2323,7 +2365,9 @@ academy:
       what_to_search: |
         Alertá ante cualquier `lsass.exe` como target de acceso a
         memoria salvo los procesos firmados de Microsoft. Vigilá la
-        creación de `.dmp` fuera de las herramientas oficiales.
+        creación de `.dmp` fuera de las herramientas oficiales y
+        cualquier copia de `SAM`/`SYSTEM` fuera de `RegBack`
+        (p. ej. en Temp): también es volcado.
       practice:
         - snippet:
             - "Sysmon 10 · svchost.exe → lsass.exe · ACCESS_VM_READ · ok"
