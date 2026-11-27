@@ -601,9 +601,11 @@ T1:
           | table _time, properties.userPrincipalName
         explain: |
           En Entra ID real, `ResultType`/`status.errorCode` es una
-          columna de TEXTO aunque sus valores parezcan números ("0" =
-          éxito, "50126" = credenciales inválidas, "50053" = cuenta
-          bloqueada). Tratarla como número funciona por casualidad en
+          columna de TEXTO aunque sus valores parezcan números:
+          0: éxito
+          50126: credenciales inválidas
+          50053: cuenta bloqueada
+          Tratarla como número funciona por casualidad en
           este motor simplificado — pero escribirla sin comillas es el
           hábito que te rompe en un SIEM real, donde una columna string
           comparada con un literal numérico sin comillas puede no
@@ -720,8 +722,9 @@ T2:
           que los eventos cercanos caen en el mismo grupo.
 
           **Por qué importa:** sin esto, ves "340 conexiones". Con esto, ves
-          "una conexión cada 60 segundos exactos durante 6 horas" — que es
-          beaconing de C2 y ningún humano lo hace.
+          "una conexión cada 60 segundos exactos durante 6 horas" — eso es
+          beaconing (conexiones periódicas al mismo destino) de C2 y ningún
+          humano lo hace.
       S2:
         kql: |
           DeviceNetworkEvents

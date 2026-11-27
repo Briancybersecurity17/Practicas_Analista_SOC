@@ -128,7 +128,8 @@ signals:
   - id: D-06
     signal: |
       Un servidor de producción estableció 340 conexiones salientes al
-      mismo destino en 6 horas, con intervalos de ~60 segundos y jitter.
+      mismo destino en 6 horas, con intervalos de ~60 segundos y jitter
+      (la variación del intervalo — acá es casi nula).
     context: |
       Es SRV-APP-02, servidor de la aplicación de facturación. El destino
       es un proveedor de monitoreo SaaS. El equipo de infraestructura
@@ -148,8 +149,10 @@ signals:
         próxima vez que pidas bloquear algo te van a pedir pruebas
         durante dos horas.
       teaches: >
-        El patrón de beaconing es necesario pero no suficiente. Siempre
-        preguntá qué proceso lo origina y si hay una explicación conocida.
+        El patrón de beaconing (conexiones periódicas al mismo destino,
+        como las de un malware esperando órdenes) es necesario pero no
+        suficiente. Siempre preguntá qué proceso lo origina y si hay
+        una explicación conocida.
 
   - id: D-07
     signal: |
