@@ -37,10 +37,14 @@ academy:
         Cada línea de un log es: IP del cliente · método (GET lee,
         POST envía, PUT sube) · ruta con sus parámetros ·
         código de estado · bytes de respuesta.
-        Los códigos que vas a ver: 200 = ok, 201 = creado,
-        204 = ok sin cuerpo, 302 = redirige,
-        401 = sin autorización, 500 = error del servidor,
-        504 = no respondió a tiempo.
+        Los códigos que vas a ver:
+        200: ok
+        201: creado
+        204: ok sin cuerpo
+        302: redirige
+        401: sin autorización
+        500: error del servidor
+        504: no respondió a tiempo
       what_to_search: |
         Buscá `../` o `%2e%2e` en parámetros de query y de body.
         ¿Querés saber más sobre codificación URL? Abrí **Notas**
