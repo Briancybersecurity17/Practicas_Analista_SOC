@@ -28,11 +28,19 @@ academy:
         Inclusión local de archivos: el servidor abre un archivo que
         controla quien hace la petición, en vez de servir sólo lo
         publicado. Con `../` se sale del directorio previsto y se
-        llega a ficheros del sistema.
+        llega a ficheros del sistema. A lo largo de las fichas le
+        llamamos tell a la señal que delata el ataque.
       how_it_looks: |
         Un parámetro con `../../` y una respuesta 200 que devuelve el
         contenido crudo del archivo. En los logs: una petición con
         puntos suspensivos en el parámetro y un tamaño raro.
+        Cada línea de un log es: IP del cliente · método (GET lee,
+        POST envía, PUT sube) · ruta con sus parámetros ·
+        código de estado · bytes de respuesta.
+        Los códigos que vas a ver: 200 = ok, 201 = creado,
+        204 = ok sin cuerpo, 302 = redirige,
+        401 = sin autorización, 500 = error del servidor,
+        504 = no respondió a tiempo.
       what_to_search: |
         Buscá `../` o `%2e%2e` en parámetros de query y de body.
         ¿Querés saber más sobre codificación URL? Abrí **Notas**
@@ -304,7 +312,8 @@ academy:
         Código de consulta pegado por un input que el servidor
         concatena sin sanear. El atacante cambia el sentido del
         `SELECT` y la base de datos le devuelve filas que nunca
-        debió ver.
+        debió ver. El WHERE es el filtro de la query —trae sólo
+        las filas que cumplen—; al anularlo, vuelven todas.
       how_it_looks: |
         Comillas o `OR 1=1` en un parámetro y una respuesta con mucha
         más filas que la esperada — o un 500 con error `SQLSTATE`.
@@ -797,7 +806,8 @@ academy:
         responde el correo, no sólo quién lo envía. Con adjunto
         malicioso, en el árbol de procesos Office no debió lanzar
         powershell, cmd ni mshta — ni ocultar la ejecución con
-        `-w hidden` o `-enc`.
+        `-w hidden` o `-enc`. En los correos, el 250 es la respuesta
+        normal del servidor: no es sospechoso.
       what_to_search: |
         Buscá dominios nuevos que parezcan oficiales y leé cada host
         hasta su dominio raíz: `login.app.evil-corp.test` termina en
@@ -1577,10 +1587,12 @@ academy:
         escondido en DNS. La empresa lo ve como tráfico normal.
       how_it_looks: |
         Mismo destino con intervalo constante — el tráfico humano
-        nunca es tan parejo. Si el destino CAMBIA a cada ciclo con
-        el mismo período — nombres aleatorios generados — es DGA: el
-        malware rota dominios para esquivar el bloqueo. Si va por
-        DNS: consultas largas y raras a un dominio poco común.
+        nunca es tan parejo. El jitter mide cuánto varía ese
+        intervalo: 0% es un reloj, 25% es tráfico humano. Si el
+        destino CAMBIA a cada ciclo con el mismo período — nombres
+        aleatorios generados — es DGA: el malware rota dominios para
+        esquivar el bloqueo. Si va por DNS: consultas largas y raras
+        a un dominio poco común.
       what_to_search: |
         Histogramá el tiempo entre peticiones al mismo destino.
         Período constante = beacon; si el destino cambia a cada
@@ -1896,8 +1908,8 @@ academy:
         historial con gigabytes = investigar, y leé cada host hasta
         su dominio raíz: `sync.test` en medio de
         `mirror-host.test` no es el dominio que espera la empresa.
-        Si el volumen llega en trozos chicos, sumá el día antes de
-        descartar: 14 MB × 48 salidas es un terabyte.
+        Si el volumen llega en trozos (chunks) chicos, sumá el día
+        antes de descartar: 14 MB × 48 salidas es un terabyte.
       practice:
         - snippet:
             - "sal 443 → app.test  12MB  · 14:22  · normal"
@@ -2356,8 +2368,12 @@ academy:
       diagram: diagrams/cred-dump.svg
       what_it_is: |
         Un proceso sin firma extrae la memoria de `lsass.exe`, donde
-        Windows guarda hashes y credenciales en claro. Con esos
-        hashes se sigue el movimiento lateral.
+        Windows guarda credenciales. Sysmon es el registro de
+        eventos de Windows que traza procesos y accesos (el ID 10 =
+        acceso a memoria). Un hash es la contraseña
+        convertida en huella: con él se autentica sin saberla, y
+        así sigue el movimiento lateral — de máquina en máquina
+        con esas credenciales.
       how_it_looks: |
         Sysmon 10: un binario desconocido abriendo `lsass.exe` con
         `ACCESS_VM_READ`, y después un `.dmp` grande en una carpeta
