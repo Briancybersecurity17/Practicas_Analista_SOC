@@ -1,0 +1,10 @@
+# ◆ Ejercicios mixtos — contenido de la tarjeta 11 del overlay de la
+# Academia (spec 2026-11-28 §3.1). Un archivo por sección, como
+# blocks/drills/simulations. Anti-fuga: sin datos de scenarios/SC-*
+# (§4.3 de la spec) y sin respuestas en el catálogo público.
+mixed_exercises:
+  title: Ejercicios mixtos
+  scenarios: []
+  records: []
+  phishing: []
+  terminal: []
