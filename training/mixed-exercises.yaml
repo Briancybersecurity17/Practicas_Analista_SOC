@@ -636,5 +636,243 @@ mixed_exercises:
         que se verifica siempre es el dominio del enlace, no la
         veracidad de tus propios datos.
 
-  # ── Cadena de terminal tipo Bandit (se llena en la Task 3) ──────────
-  terminal: []
+  # ── Cadena de terminal tipo Bandit (Task 3): 6 niveles, T0 siempre
+  #    desbloqueado; resolver uno habilita al siguiente ───────────────
+  terminal:
+    - id: mx-t0
+      goal: |
+        Estás parado en tu directorio de trabajo y necesitás orientarte:
+        listá lo que hay adentro para ver cómo se llama cada archivo.
+      commands:
+        - ls
+        - ls -l
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/aviso.md
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              Recordatorio: el inventario se revisa antes del cierre del
+              turno. Dudas con el horario: consultar a la coordinación.
+          - path: /home/analista/descargas
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/notas.txt
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              turno de guardia — 2026-11-27
+              recordar: el inventario se revisa antes del cierre.
+      goal_check: {file: /home/analista, contains: "notas.txt"}
+      teach: |
+        `ls` lista los nombres de lo que hay en el directorio y `ls -l`
+        agrega modo, dueño y tamaño de cada entrada. En cualquier nivel,
+        empezá por mirar dónde paraste: sin eso no sabés qué buscar.
+
+    - id: mx-t1
+      goal: |
+        Hay un directorio de descargas en tu home. Movete adentro y
+        confirmá la ruta exacta en la que paraste.
+      commands:
+        - cd descargas
+        - pwd
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/descargas
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/descargas/informe.txt
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              Informe de descargas — ventana de mantenimiento.
+              Se adjuntó el detalle de la cola de trabajos pendientes.
+      goal_check: {file: /home/analista/descargas, contains: "/home/analista/descargas"}
+      teach: |
+        `cd` cambia de directorio y no imprime nada (así es Linux: los
+        comandos sin salida hablan sólo cuando algo falla). Después de
+        moverte, `pwd` muestra la ruta actual. Regla de oro: siempre
+        verificá con `pwd` después de un `cd`.
+
+    - id: mx-t2
+      goal: |
+        En tu directorio hay un archivo de notas y uno de aviso. Leé el
+        contenido de las notas: ahí está la clave del nivel.
+      commands:
+        - cat notas.txt
+        - cat /home/analista/notas.txt
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/aviso.md
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              Aviso: el depósito abre de 9 a 18. Fuera de ese horario
+              se deja el pedido en la mesada de recepción.
+          - path: /home/analista/notas.txt
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              turno de guardia — 2026-11-27
+              clave: TURNO-8842
+              responsable: analista
+              última revisión: sin novedades
+      goal_check: {file: /home/analista/notas.txt, contains: "TURNO-8842"}
+      teach: |
+        `cat archivo` imprime el contenido completo del archivo. Sirve
+        para leer algo corto de corrido; si el archivo es enorme, usá
+        `head` o `tail` (las próximas vueltas) en lugar de inundar la
+        pantalla con `cat`.
+
+    - id: mx-t3
+      goal: |
+        En tu directorio hay una línea de respaldo con la IP de un
+        servidor de copias. Recorré TODOS los archivos del directorio
+        (no sólo uno) y mostrá en qué archivo está esa línea.
+      commands:
+        - grep -r respaldo .
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/aviso.md
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              Aviso: el depósito abre de 9 a 18. Fuera de ese horario
+              se deja el pedido en la mesada de recepción.
+          - path: /home/analista/notas.txt
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              turno de guardia — 2026-11-27
+              clave: TURNO-8842
+              respaldo: 203.0.113.44
+              última revisión: sin novedades
+      goal_check: {file: /home/analista, contains: "/home/analista/notas.txt:respaldo"}
+      teach: |
+        `grep -r patrón directorio` recorre todo el árbol y devuelve
+        archivo:línea para cada coincidencia — así sabés DÓNDE está lo
+        que buscaste. Sin `-r` sólo mira el archivo que le nombrás. El
+        patrón es texto literal, sin comillas.
+
+    - id: mx-t4
+      goal: |
+        Dentro de tu home hay un archivo de exactamente 33 bytes
+        propiedad de `respaldo` (una clave de respaldo). No hace falta
+        saber su nombre: encontralo por sus atributos.
+      commands:
+        - find . -size 33c -user respaldo
+        - find /home/analista -size 33c -user respaldo
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/datos
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/datos/clave.txt
+            type: file
+            user: respaldo
+            group: respaldo
+            mode: "400"
+            size: 33
+            content: "TURNO-4471 respaldo ok 2026-11-27"
+          - path: /home/analista/datos/resumen.txt
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              resumen del turno: sin incidencias en la cola de trabajos
+              y copias verificadas a las 11:00.
+      goal_check: {file: /home/analista/datos/clave.txt, contains: "/home/analista/datos/clave.txt"}
+      teach: |
+        `find RUTA -size Nc -user USUARIO` busca por tamaño exacto en
+        bytes y por dueño al mismo tiempo: `-size 33c` son «33 bytes
+        exactos» (en `k` serían bloques de 1024). Con dos filtros
+        cruzados, encontrar la aguja es una sola línea.
+
+    - id: mx-t5
+      goal: |
+        El archivo de registro de tu home tiene que tener exactamente
+        7 líneas (ventana de mantenimiento de las 11:00). Mostrá el
+        conteo con un comando que lo verifique.
+      commands:
+        - wc -l registro.log
+        - head -n 3 registro.log
+        - tail -n 2 registro.log
+        - file registro.log
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/registro.log
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              2026-11-27 08:14:02 inicio de turno
+              2026-11-27 08:22:41 sincronizacion con archivo remoto
+              2026-11-27 09:03:12 lectura de cola de trabajos
+              2026-11-27 09:48:55 rotacion de registro local
+              2026-11-27 10:12:08 verificacion de integridad
+              2026-11-27 10:58:30 cierre de ventana de mantenimiento
+              2026-11-27 11:04:19 fin de sincronizacion
+      goal_check: {file: /home/analista/registro.log, contains: "7 /home/analista/registro.log"}
+      teach: |
+        `wc -l archivo` imprime el número de líneas. `head -n N` y
+        `tail -n N` muestran las primeras o últimas N líneas, `file`
+        diagnostica el tipo de archivo y `strings` extrae el texto
+        imprimible. Ojo: `wc` sin `-l` suma líneas, palabras y bytes.

@@ -29,7 +29,11 @@ EL PROGRESO VIVE EN SU PROPIO ARCHIVO
 ISO-8601 con Z.
 """
 
+import json
+import posixpath
 import re
+import shlex
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -38,17 +42,35 @@ YAML_PATH = Path(__file__).resolve().parent / "mixed-exercises.yaml"
 
 SECCIONES = ["scenarios", "records", "phishing", "terminal"]
 
-# Cantidades mínimas de la spec §2.5 (la cadena de terminal se exige
-# desde la Task 3, cuando existe contenido).
-CANTIDADES = {"scenarios": 7, "records": 7, "phishing": 6}
+# Cantidades mínimas de la spec §2.5 (la cadena de terminal: 6 niveles
+# como el contador «Terminal nivel N/6» del §5).
+CANTIDADES = {"scenarios": 7, "records": 7, "phishing": 6, "terminal": 6}
 
 TECNICAS = ["urgencia", "autoridad", "prueba social", "premio", "miedo",
             "personalización"]
+
+# Whitelist de la terminal (spec §2.4): sólo esto se ejecuta server-side.
+COMANDOS = ["ls", "cd", "pwd", "cat", "grep", "find", "head", "tail",
+            "wc", "file", "strings", "echo"]
+
+# Ni pipes, ni redirección, ni comodines: se rechazan antes de parsear.
+METACARACTERES = "|><;&`*?$\n\r"
+
+# Progreso (spec §5): `mixed` para los ejercicios de lista, la cadena
+# de terminal en su clave propia `mixed_chain`.
+MODOS = ("junior", "advanced", "terminal")
+CADENA = "mx-t"
+
+_OCTAL = re.compile(r"[0-7]{3,4}\Z")
 
 # Nada de esto puede salir en el catálogo público (spec §3.4).
 # `technique` también: es la respuesta del junior en phishing.
 FUGA = {"answer", "suspicious", "teach", "ref", "goal_check", "fs",
         "technique"}
+
+# Sesiones de la terminal (FS de arranque + cwd por nivel). Sólo en
+# memoria: si se recarga a mitad de nivel, se re-empezá (spec §3.5).
+_SESSIONS = {}
 
 
 def load():
@@ -137,6 +159,16 @@ def validate(doc):
                 errs.append(f"{e.get('id')}: la opción correcta "
                             f"({elegida!r}) no nombra la técnica "
                             f"{tec!r}.")
+    for i, e in enumerate(doc["terminal"]):
+        if not isinstance(e, dict):
+            errs.append(f"terminal[{i}] no es un dict.")
+            continue
+        esperado = f"{CADENA}{i}"
+        if e.get("id") != esperado:
+            errs.append(f"terminal[{i}]: id {e.get('id')!r} debería ser "
+                        f"{esperado!r} (cadena ordenada sin huecos, T0 "
+                        f"primero).")
+        errs += _val_nivel(e)
     return errs
 
 
@@ -211,6 +243,97 @@ def _val_email(e):
     return []
 
 
+def _ruta_ok(p):
+    """Ruta absoluta de FS sin traversal: ni relativa ni con '..'."""
+    return isinstance(p, str) and p.startswith("/") and ".." not in p.split("/")
+
+
+def _val_nivel(e):
+    """
+    Nivel de la cadena (spec §3.1): objetivo Bandit + pista `commands`
+    ⊆ whitelist, FS declarativo sin traversal, `goal_check` apuntando a
+    un path que existe y teach presente.
+    """
+    errs = []
+    eid = e.get("id")
+    if not isinstance(e.get("goal"), str) or not e["goal"].strip():
+        errs.append(f"{eid}: 'goal' vacío.")
+    if not isinstance(e.get("teach"), str) or not e["teach"].strip():
+        errs.append(f"{eid}: 'teach' vacío.")
+    cmds = e.get("commands")
+    if not isinstance(cmds, list) or not cmds:
+        errs.append(f"{eid}: 'commands' debe ser una lista no vacía.")
+    else:
+        for c in cmds:
+            if not isinstance(c, str) or not c.split():
+                errs.append(f"{eid}: pista 'commands' inválida: {c!r}.")
+            elif c.split()[0] not in COMANDOS:
+                errs.append(f"{eid}: pista {c!r} usa un comando fuera de "
+                            f"la whitelist.")
+    fs = e.get("fs")
+    if not isinstance(fs, dict):
+        errs.append(f"{eid}: falta 'fs'.")
+        return errs
+    entries = fs.get("entries")
+    if not isinstance(entries, list) or not entries:
+        errs.append(f"{eid}: 'fs.entries' debe ser una lista no vacía.")
+        return errs
+    rutas, dirs = {}, set()
+    for n, x in enumerate(entries):
+        if not isinstance(x, dict):
+            errs.append(f"{eid}: fs.entries[{n}] no es un dict.")
+            continue
+        p = x.get("path")
+        if not _ruta_ok(p):
+            errs.append(f"{eid}: ruta {p!r} debe ser absoluta y sin "
+                        f"'..'.")
+            continue
+        if p in rutas:
+            errs.append(f"{eid}: ruta duplicada {p}.")
+        rutas[p] = x
+        if x.get("type") not in ("dir", "file"):
+            errs.append(f"{eid}: type {x.get('type')!r} desconocido en "
+                        f"{p}.")
+        elif x["type"] == "dir":
+            dirs.add(p)
+        for k in ("user", "group"):
+            if not isinstance(x.get(k), str) or not x[k].strip():
+                errs.append(f"{eid}: '{k}' vacío en {p}.")
+        if not (_OCTAL.match(x.get("mode"))
+                if isinstance(x.get("mode"), str) else False):
+            errs.append(f"{eid}: mode {x.get('mode')!r} no es octal en "
+                        f"{p}.")
+        tam, cont = x.get("size"), x.get("content")
+        if tam is not None and (type(tam) is not int or tam < 0):
+            errs.append(f"{eid}: size {tam!r} inválido en {p}.")
+        if "content" in x:
+            if not isinstance(cont, str):
+                errs.append(f"{eid}: content no es texto en {p}.")
+            elif (type(tam) is int
+                    and tam != len(cont.encode("utf-8"))):
+                errs.append(f"{eid}: size {tam} no coincide con los "
+                            f"{len(cont.encode('utf-8'))} bytes de {p}.")
+        elif x.get("type") == "file":
+            errs.append(f"{eid}: archivo {p} sin 'content'.")
+    cwd = fs.get("cwd")
+    if not _ruta_ok(cwd):
+        errs.append(f"{eid}: 'fs.cwd' debe ser una ruta absoluta sin "
+                    f"'..'.")
+    elif cwd not in dirs:
+        errs.append(f"{eid}: 'fs.cwd' {cwd} no existe como directorio "
+                    f"del FS.")
+    gc = e.get("goal_check")
+    if not isinstance(gc, dict):
+        errs.append(f"{eid}: falta 'goal_check'.")
+        return errs
+    gf = gc.get("file")
+    if not isinstance(gf, str) or gf not in rutas:
+        errs.append(f"{eid}: goal_check.file {gf!r} no existe en el FS.")
+    if not isinstance(gc.get("contains"), str) or not gc["contains"].strip():
+        errs.append(f"{eid}: goal_check.contains vacío.")
+    return errs
+
+
 def _norm(s):
     """Minúsculas, sin acentos, espacios colapsados (grade_text)."""
     s = str(s).lower()
@@ -261,6 +384,486 @@ def grade_text(item, text):
     t = _norm(text)
     correct = all(any(_norm(w) in t for w in g) for g in grupos)
     return {"correct": correct, "teach": item.get("teach") or ""}
+
+
+# ── Terminal: sesiones + juez grade_cmd (spec §2.4, §3.2) ──────────────
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def reset_session(level_id=None):
+    """
+    Re-empezar la terminal (spec §3.5): borra el FS de sesión de un
+    nivel — o de todos si no se pasa id. El endpoint lo llama al abrir
+    la sección, así que una recarga re-inicia el nivel en su cwd inicial.
+    """
+    if level_id is None:
+        _SESSIONS.clear()
+    else:
+        _SESSIONS.pop(level_id, None)
+
+
+def _sesion(level, fs):
+    sid = level.get("id") or "?"
+    if sid not in _SESSIONS:
+        inicial = fs.get("cwd") if isinstance(fs.get("cwd"), str) else "/"
+        _SESSIONS[sid] = {"cwd": inicial, "home": inicial}
+    return _SESSIONS[sid]
+
+
+def _absoluta(arg, cwd):
+    """Ruta absoluta: lo relativo se resuelve contra cwd y 'a/../b' se
+    colapsa léxicamente (el FS declarado ya no contiene '..')."""
+    return posixpath.normpath(arg if arg.startswith("/")
+                              else posixpath.join(cwd, arg))
+
+
+def _mapa(level):
+    fs = level.get("fs") or {}
+    return {x.get("path"): x for x in (fs.get("entries") or [])
+            if isinstance(x, dict)}
+
+
+def _hijos(mapa, path):
+    """(ruta, entrada) de los hijos directos de un directorio, en orden."""
+    fuera = [(p, x) for p, x in mapa.items()
+             if p != path and posixpath.dirname(p) == path]
+    return sorted(fuera)
+
+
+def _bajo(mapa, path):
+    """La ruta y todo lo que contiene, en orden de ruta (find)."""
+    pref = path.rstrip("/") + "/"
+    return sorted((p, x) for p, x in mapa.items()
+                  if p == path or p.startswith(pref))
+
+
+def _tamano(x):
+    """Bytes: el `size` declarado si existe; si no, el contenido
+    (los directorios, 4096 al estilo de un FS real)."""
+    if type(x.get("size")) is int and x["size"] >= 0:
+        return x["size"]
+    cont = x.get("content")
+    if isinstance(cont, str):
+        return len(cont.encode("utf-8"))
+    return 4096
+
+
+def _permisos(x):
+    """Modo octal → cadena tipo `ls -l` (drwxr-xr-x)."""
+    m = x.get("mode")
+    m = m if isinstance(m, str) and _OCTAL.match(m) else "644"
+    bits = int(m, 8)
+    cadena = "".join("rwx" if (bits >> b) & 1 else "-"
+                     for b in (8, 7, 6, 5, 4, 3, 2, 1, 0))
+    return ("d" if x.get("type") == "dir" else "-") + cadena
+
+
+def _cmd_ls(argv, mapa, cwd):
+    largo, rutas = False, []
+    for a in argv[1:]:
+        if a.startswith("-"):
+            if a != "-l":
+                return f"ls: opción no soportada: {a}", cwd
+            largo = True
+        else:
+            rutas.append(a)
+    obj = _absoluta(rutas[0], cwd) if rutas else cwd
+    if obj not in mapa:
+        return f"ls: no existe: {obj}", obj
+    if mapa[obj].get("type") == "file":
+        return obj, obj
+    lineas = []
+    for p, x in _hijos(mapa, obj):
+        nombre = posixpath.basename(p)
+        if largo:
+            lineas.append(f"{_permisos(x)} {x.get('user')} "
+                          f"{x.get('group')} {_tamano(x)} {nombre}")
+        else:
+            lineas.append(nombre)
+    return "\n".join(lineas), obj
+
+
+def _cmd_cd(argv, mapa, sesion):
+    cwd = sesion["cwd"]
+    destino = (_absoluta(argv[1], cwd) if len(argv) > 1
+               else sesion["home"])
+    if destino not in mapa or mapa[destino].get("type") != "dir":
+        return f"cd: no existe el directorio: {destino}", destino
+    sesion["cwd"] = destino
+    return "", destino
+
+
+def _cmd_cat(argv, mapa, cwd):
+    args = argv[1:]
+    if not args:
+        return "cat: falta el archivo.", None
+    obj = _absoluta(args[0], cwd)
+    partes = []
+    for a in args:
+        p = _absoluta(a, cwd)
+        if p not in mapa:
+            return f"cat: {p}: No existe el archivo o el directorio", obj
+        if mapa[p].get("type") == "dir":
+            return f"cat: {p}: Es un directorio", obj
+        partes.append(mapa[p].get("content") or "")
+    return "".join(partes), obj
+
+
+def _cmd_grep(argv, mapa, cwd):
+    args, banderas = list(argv[1:]), set()
+    while args and args[0].startswith("-"):
+        f = args.pop(0)
+        if not f[1:] or set(f[1:]) - set("ri"):
+            return f"grep: opción no soportada: {f}", None
+        banderas |= set(f[1:])
+    if not args:
+        return "grep: falta el patrón.", None
+    patron = args.pop(0)
+    objetivos = args or [cwd]
+    obj = _absoluta(objetivos[0], cwd)
+    lineas = []
+    for o in objetivos:
+        p = _absoluta(o, cwd)
+        if p not in mapa:
+            return (f"grep: {p}: No existe el archivo o el directorio",
+                    obj)
+        es_dir = mapa[p].get("type") == "dir"
+        if es_dir and "r" not in banderas:
+            return f"grep: {p}: Es un directorio", obj
+        if es_dir:
+            pref = p.rstrip("/") + "/"
+            archs = [(q, y) for q, y in mapa.items()
+                     if y.get("type") == "file" and q.startswith(pref)]
+        else:
+            archs = [(p, mapa[p])]
+        for q, y in archs:
+            for ln in (y.get("content") or "").splitlines():
+                hit = (patron.lower() in ln.lower()
+                       if "i" in banderas else patron in ln)
+                if hit:
+                    lineas.append(f"{q}:{ln}" if es_dir else ln)
+    return "\n".join(lineas), obj
+
+
+def _pasa(x, filtros):
+    """Aplica los filtros de find (-size Nc/Nk, -user)."""
+    for tipo, valor in filtros:
+        if tipo == "user":
+            if x.get("user") != valor:
+                return False
+        else:
+            tam = _tamano(x)
+            if valor.endswith("c"):
+                if tam != int(valor[:-1]):
+                    return False
+            elif -(-tam // 1024) != int(valor[:-1]):
+                return False
+    return True
+
+
+def _cmd_find(argv, mapa, cwd):
+    args, raiz, filtros = list(argv[1:]), None, []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-size", "-user"):
+            if i + 1 >= len(args):
+                return f"find: {a} necesita un valor.", None
+            filtros.append((a[1:], args[i + 1]))
+            i += 2
+        elif a.startswith("-"):
+            return f"find: opción no soportada: {a}", None
+        else:
+            if raiz is None:
+                raiz = a
+            i += 1
+    for tipo, valor in filtros:
+        if tipo == "size" and not re.fullmatch(r"\d+[ck]", valor):
+            return f"find: tamaño no soportado: {valor} (usá Nc o Nk).", None
+    p0 = _absoluta(raiz, cwd) if raiz else cwd
+    if p0 not in mapa:
+        return f"find: no existe: {p0}", p0
+    sal = [p for p, x in _bajo(mapa, p0) if _pasa(x, filtros)]
+    return "\n".join(sal), p0
+
+
+def _flag_n(args, default):
+    """`-n N` o `-N` → (n, resto de args, error o None)."""
+    n, resto, i = default, [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "-n":
+            if i + 1 >= len(args):
+                return None, resto, "-n necesita un valor."
+            valor, i = args[i + 1], i + 2
+        elif a.startswith("-") and a[1:].isdigit():
+            valor, i = a[1:], i + 1
+        elif a.startswith("-"):
+            return None, resto, f"opción no soportada: {a}"
+        else:
+            resto.append(a)
+            i += 1
+            continue
+        try:
+            n = int(valor)
+        except ValueError:
+            return None, resto, f"cantidad no numérica: {valor!r}"
+    return n, resto, None
+
+
+def _cmd_head_tail(argv, mapa, cwd, cola):
+    nombre = argv[0]
+    n, resto, err = _flag_n(argv[1:], 10)
+    if err:
+        return f"{nombre}: {err}", None
+    if not resto:
+        return f"{nombre}: falta el archivo.", None
+    obj = _absoluta(resto[0], cwd)
+    if obj not in mapa:
+        return f"{nombre}: {obj}: No existe el archivo o el directorio", obj
+    if mapa[obj].get("type") == "dir":
+        return f"{nombre}: {obj}: Es un directorio", obj
+    lineas = (mapa[obj].get("content") or "").splitlines()
+    if cola:
+        trozo = lineas[len(lineas) - n:] if n > 0 else []
+    else:
+        trozo = lineas[:n] if n >= 0 else []
+    return "\n".join(trozo), obj
+
+
+def _cmd_wc(argv, mapa, cwd):
+    solo_lineas, resto = False, []
+    for a in argv[1:]:
+        if a in ("-l", "--lines"):
+            solo_lineas = True
+        elif a.startswith("-"):
+            return f"wc: opción no soportada: {a}", None
+        else:
+            resto.append(a)
+    if not resto:
+        return "wc: falta el archivo.", None
+    obj = _absoluta(resto[0], cwd)
+    if obj not in mapa:
+        return f"wc: {obj}: No existe el archivo o el directorio", obj
+    if mapa[obj].get("type") == "dir":
+        return f"wc: {obj}: Es un directorio", obj
+    cont = mapa[obj].get("content") or ""
+    lineas = len(cont.splitlines())
+    if solo_lineas:
+        return f"{lineas} {obj}", obj
+    return (f"{lineas} {len(cont.split())} "
+            f"{len(cont.encode('utf-8'))} {obj}"), obj
+
+
+def _cmd_file(argv, mapa, cwd):
+    args = list(argv[1:])
+    for a in args:
+        if a.startswith("-"):
+            return f"file: opción no soportada: {a}", None
+    if not args:
+        return "file: falta el archivo.", None
+    obj = _absoluta(args[0], cwd)
+    if obj not in mapa:
+        return f"file: {obj}: No existe el archivo o el directorio", obj
+    x = mapa[obj]
+    if x.get("type") == "dir":
+        return f"{obj}: directory", obj
+    cont = x.get("content") or ""
+    if not cont:
+        tipo = "empty"
+    elif all(ord(c) < 128 for c in cont):
+        tipo = "ASCII text"
+    else:
+        tipo = "Unicode text, UTF-8"
+    return f"{obj}: {tipo}", obj
+
+
+def _cmd_strings(argv, mapa, cwd):
+    args = [a for a in argv[1:] if not a.startswith("-")]
+    if not args:
+        return "strings: falta el archivo.", None
+    obj = _absoluta(args[0], cwd)
+    if obj not in mapa:
+        return f"strings: {obj}: No existe el archivo o el directorio", obj
+    if mapa[obj].get("type") == "dir":
+        return f"strings: {obj}: Es un directorio", obj
+    cont = mapa[obj].get("content") or ""
+    corridas = re.findall(r"[ -~]{4,}", cont)
+    return "\n".join(corridas), obj
+
+
+def _ejecutar(argv, mapa, sesion):
+    """Corre un comando de la whitelist → (salida, objetivo del comando).
+    El objetivo es la ruta con la que trabaja: clave para juzgar que el
+    alumno se ocupó del archivo del goal."""
+    cwd = sesion["cwd"]
+    c = argv[0]
+    if c == "ls":
+        return _cmd_ls(argv, mapa, cwd)
+    if c == "cd":
+        return _cmd_cd(argv, mapa, sesion)
+    if c == "pwd":
+        return cwd, cwd
+    if c == "cat":
+        return _cmd_cat(argv, mapa, cwd)
+    if c == "grep":
+        return _cmd_grep(argv, mapa, cwd)
+    if c == "find":
+        return _cmd_find(argv, mapa, cwd)
+    if c in ("head", "tail"):
+        return _cmd_head_tail(argv, mapa, cwd, c == "tail")
+    if c == "wc":
+        return _cmd_wc(argv, mapa, cwd)
+    if c == "file":
+        return _cmd_file(argv, mapa, cwd)
+    if c == "strings":
+        return _cmd_strings(argv, mapa, cwd)
+    if c == "echo":
+        return " ".join(argv[1:]), None
+    return "", None  # inalcanzable: la whitelist ya filtró
+
+
+def grade_cmd(level, command):
+    """
+    Juez de la terminal (spec §2.4 / §3.2): parsea contra la whitelist,
+    simula el comando sobre el FS declarativo del nivel y devuelve
+    {correct, output, teach}. Salidas CALCULADAS, nunca hardcodeadas.
+
+    `correct` exige dos cosas: que la salida traiga el
+    `goal_check.contains` y que el comando se haya ocupado del
+    `goal_check.file` (trabajando sobre esa ruta o mostrándola en su
+    salida) — así `echo` no zanja ningún nivel.
+
+    ValueError con mensaje amigable ante payload inválido (fuera de la
+    whitelist, pipes, redirección, comodines, línea mal escrita): el
+    endpoint lo traduce en 400, nunca en traceback.
+    """
+    if not isinstance(level, dict):
+        raise ValueError("level debe ser un nivel de la cadena.")
+    fs, gc = level.get("fs"), level.get("goal_check")
+    if not isinstance(fs, dict) or not isinstance(gc, dict):
+        raise ValueError("el nivel no tiene 'fs' o 'goal_check'.")
+    if not isinstance(command, str) or not command.strip():
+        raise ValueError("comando vacío: escribí una línea.")
+    if any(c in command for c in METACARACTERES):
+        raise ValueError("la terminal no admite pipes (|), redirección "
+                         "(>, <) ni comodines (*, ?, $, ;, &).")
+    try:
+        argv = shlex.split(command)
+    except ValueError as e:
+        raise ValueError(f"comando mal escrito: {e}")
+    if not argv:
+        raise ValueError("comando vacío: escribí una línea.")
+    if argv[0] not in COMANDOS:
+        raise ValueError(f"comando fuera de la whitelist — este "
+                        f"ejercicio usa: {', '.join(COMANDOS)}.")
+    mapa = _mapa(level)
+    sesion = _sesion(level, fs)
+    salida, objetivo = _ejecutar(argv, mapa, sesion)
+    meta = gc.get("file") if isinstance(gc.get("file"), str) else None
+    contiene = (gc.get("contains") if isinstance(gc.get("contains"), str)
+                else "")
+    envuelto = (objetivo is not None and meta is not None
+                and (objetivo == meta or meta in salida))
+    return {"correct": bool(contiene) and contiene in salida and envuelto,
+            "output": salida, "teach": level.get("teach") or ""}
+
+
+# ── Progreso: mixed + mixed_chain en academia.json (spec §5) ───────────
+
+
+def _load_dir(profile_dir):
+    p = Path(profile_dir) / "academia.json"
+    if not p.is_file():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _intento(e, correct):
+    """Un intento con la semántica de la casa: `solved` pegajoso y
+    `first_try` sólo si acertó al intento 1."""
+    e["attempts"] = e.get("attempts", 0) + 1
+    if correct and not e.get("solved"):
+        e["solved"] = True
+        e["solved_at"] = now()
+        e["first_try"] = e["attempts"] == 1
+    return e
+
+
+def _desbloqueado(levels):
+    """Niveles desbloqueados = 1 + prefijo resuelto desde mx-t0: un
+    hueco mantiene el candado, no se saltea un nivel sin resolverlo."""
+    n = 0
+    while True:
+        e = levels.get(f"{CADENA}{n}")
+        if not isinstance(e, dict) or not e.get("solved"):
+            break
+        n += 1
+    return n + 1
+
+
+def record(profile_dir, item_id, mode, correct):
+    """
+    Un intento de `item_id` en `<perfil>/academia.json` y el progreso
+    completo (calco del semáforo de academy.record):
+
+    - mode junior/advanced → `mixed[item_id][mode]` (spec §5);
+    - mode terminal        → `mixed_chain.levels[item_id]` con el
+      `unlocked` derivado del prefijo resuelto.
+
+    ValueError ante mode desconocido (el endpoint lo traduce en 400).
+    Sólo se escribe `academia.json`: ni `training.json` ni las claves
+    de fichas existentes se tocan.
+    """
+    if mode not in MODOS:
+        raise ValueError(f"mode debe ser uno de {MODOS}.")
+    if not isinstance(item_id, str) or not item_id:
+        raise ValueError("item_id vacío.")
+    base = Path(profile_dir)
+    base.mkdir(parents=True, exist_ok=True)
+    data = _load_dir(base)
+    if mode == "terminal":
+        chain = data.setdefault("mixed_chain", {})
+        levels = chain.setdefault("levels", {})
+        _intento(levels.setdefault(item_id, {"attempts": 0,
+                                             "solved": False,
+                                             "solved_at": None,
+                                             "first_try": False}),
+                 bool(correct))
+        chain["unlocked"] = _desbloqueado(levels)
+    else:
+        mix = data.setdefault("mixed", {})
+        e = mix.setdefault(item_id, {}).setdefault(
+            mode, {"attempts": 0, "solved": False, "solved_at": None,
+                   "first_try": False})
+        _intento(e, bool(correct))
+    (base / "academia.json").write_text(
+        json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    return data
+
+
+def chain_state(profile_dir):
+    """
+    Estado de la cadena para el cliente (spec §2.3): los niveles con su
+    progreso y `unlocked` derivado del prefijo consecutivo resuelto.
+    """
+    data = _load_dir(profile_dir)
+    chain = data.get("mixed_chain")
+    levels = chain.get("levels") if isinstance(chain, dict) else None
+    levels = levels if isinstance(levels, dict) else {}
+    return {"unlocked": _desbloqueado(levels), "levels": levels}
+
+
+def progress(profile_dir):
+    """Progreso del perfil completo (academia.json); {} si no existe."""
+    return _load_dir(profile_dir)
 
 
 def public_view(doc):
