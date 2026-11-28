@@ -1,10 +1,640 @@
 # ◆ Ejercicios mixtos — contenido de la tarjeta 11 del overlay de la
 # Academia (spec 2026-11-28 §3.1). Un archivo por sección, como
-# blocks/drills/simulations. Anti-fuga: sin datos de scenarios/SC-*
-# (§4.3 de la spec) y sin respuestas en el catálogo público.
+# blocks/drills/simulations.
+#
+# Anti-fuga (§4.3): hosts, IPs, cuentas y dominios inventados (.test,
+# rangos de documentación) — sin datos de scenarios/, sin ids de
+# escenario ni identificadores de alertas. Las respuestas (answer,
+# suspicious, teach,
+# ref, goal_check, fs) jamás viajan en el catálogo público.
+#
+# `ref` es el id de la ficha de academy.yaml que el ejercicio ejercita
+# (interno, sólo para los tests de mezcla §4.1): el alumno jamás ve el
+# nombre del ataque antes de responder.
 mixed_exercises:
   title: Ejercicios mixtos
-  scenarios: []
-  records: []
-  phishing: []
+
+  # ── 7 situaciones con contexto (transferencia: sin nombrar la ficha) ──
+  scenarios:
+    - id: mx-s1
+      ref: phishing
+      context: |
+        Son las 18:40 de un viernes y contabilidad recibe un correo del
+        «CEO» pidiendo transferir la quincena a un proveedor nuevo, con
+        cuenta recién abierta, antes de que cierre el banco. El remitente
+        aclara que no da tiempo a comités: «lo vemos el lunes».
+      junior:
+        question: "¿Qué está pasando y cuál es la respuesta correcta?"
+        options:
+          - "Un fraude que apura la decisión y cambia los datos de pago"
+          - "Una operación legítima del proveedor, aprobada por gerencia"
+          - "Un incidente de ransomware en el buzón del CEO"
+          - "Un error del banco al procesar la transferencia"
+        answer: 0
+      advanced:
+        question: "Explicá con tus palabras qué buscan lograr y por qué el correo resulta creíble."
+        answer:
+          - ["urgente", "apura", "apuro", "prisa"]
+          - ["proveedor", "cuenta", "pago", "transferencia"]
+      teach: |
+        Miraste el contexto: un pedido fuera de horario, con apuro y sin
+        paso intermedio. La urgencia artificial es la técnica central —
+        saca al empleado del circuito normal de aprobaciones. La cuenta
+        nueva y el «lo vemos el lunes» son el indicio: ningún pago real
+        se cierra sin validar al proveedor. Ante esto: verificar por un
+        canal propio (teléfono conocido), nunca respondiendo al correo.
+    - id: mx-s2
+      ref: lfi
+      context: |
+        El equipo de web recibe un reclamo: al abrir un enlace del foro
+        interno, un visitante logueado vio el contenido de un archivo de
+        configuración del servidor que jamás se publicó. La URL no
+        existe en el menú del sitio, y el servidor devolvió 200 con el
+        archivo adentro.
+      junior:
+        question: "¿Qué está pasando acá?"
+        options:
+          - "El sitio entrega archivos del servidor que deberían estar fuera del alcance de la URL"
+          - "Un usuario olvidó permisos de lectura en su propia carpeta"
+          - "El foro tuvo un fallo de caché que mezcló contenido de dos sectores"
+          - "Un backup público quedó expuesto por una rotación de claves"
+        answer: 0
+      advanced:
+        question: "¿Qué debilidad explotan y qué es lo que la delata?"
+        answer:
+          - ["archivos", "configuraci", "servidor"]
+          - ["url", "ruta", "directorio", "alcance"]
+      teach: |
+        El síntoma clave: una URL que nadie pidió devuelve el archivo que
+        nadie publicó. El sitio confía en lo que el usuario escribe en
+        el pedido y termina abriendo rutas que debería tener cerradas.
+        Conviene mirar siempre de qué lado de la validación cae la
+        petición: si el servidor arma el camino con datos del cliente,
+        cualquier «../» o nombre raro lo lleva a donde no debe.
+    - id: mx-s3
+      ref: sqli
+      context: |
+        En el portal de ventas, al buscar un producto escribiendo
+        comillas o signos raros, la página devuelve errores en crudo y,
+        en dos casos, carritos de otros clientes. El equipo de desarrollo
+        no tocó el código esta semana.
+      junior:
+        question: "¿Cuál es la explicación más probable?"
+        options:
+          - "Alguien manipula la consulta que el sitio hace a su base de datos para leer datos de otros"
+          - "Un problema de caché que mezcla sesiones de compradores distintos"
+          - "El navegador guardó cookies viejas de otra cuenta"
+          - "Un fallo del balanceador que enruta mal las pestañas"
+        answer: 0
+      advanced:
+        question: "¿Qué debilidad explotan y qué observación te lo confirma?"
+        answer:
+          - ["consulta", "sql", "inyecci"]
+          - ["comillas", "signos", "errores"]
+      teach: |
+        El dato que delata todo: los símbolos que escribís en el
+        formulario vuelven en el error. Eso significa que el texto se
+        monta directo en la consulta, y lo que debería ser sólo un valor
+        se vuelve parte de la instrucción. En el día a día, la señal es
+        siempre la misma — error de base de datos expuesto al usuario y
+        datos que no te corresponden apareciendo en tu sesión.
+    - id: mx-s4
+      ref: aitm
+      context: |
+        Marta ingresa al portal corporativo con su contraseña y su
+        código del app de seguridad. Dos minutos después hay una sesión
+        activa desde otro país. Ella jura que no compartió el código y
+        que no está viajando.
+      junior:
+        question: "¿Qué es lo más probable que haya pasado?"
+        options:
+          - "Un proxy delantero robó la sesión en el momento del login y la reutiliza"
+          - "Le robaron la contraseña y el segundo factor en un atraco virtual"
+          - "Su equipo tiene el reloj desincronizado, lo que duplica la sesión"
+          - "El app de códigos genera duplicados por un error del fabricante"
+        answer: 0
+      advanced:
+        question: "¿Cómo roban la sesión si ella completó todo bien?"
+        answer:
+          - ["sesi", "token", "cookie"]
+          - ["proxy", "delantero", "robaron", "login"]
+      teach: |
+        Ella hizo todo bien: contraseña y código correctos. El engaño no
+        ataca la credencial, se pone en el medio del login: el empleado
+        ve una página idéntica, entrega los dos factores, y el atacante
+        los usa en vivo contra el sitio real. Por eso el segundo factor
+        por app no lo salva: el robo es de la sesión ya autenticada, no
+        del código. La señal en los registros: sesión nueva desde país
+        extraño inmediatamente después de un login legítimo.
+    - id: mx-s5
+      ref: bruteforce
+      context: |
+        En tres minutos llegan 900 intentos de login contra el mismo
+        usuario del portal de clientes, desde decenas de orígenes
+        distintos. El usuario real está reunido y no está intentando
+        entrar.
+      junior:
+        question: "¿Qué está pasando?"
+        options:
+          - "Ataque de fuerza bruta probando contraseñas contra una cuenta"
+          - "El usuario olvidó la contraseña y su navegador reintenta solo"
+          - "Un script de monitoreo verificando credenciales cada minuto"
+          - "Una actualización del portal que revalida todas las sesiones"
+        answer: 0
+      advanced:
+        question: "¿Qué patrón delimita el ataque y por qué no es un fallo del sistema?"
+        answer:
+          - ["fuerza bruta", "brute", "diccionario", "fuerza"]
+          - ["intentos", "prueba", "prueban", "reintento"]
+      teach: |
+        El volumen y la dispersión lo dicen todo: 900 intentos en tres
+        minutos desde decenas de orígenes contra UNA cuenta. Un fallo
+        del sistema no elige una cuenta ni se dispara en ráfaga. Es el
+        patrón clásico de diccionario — y en el SOC lo primerizo que se
+        hace es rate-limit por origen y bloqueo de la cuenta objetivo
+        mientras se revisa si el atacante tuvo éxito en alguna línea.
+    - id: mx-s6
+      ref: mfa-fatigue
+      context: |
+        Paula recibe 14 notificaciones de aprobación en su teléfono en
+        cinco minutos sin haber iniciado sesión. Cansada, acepta la
+        última. Al rato, alguien entra a su correo corporativo desde
+        otra ciudad.
+      junior:
+        question: "¿Qué técnica usaron para entrar?"
+        options:
+          - "Le insistieron con avisos hasta que aceptó una aprobación que no pidió"
+          - "Su teléfono se sincronizó mal y duplicó las notificaciones"
+          - "El app de códigos mandó alertas a todos los empleados por un error"
+          - "Ella aprobó su propio login y el sistema lo registró dos veces"
+        answer: 0
+      advanced:
+        question: "¿Por qué el segundo factor no frenó el acceso?"
+        answer:
+          - ["notificaci", "avisos", "push", "insistencia"]
+          - ["acept", "aprob"]
+      teach: |
+        El ataque no rompe nada: usa la paciencia. Mientras el atacante
+        mantiene el login abierto con la contraseña, el empleado recibe
+        ráfagas de avisos; al enésimo, aprueba para que se callen. El
+        segundo factor sigue funcionando «bien» — la víctima lo aprobó.
+        La contramedida es cultural y técnica a la vez: ante un aviso no
+        pedido, cambiar la contraseña y reportar, y del lado del sistema,
+        límite de reintentos de push por ventana corta.
+    - id: mx-s7
+      ref: cred-dump
+      context: |
+        Aparece en un foro público un listado con correos y contraseñas
+        de nuestra empresa. Verificamos: el usuario mlopez usaba
+        exactamente esa contraseña en el portal de clientes y hace dos
+        días alguien entró con esa cuenta desde otro país.
+      junior:
+        question: "¿Qué ocurrió en realidad?"
+        options:
+          - "Credenciales filtradas en otro lado y reutilizadas contra nuestro portal"
+          - "Un keylogger instalado en la máquina de mlopez"
+          - "Un ataque al servidor de correo que alteró las contraseñas"
+          - "Un error de la base de datos que expuso las claves cifradas"
+        answer: 0
+      advanced:
+        question: "¿Cuál es la cadena completa del incidente?"
+        answer:
+          - ["contrase", "credencial", "filtrad"]
+          - ["reutiliz", "mismo", "foro"]
+      teach: |
+        Miraste las dos piezas: el listado en el foro y el acceso con
+        esas mismas credenciales. Nada fue hackeado acá — la clave se
+        filtró en otro servicio y el atacante la probó contra nosotros.
+        Es el motivo por el que la reutilización importa más que la
+        longitud: por eso se fuerza doble factor en todos los sistemas
+        que lo soportan y se barren los dumps conocidos contra nuestras
+        cuentas.
+
+  # ── 7 bloques de registros: el avanzado marca la línea sospechosa ─────
+  records:
+    - id: mx-r1
+      ref: c2
+      log:
+        - "2026-11-19 09:02:11 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)"
+        - "2026-11-19 09:02:39 dns01: query A descargas-internas.test -> 10.66.8.31 (NOERROR)"
+        - "2026-11-19 09:03:07 dns01: query A correo-electronico.test -> 10.66.8.12 (NOERROR)"
+        - "2026-11-19 09:03:22 dns01: query A q7m2x9f4k2la.sync-docs-88.test (NXDOMAIN)"
+        - "2026-11-19 09:03:51 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)"
+        - "2026-11-19 09:04:03 dns01: query A oficinasur.telefonos-empresa.test (NXDOMAIN)"
+        - "2026-11-19 09:04:30 dns01: query A descargas-internas.test -> 10.66.8.31 (NOERROR)"
+        - "2026-11-19 09:04:58 dns01: query A correo-electronico.test -> 10.66.8.12 (NOERROR)"
+        - "2026-11-19 09:05:12 dns01: query A cdn-ventas.test -> 10.66.8.44 (NOERROR)"
+        - "2026-11-19 09:05:44 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)"
+        - "2026-11-19 09:06:09 dns01: query A q7m2x9f4k2la.sync-docs-88.test (NXDOMAIN)"
+      suspicious: [3]
+      junior:
+        question: "Mirando las consultas DNS, ¿cuál es la maliciosa y por qué?"
+        options:
+          - "La de 09:03:22: el dominio tiene un nombre aleatorio que no corresponde a ningún servicio conocido"
+          - "La de 09:02:11: los pagos nunca deberían resolverse desde el DNS interno"
+          - "La de 09:04:03: cualquier NXDOMAIN es siempre un indicio de compromiso"
+          - "La de 09:05:12: un CDN no debería resolverse dentro de la red"
+        answer: 0
+      teach: |
+        La señal es la forma del nombre, no el error: «q7m2x9f4k2la» es
+        ruido generado, y el hecho de que vuelva a aparecer a los
+        segundos indica un programa que llama a su servidor. Los
+        NXDOMAIN sueltos de dominios legítimos (tipeo, servicios dados de
+        baja) son ruido de todos los días — el patrón de nombre
+        aleatorio repetido es lo que delata la comunicación del atacante.
+    - id: mx-r2
+      ref: exfil
+      log:
+        - "2026-11-20 09:14:02 proxy01: ALLOW GET cdn-ventas.test/main.css 200 48KB from 10.66.8.47"
+        - "2026-11-20 09:31:55 proxy01: ALLOW GET correo-electronico.test/mail 200 122KB from 10.66.8.47"
+        - "2026-11-20 11:02:40 proxy01: ALLOW GET api-pagos-empresas.test/facturas 200 87KB from 10.66.8.47"
+        - "2026-11-20 14:47:19 proxy01: ALLOW GET descargas-internas.test/manual.pdf 200 1.2MB from 10.66.8.47"
+        - "2026-11-20 17:05:33 proxy01: ALLOW GET cdn-ventas.test/banner.png 200 310KB from 10.66.8.47"
+        - "2026-11-20 23:41:08 proxy01: ALLOW POST archivos-empresa.test/upload 201 41943040B from 10.66.8.47"
+        - "2026-11-21 08:12:44 proxy01: ALLOW GET correo-electronico.test/mail 200 96KB from 10.66.8.47"
+        - "2026-11-21 09:20:16 proxy01: ALLOW GET api-pagos-empresas.test/facturas 200 74KB from 10.66.8.47"
+        - "2026-11-21 10:58:02 proxy01: ALLOW GET cdn-ventas.test/main.js 200 220KB from 10.66.8.47"
+        - "2026-11-21 12:33:51 proxy01: ALLOW GET descargas-internas.test/lista.xlsx 200 64KB from 10.66.8.47"
+      suspicious: [5]
+      junior:
+        question: "¿Qué tráfico del bloque es el que hay que investigar?"
+        options:
+          - "La de 23:41: una subida de 40 MB a un servicio externo a deshoras"
+          - "La de 14:47: bajar un manual de 1.2 MB es tráfico sospechoso"
+          - "La de 09:14: cualquier POST al CDN está bloqueado por política"
+          - "La de 12:33: los archivos Excel nunca deben salir del navegador"
+        answer: 0
+      teach: |
+        Leíste la columna correcta: bajadas todo el día, y de golpe una
+        subida de 40 MB a las 23:41. El volumen saliendo (no entrando) y
+        el horario fuera del patrón del usuario son el clásico de
+        exfiltración. Un manual de 1.2 MB a las 14:47 en horario laboral
+        es el ruido con el que hay que costumbre — la anomalía siempre se
+        mide contra el patrón del usuario, no contra un umbral único.
+    - id: mx-r3
+      ref: phishing
+      log:
+        - "2026-11-21 08:14:02 gw-mail: from=noticias@boletin-semanal.test to=rrhh@comercio-sur.test subject=\"Reunión semanal\" result=clean"
+        - "2026-11-21 08:31:40 gw-mail: from=noreply@cdn-ventas.test to=ventas@comercio-sur.test subject=\"Reporte diario\" result=clean"
+        - "2026-11-21 09:02:11 gw-mail: from=soporte@descargas-internas.test to=mesa@comercio-sur.test subject=\"Ticket 4471\" result=clean"
+        - "2026-11-21 09:17:55 gw-mail: from=facturas@logistica-sur-2026.test to=compras@comercio-sur.test subject=\"Factura 88214 - revise hoy\" result=clean attach= factura-88214.html"
+        - "2026-11-21 10:04:23 gw-mail: from=rrhh@comercio-sur.test to=todos@comercio-sur.test subject=\"Cursos del trimestre\" result=clean"
+        - "2026-11-21 11:38:17 gw-mail: from=envios@archivos-empresa.test to=deposito@comercio-sur.test subject=\"Aviso de despacho\" result=clean"
+        - "2026-11-21 12:45:09 gw-mail: from=boletin@boletin-semanal.test to=rrhh@comercio-sur.test subject=\"Newsletter\" result=clean"
+        - "2026-11-21 14:22:36 gw-mail: from=ayuda@comercio-sur.test to=usuarios@comercio-sur.test subject=\"Mantenimiento\" result=clean"
+        - "2026-11-21 15:50:44 gw-mail: from=noreply@api-pagos-empresas.test to=contabilidad@comercio-sur.test subject=\"Comprobante\" result=clean"
+      suspicious: [3]
+      junior:
+        question: "¿Cuál de estos correos entra en la lista de revisión?"
+        options:
+          - "El de 09:17: un remitente que imita facturación con adjunto .html y sujeto de vencimiento"
+          - "El de 08:14: los boletines internos siempre van a todo el personal"
+          - "El de 11:38: los avisos de despacho no deberían llegar al depósito"
+          - "El de 14:22: ningún correo interno puede ir a la lista de usuarios"
+        answer: 0
+      teach: |
+        El gateway dice «clean» en todas: el filtro no es la pista. Las
+        tres piezas en una sola línea son el combo clásico — dominio que
+        imita un remitente de confianza, adjunto .html (que abre una
+        página falsa) y un sujeto con fecha de vencimiento. Ninguna de
+        las otras líneas junta esas piezas. Por eso el triage de correo
+        mira la combinación de indicios, no el veredicto del filtro.
+    - id: mx-r4
+      ref: sqli
+      log:
+        - "2026-11-22 10:01:14 web01: GET / 200 18221 10.66.8.51 \"Mozilla/5.0\""
+        - "2026-11-22 10:01:39 web01: GET /productos/zapatos 200 9442 10.66.8.51 \"Mozilla/5.0\""
+        - "2026-11-22 10:02:07 web01: GET /buscar?q=zanahoria 200 5108 10.66.8.51 \"Mozilla/5.0\""
+        - "2026-11-22 10:02:41 web01: GET /css/main.css 200 41277 10.66.8.51 \"Mozilla/5.0\""
+        - "2026-11-22 10:03:12 web01: GET /buscar?q=1'%20UNION%20SELECT%20usuario,clave%20FROM%20clientes-- 200 4821 203.0.113.9 \"curl/8.5.0\""
+        - "2026-11-22 10:03:29 web01: GET /productos/campera 200 8871 10.66.8.51 \"Mozilla/5.0\""
+        - "2026-11-22 10:04:02 web01: GET /js/app.js 200 96004 10.66.8.51 \"Mozilla/5.0\""
+        - "2026-11-22 10:04:47 web01: GET /buscar?q=mesada 200 4980 10.66.8.51 \"Mozilla/5.0\""
+        - "2026-11-22 10:05:16 web01: GET /carrito 200 7312 10.66.8.51 \"Mozilla/5.0\""
+        - "2026-11-22 10:05:58 web01: GET /favicon.ico 200 1540 10.66.8.51 \"Mozilla/5.0\""
+      suspicious: [4]
+      junior:
+        question: "¿Qué línea del access log es la que hay que investigar?"
+        options:
+          - "La de 10:03:12: la URL trae instrucciones de base de datos armadas en la query"
+          - "La de 10:02:07: buscar por texto plano siempre es una falla de seguridad"
+          - "La de 10:04:47: cualquier segunda búsqueda repite el intento anterior"
+          - "La de 10:05:58: el favicon nunca debería pedirse dos veces"
+        answer: 0
+      teach: |
+        La línea mala no se esconde: la query de búsqueda contiene
+        palabras que pertenecen a la consulta interna de la base —
+        «UNION SELECT», nombres de tabla, comentarios. Lo que debería ser
+        sólo texto de búsqueda se volvió instrucción. El «200» en la
+        respuesta es la mala noticia: la explotación salió bien. El
+        patrón a repetir en el filtro es simple — signos de SQL en
+        parámetros GET siempre van a revisión.
+    - id: mx-r5
+      ref: lfi
+      log:
+        - "2026-11-22 11:20:03 web02: GET /index.php 200 12044 10.66.8.52 \"Mozilla/5.0\""
+        - "2026-11-22 11:20:29 web02: GET /archivos/lista.pdf 200 204816 10.66.8.52 \"Mozilla/5.0\""
+        - "2026-11-22 11:21:07 web02: GET /estilos/tema.css 200 8812 10.66.8.52 \"Mozilla/5.0\""
+        - "2026-11-22 11:21:44 web02: GET /descargar?archivo=..%2f..%2f..%2fetc%2fpasswd 200 2314 203.0.113.9 \"curl/8.5.0\""
+        - "2026-11-22 11:22:10 web02: GET /archivos/informe.pdf 200 88320 10.66.8.52 \"Mozilla/5.0\""
+        - "2026-11-22 11:22:38 web02: GET /img/logo.png 200 6612 10.66.8.52 \"Mozilla/5.0\""
+        - "2026-11-22 11:23:15 web02: GET /descargar?archivo=guia.pdf 200 44901 10.66.8.52 \"Mozilla/5.0\""
+        - "2026-11-22 11:23:52 web02: GET /js/panel.js 200 51233 10.66.8.52 \"Mozilla/5.0\""
+        - "2026-11-22 11:24:29 web02: GET /archivos/plantilla.docx 200 127744 10.66.8.52 \"Mozilla/5.0\""
+      suspicious: [3]
+      junior:
+        question: "¿Qué línea rompe lo que el sitio debería permitir?"
+        options:
+          - "La de 11:21: pide un archivo del sistema con puntos de fuga codificados en la URL"
+          - "La de 11:20: cualquier PDF servido desde /archivos es externo al sitio"
+          - "La de 11:23: descargar la guía dos veces denota automatización"
+          - "La de 11:24: los .docx nunca deberían estar en la raíz"
+        answer: 0
+      teach: |
+        El parámetro «archivo» trae %2f codificados — puntos y barras
+        escapados para que el navegador no los muestre, pero que el
+        servidor interpreta como «subo directorios». El destino, además,
+        no es un documento del sitio: es un archivo de configuración del
+        sistema. Esa combinación (salir del directorio pedido + archivo
+        que nadie debía ver) es exactamente lo que hace a una descarga
+        fuera de alcance. Las descargas normales de la misma URL con
+        nombres reales muestran cómo se ve el tráfico legítimo.
+    - id: mx-r6
+      ref: webshell
+      log:
+        - "2026-11-23 14:02:11 web03: GET /archivos/2026/informe.pdf 200 88320 10.66.8.53 \"Mozilla/5.0\""
+        - "2026-11-23 14:05:47 web03: GET /archivos/2026/logo.png 200 6612 10.66.8.53 \"Mozilla/5.0\""
+        - "2026-11-23 14:11:03 web03: POST /contacto.php 200 1544 10.66.8.53 \"Mozilla/5.0\""
+        - "2026-11-23 14:19:36 web03: GET /archivos/2026/plantilla.docx 200 127744 10.66.8.53 \"Mozilla/5.0\""
+        - "2026-11-23 14:26:52 web03: POST /archivos/2026/logo-cache.php 200 312 203.0.113.9 \"curl/8.5.0\""
+        - "2026-11-23 14:33:20 web03: GET /img/banner-hogar.png 200 20441 10.66.8.53 \"Mozilla/5.0\""
+        - "2026-11-23 14:41:08 web03: GET /css/main.css 200 41277 10.66.8.53 \"Mozilla/5.0\""
+        - "2026-11-23 14:52:19 web03: POST /carrito/agregar 200 982 10.66.8.53 \"Mozilla/5.0\""
+        - "2026-11-23 15:04:41 web03: GET /js/app.js 200 96004 10.66.8.53 \"Mozilla/5.0\""
+      suspicious: [4]
+      junior:
+        question: "¿Qué línea delata que el sitio ejecuta código ajeno?"
+        options:
+          - "La de 14:26: un POST a un .php dentro de la carpeta de subidas, con respuesta mínima"
+          - "La de 14:11: toda petición POST al formulario de contacto es riesgosa"
+          - "La de 14:33: las imágenes deberían pedirse solo con GET, nunca servirse"
+          - "La de 15:04: el app.js se pide tarde, lo que delata un script oculto"
+        answer: 0
+      teach: |
+        Tres pistas juntas en una línea: el destino es un archivo .php
+        parado en la carpeta donde se suben imágenes (ahí no debería
+        existir código ejecutable), la petición es un POST que devuelve
+        apenas 312 bytes (comando corto, respuesta corta) y el cliente es
+        curl, no un navegador. Todo lo demás del bloque son binarios
+        legítimos con GET. Ese es el mínimo vital de una concha: subida
+        de archivo + ejecución + cliente automatizado.
+    - id: mx-r7
+      ref: bruteforce
+      log:
+        - "2026-11-20 03:09:12 fw01: allow tcp/443 10.66.8.10 <- 198.51.100.66 pkts=42"
+        - "2026-11-20 03:10:41 fw01: allow udp/53 10.66.8.10 <- 10.66.8.12 pkts=6"
+        - "2026-11-20 03:11:07 fw01: allow tcp/445 10.66.8.21 <- 10.66.8.10 pkts=88"
+        - "2026-11-20 03:12:33 fw01: allow tcp/22 10.66.8.30 <- 10.66.8.12 pkts=14"
+        - "2026-11-20 03:13:55 fw01: allow tcp/443 10.66.8.10 <- 198.51.100.66 pkts=37"
+        - "2026-11-20 03:14:07 fw01: block tcp/22 10.66.8.30 <- 203.0.113.9 pkts=842"
+        - "2026-11-20 03:15:19 fw01: allow udp/123 10.66.8.12 <- 10.66.8.1 pkts=4"
+        - "2026-11-20 03:16:02 fw01: allow tcp/443 10.66.8.44 <- 198.51.100.66 pkts=51"
+        - "2026-11-20 03:17:28 fw01: allow tcp/3389 10.66.8.21 <- 10.66.8.10 pkts=23"
+        - "2026-11-20 03:18:44 fw01: allow udp/53 10.66.8.12 <- 10.66.8.10 pkts=8"
+      suspicious: [5]
+      junior:
+        question: "¿Qué evento del firewall escala a investigación?"
+        options:
+          - "El de 03:14: 842 paquetes de una IP externa contra el mismo puerto en un minuto"
+          - "El de 03:11: el tráfico de SMB entre dos servidores internos es anómalo"
+          - "El de 03:17: nadie debería conectarse por RDP en horario laboral"
+          - "El de 03:16: una IP externa con 51 paquetes viola la política de salida"
+        answer: 0
+      teach: |
+        Todas las líneas son tráfico normal excepto una, y la dice todo
+        sin requerir contexto: 842 paquetes hacia UN puerto en un minuto
+        desde una IP externa que en ningún otro renglón aparece. Ese
+        volumen contra tcp/22 es un intento de contraseña a ciegas — la
+        fuerza bruta, vista desde el firewall. El RDP en horario laboral
+        y el SMB interno son ruido legítimo; el delta de volumen contra
+        un servicio de acceso es la métrica que nunca falla.
+
+  # ── 6 correos: una técnica social por ejercicio (tarjeta-correo) ─────
+  phishing:
+    - id: mx-p1
+      technique: urgencia
+      email:
+        from: "notificaciones@seguro-cuenta-48h.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Tu cuenta se cerrará en 24 horas"
+        body: |
+          Estimada Lucía:
+
+          Detectamos actividad inusual en tu cuenta. Si no verificás tu
+          identidad en las próximas 24 horas, tu acceso quedará
+          suspendido de forma permanente.
+
+          Ingresá desde el enlace y confirmá tus datos para evitar el
+          cierre.
+
+          — Equipo de Seguridad
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: los avisos de seguridad siempre son urgentes"
+          - "Phishing por urgencia"
+          - "Phishing por autoridad"
+          - "Phishing por premio"
+        answer: 1
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["urgencia", "24 horas", "apuro"]
+          - ["enlace", "verific", "datos", "link"]
+      teach: |
+        Miraste tres cosas: el remitente no es nuestro dominio, el plazo
+        es artificial («24 horas» o «suspensión permanente») y todo se
+        resuelve en un enlace. La urgencia existe para que no lo pienses:
+        el atacante compite con tu tiempo, no con tu criterio. La
+        verificación nunca se hace entrando al link que te mandaron — se
+        hace por el canal que ya conocés.
+    - id: mx-p2
+      technique: autoridad
+      email:
+        from: "direccion@comercio-sur.test"
+        to: "contabilidad@comercio-sur.test"
+        subject: "Transferencia antes de que cierre el banco"
+        body: |
+          Equipo de contabilidad:
+
+          Necesito que antes de las 17:00 se liquide la quincena al
+          proveedor nuevo (cuenta 4455-7788). Es una operación que aprobé
+          yo, sin comité.
+
+          No consultes a nadie sobre esto: es confidencial y la cerramos
+          el lunes.
+
+          Martín Roldán
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: un pedido directo de la gerencia es rutina"
+          - "Phishing por urgencia"
+          - "Phishing por autoridad"
+          - "Phishing por premio"
+        answer: 2
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["autoridad", "gerencia", "ceo", "direcci"]
+          - ["confidencial", "comite", "no consultes", "urgente"]
+      teach: |
+        El correo apela al rango: «lo aprobé yo» y «no consultes a
+        nadie». Eso no es gestión, es la técnica de autoridad buscando
+        que saltes el control. Ningún pedido de pago real se apoya en el
+        sigilo — los pagos se validan por circuito, con doble
+        confirmación, sin importar quién firma. El detalle que la delata
+        es justamente el que pide saltarse el proceso.
+    - id: mx-p3
+      technique: prueba social
+      email:
+        from: "no-responder@beneficios-empleados.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "10 de cada 100 usuarios perdieron su contraseña"
+        body: |
+          ¿Sabías que 10 de cada 100 usuarios son hackeados por no
+          cambiar su contraseña?
+
+          Vos sos de los pocos que todavía no la actualizó.
+
+          Actualizala ahora desde el enlace y quedate entre los que se
+          protegen.
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: una campaña interna de higiene de contraseñas"
+          - "Phishing por urgencia"
+          - "Phishing por prueba social"
+          - "Phishing por personalización"
+        answer: 2
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["prueba social", "10 de cada", "mayoria", "estadistic"]
+          - ["contrase", "cambi", "actualiz"]
+      teach: |
+        La frase «10 de cada 100» es la técnica de prueba social: la
+        decisión se apoya en lo que supuestamente hacen los demás, y
+        además te ubica en el grupo perdedor («de los pocos que no la
+        cambiaron»). Ningún equipo de seguridad mide tu contraseña con
+        porcentajes de esa forma ni te escribe para apurarte — y si lo
+        hiciera, la campaña sale por el canal interno, no desde un
+        dominio de terceros.
+    - id: mx-p4
+      technique: premio
+      email:
+        from: "premios@sorteo-clientes-sur.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Ganaste un iPhone: reclamalo en 24 hs"
+        body: |
+          Felicitaciones, Lucía:
+
+          Tu correo fue elegido en el sorteo de fin de año. Solo quedan
+          3 premios por reclamar.
+
+          Ingresá tus datos y la dirección de entrega antes de que venza
+          el plazo.
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: la empresa premia a clientes seleccionados"
+          - "Phishing por premio o escasez"
+          - "Phishing por autoridad"
+          - "Phishing por prueba social"
+        answer: 1
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["sorteo", "premio", "ganaste", "regalo"]
+          - ["plazo", "quedan", "escas", "24 hs"]
+      teach: |
+        Dos palancas en el mismo cuerpo: el premio no ganado (nadie te
+        pidió participar) y la escasez fabricada («solo quedan 3»). El
+        pedido final —ingresar datos en un enlace— es la punta de la
+        lanza: el premio es el cebo, tus datos son el objetivo. Ningún
+        sorteo real te pide identificarte en un link mandado por correo
+        sin previo registro.
+    - id: mx-p5
+      technique: miedo
+      email:
+        from: "alerta-seguridad@monitoreo-equipos.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Ransomware detectado en tu equipo"
+        body: |
+          Tu equipo WIN-LUCIA presenta señales de un ransomware:
+          archivos abiertos sin permiso y procesos inusuales.
+
+          Si no descargás la herramienta de remediación en 1 hora, el
+          cifrado será irreversible.
+
+          Descargá el parche ahora mismo.
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: el área de TI avisa sobre incidentes del equipo"
+          - "Phishing por miedo"
+          - "Phishing por urgencia"
+          - "Phishing por premio"
+        answer: 1
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["miedo", "ransomware", "cifrado", "infectado"]
+          - ["descarg", "herramienta", "parche", "remediacion"]
+      teach: |
+        El correo no pide interés, pide pánico: ransomware en tu máquina
+        y una ventana de una hora para «evitar el cifrado irreversible».
+        El miedo apaga el chequeo — y el pedido es exactamente el que
+        haría alguien que quiere un ejecutable tuyo: descargá y corré.
+        El detalle que lo delata es la logística: TI nunca manda
+        herramientas de remediación por correo a usuarios finales con
+        amenazas y plazos, se interviene por el canal de soporte.
+    - id: mx-p6
+      technique: personalización
+      email:
+        from: "facturacion@logistica-sur-2026.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Lucía, tu factura 88214 de noviembre"
+        body: |
+          Hola Lucía Fernández:
+
+          Adjuntamos la factura 88214 a nombre de Comercio Sur S.A. por
+          el envío del 12/11 al depósito de Av. Rivera 4455.
+
+          El vencimiento es en 5 días hábiles. Ingresá al portal para
+          descargar el PDF.
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: un remito con nuestros datos reales no puede ser fraude"
+          - "Phishing por personalización"
+          - "Phishing por premio"
+          - "Phishing por autoridad"
+        answer: 1
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["personaliz", "nombre", "datos propios", "mencionan"]
+          - ["portal", "enlace", "ingres"]
+      teach: |
+        El correo trae tus datos: nombre completo, factura, dirección del
+        depósito — parece imposible de inventar, y justamente por eso
+        funciona. Esos datos salen de filtraciones o compras de bases;
+        la personalización sólo existe para bajar tus defensas antes del
+        pedido final, que es entrar a un «portal». Fijate el orden:
+        primero te convencen con lo tuyo, después te pasan el link. Lo
+        que se verifica siempre es el dominio del enlace, no la
+        veracidad de tus propios datos.
+
+  # ── Cadena de terminal tipo Bandit (se llena en la Task 3) ──────────
   terminal: []
