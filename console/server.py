@@ -108,6 +108,7 @@ from measure import DEPLOYABLE_FP_LIMIT  # noqa: E402
 from measure import compile_to_query_text as compile_rule_text  # noqa: E402
 from measure import measure as measure_rule  # noqa: E402
 import academy  # noqa: E402  (training/academy.py — ◆ Academia)
+import mixed  # noqa: E402  (training/mixed.py — ejercicios mixtos)
 from progress_track import Progress as TrainingProgress  # noqa: E402
 from publish import publish_case  # noqa: E402
 
@@ -2287,6 +2288,86 @@ def api_academy_judge(payload):
             "suspicious": sus, "progress": progress}
 
 
+def api_academy_mixed(_payload):
+    """
+    GET /api/academy/mixed (spec §3.3): el catálogo de la tarjeta 11
+    STRIPPADO (`public_view` saca answer/suspicious/teach/ref/goal_check/
+    FS), más el progreso del perfil y el estado de la cadena.
+
+    También reinicia la sesión de la terminal al abrir la sección
+    (spec §3.5): si el alumno recarga a mitad de un nivel, vuelve a
+    arrancar en el cwd inicial. Sólo lectura (va en READ_ONLY).
+    """
+    mixed.reset_session()
+    doc = mixed.load()
+    return {"ok": True, "exercises": mixed.public_view(doc),
+            "progress": mixed.progress(PROGRESS),
+            "chain": mixed.chain_state(PROGRESS)}
+
+
+def api_academy_mixed_judge(payload):
+    """
+    POST /api/academy/mixed/judge (spec §3.3) — calco de
+    `api_academy_judge`, con el tipo de ejercicio decidiendo el juez:
+
+      junior  → `choice`  (opción múltiple de los 3 tipos de lista)
+      avanzado→ `line` en registros, `text` en escenario/phishing
+      terminal→ `command` SIEMPRE (el modo sólo cambia la pista)
+
+    Errores: 404 id desconocido · 400 payload inválido (los jueces
+    lanzan ValueError con mensaje amigable: pipes, whitelist, índices
+    fuera de rango) · 405 el GET (molde de la casa). Nunca 500.
+    """
+    doc = mixed.load()
+    indice = {e["id"]: (sec, e) for sec in mixed.SECCIONES
+              for e in doc[sec]}
+
+    item_id = payload.get("id")
+    if item_id not in indice:
+        return {"ok": False, "error": "Ejercicio desconocido.",
+                "__status__": 404}
+
+    mode = payload.get("mode")
+    if mode not in ("junior", "advanced"):
+        return {"ok": False, "error": "mode inválido.", "__status__": 400}
+
+    seccion, item = indice[item_id]
+
+    if seccion == "terminal":
+        # Candado server-side (spec §2.3): sólo el prefijo resuelto se
+        # juzga — sin este gate el candado sería decorativo.
+        cadena = mixed.chain_state(PROGRESS)
+        pos = doc["terminal"].index(item)
+        if pos >= int(cadena.get("unlocked") or 1):
+            return {"ok": False,
+                    "error": "Nivel con candado: resolvé el anterior "
+                             "primero.", "__status__": 400}
+        try:
+            res = mixed.grade_cmd(item, payload.get("command"))
+        except ValueError as e:
+            return {"ok": False, "error": str(e), "__status__": 400}
+        progreso = mixed.record(PROGRESS, item_id, "terminal",
+                                res["correct"])
+        return {"ok": True, "correct": res["correct"],
+                "output": res["output"], "teach": res["teach"],
+                "progress": progreso,
+                "chain": mixed.chain_state(PROGRESS)}
+
+    try:
+        if mode == "junior":
+            res = mixed.grade_choice(item, payload.get("choice"))
+        elif seccion == "records":
+            res = mixed.grade_lines(item, payload.get("line"))
+        else:
+            res = mixed.grade_text(item, payload.get("text"))
+    except ValueError as e:
+        return {"ok": False, "error": str(e), "__status__": 400}
+
+    progreso = mixed.record(PROGRESS, item_id, mode, res["correct"])
+    return {"ok": True, "correct": res["correct"], "teach": res["teach"],
+            "progress": progreso, "chain": mixed.chain_state(PROGRESS)}
+
+
 ROUTES = {
     "/api/state": api_state,
     "/api/query": api_query,
@@ -2373,6 +2454,10 @@ ROUTES = {
     # escribe el progreso, igual que /api/training/step.
     "/api/academy": api_academy,
     "/api/academy/judge": api_academy_judge,
+    # v2.38 — Ejercicios mixtos (tarjeta 11): el GET sólo lee (va en
+    # READ_ONLY); el JUDGE escribe progreso — igual que /api/academy/judge.
+    "/api/academy/mixed": api_academy_mixed,
+    "/api/academy/mixed/judge": api_academy_mixed_judge,
 }
 
 # Endpoints de solo lectura: se pueden pedir con GET, cómodo para curl.
@@ -2395,6 +2480,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/interview/next", "/api/interview/history",
              "/api/interview/rubric",
              "/api/academy",
+             "/api/academy/mixed",
              "/api/monitoring/alerts", "/api/playbook/get")
 
 STATIC = {"/": "index.html", "/index.html": "index.html",
@@ -2544,6 +2630,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+
+        # El body se drena ANTES de cualquier respuesta temprana: cerrar
+        # un socket dejando bytes sin leer dispara un RST en Windows y el
+        # cliente ve "conexión abortada" (10053) en lugar del 404/400 que
+        # le corresponde. Sólo se PARSEA más abajo, después del gate.
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            cuerpo = self.rfile.read(length) if length > 0 else b""
+        except (ValueError, OSError) as e:
+            return self._json(400, {"ok": False,
+                                    "error": f"Body ilegible: {e}"})
+
         handler = ROUTES.get(path)
         if handler is None:
             return self._json(404, {"ok": False, "error": "No existe."})
@@ -2553,8 +2651,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, gate_err)
 
         try:
-            length = int(self.headers.get("Content-Length") or 0)
-            payload = json.loads(self.rfile.read(length) or b"{}") if length else {}
+            payload = json.loads(cuerpo or b"{}")
         except (ValueError, json.JSONDecodeError) as e:
             return self._json(400, {"ok": False, "error": f"JSON inválido: {e}"})
 
