@@ -29,6 +29,7 @@ EL PROGRESO VIVE EN SU PROPIO ARCHIVO
 ISO-8601 con Z.
 """
 
+import base64
 import json
 import posixpath
 import re
@@ -51,8 +52,11 @@ TECNICAS = ["urgencia", "autoridad", "prueba social", "premio", "miedo",
             "personalización"]
 
 # Whitelist de la terminal (spec §2.4): sólo esto se ejecuta server-side.
+# 17 comandos: los 12 de la ronda anterior + base64, cut, sort, uniq y tr
+# (spec 2026-11-30 §2.4), que son los que juzgan los niveles mx-t6..t14.
 COMANDOS = ["ls", "cd", "pwd", "cat", "grep", "find", "head", "tail",
-            "wc", "file", "strings", "echo"]
+            "wc", "file", "strings", "echo", "base64", "cut", "sort",
+            "uniq", "tr"]
 
 # Ni pipes, ni redirección, ni comodines: se rechazan antes de parsear.
 METACARACTERES = "|><;&`*?$\n\r"
@@ -463,12 +467,19 @@ def _permisos(x):
 
 
 def _cmd_ls(argv, mapa, cwd):
-    largo, rutas = False, []
+    # `l` (largo) y `a` (todo, incluidos los ocultos) se acumulan: `-la`
+    # anda igual que `-l -a`. Los dotfiles sólo se listan con `-a`
+    # (spec 2026-11-30 §2.4: `ls` solo no los muestra).
+    largo, todos, rutas = False, False, []
     for a in argv[1:]:
-        if a.startswith("-"):
-            if a != "-l":
-                return f"ls: opción no soportada: {a}", cwd
-            largo = True
+        if a.startswith("-") and a != "-":
+            for ch in a[1:]:
+                if ch == "l":
+                    largo = True
+                elif ch == "a":
+                    todos = True
+                else:
+                    return f"ls: opción no soportada: -{ch}", cwd
         else:
             rutas.append(a)
     obj = _absoluta(rutas[0], cwd) if rutas else cwd
@@ -479,6 +490,8 @@ def _cmd_ls(argv, mapa, cwd):
     lineas = []
     for p, x in _hijos(mapa, obj):
         nombre = posixpath.basename(p)
+        if not todos and nombre.startswith("."):
+            continue
         if largo:
             lineas.append(f"{_permisos(x)} {x.get('user')} "
                           f"{x.get('group')} {_tamano(x)} {nombre}")
@@ -696,6 +709,208 @@ def _cmd_strings(argv, mapa, cwd):
     return "\n".join(corridas), obj
 
 
+def _cmd_base64(argv, mapa, cwd):
+    """`base64 -d FILE` → el contenido decodificado (spec §2.4).
+    Sólo decodificamos: sin `-d` no hay nada que juzgar, y un contenido
+    que no es base64 da error claro, nunca un traceback."""
+    args = list(argv[1:])
+    decodificar = False
+    rutas = []
+    for a in args:
+        if a in ("-d", "--decode"):
+            decodificar = True
+        elif a.startswith("-"):
+            return f"base64: opción no soportada: {a}", None
+        else:
+            rutas.append(a)
+    if not rutas:
+        return "base64: falta el archivo.", None
+    obj = _absoluta(rutas[0], cwd)
+    if obj not in mapa:
+        return f"base64: {obj}: No existe el archivo o el directorio", obj
+    if mapa[obj].get("type") == "dir":
+        return f"base64: {obj}: Es un directorio", obj
+    if not decodificar:
+        return (f"base64: {obj} sigue codificado — usá -d para "
+                f"decodificarlo."), obj
+    cont = mapa[obj].get("content") or ""
+    try:
+        crudo = base64.b64decode(cont.encode("ascii"), validate=True)
+        return crudo.decode("utf-8"), obj
+    except (ValueError, UnicodeError):
+        return f"base64: {obj}: contenido inválido, no es base64 válido", obj
+
+
+def _campos_cut(texto):
+    """`-f` de cut: lista 1-based separada por comas → índices 0-based."""
+    try:
+        idx = [int(t) - 1 for t in texto.split(",")]
+    except ValueError:
+        return None
+    return idx if idx and all(i >= 0 for i in idx) else None
+
+
+def _cmd_cut(argv, mapa, cwd):
+    """`cut -d SEP -f LISTA FILE` → los campos pedidos, uno por línea
+    (spec §2.4): `-d` y `-f` obligatorios, campos 1-based."""
+    sep, campos, rutas = None, None, []
+    args = list(argv[1:])
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a.startswith("-d"):
+            resto = a[2:]
+            if not resto:
+                i += 1
+                if i >= len(args):
+                    return "cut: -d necesita el separador.", None
+                resto = args[i]
+            if len(resto) != 1:
+                return f"cut: separador inválido: {resto}", None
+            sep = resto
+        elif a.startswith("-f"):
+            resto = a[2:]
+            if not resto:
+                i += 1
+                if i >= len(args):
+                    return "cut: -f necesita los campos.", None
+                resto = args[i]
+            campos = _campos_cut(resto)
+            if campos is None:
+                return f"cut: campos inválidos: {resto}", None
+        elif a.startswith("-"):
+            return f"cut: opción no soportada: {a}", None
+        else:
+            rutas.append(a)
+        i += 1
+    if sep is None:
+        return "cut: falta -d (el separador).", None
+    if campos is None:
+        return "cut: falta -f (los campos, 1-based).", None
+    if not rutas:
+        return "cut: falta el archivo.", None
+    obj = _absoluta(rutas[0], cwd)
+    if obj not in mapa:
+        return f"cut: {obj}: No existe el archivo o el directorio", obj
+    if mapa[obj].get("type") == "dir":
+        return f"cut: {obj}: Es un directorio", obj
+    cont = mapa[obj].get("content") or ""
+    lineas = []
+    for linea in cont.splitlines():
+        partes = linea.split(sep)
+        elegidos = [partes[i] if i < len(partes) else "" for i in campos]
+        lineas.append("\t".join(elegidos))
+    return "\n".join(lineas), obj
+
+
+def _cmd_sort(argv, mapa, cwd):
+    """`sort [-n] FILE` → las líneas en orden ascendente (spec §2.4)."""
+    numerico, rutas = False, []
+    for a in argv[1:]:
+        if a in ("-n", "--numeric-sort"):
+            numerico = True
+        elif a.startswith("-"):
+            return f"sort: opción no soportada: {a}", None
+        else:
+            rutas.append(a)
+    if not rutas:
+        return "sort: falta el archivo.", None
+    obj = _absoluta(rutas[0], cwd)
+    if obj not in mapa:
+        return f"sort: {obj}: No existe el archivo o el directorio", obj
+    if mapa[obj].get("type") == "dir":
+        return f"sort: {obj}: Es un directorio", obj
+    cont = mapa[obj].get("content") or ""
+    lineas = cont.splitlines()
+    if numerico:
+        clave = lambda s: (0, float(re.match(r"-?\d+(\.\d+)?", s).group()))
+        try:
+            lineas.sort(key=clave)
+        except (ValueError, AttributeError):
+            lineas.sort()
+    else:
+        lineas.sort()
+    return "\n".join(lineas), obj
+
+
+def _cmd_uniq(argv, mapa, cwd):
+    """`uniq [-d|-c] FILE` → las líneas consecutivas agrupadas, con el
+    conteo GNU (`%7d `) si pide `-c` (spec §2.4)."""
+    bandera, rutas = None, []
+    for a in argv[1:]:
+        if a in ("-d", "--repeated", "-c", "--count"):
+            if bandera and bandera != a:
+                return "uniq: no se combinan -d y -c.", None
+            bandera = a
+        elif a.startswith("-"):
+            return f"uniq: opción no soportada: {a}", None
+        else:
+            rutas.append(a)
+    if not rutas:
+        return "uniq: falta el archivo.", None
+    obj = _absoluta(rutas[0], cwd)
+    if obj not in mapa:
+        return f"uniq: {obj}: No existe el archivo o el directorio", obj
+    if mapa[obj].get("type") == "dir":
+        return f"uniq: {obj}: Es un directorio", obj
+    cont = mapa[obj].get("content") or ""
+    grupos = []
+    for linea in cont.splitlines():
+        if grupos and grupos[-1][0] == linea:
+            grupos[-1][1] += 1
+        else:
+            grupos.append([linea, 1])
+    salida = []
+    for linea, n in grupos:
+        if bandera == "-d" and n == 1:
+            continue
+        if bandera == "-c":
+            salida.append(f"{n:>7} {linea}")
+        else:
+            salida.append(linea)
+    return "\n".join(salida), obj
+
+
+def _rango_tr(conjunto):
+    """Expande los rangos de `tr` (`A-Za-z` → las 52 letras) → lista de
+    caracteres, o None si el rango está mal escrito."""
+    salida = []
+    for m in re.finditer(r"[!-~]-[!-~]|[^-]", conjunto):
+        trozo = m.group(0)
+        if len(trozo) == 3:
+            a, b = ord(trozo[0]), ord(trozo[2])
+            if a > b:
+                return None
+            salida.extend(chr(c) for c in range(a, b + 1))
+        else:
+            salida.append(trozo)
+    return salida
+
+
+def _cmd_tr(argv, mapa, cwd):
+    """`tr SET1 SET2 FILE` → el contenido con SET1 → SET2 (spec §2.4).
+    Sin stdin: el archivo es el tercero, y los dos conjuntos tienen que
+    tener la misma longitud (si no, `tr` real aborta)."""
+    args = list(argv[1:])
+    if len(args) != 3:
+        return ("tr: uso: tr SET1 SET2 ARCHIVO (sin stdin en esta "
+                "terminal)."), None
+    s1, s2, ruta = args
+    a1, a2 = _rango_tr(s1), _rango_tr(s2)
+    if a1 is None or a2 is None:
+        return f"tr: rango inválido: {s1} {s2}", None
+    if len(a1) != len(a2):
+        return "tr: los conjuntos deben tener la misma longitud.", None
+    obj = _absoluta(ruta, cwd)
+    if obj not in mapa:
+        return f"tr: {obj}: No existe el archivo o el directorio", obj
+    if mapa[obj].get("type") == "dir":
+        return f"tr: {obj}: Es un directorio", obj
+    cont = mapa[obj].get("content") or ""
+    tabla = str.maketrans("".join(a1), "".join(a2))
+    return cont.translate(tabla), obj
+
+
 def _ejecutar(argv, mapa, sesion):
     """Corre un comando de la whitelist → (salida, objetivo del comando).
     El objetivo es la ruta con la que trabaja: clave para juzgar que el
@@ -722,6 +937,16 @@ def _ejecutar(argv, mapa, sesion):
         return _cmd_file(argv, mapa, cwd)
     if c == "strings":
         return _cmd_strings(argv, mapa, cwd)
+    if c == "base64":
+        return _cmd_base64(argv, mapa, cwd)
+    if c == "cut":
+        return _cmd_cut(argv, mapa, cwd)
+    if c == "sort":
+        return _cmd_sort(argv, mapa, cwd)
+    if c == "uniq":
+        return _cmd_uniq(argv, mapa, cwd)
+    if c == "tr":
+        return _cmd_tr(argv, mapa, cwd)
     if c == "echo":
         return " ".join(argv[1:]), None
     return "", None  # inalcanzable: la whitelist ya filtró
