@@ -43,10 +43,10 @@ YAML_PATH = Path(__file__).resolve().parent / "mixed-exercises.yaml"
 
 SECCIONES = ["scenarios", "records", "phishing", "terminal"]
 
-# Cantidades mínimas de la spec (Task 1: las listas llegan a 15;
-# Task 3 sube la cadena de terminal de 6 a 15 niveles).
+# Cantidades mínimas de la spec: las cuatro listas a 15 (Task 1 subió
+# escenarios/records/phishing; Task 3 llevó la cadena a 15 niveles).
 CANTIDADES = {"scenarios": 15, "records": 15, "phishing": 15,
-              "terminal": 6}
+              "terminal": 15}
 
 TECNICAS = ["urgencia", "autoridad", "prueba social", "premio", "miedo",
             "personalización"]
@@ -530,7 +530,7 @@ def _cmd_grep(argv, mapa, cwd):
     args, banderas = list(argv[1:]), set()
     while args and args[0].startswith("-"):
         f = args.pop(0)
-        if not f[1:] or set(f[1:]) - set("ri"):
+        if not f[1:] or set(f[1:]) - set("ric"):
             return f"grep: opción no soportada: {f}", None
         banderas |= set(f[1:])
     if not args:
@@ -538,7 +538,7 @@ def _cmd_grep(argv, mapa, cwd):
     patron = args.pop(0)
     objetivos = args or [cwd]
     obj = _absoluta(objetivos[0], cwd)
-    lineas = []
+    lineas, conteos = [], []
     for o in objetivos:
         p = _absoluta(o, cwd)
         if p not in mapa:
@@ -554,18 +554,33 @@ def _cmd_grep(argv, mapa, cwd):
         else:
             archs = [(p, mapa[p])]
         for q, y in archs:
+            n = 0
             for ln in (y.get("content") or "").splitlines():
                 hit = (patron.lower() in ln.lower()
                        if "i" in banderas else patron in ln)
                 if hit:
-                    lineas.append(f"{q}:{ln}" if es_dir else ln)
+                    if "c" in banderas:
+                        n += 1
+                    else:
+                        lineas.append(f"{q}:{ln}" if es_dir else ln)
+            if "c" in banderas:
+                conteos.append((q, n))
+    if "c" in banderas:
+        # `grep -c` imprime sólo el número (GNU): una meta, un número;
+        # varias, «ruta: número» por archivo.
+        if len(conteos) == 1:
+            return str(conteos[0][1]), obj
+        return "\n".join(f"{q}: {n}" for q, n in conteos), obj
     return "\n".join(lineas), obj
 
 
 def _pasa(x, filtros):
-    """Aplica los filtros de find (-size Nc/Nk, -user)."""
+    """Aplica los filtros de find (-type f/d, -size Nc/Nk, -user)."""
     for tipo, valor in filtros:
-        if tipo == "user":
+        if tipo == "type":
+            if x.get("type") != ("dir" if valor == "d" else "file"):
+                return False
+        elif tipo == "user":
             if x.get("user") != valor:
                 return False
         else:
@@ -583,7 +598,7 @@ def _cmd_find(argv, mapa, cwd):
     i = 0
     while i < len(args):
         a = args[i]
-        if a in ("-size", "-user"):
+        if a in ("-size", "-user", "-type"):
             if i + 1 >= len(args):
                 return f"find: {a} necesita un valor.", None
             filtros.append((a[1:], args[i + 1]))
@@ -595,6 +610,8 @@ def _cmd_find(argv, mapa, cwd):
                 raiz = a
             i += 1
     for tipo, valor in filtros:
+        if tipo == "type" and valor not in ("f", "d"):
+            return f"find: tipo no soportado: {valor} (usá f o d).", None
         if tipo == "size" and not re.fullmatch(r"\d+[ck]", valor):
             return f"find: tamaño no soportado: {valor} (usá Nc o Nk).", None
     p0 = _absoluta(raiz, cwd) if raiz else cwd

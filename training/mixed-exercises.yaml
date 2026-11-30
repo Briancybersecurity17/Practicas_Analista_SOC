@@ -1439,7 +1439,7 @@ mixed_exercises:
         verifica siempre es el dominio del enlace, no lo bien que te
         conocen.
 
-  # ── Cadena de terminal tipo Bandit (Task 3): 6 niveles, T0 siempre
+  # ── Cadena de terminal tipo Bandit (Task 3): 15 niveles, T0 siempre
   #    desbloqueado; resolver uno habilita al siguiente ───────────────
   terminal:
     - id: mx-t0
@@ -1679,3 +1679,317 @@ mixed_exercises:
         `tail -n N` muestran las primeras o últimas N líneas, `file`
         diagnostica el tipo de archivo y `strings` extrae el texto
         imprimible. Ojo: `wc` sin `-l` suma líneas, palabras y bytes.
+
+    - id: mx-t6
+      goal: |
+        Tu directorio tiene un archivo de respaldo que `ls` no muestra:
+        los nombres que empiezan con punto quedan ocultos a la vista.
+        Listá todo lo que hay, incluidos los ocultos, y mostrá cómo se
+        llama ese archivo.
+      commands:
+        - ls -a
+        - cat .respaldo
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/.respaldo
+            type: file
+            user: analista
+            group: analista
+            mode: "600"
+            content: |
+              TURNO-5514 copia oculta del turno — no listar a la vista.
+          - path: /home/analista/notas.txt
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              turno de guardia — sin novedades en la cola de trabajos.
+      goal_check: {file: /home/analista, contains: ".respaldo"}
+      teach: |
+        Miré el directorio con `ls` y el archivo no aparecía; con `ls -a`
+        salió `.respaldo`, porque en Linux los nombres que empiezan con
+        punto son ocultos. El nivel juzga el NOMBRE del archivo oculto:
+        `cat .respaldo` te muestra el contenido, pero no es lo que pide
+        el objetivo.
+
+    - id: mx-t7
+      goal: |
+        En tu home hay un archivo de notas cuyo nombre tiene espacios.
+        Leé su contenido y mostrá la clave que aparece adentro.
+      commands:
+        - cat "nota del turno.txt"
+        - cat nota del turno.txt
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/nota del turno.txt
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              TURNO-7719 turno de guardia — clave del sistema de tickets.
+      goal_check: {file: "/home/analista/nota del turno.txt", contains: "TURNO-7719"}
+      teach: |
+        Miré el nombre con `ls` y vi que tiene espacios; al escribirlo
+        sin comillas, la terminal lo separó en cuatro palabras y `cat`
+        buscó «nota», que no existe. Con comillas el nombre viaja
+        entero, el archivo se abre y ahí estaba la clave.
+
+    - id: mx-t8
+      goal: |
+        Guardaste la clave del nivel en base64, que es como se esconden
+        los secretos cuando no querés que se lean a simple vista. Está
+        en `clave.b64`: decodificala y mostrá el valor real.
+      commands:
+        - base64 -d clave.b64
+        - cat clave.b64
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/clave.b64
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: "VFVSTk8tNjMwOA=="
+      goal_check: {file: /home/analista/clave.b64, contains: "TURNO-6308"}
+      teach: |
+        Miré el archivo con `cat` y vi una tira de letras y números que
+        no decía nada: eso es base64, un cifrado de transporte y no de
+        seguridad. `base64 -d` lo devuelve a texto y enseguida apareció
+        la clave real del nivel.
+
+    - id: mx-t9
+      goal: |
+        El registro de accesos tiene una línea repetida seguida de sí
+        misma. Agrupá los duplicados y mostrá cuántas veces se repitió,
+        con el formato de conteo que imprime la herramienta.
+      commands:
+        - sort accesos.log
+        - uniq -c accesos.log
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/accesos.log
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              08:14 acceso de ventas
+              TURNO-1188 acceso duplicado
+              TURNO-1188 acceso duplicado
+              10:30 acceso de soporte
+              11:45 cierre de ventana
+      goal_check: {file: /home/analista/accesos.log, contains: "2 TURNO-1188 acceso duplicado"}
+      teach: |
+        Miré las líneas y vi dos idénticas seguidas. `sort` las ordena
+        pero no cuenta; `uniq -c` las agrupa e imprime un prefijo de
+        conteo adelante de cada grupo (el número alineado y un espacio
+        antes de la línea). Ese prefijo es lo que juzga el nivel:
+        `cat` imprime la línea repetida, pero sin el «2» adelante.
+
+    - id: mx-t10
+      goal: |
+        Necesitás los IDs de usuario del archivo de cuentas: es la
+        tercera columna de cada línea, separada por dos puntos. Mostrá
+        esa columna completa, de arriba hacia abajo.
+      commands:
+        - "cut -d: -f3 passwd.txt"
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/passwd.txt
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              ana:x:1337:44:Ana:/home/analista:/bin/bash
+              ventas:x:1001:44:Ventas:/home/analista:/bin/bash
+              rrhh:x:2049:44:RRHH:/home/analista:/bin/bash
+      goal_check: {file: /home/analista/passwd.txt, contains: "1337\n1001\n2049"}
+      teach: |
+        Miré el archivo y vi que cada línea es una cuenta separada por
+        dos puntos. `cut -d: -f3` corta con ese separador y devuelve el
+        tercer campo de cada línea, así que la salida es la columna de
+        IDs una debajo de otra. `cat` sirve para leer, pero acá el
+        objetivo pide la columna entera, no las líneas completas.
+
+    - id: mx-t11
+      goal: |
+        Hay un archivo `bin.dat` mezclado con bytes que no se pueden
+        imprimir. Extraé las corridas de texto legible y mostrá las dos
+        juntas, una debajo de la otra.
+      commands:
+        - strings bin.dat
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/bin.dat
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: "clave-de-respaldo-2026\x00\x01\x02ventana-de-copia-1100"
+      goal_check: {file: /home/analista/bin.dat, contains: "clave-de-respaldo-2026\nventana-de-copia-1100"}
+      teach: |
+        Miré el archivo y había bytes de control (el `\x00` es el fin de
+        texto) cortando la tira en dos. `strings` saca sólo las corridas
+        imprimibles de cuatro caracteres o más y las imprime una por
+        línea, así que las dos corridas quedan unidas por un salto de
+        línea. `cat` en cambio tira los bytes crudos y esa unión no
+        aparece.
+
+    - id: mx-t12
+      goal: |
+        El registro de eventos tiene una ráfaga de ALERTA durante la
+        ventana del incidente. Contá cuántas líneas tienen ALERTA y
+        mostrá sólo el número que imprime la herramienta con su flag de
+        conteo.
+      commands:
+        - grep -c ALERTA eventos.log
+        - grep ALERTA eventos.log
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/eventos.log
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: |
+              2026-11-27 07:05 login correcto de ventas
+              2026-11-27 07:31 ALERTA intento fuera de ventana
+              2026-11-27 08:02 sincronizacion normal
+              2026-11-27 08:20 ALERTA credencial repetida
+              2026-11-27 09:05 ALERTA acceso desde red no autorizada
+              2026-11-27 09:40 ALERTA rotacion de clave sin aviso
+              2026-11-27 10:11 ALERTA comando fuera de politica
+              2026-11-27 10:52 ALERTA lectura masiva de cola
+              2026-11-27 11:07 ALERTA baja de usuario sin aviso
+              2026-11-27 11:33 verificacion de integridad
+              2026-11-27 12:08 ALERTA puerta trasera detectada
+              2026-11-27 12:45 ALERTA envio masivo detenido
+              2026-11-27 15:02 ALERTA cambio de politica sin firma
+              2026-11-27 15:37 ALERTA copia externa no autorizada
+              2026-11-27 16:10 ALERTA ejecucion en ventana cerrada
+              2026-11-27 16:48 ALERTA credencial compartida
+              2026-11-27 17:22 ALERTA intento de escalada
+              2026-11-27 17:55 cierre de turno
+      goal_check: {file: /home/analista/eventos.log, contains: "14"}
+      teach: |
+        Conté las líneas que dicen ALERTA con `grep -c`: el flag `-c`
+        cambia la salida por el número de coincidencias, sin imprimir
+        las líneas. Ojo con el número: no está escrito en el archivo,
+        por eso `cat` no puede darte la respuesta — sólo la herramienta
+        de conteo lo produce.
+
+    - id: mx-t13
+      goal: |
+        En tu home hay un archivo de exactamente 33 bytes propiedad de
+        `respaldo`. No hace falta saber su nombre: encontralo por sus
+        atributos y que la búsqueda devuelva sólo archivos (hay una
+        carpeta que pesa lo mismo).
+      commands:
+        - find . -type f -size 33c -user respaldo
+        - find /home/analista -type f -size 33c -user respaldo
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/respaldo
+            type: dir
+            user: respaldo
+            group: respaldo
+            mode: "700"
+            size: 33
+          - path: /home/analista/respaldo/clave.txt
+            type: file
+            user: respaldo
+            group: respaldo
+            mode: "400"
+            size: 33
+            content: "TURNO-9057 respaldo ok 2026-11-30"
+      goal_check: {file: /home/analista/respaldo/clave.txt, contains: "/home/analista/respaldo/clave.txt"}
+      teach: |
+        Miré los atributos: `-size 33c` pide 33 bytes exactos (en `k`
+        serían bloques de 1024) y `-user respaldo` filtra por dueño.
+        La carpeta `respaldo` también declaró 33 bytes, así que sumé
+        `-type f` para quedarme sólo con el archivo. La ruta que
+        devolvió `find` es la clave del nivel: `cat` sobre ella te da
+        el contenido, no la ruta.
+
+    - id: mx-t14
+      goal: |
+        La clave del nivel está guardada con ROT13, un cifrado por
+        desplazamiento (lo usaban los romanos y hoy se usa para esconder
+        spoilers). Volvé a legible el contenido de `clave.final` y
+        mostrá el valor.
+      commands:
+        - file clave.final
+        - tr 'A-Za-z' 'N-ZA-Mn-za-m' clave.final
+      fs:
+        cwd: /home/analista
+        entries:
+          - path: /home/analista
+            type: dir
+            user: analista
+            group: analista
+            mode: "755"
+          - path: /home/analista/clave.final
+            type: file
+            user: analista
+            group: analista
+            mode: "644"
+            content: "GHEAB-5072"
+      goal_check: {file: /home/analista/clave.final, contains: "TURNO-5072"}
+      teach: |
+        Miré el archivo con `file` y era texto, pero ilegible: con `tr`
+        cada letra pasa a la del otro conjunto, y en ROT13 las
+        mayúsculas van de la N a la Z y de la A a la M (lo mismo en
+        minúsculas). Con eso la tira volvió a legible. Ojo: en esta
+        terminal `tr` no tiene stdin (no hay pipes), así que el archivo
+        va como tercer argumento.
