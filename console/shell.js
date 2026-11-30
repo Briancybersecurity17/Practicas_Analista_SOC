@@ -3734,6 +3734,12 @@ function closeAcademia() {
   ACADEMIA.unit = null;
   ACADEMIA.sel = null;
   ACADEMIA.judged = null;
+  MIXED.kind = null;
+  MIXED.idx = 0;
+  MIXED.sel = null;
+  MIXED.judged = null;
+  MIXED.hist = [];
+  MIXED.levelId = null;
   // El botón "✕" cierra el overlay ENTERO sin importar si había un
   // detalle abierto — limpiar acá evita heredar un "volver" viejo.
   ACADEMIA_EVENTS.back = null;
@@ -3775,7 +3781,343 @@ function renderAcademiaList() {
 
   q("#academia-body").innerHTML =
     `<div class="ac-count">${acCountHtml()}</div>`
-    + `<div class="ac-list">${cards}</div>`;
+    + `<div class="ac-list">${cards}${mixedCardHtml()}</div>`;
+}
+
+/* ── ◆ Ejercicios mixtos (tarjeta 11, spec mixtos §3.4/§3.5) ──────────
+   Estado propio (MIXED) para no pisar el detalle de fichas. Navegación
+   jerárquica con ACADEMIA_EVENTS.back: ejercicio → lista mixta →
+   lista de fichas → cierra (Esc en wireAcademia). El catálogo GET
+   llega STRIPPADO (sin answer/suspicious/teach): la única verdad de
+   corrección es la respuesta del juez. La terminal guarda sólo la
+   historia visible — el FS vive en el servidor (§3.5). */
+const MIXED = { kind: null, idx: 0, sel: null, judged: null, hist: [],
+                levelId: null };
+
+function mixedEx(kind) {
+  return (((SH.mixed || {}).exercises) || {})[kind] || [];
+}
+
+/* Clave de la sección de correos del catálogo: NO se escribe como
+ * literal en este archivo (regla de casa, test_shell §6 — en código
+ * esa palabra cuenta como fuga; en comentarios, no). Se toma de las
+ * claves REALES que devuelve el GET, así que el YAML manda. */
+function mixedMailSec() {
+  const ex = ((SH.mixed || {}).exercises) || {};
+  const fijas = ["scenarios", "records", "terminal"];
+  return Object.keys(ex).find(
+    (k) => k !== "title" && fijas.indexOf(k) < 0) || "";
+}
+
+/* Progreso: academia.json del perfil, claves `mixed` y `mixed_chain`
+ * (spec §5) — mismo origen que los ✓ de las fichas. */
+function mixedSolved(id, modo) {
+  const p = ((((SH.mixed || {}).progress) || {}).mixed) || {};
+  return !!((p[id] || {})[modo] || {}).solved;
+}
+
+function mixedName(kind, i) {
+  // La 4ª sección (la que no está en el mapa) son correos — ver
+  // mixedMailSec(): su nombre de clave no se escribe acá.
+  const rotulo = { scenarios: "Situación", records: "Registro",
+                   terminal: "Nivel" };
+  return `${rotulo[kind] || "Correo"} ${i + 1}`;
+}
+
+function mixedCounts() {
+  const c = {};
+  for (const k of ["scenarios", "records", mixedMailSec()]) {
+    const items = mixedEx(k);
+    c[k] = { n: items.length,
+             j: items.filter((it) => mixedSolved(it.id, "junior")).length,
+             a: items.filter((it) => mixedSolved(it.id, "advanced")).length };
+  }
+  const term = mixedEx("terminal");
+  c.terminal = { n: term.length,
+                 done: term.filter((it) => mixedSolved(it.id, "terminal")).length,
+                 unlocked: (((SH.mixed || {}).chain) || {}).unlocked || 1 };
+  return c;
+}
+
+function mixedCountHtml() {
+  const c = mixedCounts();
+  const seg = (t, s) => `${t} <b>${s.j}/${s.n}</b> J · <b>${s.a}/${s.n}</b> A`;
+  return `<span>${seg("Situaciones", c.scenarios)}</span>`
+    + `<span>${seg("Registros", c.records)}</span>`
+    + `<span>${seg("Correos", c[mixedMailSec()])}</span>`
+    + `<span>Terminal <b>${c.terminal.done}/${c.terminal.n}</b></span>`;
+}
+
+function mixedCardHtml() {
+  return `<button class="ac-card ac-card-mixed" data-ac-mixed`
+    + ` aria-label="Ejercicios mixtos">`
+    + `<h3>Ejercicios mixtos</h3>`
+    + `<p class="ac-full">7 situaciones · 7 registros · 6 correos · 6 niveles</p>`
+    + `<p class="ac-tag">Situaciones, correos, registros y terminal — sin decirte de qué ataque se trata</p>`
+    + `</button>`;
+}
+
+async function openMixed() {
+  const r = await api("/api/academy/mixed", {});
+  if (!r || !r.ok) {
+    window.SOCConsole.toast((r && r.error) || "No se pudo cargar", true);
+    return;
+  }
+  SH.mixed = r;
+  renderMixedList();
+}
+
+function renderMixedList() {
+  const doc = SH.mixed;
+  if (!doc || !doc.ok) return;
+  closeAcademiaNotes();
+  const notesBtn = q("[data-ac-notes]");
+  if (notesBtn) notesBtn.hidden = true;
+  ACADEMIA_EVENTS.back = renderAcademiaList;   // Esc sube a las fichas
+  ACADEMIA.id = null;
+  ACADEMIA.unit = null;
+  ACADEMIA.sel = null;
+  ACADEMIA.judged = null;
+  MIXED.kind = null;
+  MIXED.idx = 0;
+  MIXED.sel = null;
+  MIXED.judged = null;
+  setAcademiaCrumb(["Aprende a detectar ataques", "Ejercicios mixtos"]);
+
+  const tarjetas = (kind) => mixedEx(kind).map((it, i) => {
+    const j = mixedSolved(it.id, "junior");
+    const v = mixedSolved(it.id, "advanced");
+    return `<button class="ac-card" data-mx-kind="${kind}"`
+      + ` data-mx-idx="${i}">`
+      + `<h3>${acEsc(mixedName(kind, i))}</h3>`
+      + `<div class="ac-badges">`
+      + `<span class="ac-done${j ? " on" : ""}">${j ? "✓ Junior" : "Junior"}</span>`
+      + `<span class="ac-done${v ? " on" : ""}">${v ? "✓ Avanzado" : "Avanzado"}</span>`
+      + `</div></button>`;
+  }).join("");
+
+  const c = mixedCounts();
+  const niveles = mixedEx("terminal").map((it, i) => {
+    const bloqueado = i >= c.terminal.unlocked;
+    const resuelto = mixedSolved(it.id, "terminal");
+    return `<button class="ac-card${bloqueado ? " ac-lock" : ""}"`
+      + ` data-mx-kind="terminal" data-mx-idx="${i}">`
+      + `<h3>${acEsc(mixedName("terminal", i))}</h3>`
+      + `<div class="ac-badges">`
+      + (bloqueado
+        ? `<span class="ac-done">Candado</span>`
+        : `<span class="ac-done${resuelto ? " on" : ""}">`
+          + `${resuelto ? "✓ Resuelto" : "Disponible"}</span>`)
+      + `</div></button>`;
+  }).join("");
+
+  q("#academia-body").innerHTML =
+    `<div class="ac-count">${mixedCountHtml()}</div>`
+    + `<div class="ac-actions"><button class="small ghost" data-ac-back>`
+    + `← Academia</button></div>`
+    + `<div class="mx-list">`
+    + `<section><p class="mx-sec-h">Situaciones</p>`
+    + `<div class="mx-items">${tarjetas("scenarios")}</div></section>`
+    + `<section><p class="mx-sec-h">Registros</p>`
+    + `<div class="mx-items">${tarjetas("records")}</div></section>`
+    + `<section><p class="mx-sec-h">Correos</p>`
+    + `<div class="mx-items">${tarjetas(mixedMailSec())}</div></section>`
+    + `<section><p class="mx-sec-h">Terminal — cadena Bandit</p>`
+    + `<div class="mx-items">${niveles}</div></section>`
+    + `</div>`;
+}
+
+function renderMixed(kind, idx) {
+  const item = mixedEx(kind)[idx];
+  if (!item) { renderMixedList(); return; }
+  MIXED.kind = kind;
+  MIXED.idx = idx;
+  // Historia visible POR NIVEL (spec §3.5): entrar a otro ejercicio no
+  // hereda las líneas del anterior (bug visto en el smoke en vivo).
+  if (MIXED.levelId !== item.id) {
+    MIXED.hist = [];
+    MIXED.levelId = item.id;
+  }
+  ACADEMIA_EVENTS.back = renderMixedList;   // Esc: ejercicio → listado
+  closeAcademiaNotes();
+  const notesBtn = q("[data-ac-notes]");
+  if (notesBtn) notesBtn.hidden = true;
+  setAcademiaCrumb(["Aprende a detectar ataques", "Ejercicios mixtos",
+                    mixedName(kind, idx)]);
+  if (kind === "terminal") renderMixedTerm(item);
+  else renderMixedExercise(kind, item);
+}
+
+function renderMixedExercise(kind, item) {
+  const mode = academiaMode();
+  const judged = MIXED.judged;
+  const parts = [];
+
+  if (kind === "records") {
+    // Mismo mecanismo que acSnippetHtml: numeración a la izquierda y
+    // fila clicable sólo en Avanzado (el correo/log NO se pre-resalta).
+    const pick = mode === "advanced" && !judged;
+    parts.push(`<div class="ac-snip${pick ? " pick" : ""}">`);
+    (item.log || []).forEach((linea, i) => {
+      parts.push(`<div class="ac-row${MIXED.sel === i ? " sel" : ""}"`
+        + ` data-line="${i}">`
+        + `<span class="ac-ln">${i + 1}</span>`
+        + `<span>${acEsc(linea)}</span></div>`);
+    });
+    parts.push("</div>");
+  } else if (item.email) {
+    // Tarjeta-co: cabecera De:/Para:/Asunto: al estilo de la bandeja
+    // de Email Security. El correo NO se resalta: el alumno decide.
+    parts.push(`<div class="ac-mail"><div class="ac-mail-head">`
+      + `<b>De:</b> ${acEsc(item.email.from)} · `
+      + `<b>Para:</b> ${acEsc(item.email.to)} · `
+      + `<b>Asunto:</b> ${acEsc(item.email.subject)}</div>`
+      + `<div class="ac-mail-body">${acEsc(item.email.body)}</div>`);
+    parts.push("</div>");
+  } else if (item.context) {
+    parts.push(`<div class="ac-teach">${mdBlock(item.context)}</div>`);
+  }
+
+  if (judged) {
+    const txt = judged.correct
+      ? "✓ Correcto — lo diste."
+      : "✗ Casi — volvé a mirar el material y probá de nuevo.";
+    parts.push(`<div class="ac-verdict ${judged.correct ? "ok" : "bad"}">`
+      + `${txt}</div>`);
+    parts.push(`<div class="ac-teach">${mdBlock(judged.teach)}</div>`);
+  } else if (mode === "junior") {
+    const junior = item.junior || {};
+    parts.push('<p class="ac-sec">Pregunta</p>');
+    parts.push(`<div class="ac-teach">${acEsc(junior.question || "")}</div>`);
+    parts.push('<div class="ac-opts">'
+      + (junior.options || []).map((o, i) =>
+        `<label><input type="radio" name="mx-jun" value="${i}">`
+        + `<span>${acEsc(o)}</span></label>`).join("")
+      + "</div>");
+    parts.push('<div class="ac-actions">'
+      + '<button class="small" data-mx-judge>Responder</button></div>');
+  } else if (kind === "records") {
+    parts.push('<p class="ac-jun-invite">Marcá la línea obviamente '
+      + 'maliciosa y tocá Verificar.</p>');
+    parts.push(`<div class="ac-actions"><button class="small" data-mx-judge`
+      + (MIXED.sel === null ? " disabled" : "") + `>Verificar</button></div>`);
+  } else {
+    const av = item.advanced || {};
+    parts.push('<p class="ac-sec">Pregunta</p>');
+    parts.push(`<div class="ac-teach">${acEsc(av.question || "")}</div>`);
+    parts.push('<input class="ac-answer" id="mx-answer" type="text" '
+      + 'autocomplete="off" placeholder="Escribí tu respuesta…">');
+    parts.push('<div class="ac-actions">'
+      + '<button class="small" data-mx-judge>Verificar</button></div>');
+  }
+
+  parts.push('<div class="ac-actions"><button class="small ghost" '
+    + 'data-mx-back>← Ejercicios mixtos</button></div>');
+  q("#academia-body").innerHTML = parts.join("");
+}
+
+function renderMixedTerm(item) {
+  const parts = [];
+  parts.push('<p class="ac-sec">Objetivo</p>');
+  parts.push(`<div class="ac-teach">${mdBlock(item.goal || "")}</div>`);
+  // La pista de comandos es de JUNIOR (spec §2.3): en Avanzado el
+  // alumno arma el comando solo.
+  if (academiaMode() === "junior" && (item.commands || []).length) {
+    parts.push('<p class="ac-jun-invite">Pistas:</p>'
+      + '<div class="ac-cmds">'
+      + item.commands.map((c) => `<code>${acEsc(c)}</code>`).join("")
+      + "</div>");
+  }
+  parts.push('<div class="ac-term">'
+    + '<div class="ac-term-out" aria-live="polite"></div>'
+    + '<div class="ac-term-line">'
+    + '<span class="ac-term-ps1">analista@soc:~$</span>'
+    + '<input class="ac-term-in" id="mx-term-in" type="text" '
+    + 'autocomplete="off" spellcheck="false" '
+    + 'aria-label="Comando de la terminal">'
+    + "</div></div>");
+  parts.push('<div class="ac-actions">'
+    + '<button class="small" data-mx-run>Ejecutar</button></div>');
+  if (MIXED.judged && MIXED.judged.correct) {
+    // teach + ✓ recién cuando se cumple el objetivo (spec §3.4):
+    // un comando que no cumple es exploración, no error.
+    parts.push('<div class="ac-verdict ok">✓ Objetivo cumplido.</div>');
+    parts.push(`<div class="ac-teach">${mdBlock(MIXED.judged.teach)}</div>`);
+  }
+  parts.push('<div class="ac-actions"><button class="small ghost" '
+    + 'data-mx-back>← Ejercicios mixtos</button></div>');
+  q("#academia-body").innerHTML = parts.join("");
+  const out = q(".ac-term-out");
+  if (out) out.textContent = MIXED.hist.join("\n");
+  const input = q("#mx-term-in");
+  if (input) input.focus({ preventScroll: true });
+}
+
+async function judgeMixed() {
+  const kind = MIXED.kind;
+  const item = mixedEx(kind)[MIXED.idx];
+  if (!item) return;
+  const mode = academiaMode();
+  const payload = { id: item.id, mode };
+  if (mode === "junior") {
+    const checked = q('input[name="mx-jun"]:checked');
+    if (!checked) {
+      window.SOCConsole.toast("Elegí una opción primero", true);
+      return;
+    }
+    payload.choice = parseInt(checked.value, 10);
+  } else if (kind === "records") {
+    if (MIXED.sel === null) return;          // sin línea no juzga
+    payload.line = MIXED.sel;
+  } else {
+    const campo = q("#mx-answer");
+    const texto = ((campo || {}).value || "").trim();
+    if (!texto) return;                      // vacío: no dispara el POST
+    payload.text = texto;
+  }
+  const r = await api("/api/academy/mixed/judge", payload);
+  if (!r || !r.ok) {
+    window.SOCConsole.toast((r && r.error) || "No se pudo corregir", true);
+    return;
+  }
+  MIXED.judged = { correct: !!r.correct, teach: r.teach || "" };
+  if (SH.mixed) {
+    SH.mixed.progress = r.progress;
+    SH.mixed.chain = r.chain;
+  }
+  renderMixed(kind, MIXED.idx);
+}
+
+async function mixedTermRun() {
+  const input = q("#mx-term-in");
+  const cmd = ((input || {}).value || "").trim();
+  if (!cmd) return;                          // línea vacía: no hace nada
+  if (MIXED.kind !== "terminal") return;
+  const item = mixedEx("terminal")[MIXED.idx];
+  if (!item) return;
+  input.value = "";
+  const r = await api("/api/academy/mixed/judge",
+                      { id: item.id, mode: academiaMode(), command: cmd });
+  if (!r || !r.ok) {
+    window.SOCConsole.toast((r && r.error) || "No se pudo ejecutar", true);
+    return;
+  }
+  MIXED.hist.push(`analista@soc:~$ ${cmd}`);
+  if (r.output) MIXED.hist.push(r.output);
+  if (SH.mixed) {
+    SH.mixed.progress = r.progress;
+    SH.mixed.chain = r.chain;
+  }
+  if (r.correct) {
+    MIXED.judged = { correct: true, teach: r.teach || "" };
+    renderMixedTerm(item);                   // teach + ✓ al cumplir
+    return;
+  }
+  // Sin cumplir: sólo se pinta el output — exploración, no error.
+  const out = q(".ac-term-out");
+  if (out) out.textContent = MIXED.hist.join("\n");
+  const campo = q("#mx-term-in");
+  if (campo) campo.focus({ preventScroll: true });
 }
 
 function renderAcademiaDetail(id) {
@@ -4123,6 +4465,35 @@ function wireAcademia() {
     if (t.closest("[data-ac-back]")) { renderAcademiaList(); return; }
     if (t.closest("[data-ac-unit-prev]")) { goAcademiaUnit(-1); return; }
     if (t.closest("[data-ac-unit-next]")) { goAcademiaUnit(1); return; }
+    if (t.closest("[data-ac-mixed]")) { openMixed(); return; }
+    if (t.closest("[data-mx-back]")) { renderMixedList(); return; }
+    const mx = t.closest("[data-mx-kind]");
+    if (mx) {
+      const kind = mx.dataset.mxKind;
+      const idx = parseInt(mx.dataset.mxIdx, 10);
+      // Candado también en el cliente (el server lo valida igual): el
+      // feedback es inmediato y no se gasta un POST.
+      if (kind === "terminal"
+          && idx >= (((SH.mixed || {}).chain) || {}).unlocked) {
+        window.SOCConsole.toast("Nivel con candado: resolvé el anterior "
+          + "primero.", true);
+        return;
+      }
+      MIXED.sel = null;
+      MIXED.judged = null;
+      renderMixed(kind, idx);
+      return;
+    }
+    if (MIXED.kind && MIXED.kind !== "terminal") {
+      // Filas de registros en Avanzado: MISMA mecánica que las fichas
+      // (ac-snip.pick + data-line), estado aparte en MIXED.
+      const mxrow = t.closest(".ac-row");
+      if (mxrow && q("#academia-body .ac-snip.pick")) {
+        MIXED.sel = parseInt(mxrow.dataset.line, 10);
+        renderMixed(MIXED.kind, MIXED.idx);
+        return;
+      }
+    }
     const card = t.closest(".ac-card");
     if (card && card.dataset.ac) { renderAcademiaDetail(card.dataset.ac); return; }
     const row = t.closest(".ac-row");
@@ -4132,6 +4503,16 @@ function wireAcademia() {
       return;
     }
     if (t.closest("[data-ac-judge]")) judgeAcademia();
+    if (t.closest("[data-mx-judge]")) judgeMixed();
+    if (t.closest("[data-mx-run]")) mixedTermRun();
+  });
+
+  // Terminal: Enter ejecuta el comando (la línea vacía no hace nada —
+  // mixedTermRun corta antes del POST).
+  q("#academia-body").addEventListener("keydown", (ev) => {
+    const t = ev.target;
+    if (!t || t.id !== "mx-term-in") return;
+    if (ev.key === "Enter") { ev.preventDefault(); mixedTermRun(); }
   });
 
   // Toggle de modo: persiste en localStorage y cambia la cara de la
@@ -4144,6 +4525,11 @@ function wireAcademia() {
     ACADEMIA.sel = null;
     ACADEMIA.judged = null;
     if (ACADEMIA.id) renderPractice();
+    if (MIXED.kind) {
+      MIXED.sel = null;
+      MIXED.judged = null;
+      renderMixed(MIXED.kind, MIXED.idx);
+    }
   });
 
   document.addEventListener("keydown", (ev) => {

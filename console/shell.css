@@ -2225,6 +2225,104 @@ button.cred-save:hover:not(:disabled) {
 }
 .ac-actions { display: flex; gap: 10px; align-items: center; }
 
+/* ── v2.38 — Ejercicios mixtos (tarjeta 11, spec mixtos §3.4) ─────────
+   La tarjeta 11 ocupa el ancho completo con acento propio: no compite
+   con el currículo ni se confunde con las 10 fichas. El listado mixto
+   reutiliza .ac-card/.ac-badges; la terminal es un panel monoespaciado
+   con su prompt verde (mismo lenguaje visual que los snippets). */
+.ac-card-mixed {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 7%,
+                        var(--bg-raised, #1b222c));
+}
+.ac-card-mixed h3 { color: var(--accent, #4da3ff); }
+.mx-list { display: flex; flex-direction: column; gap: 16px; }
+.mx-sec-h {
+  margin: 0 0 8px;
+  font: 700 11px/1 var(--mono, ui-monospace, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+.mx-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.ac-lock { opacity: .6; }
+.ac-lock h3 { color: var(--fg-dim, #8b97a6); }
+.ac-answer {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 8px 11px;
+  font-size: 13px;
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+.ac-answer:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+}
+.ac-cmds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.ac-cmds code {
+  padding: 2px 7px;
+  font: 400 11.5px/1.5 var(--mono, ui-monospace, monospace);
+  color: var(--accent, #4da3ff);
+  background: color-mix(in srgb, var(--accent, #4da3ff) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 40%, transparent);
+  border-radius: 3px;
+}
+.ac-mail {
+  margin: 0 0 12px;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+  overflow: hidden;
+}
+.ac-mail-head {
+  padding: 8px 11px;
+  font: 400 12px/1.6 var(--mono, ui-monospace, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-panel, #141a22);
+  border-bottom: 1px solid var(--line, #262e3a);
+}
+.ac-mail-head b { color: var(--fg-dim, #8b97a6); font-weight: 700; }
+.ac-mail-body {
+  padding: 10px 11px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--fg, #d6dde6);
+  white-space: pre-wrap;
+}
+.ac-term {
+  margin: 0 0 12px;
+  padding: 11px 12px;
+  font: 400 12.5px/1.6 var(--mono, ui-monospace, monospace);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r, 4px);
+}
+.ac-term-out {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  color: var(--fg, #d6dde6);
+}
+.ac-term-line { display: flex; gap: 8px; align-items: baseline; }
+.ac-term-ps1 { flex: 0 0 auto; color: var(--ok, #3fb950); font-weight: 700; }
+.ac-term-in {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  font: inherit;
+  color: var(--fg, #d6dde6);
+}
+
 /* Barra de unidades (3 por ficha): centrada, sin pill (regla de casa),
    el contador al medio y las flechas deshabilitadas en los extremos. */
 .ac-nav {
