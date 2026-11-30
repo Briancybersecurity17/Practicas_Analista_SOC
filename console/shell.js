@@ -3852,7 +3852,7 @@ function mixedCardHtml() {
   return `<button class="ac-card ac-card-mixed" data-ac-mixed`
     + ` aria-label="Ejercicios mixtos">`
     + `<h3>Ejercicios mixtos</h3>`
-    + `<p class="ac-full">7 situaciones · 7 registros · 6 correos · 6 niveles</p>`
+    + `<p class="ac-full">15 situaciones · 15 registros · 15 correos · 15 niveles</p>`
     + `<p class="ac-tag">Situaciones, correos, registros y terminal — sin decirte de qué ataque se trata</p>`
     + `</button>`;
 }
