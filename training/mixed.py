@@ -42,9 +42,10 @@ YAML_PATH = Path(__file__).resolve().parent / "mixed-exercises.yaml"
 
 SECCIONES = ["scenarios", "records", "phishing", "terminal"]
 
-# Cantidades mínimas de la spec §2.5 (la cadena de terminal: 6 niveles
-# como el contador «Terminal nivel N/6» del §5).
-CANTIDADES = {"scenarios": 7, "records": 7, "phishing": 6, "terminal": 6}
+# Cantidades mínimas de la spec (Task 1: las listas llegan a 15;
+# Task 3 sube la cadena de terminal de 6 a 15 niveles).
+CANTIDADES = {"scenarios": 15, "records": 15, "phishing": 15,
+              "terminal": 6}
 
 TECNICAS = ["urgencia", "autoridad", "prueba social", "premio", "miedo",
             "personalización"]

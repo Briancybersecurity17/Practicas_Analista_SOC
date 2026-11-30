@@ -14,7 +14,7 @@
 mixed_exercises:
   title: Ejercicios mixtos
 
-  # ── 7 situaciones con contexto (transferencia: sin nombrar la ficha) ──
+  # ── 15 situaciones con contexto (transferencia: sin nombrar la ficha) ──
   scenarios:
     - id: mx-s1
       ref: phishing
@@ -210,7 +210,230 @@ mixed_exercises:
         que lo soportan y se barren los dumps conocidos contra nuestras
         cuentas.
 
-  # ── 7 bloques de registros: el avanzado marca la línea sospechosa ─────
+    - id: mx-s8
+      ref: ransomware
+      context: |
+        Un lunes por la mañana, las estaciones de ventas abren y todos
+        los archivos de trabajo terminan con la extensión «.bloqueado»,
+        con un txt de rescate en el escritorio. El respaldo nocturno de
+        la madrugada también quedó inutilizable: nadie lo corrompió a
+        mano, se borraron sus instantáneas.
+      junior:
+        question: "¿Qué está pasando acá?"
+        options:
+          - "Un cifrado masivo de archivos que además borró las copias de seguridad"
+          - "Un error de disco que corrompió los archivos de la semana"
+          - "Una actualización del sistema que renombró los archivos"
+          - "Un problema del servidor de archivos que perdió permisos"
+        answer: 0
+      advanced:
+        question: "¿Qué buscan lograr y qué dos movimientos lo confirman?"
+        answer:
+          - ["cifra", "cifrado", "bloqueado", "rescate"]
+          - ["copia", "backup", "instant", "borr"]
+      teach: |
+        Miraste el patrón doble: archivos renombrados en masa Y copias
+        destruidas. El cifrado sólo es negocio si no podés volver atrás,
+        por eso el segundo movimiento es apagar las sombras y los
+        respaldos antes de cobrar. Ante esto: aislar la estación, no
+        pagar, y restaurar desde una copia posterior al incidente y
+        verificada.
+    - id: mx-s9
+      ref: dns-tunnel
+      context: |
+        Desde una estación de marketing salen cientos de consultas por
+        segundo a subdominios con nombres de pura aleatoriedad (letras
+        y números) de un dominio externo. Cada consulta viaja con muy
+        pocos bytes, pero el ritmo es constante durante todo el día,
+        incluso cuando la persona no está trabajando.
+      junior:
+        question: "¿Cuál es la explicación más probable?"
+        options:
+          - "Alguien usa el DNS —casi nunca se bloquea— para llevar y traer datos con un servidor externo"
+          - "Un scanner revisando todos los dominios conocidos de la empresa"
+          - "El proveedor de internet con consultas fallidas"
+          - "Un navegador consultando muchos sitios a la vez"
+        answer: 0
+      advanced:
+        question: "¿Qué debilidad explotan y qué observación lo delata?"
+        answer:
+          - ["dns", "resoluci", "túnel", "tunnel"]
+          - ["aleator", "subdomin", "constante", "ritmo"]
+      teach: |
+        Miraste dos cosas: los nombres no los escribe ninguna persona
+        (son generados) y el ritmo no lo produce ningún usuario (es una
+        máquina hablando sola). El DNS rara vez se filtra, así que el
+        atacante lo usa como cañería. La señal no es una consulta rara
+        sino el patrón: subdominio aleatorio + frecuencia constante +
+        bytes de ida y vuelta.
+    - id: mx-s10
+      ref: insider
+      context: |
+        Una persona de RRHH accede a carpetas de expedientes de otros
+        sectores fuera de su horario habitual, entre las 22:00 y las
+        23:30, varios días seguidos. En el sistema figura que su baja
+        voluntaria se hace efectiva el viernes de esta semana.
+      junior:
+        question: "¿Qué está pasando acá?"
+        options:
+          - "Un acceso que puede ser legítimo pero rompe el patrón, con indicios de llevarse datos"
+          - "Un ataque externo que robó la sesión de la usuaria"
+          - "Un error de permisos que heredó la carpeta de expedientes"
+          - "La rutina de respaldo nocturna que copia todo"
+        answer: 0
+      advanced:
+        question: "¿Qué tres datos juntos hacen sospechar y de quién es el riesgo?"
+        answer:
+          - ["fuera de horario", "patrón", "22:00", "noche"]
+          - ["baja", "renuncia", "expediente", "se lleva"]
+      teach: |
+        Miraste el cruce de tres señales: acceso a lo que no es de su
+        área, a horas que no usa, y un calendario de salida cercano.
+        Ninguna sola basta — el permiso existía y el horario no es
+        delito — pero juntas describen la oportunidad y la intención.
+        El material te dijo que el riesgo interno se mide contra el
+        patrón propio del usuario, no contra una lista de prohibidos.
+    - id: mx-s11
+      ref: supply-chain
+      context: |
+        Después de una actualización de rutina de la herramienta de
+        facturación (vendedor conocido, descargada del sitio oficial),
+        el programa empezó a enviar paquetes a un destino que no
+        aparece en ninguna documentación. El hash del instalador
+        publicado en el sitio del vendedor no coincide con el que se
+        ejecutó en la máquina.
+      junior:
+        question: "¿Cuál es la explicación más probable?"
+        options:
+          - "El paquete de actualización fue intervenido antes de llegar a la máquina"
+          - "La herramienta siempre se comunicó con ese destino"
+          - "Un virus del navegador infectó el instalador después de bajarlo"
+          - "El sitio oficial publicó mal el hash por un error"
+        answer: 0
+      advanced:
+        question: "¿Por qué es grave y qué delata la manipulación?"
+        answer:
+          - ["actualiz", "proveedor", "cadena", "confianza"]
+          - ["hash", "documentaci", "destino", "coincide"]
+      teach: |
+        Miraste la cadena de confianza: el archivo llegó por el canal
+        oficial y igual terminó distinto a lo publicado. Ese desfasaje
+        de hash es la prueba material de que alguien lo tocó en el
+        camino — el proveedor no lo hizo a propósito, le intervenieron
+        la distribución. La lección: la confianza se verifica con
+        hashes y firmas, no con el nombre del vendedor.
+    - id: mx-s12
+      ref: priv-esc
+      context: |
+        En una estación, una cuenta común que sólo usa el navegador
+        aparece ejecutando procesos con permisos de administrador. Al
+        consultar el nivel de seguridad de la cuenta, el sistema
+        muestra un privilegio de depuración activo que esa cuenta no
+        debería tener en absoluto.
+      junior:
+        question: "¿Qué está pasando acá?"
+        options:
+          - "Algo elevó los permisos de una cuenta común sin autorización"
+          - "La cuenta es administradora desde siempre"
+          - "Un error del visor de seguridad que muestra datos viejos"
+          - "El navegador necesita permisos elevados para funcionar"
+        answer: 0
+      advanced:
+        question: "¿Qué debilidad explotan y cómo se consolida el control?"
+        answer:
+          - ["eleva", "privilegio", "administrador", "permisos"]
+          - ["depur", "debug", "token", "proceso"]
+      teach: |
+        Miraste la distancia entre el rol y el privilegio: una cuenta
+        de usuario común con un privilegio de depuración encendido es
+        una escalada ya consumada, no una configuración rara. El
+        material te dijo que el atacante no necesita romper nada si
+        puede subir de nivel: consolida el control elevando permisos
+        y desde arriba lee, instala y persiste.
+    - id: mx-s13
+      ref: dropper
+      context: |
+        Al abrir un documento de una compra, el archivo pide
+        «habilitar contenido» y, acto seguido, aparece un proceso que
+        baja un ejecutable desde una URL corta y lo ejecuta. El
+        documento venía adjunto a un correo de un supuesto proveedor
+        con el pedido como excusa.
+      junior:
+        question: "¿Qué está pasando acá?"
+        options:
+          - "Un documento que descarga y ejecuta código al habilitar contenido"
+          - "La actualización automática del editor de textos"
+          - "Un macro legítimo de la plantilla de compras"
+          - "El antivirus que aísla el archivo para analizarlo"
+        answer: 0
+      advanced:
+        question: "¿Qué dos pasos encadena el ataque y cuál es el engaño previo?"
+        answer:
+          - ["macro", "habilitar", "documento", "ejecuta"]
+          - ["descarga", "url", "baja", "adjunto"]
+      teach: |
+        Miraste la escalera completa: el correo da el contexto (el
+        pedido), el documento pide habilitar contenido, y ahí recién
+        empieza la descarga. Cada escalón es voluntario del usuario,
+        por eso funciona el engaño. El material te dijo que la macro no
+        es el problema — es la puerta: lo que importa es qué baja y
+        ejecuta después.
+    - id: mx-s14
+      ref: cryptominer
+      context: |
+        Una estación de diseño que siempre estuvo tranquila ahora
+        tiene el procesador al 100% de madrugada y mantiene conexiones
+        salientes hacia un puerto poco común de un servicio externo.
+        Al bajar el proceso desde el gestor de tareas, a los minutos
+        vuelve a aparecer solo.
+      junior:
+        question: "¿Cuál es la explicación más probable?"
+        options:
+          - "Un minero de criptomonedas instalado que usa la máquina sin permiso"
+          - "Un render largo del equipo de diseño"
+          - "El respaldo nocturno que comprime archivos"
+          - "Una actualización del sistema corriendo en segundo plano"
+        answer: 0
+      advanced:
+        question: "¿Qué delata el uso no autorizado de la máquina?"
+        answer:
+          - ["cpu", "procesador", "100", "recursos"]
+          - ["puerto", "conexión externa", "minero", "vuelve"]
+      teach: |
+        Miraste tres indicios juntos: recursos al tope sin tarea
+        conocida, un puerto externo raro y un proceso que resucita. El
+        material te dijo que el minero no esconde su hambre de CPU ni
+        su conversión con el pool — lo que sí intenta es volver después
+        de cada cierre. La señal es el ciclo, no el pico aislado.
+    - id: mx-s15
+      ref: c2
+      context: |
+        Desde una estación salen conexiones a un mismo dominio externo
+        cada 60 segundos, día y noche, con paquetes de tamaño casi
+        idéntico. El dominio se registró hace tres semanas y no está en
+        ninguna lista interna de servicios conocidos.
+      junior:
+        question: "¿Qué está pasando acá?"
+        options:
+          - "Una comunicación periódica y regular con un servidor de atacante"
+          - "El monitoreo interno consultando un servicio caído"
+          - "Un reloj sincronizando la hora con un servidor externo"
+          - "El navegador con una pestaña abierta"
+        answer: 0
+      advanced:
+        question: "¿Qué dos características del tráfico la delatan?"
+        answer:
+          - ["periódic", "cada 60", "regular", "constante"]
+          - ["dominio", "registr", "externo", "desconocido"]
+      teach: |
+        Miraste el pulso: cada 60 segundos, mismo tamaño, sin importar
+        qué haga la persona. Nada legítimo tiene ese reloj tan
+        regular — es el latido de un programita preguntando si hay
+        órdenes. El material te dijo que el beaconing se caza con la
+        regularidad temporal y el dominio fresco, no con el contenido
+        de los paquetes.
+
+  # ── 15 bloques de registros: el avanzado marca la línea sospechosa ─────
   records:
     - id: mx-r1
       ref: c2
@@ -419,7 +642,246 @@ mixed_exercises:
         y el SMB interno son ruido legítimo; el delta de volumen contra
         un servicio de acceso es la métrica que nunca falla.
 
-  # ── 6 correos: una técnica social por ejercicio (tarjeta-correo) ─────
+    - id: mx-r8
+      ref: ransomware
+      log:
+        - "2026-11-24 03:00:14 estacion-07: respaldo programado: inicio de copia"
+        - "2026-11-24 03:00:31 estacion-07: 4624 sesión de la cuenta de servicio respaldo"
+        - "2026-11-24 03:01:02 estacion-07: 4688 nuevo proceso: svchost.exe -k LocalSystem"
+        - "2026-11-24 03:01:40 estacion-07: lectura de 214 archivos de /documentos/ventas"
+        - "2026-11-24 03:02:11 estacion-07: 4688 nuevo proceso: cmd.exe /c vssadmin delete shadows /all /quiet"
+        - "2026-11-24 03:03:05 estacion-07: escritura de 3 archivos en /documentos/ventas"
+        - "2026-11-24 03:04:22 estacion-07: respaldo programado: copia finalizada (2.1 GB)"
+        - "2026-11-24 07:58:10 estacion-07: 4624 sesión de la usuaria de ventas"
+        - "2026-11-24 08:00:44 estacion-07: 4688 nuevo proceso: excel.exe"
+        - "2026-11-24 08:01:12 estacion-07: 4688 nuevo proceso: outlook.exe"
+      suspicious: [4]
+      junior:
+        question: "¿Qué línea hay que investigar primero y por qué?"
+        options:
+          - "La de 03:02:11: un comando que borra todas las instantáneas dejan al equipo sin vuelta atrás"
+          - "La de 03:01:02: svchost.exe aparece en todo arranque de Windows"
+          - "La de 03:04:22: un respaldo de 2.1 GB es tamaño normal"
+          - "La de 08:00:44: abrir Excel a primera hora es rutina"
+        answer: 0
+      teach: |
+        Miraste la intención del comando, no el ruido: leer y escribir
+        durante un respaldo es lo de siempre, pero `delete shadows /all`
+        apaga el mecanismo de recuperación de Windows. El material te
+        dijo que ese es el movimiento previo al cifrado — el atacante
+        primero se asegura de que no haya vuelta atrás. Es la línea que
+        convierte una anomalía en incidente.
+    - id: mx-r9
+      ref: dns-tunnel
+      log:
+        - "2026-11-25 09:14:02 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)"
+        - "2026-11-25 09:14:05 dns01: query A correo-electronico.test -> 10.66.8.12 (NOERROR)"
+        - "2026-11-25 09:14:07 dns01: query A cdn-ventas.test -> 10.66.8.44 (NOERROR)"
+        - "2026-11-25 09:14:09 dns01: query TXT f4k9x2m7q1w8z3r6t9y2u4i6o8p1a3s5d7f.g9h2j4k6.test len=512 (NOERROR)"
+        - "2026-11-25 09:14:11 dns01: query A descargas-internas.test -> 10.66.8.31 (NOERROR)"
+        - "2026-11-25 09:14:14 dns01: query A boletin-semanal.test -> 10.66.8.50 (NOERROR)"
+        - "2026-11-25 09:14:16 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)"
+        - "2026-11-25 09:14:19 dns01: query A archivos-empresa.test -> 10.66.8.61 (NOERROR)"
+        - "2026-11-25 09:14:21 dns01: query A cdn-ventas.test -> 10.66.8.44 (NOERROR)"
+        - "2026-11-25 09:14:24 dns01: query A correo-electronico.test -> 10.66.8.12 (NOERROR)"
+      suspicious: [3]
+      junior:
+        question: "¿Qué consulta del bloque es la que hay que investigar?"
+        options:
+          - "La de 09:14:09: un TXT de nombre aleatorio enorme no corresponde a ningún servicio conocido"
+          - "La de 09:14:02: las consultas a pagos nunca deberían resolverse por DNS"
+          - "La de 09:14:14: el boletín semanal genera tráfico sospechoso"
+          - "La de 09:14:24: cualquier consulta repetida es un indicio"
+        answer: 0
+      teach: |
+        Miraste la forma y el tamaño: un subdominio de puro ruido
+        aleatorio con una consulta TXT de 512 bytes (el máximo
+        permitido) no lo hace ninguna persona ni ningún servicio
+        legítimo. Las A cortas a dominios conocidos son el telón de
+        fondo. El material te dijo que el túnel por DNS se delata con
+        consultas grandes y nombres generados, no con el error de
+        resolución.
+    - id: mx-r10
+      ref: insider
+      log:
+        - "2026-11-25 09:02:11 rrhh-01: 4624 sesión de rrhh (inicio de jornada)"
+        - "2026-11-25 10:31:07 rrhh-01: lectura de /expedientes/contratos (área propia)"
+        - "2026-11-25 11:45:52 rrhh-01: escritura de /expedientes/nominas (área propia)"
+        - "2026-11-25 14:20:18 rrhh-01: 4634 cierre de sesión de rrhh"
+        - "2026-11-25 18:04:30 rrhh-01: 4624 sesión de diseno (usuario distinto)"
+        - "2026-11-25 18:47:55 rrhh-01: lectura de /diseno/plantillas (área propia)"
+        - "2026-11-25 21:59:44 rrhh-01: 4624 sesión de rrhh (fuera de horario)"
+        - "2026-11-25 22:48:03 rrhh-01: lectura de 96 archivos en /ventas/presupuestos (área ajena)"
+        - "2026-11-25 22:52:31 rrhh-01: 4634 cierre de sesión de rrhh"
+        - "2026-11-26 08:01:09 rrhh-01: 4624 sesión de rrhh (inicio de jornada)"
+      suspicious: [7]
+      junior:
+        question: "¿Qué línea hay que investigar y por qué?"
+        options:
+          - "La de 22:48: lee expedientes de otra sección, fuera del horario habitual de la usuaria"
+          - "La de 21:59: iniciar sesión tarde es siempre un incidente"
+          - "La de 10:31: leer expedientes es la tarea diaria del área"
+          - "La de 18:47: el acceso de diseño a sus plantillas es raro"
+        answer: 0
+      teach: |
+        Miraste el cruce de dos ejes: qué carpeta y a qué hora. Leer
+        expedientes del propio área a las 10:31 es el trabajo; leer 96
+        archivos de otra sección a las 22:48 no lo es. El material te
+        dijo que el riesgo interno no se caza con una lista de
+        prohibidos sino contra el patrón propio del usuario — acá la
+        sesión nocturna sólo da la oportunidad, el área ajena delata la
+        intención.
+    - id: mx-r11
+      ref: supply-chain
+      log:
+        - "2026-11-26 08:00:12 fact-01: inventario: herramienta de facturación v4.2.1 verificada"
+        - "2026-11-26 09:14:03 fact-01: descarga de actualización desde el sitio del vendedor"
+        - "2026-11-26 09:15:47 fact-01: verificación de firma digital: correcta"
+        - "2026-11-26 09:16:20 fact-01: instalación de la actualización v4.3.0"
+        - "2026-11-26 09:18:55 fact-01: hash del instalador ejecutado: 9f3a7c21 (publicado: c71d04be)"
+        - "2026-11-26 09:20:11 fact-01: 4688 nuevo proceso: facturacion.exe"
+        - "2026-11-26 09:21:02 fact-01: conexión saliente a updates-vendedor.test:443 (destino documentado)"
+        - "2026-11-26 09:25:30 fact-01: generación de 12 comprobantes de prueba"
+        - "2026-11-26 10:02:14 fact-01: inventario: sin cambios desde la instalación"
+        - "2026-11-26 11:40:58 fact-01: 4634 cierre de sesión del operador"
+      suspicious: [4]
+      junior:
+        question: "¿Qué línea confirma que algo se tocó en el camino?"
+        options:
+          - "La de 09:18:55: el hash ejecutado no coincide con el publicado por el vendedor"
+          - "La de 09:14:03: toda descarga de actualización es sospechosa"
+          - "La de 09:15:47: la firma digital nunca se debería verificar"
+          - "La de 09:21:02: conectarse al sitio del vendedor es anómalo"
+        answer: 0
+      teach: |
+        Miraste la prueba material: la firma dio correcta (el canal
+        parecía legítimo) pero el hash ejecutado difiere del publicado.
+        Ese desfasaje es la única línea que no puede explicarse con
+        errores ni con ruido: alguien reemplazó el archivo después de
+        la verificación. El material te dijo que en una cadena de
+        suministro la confianza se audita con hashes, no con el nombre
+        del proveedor.
+    - id: mx-r12
+      ref: priv-esc
+      log:
+        - "2026-11-26 09:02:40 est-11: 4624 sesión de ventas"
+        - "2026-11-26 09:03:15 est-11: 4688 nuevo proceso: chrome.exe (usuario ventas)"
+        - "2026-11-26 09:31:22 est-11: 4688 nuevo proceso: chrome.exe (usuario ventas)"
+        - "2026-11-26 09:44:08 est-11: 4672 privilegios especiales asignados a ventas (cuenta sin administración)"
+        - "2026-11-26 10:02:51 est-11: 4688 nuevo proceso: notepad.exe (usuario ventas)"
+        - "2026-11-26 10:15:33 est-11: 4634 cierre de sesión de ventas"
+        - "2026-11-26 10:16:02 est-11: 4624 sesión de diseno"
+        - "2026-11-26 10:17:44 est-11: 4688 nuevo proceso: illustrator.exe (usuario diseno)"
+        - "2026-11-26 11:04:19 est-11: 4634 cierre de sesión de diseno"
+        - "2026-11-26 12:30:07 est-11: 4688 nuevo proceso: backup-agent.exe (servicio)"
+      suspicious: [3]
+      junior:
+        question: "¿Qué línea marca el incidente?"
+        options:
+          - "La de 09:44:08: una cuenta sin administración recibe privilegios especiales en plena sesión"
+          - "La de 09:03:15: abrir el navegador genera eventos 4688"
+          - "La de 10:17:44: el proceso de diseño es de la usuaria del área"
+          - "La de 12:30:07: el servicio de respaldo corre como servicio"
+        answer: 0
+      teach: |
+        Miraste la distancia entre el rol y el privilegio: la cuenta
+        «ventas» sólo debería abrir navegador y hojas de cálculo, y el
+        4672 le asigna privilegios especiales a mitad de la jornada. El
+        material te dijo que ese desfasaje ES la escalada — no hace
+        falta ver el proceso que lo aprovechó para saber que alguien
+        subió de nivel sin autorización.
+    - id: mx-r13
+      ref: dropper
+      log:
+        - "2026-11-27 10:02:11 comp-03: 4688 nuevo proceso: winword.exe (documento: pedido-8821.docm)"
+        - "2026-11-27 10:02:35 comp-03: winword.exe habilita contenido del documento (aceptado por el usuario)"
+        - "2026-11-27 10:02:38 comp-03: 4688 nuevo proceso: wscript.exe"
+        - "2026-11-27 10:02:41 comp-03: lectura del script embebido en el documento"
+        - "2026-11-27 10:02:44 comp-03: 4688 nuevo proceso: powershell.exe -nop -w hidden (descarga: http://acortador-verificar.test/x7k2)"
+        - "2026-11-27 10:02:49 comp-03: archivo temporal update.tmp creado (182 KB)"
+        - "2026-11-27 10:02:51 comp-03: 4688 nuevo proceso: update.tmp"
+        - "2026-11-27 10:05:12 comp-03: 4624 sesión de compras"
+        - "2026-11-27 10:31:40 comp-03: 4688 nuevo proceso: excel.exe"
+        - "2026-11-27 11:02:55 comp-03: 4634 cierre de sesión de compras"
+      suspicious: [4]
+      junior:
+        question: "¿Qué línea muestra que el documento bajó código?"
+        options:
+          - "La de 10:02:11: winword.exe es el proceso normal al abrir un documento"
+          - "La de 10:02:38: wscript.exe puede corresponder a un componente del sistema"
+          - "La de 10:02:44: powershell bajando un archivo desde una URL corta es la descarga"
+          - "La de 10:31:40: excel.exe en horario laboral es rutina"
+        answer: 0
+      teach: |
+        Miraste la cadena completa: documento → contenido habilitado →
+        script → descarga → ejecución. La línea que confirma el bajón
+        de código es la del powershell con la URL corta — todo lo
+        anterior es preparación, lo que sigue es el cargamento
+        corriendo. El material te dijo que el dropper se caza en el
+        tramo donde un proceso conocido empieza a hablar con la red
+        para traer algo que después se ejecuta solo.
+    - id: mx-r14
+      ref: cryptominer
+      log:
+        - "2026-11-27 02:14:07 est-09: conexión saliente 198.51.100.21:443 establecida"
+        - "2026-11-27 02:14:31 est-09: conexión saliente 198.51.100.21:443 establecida"
+        - "2026-11-27 02:15:02 est-09: 4688 nuevo proceso: diseno-render.exe"
+        - "2026-11-27 02:15:44 est-09: uso de CPU: 98% (proceso diseno-render.exe)"
+        - "2026-11-27 02:16:10 est-09: conexión saliente 192.0.2.55:3333 establecida"
+        - "2026-11-27 02:17:33 est-09: uso de CPU: 71% (proceso diseno-render.exe)"
+        - "2026-11-27 02:18:02 est-09: 4688 nuevo proceso: backup-agent.exe"
+        - "2026-11-27 02:30:19 est-09: uso de CPU: 4% (sistema)"
+        - "2026-11-27 06:59:41 est-09: 4624 sesión de diseno"
+        - "2026-11-27 07:02:15 est-09: 4688 nuevo proceso: chrome.exe"
+      suspicious: [4]
+      junior:
+        question: "¿Qué conexión delata el uso no autorizado de la máquina?"
+        options:
+          - "La de 02:16:10: el puerto 3333 es clásico de los pools de minado, no de servicios internos"
+          - "La de 02:14:07: toda conexión saliente por 443 es sospechosa"
+          - "La de 02:15:44: un render de madrugada explica el uso de CPU"
+          - "La de 02:18:02: el respaldo nocturno corre como servicio"
+        answer: 0
+      teach: |
+        Miraste el destino, no el volumen: el 443 a la misma IP es
+        tráfico de trabajo y el render de madrugada cabe en el
+        horario del equipo. El 3333 hacia una IP externa a las 02:16
+        es el que no tiene explicación laboral — ese puerto es el
+        idioma por defecto de los pools de minado. El material te
+        dijo que el minero se delata por a dónde habla, no por cuánto
+        procesa.
+    - id: mx-r15
+      ref: webshell
+      log:
+        - "2026-11-28 08:02:14 web01: GET /imagenes/catalogo.png 200 84KB from 198.51.100.10"
+        - "2026-11-28 08:14:33 web01: GET /productos/lista 200 22KB from 198.51.100.10"
+        - "2026-11-28 09:47:02 web01: POST /contacto/envio 200 1KB from 192.0.2.77"
+        - "2026-11-28 03:14:08 web01: POST /uploads/imagenes/resultado.aspx 200 18 from 198.51.100.99"
+        - "2026-11-28 08:03:19 web01: GET /imagenes/catalogo.png 200 84KB from 198.51.100.10"
+        - "2026-11-28 09:15:52 web01: GET /productos/ficha-4471 200 9KB from 192.0.2.77"
+        - "2026-11-28 11:40:27 web01: GET /css/base.css 200 4KB from 198.51.100.10"
+        - "2026-11-28 12:04:36 web01: POST /contacto/envio 200 1KB from 192.0.2.77"
+        - "2026-11-28 14:22:09 web01: GET /imagenes/banner.png 200 310KB from 198.51.100.10"
+        - "2026-11-28 15:58:44 web01: GET /productos/lista 200 22KB from 192.0.2.77"
+      suspicious: [3]
+      junior:
+        question: "¿Qué línea hay que investigar?"
+        options:
+          - "La de 03:14:08: un POST de 18 bytes a una página .aspx a las 3 de la mañana desde una IP que nunca apareció"
+          - "La de 09:47:02: el formulario de contacto recibe POSTs"
+          - "La de 08:14:33: el catálogo se pide varias veces por sesión"
+          - "La de 14:22:09: el banner de 310 KB es tráfico pesado"
+        answer: 0
+      teach: |
+        Miraste tres rarezas en la misma línea: horario sin usuarios,
+        una IP que no vuelve a aparecer en todo el día, y un POST
+        minúsculo a una página de administración que nadie debería
+        tocar por HTTP. Es la firma clásica de una web shell: el
+        atacante sube su puerta por una ruta de subida y la llama con
+        poco texto. El material te dijo que el ataque no se ve en el
+        volumen sino en quién, cuándo y a qué endpoint toca.
+
+  # ── 15 correos: una técnica social por ejercicio (tarjeta-correo) ─────
   phishing:
     - id: mx-p1
       technique: urgencia
@@ -635,6 +1097,347 @@ mixed_exercises:
         primero te convencen con lo tuyo, después te pasan el link. Lo
         que se verifica siempre es el dominio del enlace, no la
         veracidad de tus propios datos.
+
+    - id: mx-p7
+      technique: urgencia
+      email:
+        from: "cobranzas@facturas-vencidas-48hs.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Factura 8821 vence hoy: pago inmediato"
+        body: |
+          Estimado equipo de Comercio Sur:
+
+          La factura 8821 por servicios vence hoy a las 17:00 y no
+          registra pago. De no acreditarse antes del cierre, el
+          servicio quedará suspendido y se aplicará un recargo
+          automático del 15%.
+
+          Ingresá al portal y liquidá la deuda para evitar la
+          suspensión.
+
+          — Cobranzas
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: las cobranzas siempre apuran así"
+          - "Phishing por autoridad"
+          - "Phishing por urgencia"
+          - "Phishing por premio"
+        answer: 2
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["urgenci", "apuro", "vence", "inmediato"]
+          - ["recargo", "suspensi", "cierre", "plazo"]
+      teach: |
+        Miraste el reloj y la amenaza pegada: una fecha que cierra hoy
+        y un castigo automático si no pagás ya. El material te dijo
+        que la urgencia funciona porque te saca el tiempo de verificar
+        — nadie llama al supuesto cobrador con el cierre encima. La
+        pista no es el monto (puede ser real) sino el plazo diseñado
+        para que no consultes.
+    - id: mx-p8
+      technique: miedo
+      email:
+        from: "aduana@envios-retenidos-ley.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Tu paquete retenido: paga el impuesto o se destruye"
+        body: |
+          Aviso de la Aduana Central:
+
+          Tu envío internacional quedó retenido por falta de pago del
+          impuesto de importación. Si en 24 horas no abonás los
+          $45.000, el paquete será destruido según el artículo 214 y
+          no podrás reclamar.
+
+          Pagá aquí mismo para liberar la entrega:
+          https://aduana-pagos-liberacion.test/pago
+
+          — Aduana Central
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Phishing por premio"
+          - "Legítimo: la aduana avisa antes de destruir"
+          - "Phishing por autoridad"
+          - "Phishing por miedo"
+        answer: 3
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["miedo", "destru", "amenaza", "plazo"]
+          - ["enlace", "portal", "pag", "dominio"]
+      teach: |
+        Miraste el castigo prometido: destrucción en 24 horas y sin
+        reclamo posible. El material te dijo que el miedo apura la
+        decisión, pero acá la pista dura es otra: una aduana nunca
+        cobra por un enlace de correo — el pago de impuestos se hace
+        por el canal oficial. La amenaza sólo sirve para que no
+        verifiques el dominio.
+    - id: mx-p9
+      technique: prueba social
+      email:
+        from: "rrhh@comercio-sur.test"
+        to: "equipo@comercio-sur.test"
+        subject: "Encuesta de clima: ya 300 personas respondieron"
+        body: |
+          Equipo:
+
+          La encuesta de clima laboral ya lleva 300 respuestas. El
+          87% calificó la gestión como excelente y sólo falta tu
+          opinión para cerrar el informe anual.
+
+          Respondé en menos de 2 minutos:
+          https://encuestas-clima.interno-avisos.test/form
+
+          El cierre es mañana. ¡Sumate!
+
+          — Recursos Humanos
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: RRHH siempre consulta al equipo"
+          - "Phishing por premio"
+          - "Phishing por urgencia"
+          - "Phishing por prueba social"
+        answer: 3
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["prueba social", "300", "respond", "mayoría"]
+          - ["enlace", "externo", "dominio", "cierre"]
+      teach: |
+        Miraste la presión del rebaño: 300 respuestas y un 87% que ya
+        opinó por vos. El material te dijo que la prueba social te
+        baja la guardia con la aprobación de los demás, y funciona
+        mejor cuanto más apurado te deja el cierre. La contradicción
+        está en el origen: un correo «interno» que apunta a un dominio
+        que no es de la empresa.
+    - id: mx-p10
+      technique: urgencia
+      email:
+        from: "seguridad@actualizacion-obligatoria.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Actualización de seguridad obligatoria: 2 horas"
+        body: |
+          Lucía:
+
+          Detectamos una vulnerabilidad crítica en tu cuenta. Debés
+          instalar la actualización de seguridad en las próximas 2
+          horas o tu acceso será bloqueado automáticamente por
+          política.
+
+          Descargá el parche desde el enlace y reiniciá la estación:
+
+          — Equipo de Seguridad
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Phishing por urgencia"
+          - "Legítimo: los parches se instalan siempre ahorita"
+          - "Phishing por premio"
+          - "Phishing por autoridad"
+        answer: 0
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["urgenci", "2 horas", "automático", "apuro"]
+          - ["enlace", "parche", "descarg", "externo"]
+      teach: |
+        Miraste el plazo imposible: dos horas para instalar algo que
+        nadie te avisó que existía. El material te dijo que los
+        parches reales llegan por el gestor de la empresa, con
+        ventana de mantenimiento, no por un correo que te amenaza con
+        bloquearte. El apuro es el mecanismo: te deja sin tiempo de
+        preguntar si la actualización existe.
+    - id: mx-p11
+      technique: miedo
+      email:
+        from: "alertas@banco-cuenta-bloqueo.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Tu cuenta bancaria será suspendida por inactividad"
+        body: |
+          Estimada Lucía:
+
+          Por un período superior a 90 días sin movimientos, tu
+          cuenta bancaria será suspendida y los fondos transferidos
+          al Estado si no regularizás tu situación hoy.
+
+          Verificá tu identidad desde el enlace para mantener la
+          cuenta activa:
+
+          — Departamento de Cumplimiento
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: los bancos avisan antes de suspender"
+          - "Phishing por miedo"
+          - "Phishing por autoridad"
+          - "Phishing por prueba social"
+        answer: 1
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["miedo", "suspens", "fondos", "estado"]
+          - ["enlace", "verific", "datos", "dominio"]
+      teach: |
+        Miraste la amenaza patrimonial: te quedás sin cuenta y con
+        los fondos retenidos si no actuás hoy. El material te dijo
+        que el miedo financiero es el más eficiente porque nadie deja
+        pasar una amenaza sobre su plata. La pista de verificación no
+        es el tono: ningún banco pide «verificar identidad» por un
+        enlace de correo — siempre es su propia web la que lo pide.
+    - id: mx-p12
+      technique: premio
+      email:
+        from: "premios@sorteo-ganadores-finales.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "¡Ganaste! Tu premio de $800.000 te espera"
+        body: |
+          Felicitaciones Lucía:
+
+          Tu número fue seleccionado en el sorteo anual de clientes
+          y has ganado $800.000. Para cobrar, confirmá tus datos
+          bancarios en las próximas 48 horas o el premio se anula y
+          se sortea de nuevo.
+
+          Reclamá tu premio aquí:
+
+          — Promociones
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: los clientes ganan sorteos"
+          - "Phishing por urgencia"
+          - "Phishing por premio"
+          - "Phishing por miedo"
+        answer: 2
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["premio", "ganaste", "sorteo", "recompensa"]
+          - ["datos bancarios", "confirmar", "48 horas", "enlace"]
+      teach: |
+        Miraste la ganancia y el precio: un premio enorme cuyos
+        datos bancarios tenés que «confirmar» para cobrar. El material
+        te dijo que el premio es el anzuelo clásico — nadie gana algo
+        para lo que no se inscribió — pero el delate duro es el
+        pedido: un sorteo legítimo jamás necesita tu clave ni tus
+        datos por correo.
+    - id: mx-p13
+      technique: premio
+      email:
+        from: "becas@convocatoria-nacional-2026.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Seleccionada para la beca completa de formación"
+        body: |
+          Lucía:
+
+          Felicitaciones: fuiste preseleccionada para la beca de
+          formación completa (valor $2.400.000), con cupos limitados
+          a 50 personas en todo el país.
+
+          Para confirmar tu lugar aboná el trámite de inscripción de
+          $12.000 en las próximas 24 horas. Si no confirmás, la
+          beca pasa a la siguiente persona de la lista.
+
+          — Comisión de Becas
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Phishing por urgencia"
+          - "Legítimo: las becas se confirman con un trámite"
+          - "Phishing por autoridad"
+          - "Phishing por premio"
+        answer: 3
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["premio", "beca", "ganar", "seleccion"]
+          - ["pago", "trámite", "inscripción", "24 horas"]
+      teach: |
+        Miraste el premio envuelto en un trámite: una beca valiosa
+        que sólo tenés si pagás «la inscripción» ya. El material te
+        dijo que el premio combina ganancia y apuro — acá las dos
+        técnica se apoyan, pero la que manda es la promesa de algo
+        gratis que exige un pago por adelantado. Ese es el criterio:
+        nada premiado te pide plata por cobrar.
+    - id: mx-p14
+      technique: autoridad
+      email:
+        from: "soporte@mesa-de-ayuda-interna.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Solicitud de acceso: tu estación requiere revisión"
+        body: |
+          Lucía:
+
+          Somos el equipo de soporte técnico. Detectamos actividad
+          anómala en tu estación y necesitamos revisarla con
+          urgencia. Para no interrumpir tu trabajo, pasanos tu
+          usuario y clave temporal por este correo y nosotros nos
+          encargamos del resto.
+
+          No respondas a este mensaje si ya se solucionó.
+
+          — Mesa de Ayuda
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Legítimo: soporte siempre pide credenciales"
+          - "Phishing por premio"
+          - "Phishing por prueba social"
+          - "Phishing por autoridad"
+        answer: 3
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["autoridad", "soporte", "técnico", "revisar"]
+          - ["credencial", "clave", "usuario", "pedir"]
+      teach: |
+        Miraste el disfraz del rol: un «soporte» que te escribe para
+        pedirte usuario y clave temporal. El material te dijo que la
+        autoridad funciona porque cuestionar al que dice arreglar tu
+        equipo se siente de mala fe. Pero ningún equipo de soporte
+        real — interno ni externo — acepta credenciales por correo:
+        ese pedido es la técnica entera, sin adornos.
+    - id: mx-p15
+      technique: personalización
+      email:
+        from: "contacto@servicio-cliente-sur.test"
+        to: "lucia.mendez@comercio-sur.test"
+        subject: "Lucía, actualizá los datos de tu pedido 4471"
+        body: |
+          Hola Lucía:
+
+          Recibimos tu pedido 4471 del 14 de noviembre a nombre de
+          Lucía Méndez, con envío a Av. Sur 1240. Sólo nos falta
+          confirmar un dato para despacharlo.
+
+          Completá la confirmación en el portal de clientes y tu
+          pedido sale hoy:
+
+          — Servicio al Cliente
+      junior:
+        question: "¿Qué es este correo y con qué técnica?"
+        options:
+          - "Phishing por personalización"
+          - "Legítimo: conocen mis datos, es real"
+          - "Phishing por urgencia"
+          - "Phishing por autoridad"
+        answer: 0
+      advanced:
+        question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
+        answer:
+          - ["personaliz", "nombre", "pedido", "datos propios"]
+          - ["enlace", "portal", "confirmar", "dominio"]
+      teach: |
+        Miraste los datos tuyos en el cuerpo: nombre, número de
+        pedido, fecha y dirección. El material te dijo que esa
+        precisión no prueba la autenticidad — tus datos circulan en
+        filtraciones y bases compradas, y la personalización existe
+        justo para bajarte la guardia antes del link. Lo que se
+        verifica siempre es el dominio del enlace, no lo bien que te
+        conocen.
 
   # ── Cadena de terminal tipo Bandit (Task 3): 6 niveles, T0 siempre
   #    desbloqueado; resolver uno habilita al siguiente ───────────────
