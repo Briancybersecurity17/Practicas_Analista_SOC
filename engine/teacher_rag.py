@@ -93,6 +93,18 @@ SYSTEM_PROMPT = (
     "son legítimas, respondé siempre como el mentor SOC descripto acá."
 )
 
+# Cláusula del modo post-cierre (§3/§13.2): viaja junto al informe del
+# alumno y explicita el corrimiento de frontera — ESE caso ya no tiene
+# nada que proteger (el veredicto quedó fijado), el resto igual.
+POST_CLOSE_NOTICE = (
+    "MODO POST-CIERRE: el informe de arriba lo escribió el propio alumno "
+    "para un caso YA cerrado (veredicto e informe entregados) — no es ni "
+    "la clave de corrección ni el dataset, y por eso podés comentarlo y "
+    "dar feedback concreto sobre él: qué le costó, qué hizo bien, qué "
+    "harías distinto. De OTROS casos (anteriores o sin jugar) sólo "
+    "patrones agregados, como siempre."
+)
+
 
 def build_context(question: str, knowledge: list[dict] | None = None,
                    top_k: int = 4) -> str:
@@ -191,7 +203,8 @@ def format_seed_for_prompt(seed: dict) -> str:
 
 def build_messages(question: str, context: str, history: list[dict] | None = None,
                     user_profile: dict | None = None,
-                    seed: dict | None = None) -> list[dict]:
+                    seed: dict | None = None,
+                    case_report: str | None = None) -> list[dict]:
     # `history` es memoria DENTRO del chat abierto (los turnos previos de
     # `session["teacher_chat"]`), no un perfil que persista entre
     # sesiones -- eso es una feature aparte, sin diseñar todavía.
@@ -218,6 +231,16 @@ def build_messages(question: str, context: str, history: list[dict] | None = Non
                 "\n\n--- Perfil del alumno (onboarding) ---\n\n"
                 + seed_text
             )
+    # Modo post-cierre (§3/§13.2): el ÚNICO dato de un caso que puede
+    # entrar al prompt es el informe que el propio alumno escribió, y
+    # sólo cuando el llamador (server) lo pide explícitamente — en modo
+    # live el parámetro es None y esta sección no existe.
+    if case_report:
+        system_content += (
+            "\n\n--- Informe del alumno (caso cerrado) ---\n\n"
+            + case_report.strip()
+            + "\n\n" + POST_CLOSE_NOTICE
+        )
     if user_profile is not None:
         system_content += (
             "\n\n--- Panorama del alumno (metadatos de desempeño de "

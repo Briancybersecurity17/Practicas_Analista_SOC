@@ -70,7 +70,8 @@ def answer_live(question: str, credentials: dict,
                  progress_dir: Path | None = None,
                  history: list[dict] | None = None,
                  user_profile: dict | None = None,
-                 seed: dict | None = None) -> dict:
+                 seed: dict | None = None,
+                 case_report: str | None = None) -> dict:
     question = question.strip()
     if not question:
         return {"ok": False, "error": "Escribí una pregunta antes de enviar."}
@@ -83,7 +84,8 @@ def answer_live(question: str, credentials: dict,
     context = teacher_rag.build_context(question)
     messages = teacher_rag.build_messages(question, context, history=history,
                                            user_profile=user_profile,
-                                           seed=seed)
+                                           seed=seed,
+                                           case_report=case_report)
     try:
         text, provider, _errors = chat_with_fallback(
             credentials, messages,
