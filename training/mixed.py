@@ -101,8 +101,9 @@ def validate(doc):
     [] = doc válido; si no, un error en español por problema encontrado.
 
     Task 1: forma (claves de sección, tipos, IDs únicos). Task 2:
-    cantidades mínimas y forma por tipo (spec §3.1). Task 3 agrega las
-    reglas de la cadena terminal y del FS.
+    cantidades mínimas y forma por tipo (spec §3.1) y los títulos de
+    cada tarjeta (no vacíos, únicos, sin `ref` = anti-spoiler). Task 3
+    agrega las reglas de la cadena terminal y del FS.
     """
     if not isinstance(doc, dict):
         return ["el doc no es un dict."]
@@ -135,6 +136,31 @@ def validate(doc):
         if len(doc[sec]) < minimo:
             errs.append(f"'{sec}' necesita al menos {minimo} ejercicios "
                         f"(hay {len(doc[sec])}).")
+
+    # Títulos: el rótulo de cada tarjeta («SITUACIÓN 1: …») viaja en el
+    # catálogo público (spec §3.4) y tiene que nombrar el contenido SIN
+    # spoilers: no vacío, único entre las 60 tarjetas y sin ningún `ref`
+    # de ninguna ficha adentro — el listado no revela de qué ataque se
+    # trata antes de que el alumno responda.
+    refs = {e.get("ref") for sec in SECCIONES for e in doc[sec]
+            if isinstance(e, dict) and isinstance(e.get("ref"), str)}
+    vistos_t = set()
+    for sec in SECCIONES:
+        for e in doc[sec]:
+            if not isinstance(e, dict):
+                continue
+            eid, t = e.get("id"), e.get("title")
+            if not isinstance(t, str) or not t.strip():
+                errs.append(f"{eid}: 'title' falta o está vacío.")
+                continue
+            if t in vistos_t:
+                errs.append(f"title repetido: {t!r} ({eid}).")
+            vistos_t.add(t)
+            for r in refs:
+                if r.lower() in t.lower():
+                    errs.append(f"{eid}: el title nombra el ref {r!r} "
+                                f"(anti-spoiler).")
+                    break
 
     for e in doc["scenarios"]:
         errs += _val_base(e, "escenario")

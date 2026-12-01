@@ -3821,7 +3821,11 @@ function mixedName(kind, i) {
   // mixedMailSec(): su nombre de clave no se escribe acá.
   const rotulo = { scenarios: "Situación", records: "Registro",
                    terminal: "Nivel" };
-  return `${rotulo[kind] || "Correo"} ${i + 1}`;
+  const base = `${rotulo[kind] || "Correo"} ${i + 1}`;
+  // «SITUACIÓN 1: <title>» — el rótulo en mayúsculas más el título del
+  // item (lo que ya trae el catálogo). Sin title se queda el rótulo.
+  const it = mixedEx(kind)[i];
+  return it && it.title ? `${base.toUpperCase()}: ${it.title}` : base;
 }
 
 function mixedCounts() {

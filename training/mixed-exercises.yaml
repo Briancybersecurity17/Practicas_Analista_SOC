@@ -17,6 +17,7 @@ mixed_exercises:
   # ── 15 situaciones con contexto (transferencia: sin nombrar la ficha) ──
   scenarios:
     - id: mx-s1
+      title: "El «CEO» apura una transferencia un viernes"
       ref: phishing
       context: |
         Son las 18:40 de un viernes y contabilidad recibe un correo del
@@ -44,6 +45,7 @@ mixed_exercises:
         se cierra sin validar al proveedor. Ante esto: verificar por un
         canal propio (teléfono conocido), nunca respondiendo al correo.
     - id: mx-s2
+      title: "Un archivo de configuración que nadie publicó"
       ref: lfi
       context: |
         El equipo de web recibe un reclamo: al abrir un enlace del foro
@@ -72,6 +74,7 @@ mixed_exercises:
         petición: si el servidor arma el camino con datos del cliente,
         cualquier «../» o nombre raro lo lleva a donde no debe.
     - id: mx-s3
+      title: "Errores en crudo al buscar con comillas"
       ref: sqli
       context: |
         En el portal de ventas, al buscar un producto escribiendo
@@ -99,6 +102,7 @@ mixed_exercises:
         siempre la misma — error de base de datos expuesto al usuario y
         datos que no te corresponden apareciendo en tu sesión.
     - id: mx-s4
+      title: "Sesión ajena dos minutos después del login"
       ref: aitm
       context: |
         Marta ingresa al portal corporativo con su contraseña y su
@@ -127,6 +131,7 @@ mixed_exercises:
         del código. La señal en los registros: sesión nueva desde país
         extraño inmediatamente después de un login legítimo.
     - id: mx-s5
+      title: "900 intentos de login en tres minutos"
       ref: bruteforce
       context: |
         En tres minutos llegan 900 intentos de login contra el mismo
@@ -154,6 +159,7 @@ mixed_exercises:
         hace es rate-limit por origen y bloqueo de la cuenta objetivo
         mientras se revisa si el atacante tuvo éxito en alguna línea.
     - id: mx-s6
+      title: "Catorce avisos de aprobación que nadie pidió"
       ref: mfa-fatigue
       context: |
         Paula recibe 14 notificaciones de aprobación en su teléfono en
@@ -182,6 +188,7 @@ mixed_exercises:
         pedido, cambiar la contraseña y reportar, y del lado del sistema,
         límite de reintentos de push por ventana corta.
     - id: mx-s7
+      title: "Contraseñas en un foro y alguien entró"
       ref: cred-dump
       context: |
         Aparece en un foro público un listado con correos y contraseñas
@@ -211,6 +218,7 @@ mixed_exercises:
         cuentas.
 
     - id: mx-s8
+      title: "Archivos bloqueados y respaldos borrados"
       ref: ransomware
       context: |
         Un lunes por la mañana, las estaciones de ventas abren y todos
@@ -239,6 +247,7 @@ mixed_exercises:
         pagar, y restaurar desde una copia posterior al incidente y
         verificada.
     - id: mx-s9
+      title: "Subdominios aleatorios a cualquier hora"
       ref: dns-tunnel
       context: |
         Desde una estación de marketing salen cientos de consultas por
@@ -267,6 +276,7 @@ mixed_exercises:
         sino el patrón: subdominio aleatorio + frecuencia constante +
         bytes de ida y vuelta.
     - id: mx-s10
+      title: "Expedientes ajenos fuera de horario"
       ref: insider
       context: |
         Una persona de RRHH accede a carpetas de expedientes de otros
@@ -294,6 +304,7 @@ mixed_exercises:
         El material te dijo que el riesgo interno se mide contra el
         patrón propio del usuario, no contra una lista de prohibidos.
     - id: mx-s11
+      title: "El instalador no coincide con el hash publicado"
       ref: supply-chain
       context: |
         Después de una actualización de rutina de la herramienta de
@@ -323,6 +334,7 @@ mixed_exercises:
         la distribución. La lección: la confianza se verifica con
         hashes y firmas, no con el nombre del vendedor.
     - id: mx-s12
+      title: "Una cuenta común con privilegios de administrador"
       ref: priv-esc
       context: |
         En una estación, una cuenta común que sólo usa el navegador
@@ -351,6 +363,7 @@ mixed_exercises:
         puede subir de nivel: consolida el control elevando permisos
         y desde arriba lee, instala y persiste.
     - id: mx-s13
+      title: "Un documento que pide habilitar contenido"
       ref: dropper
       context: |
         Al abrir un documento de una compra, el archivo pide
@@ -379,6 +392,7 @@ mixed_exercises:
         es el problema — es la puerta: lo que importa es qué baja y
         ejecuta después.
     - id: mx-s14
+      title: "CPU al 100% de madrugada, sin tarea conocida"
       ref: cryptominer
       context: |
         Una estación de diseño que siempre estuvo tranquila ahora
@@ -406,6 +420,7 @@ mixed_exercises:
         su conversión con el pool — lo que sí intenta es volver después
         de cada cierre. La señal es el ciclo, no el pico aislado.
     - id: mx-s15
+      title: "El pulso cada 60 segundos, día y noche"
       ref: c2
       context: |
         Desde una estación salen conexiones a un mismo dominio externo
@@ -436,6 +451,7 @@ mixed_exercises:
   # ── 15 bloques de registros: el avanzado marca la línea sospechosa ─────
   records:
     - id: mx-r1
+      title: "Un bloque de consultas DNS en la mañana"
       ref: c2
       log:
         - "2026-11-19 09:02:11 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)"
@@ -466,6 +482,7 @@ mixed_exercises:
         baja) son ruido de todos los días — el patrón de nombre
         aleatorio repetido es lo que delata la comunicación del atacante.
     - id: mx-r2
+      title: "Tráfico de proxy durante dos días"
       ref: exfil
       log:
         - "2026-11-20 09:14:02 proxy01: ALLOW GET cdn-ventas.test/main.css 200 48KB from 10.66.8.47"
@@ -495,6 +512,7 @@ mixed_exercises:
         es el ruido con el que hay que costumbre — la anomalía siempre se
         mide contra el patrón del usuario, no contra un umbral único.
     - id: mx-r3
+      title: "Correos de una mañana en el gateway"
       ref: phishing
       log:
         - "2026-11-21 08:14:02 gw-mail: from=noticias@boletin-semanal.test to=rrhh@comercio-sur.test subject=\"Reunión semanal\" result=clean"
@@ -523,6 +541,7 @@ mixed_exercises:
         las otras líneas junta esas piezas. Por eso el triage de correo
         mira la combinación de indicios, no el veredicto del filtro.
     - id: mx-r4
+      title: "Access log de una mañana de compras"
       ref: sqli
       log:
         - "2026-11-22 10:01:14 web01: GET / 200 18221 10.66.8.51 \"Mozilla/5.0\""
@@ -553,6 +572,7 @@ mixed_exercises:
         patrón a repetir en el filtro es simple — signos de SQL en
         parámetros GET siempre van a revisión.
     - id: mx-r5
+      title: "Peticiones de descarga de un sitio"
       ref: lfi
       log:
         - "2026-11-22 11:20:03 web02: GET /index.php 200 12044 10.66.8.52 \"Mozilla/5.0\""
@@ -583,6 +603,7 @@ mixed_exercises:
         fuera de alcance. Las descargas normales de la misma URL con
         nombres reales muestran cómo se ve el tráfico legítimo.
     - id: mx-r6
+      title: "Tráfico de un sitio con formulario de contacto"
       ref: webshell
       log:
         - "2026-11-23 14:02:11 web03: GET /archivos/2026/informe.pdf 200 88320 10.66.8.53 \"Mozilla/5.0\""
@@ -612,6 +633,7 @@ mixed_exercises:
         legítimos con GET. Ese es el mínimo vital de una concha: subida
         de archivo + ejecución + cliente automatizado.
     - id: mx-r7
+      title: "Permisos de firewall de madrugada"
       ref: bruteforce
       log:
         - "2026-11-20 03:09:12 fw01: allow tcp/443 10.66.8.10 <- 198.51.100.66 pkts=42"
@@ -643,6 +665,7 @@ mixed_exercises:
         un servicio de acceso es la métrica que nunca falla.
 
     - id: mx-r8
+      title: "El respaldo nocturno de una estación"
       ref: ransomware
       log:
         - "2026-11-24 03:00:14 estacion-07: respaldo programado: inicio de copia"
@@ -672,6 +695,7 @@ mixed_exercises:
         primero se asegura de que no haya vuelta atrás. Es la línea que
         convierte una anomalía en incidente.
     - id: mx-r9
+      title: "Diez consultas DNS en veinte segundos"
       ref: dns-tunnel
       log:
         - "2026-11-25 09:14:02 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)"
@@ -702,6 +726,7 @@ mixed_exercises:
         consultas grandes y nombres generados, no con el error de
         resolución.
     - id: mx-r10
+      title: "Sesiones de una estación de RRHH"
       ref: insider
       log:
         - "2026-11-25 09:02:11 rrhh-01: 4624 sesión de rrhh (inicio de jornada)"
@@ -732,6 +757,7 @@ mixed_exercises:
         sesión nocturna sólo da la oportunidad, el área ajena delata la
         intención.
     - id: mx-r11
+      title: "Bitácora de una actualización de facturación"
       ref: supply-chain
       log:
         - "2026-11-26 08:00:12 fact-01: inventario: herramienta de facturación v4.2.1 verificada"
@@ -762,6 +788,7 @@ mixed_exercises:
         suministro la confianza se audita con hashes, no con el nombre
         del proveedor.
     - id: mx-r12
+      title: "Procesos de una estación durante la jornada"
       ref: priv-esc
       log:
         - "2026-11-26 09:02:40 est-11: 4624 sesión de ventas"
@@ -791,6 +818,7 @@ mixed_exercises:
         falta ver el proceso que lo aprovechó para saber que alguien
         subió de nivel sin autorización.
     - id: mx-r13
+      title: "Apertura de un documento de compras"
       ref: dropper
       log:
         - "2026-11-27 10:02:11 comp-03: 4688 nuevo proceso: winword.exe (documento: pedido-8821.docm)"
@@ -821,6 +849,7 @@ mixed_exercises:
         tramo donde un proceso conocido empieza a hablar con la red
         para traer algo que después se ejecuta solo.
     - id: mx-r14
+      title: "Conexiones de madrugada en una estación de diseño"
       ref: cryptominer
       log:
         - "2026-11-27 02:14:07 est-09: conexión saliente 198.51.100.21:443 establecida"
@@ -851,6 +880,7 @@ mixed_exercises:
         dijo que el minero se delata por a dónde habla, no por cuánto
         procesa.
     - id: mx-r15
+      title: "Un día completo de peticiones al catálogo"
       ref: webshell
       log:
         - "2026-11-28 08:02:14 web01: GET /imagenes/catalogo.png 200 84KB from 198.51.100.10"
@@ -884,6 +914,7 @@ mixed_exercises:
   # ── 15 correos: una técnica social por ejercicio (tarjeta-correo) ─────
   phishing:
     - id: mx-p1
+      title: "Tu cuenta se cerrará en 24 horas"
       technique: urgencia
       email:
         from: "notificaciones@seguro-cuenta-48h.test"
@@ -921,6 +952,7 @@ mixed_exercises:
         verificación nunca se hace entrando al link que te mandaron — se
         hace por el canal que ya conocés.
     - id: mx-p2
+      title: "Transferencia antes de que cierre el banco"
       technique: autoridad
       email:
         from: "direccion@comercio-sur.test"
@@ -958,6 +990,7 @@ mixed_exercises:
         confirmación, sin importar quién firma. El detalle que la delata
         es justamente el que pide saltarse el proceso.
     - id: mx-p3
+      title: "10 de cada 100 usuarios perdieron su contraseña"
       technique: prueba social
       email:
         from: "no-responder@beneficios-empleados.test"
@@ -993,6 +1026,7 @@ mixed_exercises:
         hiciera, la campaña sale por el canal interno, no desde un
         dominio de terceros.
     - id: mx-p4
+      title: "Ganaste un iPhone: reclamalo en 24 hs"
       technique: premio
       email:
         from: "premios@sorteo-clientes-sur.test"
@@ -1027,6 +1061,7 @@ mixed_exercises:
         sorteo real te pide identificarte en un link mandado por correo
         sin previo registro.
     - id: mx-p5
+      title: "Un aviso de incidente en tu equipo con hora de plazo"
       technique: miedo
       email:
         from: "alerta-seguridad@monitoreo-equipos.test"
@@ -1062,6 +1097,7 @@ mixed_exercises:
         herramientas de remediación por correo a usuarios finales con
         amenazas y plazos, se interviene por el canal de soporte.
     - id: mx-p6
+      title: "Lucía, tu factura 88214 de noviembre"
       technique: personalización
       email:
         from: "facturacion@logistica-sur-2026.test"
@@ -1099,6 +1135,7 @@ mixed_exercises:
         veracidad de tus propios datos.
 
     - id: mx-p7
+      title: "Factura 8821 vence hoy: pago inmediato"
       technique: urgencia
       email:
         from: "cobranzas@facturas-vencidas-48hs.test"
@@ -1137,6 +1174,7 @@ mixed_exercises:
         pista no es el monto (puede ser real) sino el plazo diseñado
         para que no consultes.
     - id: mx-p8
+      title: "Tu paquete retenido: paga el impuesto o se destruye"
       technique: miedo
       email:
         from: "aduana@envios-retenidos-ley.test"
@@ -1175,6 +1213,7 @@ mixed_exercises:
         por el canal oficial. La amenaza sólo sirve para que no
         verifiques el dominio.
     - id: mx-p9
+      title: "Encuesta de clima: ya 300 personas respondieron"
       technique: prueba social
       email:
         from: "rrhh@comercio-sur.test"
@@ -1214,6 +1253,7 @@ mixed_exercises:
         está en el origen: un correo «interno» que apunta a un dominio
         que no es de la empresa.
     - id: mx-p10
+      title: "Actualización de seguridad obligatoria: 2 horas"
       technique: urgencia
       email:
         from: "seguridad@actualizacion-obligatoria.test"
@@ -1251,6 +1291,7 @@ mixed_exercises:
         bloquearte. El apuro es el mecanismo: te deja sin tiempo de
         preguntar si la actualización existe.
     - id: mx-p11
+      title: "Tu cuenta bancaria será suspendida por inactividad"
       technique: miedo
       email:
         from: "alertas@banco-cuenta-bloqueo.test"
@@ -1288,6 +1329,7 @@ mixed_exercises:
         es el tono: ningún banco pide «verificar identidad» por un
         enlace de correo — siempre es su propia web la que lo pide.
     - id: mx-p12
+      title: "¡Ganaste! $800.000 en el sorteo anual"
       technique: premio
       email:
         from: "premios@sorteo-ganadores-finales.test"
@@ -1325,6 +1367,7 @@ mixed_exercises:
         pedido: un sorteo legítimo jamás necesita tu clave ni tus
         datos por correo.
     - id: mx-p13
+      title: "Seleccionada para la beca completa de formación"
       technique: premio
       email:
         from: "becas@convocatoria-nacional-2026.test"
@@ -1363,6 +1406,7 @@ mixed_exercises:
         gratis que exige un pago por adelantado. Ese es el criterio:
         nada premiado te pide plata por cobrar.
     - id: mx-p14
+      title: "Solicitud de acceso: tu estación requiere revisión"
       technique: autoridad
       email:
         from: "soporte@mesa-de-ayuda-interna.test"
@@ -1401,6 +1445,7 @@ mixed_exercises:
         real — interno ni externo — acepta credenciales por correo:
         ese pedido es la técnica entera, sin adornos.
     - id: mx-p15
+      title: "Lucía, actualizá los datos de tu pedido 4471"
       technique: personalización
       email:
         from: "contacto@servicio-cliente-sur.test"
@@ -1443,6 +1488,7 @@ mixed_exercises:
   #    desbloqueado; resolver uno habilita al siguiente ───────────────
   terminal:
     - id: mx-t0
+      title: "Orientarse en el directorio de trabajo"
       goal: |
         Estás parado en tu directorio de trabajo y necesitás orientarte:
         listá lo que hay adentro para ver cómo se llama cada archivo.
@@ -1485,6 +1531,7 @@ mixed_exercises:
         empezá por mirar dónde paraste: sin eso no sabés qué buscar.
 
     - id: mx-t1
+      title: "Moverse al directorio de descargas"
       goal: |
         Hay un directorio de descargas en tu home. Movete adentro y
         confirmá la ruta exacta en la que paraste.
@@ -1520,6 +1567,7 @@ mixed_exercises:
         verificá con `pwd` después de un `cd`.
 
     - id: mx-t2
+      title: "La clave escondida en las notas"
       goal: |
         En tu directorio hay un archivo de notas y uno de aviso. Leé el
         contenido de las notas: ahí está la clave del nivel.
@@ -1560,6 +1608,7 @@ mixed_exercises:
         pantalla con `cat`.
 
     - id: mx-t3
+      title: "¿En qué archivo está la IP de respaldo?"
       goal: |
         En tu directorio hay una línea de respaldo con la IP de un
         servidor de copias. Recorré TODOS los archivos del directorio
@@ -1600,6 +1649,7 @@ mixed_exercises:
         patrón es texto literal, sin comillas.
 
     - id: mx-t4
+      title: "Un archivo de 33 bytes con dueño ajeno"
       goal: |
         Dentro de tu home hay un archivo de exactamente 33 bytes
         propiedad de `respaldo` (una clave de respaldo). No hace falta
@@ -1643,6 +1693,7 @@ mixed_exercises:
         cruzados, encontrar la aguja es una sola línea.
 
     - id: mx-t5
+      title: "Verificar las siete líneas del registro"
       goal: |
         El archivo de registro de tu home tiene que tener exactamente
         7 líneas (ventana de mantenimiento de las 11:00). Mostrá el
@@ -1681,6 +1732,7 @@ mixed_exercises:
         imprimible. Ojo: `wc` sin `-l` suma líneas, palabras y bytes.
 
     - id: mx-t6
+      title: "El archivo oculto del directorio"
       goal: |
         Tu directorio tiene un archivo de respaldo que `ls` no muestra:
         los nombres que empiezan con punto quedan ocultos a la vista.
@@ -1720,6 +1772,7 @@ mixed_exercises:
         el objetivo.
 
     - id: mx-t7
+      title: "Un nombre de archivo con espacios"
       goal: |
         En tu home hay un archivo de notas cuyo nombre tiene espacios.
         Leé su contenido y mostrá la clave que aparece adentro.
@@ -1749,6 +1802,7 @@ mixed_exercises:
         entero, el archivo se abre y ahí estaba la clave.
 
     - id: mx-t8
+      title: "La clave que no se lee a simple vista"
       goal: |
         Guardaste la clave del nivel en base64, que es como se esconden
         los secretos cuando no querés que se lean a simple vista. Está
@@ -1778,6 +1832,7 @@ mixed_exercises:
         la clave real del nivel.
 
     - id: mx-t9
+      title: "Contar la línea repetida del registro"
       goal: |
         El registro de accesos tiene una línea repetida seguida de sí
         misma. Agrupá los duplicados y mostrá cuántas veces se repitió,
@@ -1813,6 +1868,7 @@ mixed_exercises:
         `cat` imprime la línea repetida, pero sin el «2» adelante.
 
     - id: mx-t10
+      title: "La tercera columna del archivo de cuentas"
       goal: |
         Necesitás los IDs de usuario del archivo de cuentas: es la
         tercera columna de cada línea, separada por dos puntos. Mostrá
@@ -1845,6 +1901,7 @@ mixed_exercises:
         objetivo pide la columna entera, no las líneas completas.
 
     - id: mx-t11
+      title: "Texto legible entre bytes que no se imprimen"
       goal: |
         Hay un archivo `bin.dat` mezclado con bytes que no se pueden
         imprimir. Extraé las corridas de texto legible y mostrá las dos
@@ -1875,6 +1932,7 @@ mixed_exercises:
         aparece.
 
     - id: mx-t12
+      title: "La ráfaga de ALERTA de la ventana del incidente"
       goal: |
         El registro de eventos tiene una ráfaga de ALERTA durante la
         ventana del incidente. Contá cuántas líneas tienen ALERTA y
@@ -1924,6 +1982,7 @@ mixed_exercises:
         de conteo lo produce.
 
     - id: mx-t13
+      title: "La carpeta y el archivo de 33 bytes"
       goal: |
         En tu home hay un archivo de exactamente 33 bytes propiedad de
         `respaldo`. No hace falta saber su nombre: encontralo por sus
@@ -1963,6 +2022,7 @@ mixed_exercises:
         el contenido, no la ruta.
 
     - id: mx-t14
+      title: "La clave escrita con letras corridas"
       goal: |
         La clave del nivel está guardada con ROT13, un cifrado por
         desplazamiento (lo usaban los romanos y hoy se usa para esconder
