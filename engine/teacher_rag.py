@@ -148,8 +148,50 @@ def format_profile_for_prompt(profile: dict) -> str:
     return " ".join(lines)
 
 
+def format_seed_for_prompt(seed: dict) -> str:
+    """Prosa corta de las 5 respuestas del onboarding (spec §5/§13.1)
+    para el system prompt.
+
+    Sólo incluye lo que vino en la semilla: si una clave falta o viene
+    vacía, la omite -- el prompt del profesor jamás inventa datos del
+    alumno. Si la semilla no existe (instalación vieja), devuelve vacío
+    y `build_messages` no agrega la sección (el chat de hoy queda
+    igual)."""
+    if not isinstance(seed, dict) or not seed:
+        return ""
+    parts = []
+    name = str(seed.get("name") or "").strip()
+    if name:
+        parts.append(f"El alumno se llama {name}.")
+    experiencias = {
+        "no": "no tiene experiencia previa en SOC ni en seguridad",
+        "algo": "tiene algo de experiencia previa en SOC o seguridad",
+        "si": "ya tiene experiencia previa en SOC/seguridad",
+    }
+    if seed.get("soc_experience") in experiencias:
+        parts.append(f"Experiencia: "
+                     f"{experiencias[seed['soc_experience']]}.")
+    stacks = {
+        "kql": "conoce KQL",
+        "spl": "conoce SPL",
+        "ambos": "conoce KQL y SPL",
+        "ninguno": ("todavía no conoce ningún lenguaje de SIEM (KQL ni "
+                    "SPL)"),
+    }
+    if seed.get("siem_stack") in stacks:
+        parts.append(f"Stack de SIEM: {stacks[seed['siem_stack']]}.")
+    insecurity = str(seed.get("insecurity") or "").strip()
+    if insecurity:
+        parts.append(f"Le genera más inseguridad: {insecurity}.")
+    goal = str(seed.get("goal") or "").strip()
+    if goal:
+        parts.append(f"Su meta con el entrenamiento: {goal}.")
+    return " ".join(parts)
+
+
 def build_messages(question: str, context: str, history: list[dict] | None = None,
-                    user_profile: dict | None = None) -> list[dict]:
+                    user_profile: dict | None = None,
+                    seed: dict | None = None) -> list[dict]:
     # `history` es memoria DENTRO del chat abierto (los turnos previos de
     # `session["teacher_chat"]`), no un perfil que persista entre
     # sesiones -- eso es una feature aparte, sin diseñar todavía.
@@ -166,6 +208,16 @@ def build_messages(question: str, context: str, history: list[dict] | None = Non
             "\n\n--- Material de referencia (usalo solo si aplica) ---\n\n"
             + context
         )
+    # Semilla del onboarding (§5/§13.1): dato del ALUMNO, no del caso.
+    # Se arma en el momento a partir de teacher-seed.json -- por eso es
+    # una sección aparte del perfil de desempeño de abajo.
+    if seed:
+        seed_text = format_seed_for_prompt(seed)
+        if seed_text:
+            system_content += (
+                "\n\n--- Perfil del alumno (onboarding) ---\n\n"
+                + seed_text
+            )
     if user_profile is not None:
         system_content += (
             "\n\n--- Panorama del alumno (metadatos de desempeño de "
