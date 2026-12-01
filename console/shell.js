@@ -450,6 +450,60 @@ function wireSplash() {
   q("#screen-splash").addEventListener("click", enter);
 }
 
+/* ── Intro animada: boot sequence + glitch (2026-12-01) ──────────────
+ * Primera visita: el splash tipea 5 líneas de arranque (~3s), el logo
+ * entra con glitch one-shot y recién entonces queda el "press". El
+ * markup nace con `.is-booting` (sin destello del estado final) y acá
+ * sólo se revela. Cualquier tecla/click durante la animación entra al
+ * menú por el handler de wireSplash — este driver sólo deja de
+ * escribir. Sin red ni assets: el texto ya está en el HTML. */
+function runSplashBoot() {
+  const splash = q("#screen-splash");
+  if (!splash || splash.hidden) return;
+  const boot = q("#splash-boot");
+  const lines = boot ? [...boot.querySelectorAll(".boot-line")] : [];
+  if (!lines.length) return;
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
+    // Estado final de una: sin tipeo ni glitch, sólo se retira el modo.
+    lines.forEach((l) => l.classList.add("line-ok"));
+    splash.classList.remove("is-booting");
+    return;
+  }
+
+  const CHAR_MS = 13;
+
+  const typeLine = (i) => {
+    if (SH.screen !== "splash") return; // entró al menú: no escribimos más
+    if (i >= lines.length) {
+      splash.classList.remove("is-booting");
+      splash.classList.add("is-glitch");
+      return;
+    }
+    const line = lines[i];
+    const typed = line.querySelector(".boot-typed");
+    const full = typed.textContent;
+    typed.textContent = "";
+    line.classList.add("line-live");
+    let c = 0;
+    const tick = () => {
+      if (SH.screen !== "splash") return;
+      c += 1;
+      typed.textContent = full.slice(0, c);
+      if (c < full.length) {
+        setTimeout(tick, CHAR_MS + Math.floor(Math.random() * 13) - 6);
+      } else {
+        line.classList.add("line-ok");
+        setTimeout(() => typeLine(i + 1), 150);
+      }
+    };
+    setTimeout(tick, i === 0 ? 260 : 40);
+  };
+
+  typeLine(0);
+}
+
 /* ── Menú ────────────────────────────────────────────────────────────── */
 
 /* El título de un paso es su enunciado (hasta 90 caracteres). En la
@@ -6612,6 +6666,11 @@ async function bootShell() {
   await runOnboarding();
 
   restoreNav();
+
+  // Intro animada del splash: sólo corre si la restauración dejó el
+  // splash a la vista (primera visita o fallback); con ubicación
+  // guardada el splash ni se pinta y esto no arranca.
+  runSplashBoot();
 }
 
 bootShell();

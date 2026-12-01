@@ -17,10 +17,22 @@
      no es nostalgia: da un momento de lectura antes de la primera
      decisión, que es justo lo que faltaba cuando la consola abría
      directo sobre una alerta. -->
-<div class="screen splash" id="screen-splash">
+<div class="screen splash is-booting" id="screen-splash">
   <div class="splash-grid" aria-hidden="true"></div>
   <div class="splash-inner">
     <p class="splash-kicker">Simulador de operaciones · nivel 2</p>
+    <!-- Intro animada (2026-12-01): arranque de terminal tipeado en
+         runtime. Las líneas viven en el HTML —contenido fijo, sólo
+         nombres públicos de escenario— para que con reduced-motion o
+         sin JS queden completas; el markup nace en `.is-booting` y el
+         script sólo revela (sin destello del estado final). -->
+    <div class="splash-boot" id="splash-boot">
+      <div class="boot-line"><span class="boot-typed">&gt; SOC-SIM v2.40 · CONSOLA DE ENTRENAMIENTO</span></div>
+      <div class="boot-line"><span class="boot-typed">&gt; CARGANDO TELEMETRÍA ............. </span><b class="boot-ok">[OK]</b></div>
+      <div class="boot-line"><span class="boot-typed">&gt; ESCENARIOS SC-001..SC-004 ....... </span><b class="boot-ok">[OK]</b></div>
+      <div class="boot-line"><span class="boot-typed">&gt; MOTOR SIEM · KQL/SPL ............ </span><b class="boot-ok">[OK]</b></div>
+      <div class="boot-line"><span class="boot-typed">&gt; ACCESO CONCEDIDO</span></div>
+    </div>
     <h1 class="splash-title">SOC<span class="splash-title-dim">SIM</span></h1>
     <p class="splash-sub">Entrenamiento de analista de seguridad</p>
     <div class="splash-rule" aria-hidden="true"></div>

@@ -84,6 +84,12 @@
   place-items: center;
   background: var(--bg, #0d1117);
   text-align: center;
+  /* El barrido (::after) sale por el borde inferior al final de cada
+     pasada; el overflow:auto heredado de .screen convertía eso en una
+     scrollbar intermitente (~1s cada 9s). El splash es una pantalla
+     fija centrada sin contenido que necesite scroll — mismo criterio
+     que #app.screen. */
+  overflow: hidden;
 }
 
 /* Rejilla de fondo. Marca "instrumento" sin competir con el texto. */
@@ -163,6 +169,159 @@
   margin: 34px 0 0;
   font: 400 11px/1.6 var(--mono, monospace);
   color: var(--fg-dim, #8b97a6); /* 3.58/2.74 con --fg-faint → 5.62/5.34 */
+}
+
+/* ── Intro animada: boot sequence + glitch (2026-12-01) ───────────────
+   Primera visita: 5 líneas de arranque tipeadas (~3s), el logo entra
+   con glitch one-shot, y recién entonces queda el "press". El markup
+   nace con `.is-booting` para que no haya destello del estado final
+   mientras descarga shell.js; el JS sólo revela. Sin assets: scanlines
+   y barrido son pseudoelementos. Cualquier tecla durante la animación
+   entra al menú (el handler de wireSplash no cambia). */
+
+/* Scanlines. Color vía --fg con color-mix: sirve en los dos temas
+   (blanco puro se pierde en el tema sobrio). */
+.splash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--fg, #d6dde6) 5%, transparent) 0 1px,
+    transparent 1px 3px);
+}
+
+/* Barrido de escaneo: mismo patrón que .menu-scene-scan del menú.
+   z-index 0: por debajo de .splash-inner (z1), por encima de la
+   rejilla (árbol de pintura). */
+.splash::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -100px;
+  height: 90px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(0, 197, 255, .06), transparent);
+  animation: splash-sweep 9s linear infinite;
+}
+
+@keyframes splash-sweep {
+  to { top: 110%; }
+}
+
+/* Bloque de arranque: ancho fijo, texto a la izquierda — se lee como
+   terminal, no como caption centrado. `pre` conserva la alineación de
+   los puntos. */
+.splash-boot {
+  width: min(460px, 86vw);
+  margin: 2px auto 20px;
+  text-align: left;
+  font: 400 12px/1.8 var(--mono, monospace);
+  letter-spacing: .04em;
+  color: var(--fg-dim, #8b97a6);
+  overflow: hidden;
+  transition: opacity .5s ease;
+}
+
+.boot-line { white-space: pre; }
+
+.boot-ok {
+  margin-left: 6px;
+  font-weight: 700;
+  color: var(--accent, #4da3ff);
+}
+
+.boot-line.line-ok .boot-ok { animation: ok-pop .18s ease both; }
+
+@keyframes ok-pop {
+  from { opacity: 0; transform: scale(.6); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Modo boot (desde el markup): lo que el JS todavía no reveló. Todo
+   por `visibility`, no `display` — el layout no salta cuando el logo
+   entra. */
+.is-booting .splash-title,
+.is-booting .splash-sub,
+.is-booting .splash-rule,
+.is-booting .splash-press { visibility: hidden; }
+.is-booting .splash-press { animation-play-state: paused; }
+.is-booting .boot-line { visibility: hidden; }
+.is-booting .boot-line.line-live { visibility: visible; }
+.is-booting .boot-ok { visibility: hidden; }
+.is-booting .boot-line.line-ok .boot-ok { visibility: visible; }
+
+/* Glitch one-shot del logo: cromía cian/magenta, cortes de clip-path
+   y asentado al glow estático de .splash-title (el keyframe 100% es
+   idéntico al estilo base). One-shot, no loop: la decisión "glow
+   estático no pulsante" de hud.css sigue en pie. */
+@keyframes title-glitch {
+  0% {
+    opacity: 0;
+    transform: translate(-8px, 3px) skewX(-8deg);
+    clip-path: inset(42% 0 44% 0);
+    text-shadow: -6px 0 rgba(255, 0, 80, .85), 6px 0 rgba(0, 229, 255, .85);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(6px, -2px) skewX(5deg);
+    clip-path: inset(8% 0 64% 0);
+    text-shadow: 5px 0 rgba(255, 0, 80, .7), -5px 0 rgba(0, 229, 255, .7);
+  }
+  36% {
+    transform: translate(-4px, 1px) skewX(-3deg);
+    clip-path: inset(58% 0 6% 0);
+    text-shadow: -3px 0 rgba(255, 0, 80, .55), 3px 0 rgba(0, 229, 255, .55);
+  }
+  52% {
+    transform: translate(2px, 0);
+    clip-path: inset(0 0 0 0);
+    text-shadow: 2px 0 rgba(255, 0, 80, .45), -2px 0 rgba(0, 229, 255, .45);
+  }
+  68% {
+    transform: none;
+    text-shadow: -1px 0 rgba(255, 0, 80, .3), 1px 0 rgba(0, 229, 255, .3);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+    text-shadow: 0 0 28px color-mix(in srgb, var(--accent, #4da3ff) 42%, transparent);
+  }
+}
+
+.is-glitch .splash-title { animation: title-glitch .62s ease-out; }
+.is-glitch .splash-sub { animation: shell-in .4s .22s ease both; }
+.is-glitch .splash-rule { animation: rule-in .5s .16s ease both; }
+/* El boot queda de fondo cuando el logo es el protagonista. */
+.is-glitch .splash-boot { opacity: .5; }
+
+@keyframes rule-in {
+  from { transform: scaleX(0); opacity: 0; }
+  to   { transform: scaleX(1); opacity: .8; }
+}
+
+/* Reduced-motion: estado final sin tipeo, sin glitch y sin barrido.
+   Va DESPUÉS de las reglas base del splash: misma especificidad, gana
+   la última (mismo motivo que la regla de .splash-press más arriba). */
+@media (prefers-reduced-motion: reduce) {
+  .is-booting .splash-title,
+  .is-booting .splash-sub,
+  .is-booting .splash-rule,
+  .is-booting .splash-press,
+  .is-booting .boot-line,
+  .is-booting .boot-ok { visibility: visible; }
+  .is-booting .splash-press { animation-play-state: running; }
+  .splash::after { content: none; }
+  .is-glitch .splash-title,
+  .is-glitch .splash-sub,
+  .is-glitch .splash-rule,
+  .boot-line.line-ok .boot-ok { animation: none; }
+  .splash-boot { opacity: .5; transition: none; }
 }
 
 /* ── MENÚ ────────────────────────────────────────────────────────────── */
