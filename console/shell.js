@@ -2287,6 +2287,15 @@ function wireTeacherChat() {
       closeTeacherChat();
     }
   }, true);
+
+  // Auto-open al cerrar el ticket (spec §13.2): console.js despacha
+  // soc:report-finalized SÓLO con finalize ok (un FP no tiene informe y
+  // no entra). Mismo camino que el botón de arriba: openTeacherChat
+  // pide el aviso enriquecido (ya con informe + evaluación) y deja el
+  // panel libre para seguir preguntando con ese caso como contexto.
+  window.addEventListener("soc:report-finalized", () => {
+    openTeacherChat();
+  });
 }
 
 /* La sección "Event IDs de Windows" (y su hermana Linux, más abajo) como

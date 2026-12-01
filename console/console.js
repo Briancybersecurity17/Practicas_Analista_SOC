@@ -767,6 +767,14 @@ async function finalizeEvaluation() {
     $("#btn-report-export").disabled = false;
     toast("Evaluación automática guardada.");
 
+    // Auto-open del modo post-cierre (spec §13.2): con finalize ok el
+    // panel del profesor se abre SOLO con el resumen del caso. Un FP no
+    // tiene informe — este guard es el que lo filtra. CustomEvent no
+    // crea ningún global compartido: el evento es el único contrato
+    // entre esta pestaña y shell.js (allá se llama openTeacherChat).
+    window.dispatchEvent(
+      new CustomEvent("soc:report-finalized", { detail: { ok: true } }));
+
     // Fire-and-forget, mismo guard de reentrada que TEACHER.noticePending
     // -- si se clickea "Finalizar y evaluar" de nuevo mientras esta sigue
     // en vuelo, no dispara una segunda llamada al LLM en paralelo.
