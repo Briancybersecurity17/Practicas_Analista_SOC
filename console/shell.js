@@ -358,6 +358,78 @@ async function restoreNav() {
   if (SH.screen === "splash" && splash) splash.hidden = false;
 }
 
+/* ── Onboarding del profesor (spec 2026-10-14 §5/§13.1) ─────────────────
+   Intro → 5 preguntas → agradecimiento, UNA sola vez y sin Saltar. El
+   server valida todo (POST /api/teacher/seed); si el chequeo inicial
+   falla, el arranque sigue igual — el onboarding nunca rompe el boot. */
+
+function obShow(step) {
+  document.querySelectorAll("#onboarding-overlay .ob-step").forEach((s) => {
+    s.hidden = s.dataset.obStep !== step;
+  });
+  q("#onboarding-overlay").hidden = false;
+}
+
+function obAnswers() {
+  return {
+    name: q("#ob-name").value.trim(),
+    soc_experience: q("#ob-exp").value,
+    siem_stack: q("#ob-siem").value,
+    insecurity: q("#ob-fear").value.trim(),
+    goal: q("#ob-goal").value.trim(),
+  };
+}
+
+async function runOnboarding() {
+  let existing = null;
+  try {
+    existing = await api("/api/teacher/seed", {});
+  } catch (e) {
+    existing = null;   // sin server no hay onboarding, pero sí consola
+  }
+  if (existing && existing.exists) return;   // ya lo hizo: una sola vez
+
+  const overlay = q("#onboarding-overlay");
+  obShow("intro");
+
+  await new Promise((resolve) => {
+    overlay.querySelector("#ob-btn-intro").addEventListener("click", () => {
+      obShow("preguntas");
+      q("#ob-name").focus();
+    });
+
+    // Las 5 respuestas son obligatorias: el botón se habilita recién
+    // con todo lleno (el server igual valida — esto es sólo UX).
+    const refresh = () => {
+      const a = obAnswers();
+      q("#ob-btn-send").disabled = !(a.name && a.soc_experience
+        && a.siem_stack && a.insecurity && a.goal);
+    };
+    overlay.querySelectorAll(".ob-step[data-ob-step=preguntas] input,"
+      + ".ob-step[data-ob-step=preguntas] select")
+      .forEach((el) => el.addEventListener("input", refresh));
+
+    overlay.querySelector("#ob-btn-send").addEventListener("click",
+      async () => {
+        const err = q("#ob-error");
+        err.hidden = true;
+        const r = await api("/api/teacher/seed", { answers: obAnswers() });
+        if (!r || !r.ok) {
+          err.textContent = (r && r.error)
+            || "No se pudo guardar — probá de nuevo.";
+          err.hidden = false;
+          return;
+        }
+        q("#ob-thanks-name").textContent = obAnswers().name;
+        obShow("gracias");
+        overlay.querySelector("#ob-btn-done").addEventListener("click", () => {
+          overlay.hidden = true;
+          resolve();
+        });
+      });
+  });
+}
+
 /* ── Splash ──────────────────────────────────────────────────────────── */
 
 function wireSplash() {
@@ -365,6 +437,7 @@ function wireSplash() {
   // F5, Ctrl+R o Alt+Tab no deberían entrar al menú.
   const enter = (ev) => {
     if (SH.screen !== "splash") return;
+    if (!q("#onboarding-overlay").hidden) return;
     if (ev.type === "keydown") {
       if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
       if (ev.key && ev.key.startsWith("F") && ev.key.length > 1) return;
@@ -6477,7 +6550,7 @@ function wireInterview() {
 
 /* ── Arranque ────────────────────────────────────────────────────────── */
 
-function bootShell() {
+async function bootShell() {
   loadPrefs();
 
   try {
@@ -6523,6 +6596,12 @@ function bootShell() {
   // este momento), y con la guardada se restaura encima del splash. Sin
   // estado, restoreNav no toca nada y el splash de arriba queda como está.
   window.addEventListener("pagehide", saveNav);
+
+  // Onboarding (spec §5/§13.1): la PRIMERA vez que se abre la consola,
+  // las 3 pantallas van antes del splash y antes de restaurar la
+  // ubicación guardada — el alumno nuevo empieza por acá.
+  await runOnboarding();
+
   restoreNav();
 }
 
