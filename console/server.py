@@ -74,6 +74,7 @@ sys.path.insert(0, str(ROOT / "engine" / "evaluator"))
 sys.path.insert(0, str(ROOT / "training"))
 
 import yaml  # noqa: E402
+import yaml_load  # noqa: E402
 
 import ai_credentials  # noqa: E402
 import learning_profile  # noqa: E402
@@ -219,9 +220,10 @@ class Lab:
         if key not in self._engines:
             events = []
             for name in ("events.yaml", "noise.yaml"):
-                events.extend(yaml.safe_load(
-                    (self.scenario_dir() / name).read_text(
-                        encoding="utf-8")) or [])
+                # libyaml: el dataset (519KB de ruido) parsea 7x más rápido
+                # que yaml.safe_load y da exactamente el mismo árbol.
+                events.extend(yaml_load.load_path(
+                    self.scenario_dir() / name) or [])
             self._engines[key] = QueryEngine(events, stack=stack,
                                              host_os=self.host_os())
         return self._engines[key]

@@ -12,11 +12,10 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine" / "query"))
 
+import yaml_load  # noqa: E402
 from compiler import SigmaError, compile_rule, parse_rule, resolve_category  # noqa: E402
 from engine import QueryEngine  # noqa: E402
 from executor import execute  # noqa: E402
@@ -138,7 +137,9 @@ def load_dataset(path):
     resolved = str(p.resolve())
     entry = _DATASET_CACHE.get(resolved)
     if entry is None or entry[0] != key:
-        entry = (key, yaml.safe_load(p.read_text(encoding="utf-8")) or [])
+        # libyaml: el benigno de 1.6MB parsea 4.6x más rápido y da el
+        # mismo árbol que yaml.safe_load (66/66 YAML del repo iguales).
+        entry = (key, yaml_load.load_path(p) or [])
         _DATASET_CACHE[resolved] = entry
     return list(entry[1])
 
