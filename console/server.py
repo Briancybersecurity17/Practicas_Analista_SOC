@@ -332,6 +332,10 @@ def api_state(_payload):
             "timeline": session["timeline"],
             "hints_revealed": sc.get("hints", [])[: session["hints_used"]],
             "teacher_chat": session.get("teacher_chat", []),
+            # Modo post-cierre (spec §13.2): id del escenario cerrado o
+            # None. El alumno que está acá ya cerró ese caso — no es un
+            # spoiler ni dato de otro caso.
+            "post_close": session.get("post_close"),
         },
     }
 
@@ -1919,6 +1923,21 @@ TEACHER_MAX_QUESTION_LEN = 2000
 TEACHER_HISTORY_TURNS = 6
 
 
+def _current_case_report() -> str | None:
+    """Informe del escenario ACTUAL si existe — el ÚNICO dato de un
+    caso que puede entrar al prompt del profesor (spec §4/§13.2: lo
+    escribió el propio alumno y no es la clave de corrección). Quien
+    llama decide cuándo usarlo (modo post-cierre); acá no se lee
+    ningún dataset ni `answer-key.yaml`."""
+    report = LAB.report_path()
+    if not report.exists():
+        return None
+    try:
+        return report.read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+
 def api_teacher_ask(payload):
     question_raw = payload.get("question")
     if not isinstance(question_raw, str):
@@ -1931,6 +1950,14 @@ def api_teacher_ask(payload):
     credentials = ai_credentials.read_all(PROGRESS)
     session = LAB.load_session()
     history = session.get("teacher_chat", [])[-TEACHER_HISTORY_TURNS:]
+
+    # Semilla del onboarding (spec §5/§13.1): se arma en el momento,
+    # en cada pregunta — el perfil no es un documento aparte.
+    seed = teacher_seed.load(PROGRESS)
+    # Modo post-cierre (§13.2): el informe del alumno viaja SOLO si la
+    # sesión de ESTE caso se marcó al cerrarlo. Sin la bandera, aunque
+    # el archivo exista, el informe no entra al prompt.
+    case_report = _current_case_report() if session.get("post_close") else None
 
     # Perfil de aprendizaje (docs/superpowers/specs/
     # 2026-11-05-perfil-aprendizaje-design.md §4): el panorama GLOBAL
@@ -1948,7 +1975,8 @@ def api_teacher_ask(payload):
         }
 
     result = teacher.answer_live(question, credentials, progress_dir=PROGRESS,
-                                  history=history, user_profile=user_profile)
+                                  history=history, user_profile=user_profile,
+                                  seed=seed, case_report=case_report)
     if not result["ok"]:
         return result
     session.setdefault("teacher_chat", []).append({
@@ -2015,15 +2043,25 @@ def api_teacher_seed(payload):
 
 
 def api_teacher_pending_notice(_payload):
-    """El aviso proactivo post-cierre (§4 del spec): la primera vez que
-    el alumno abre el chat después de que la evaluación de un caso ya
-    exista. Solo cita contenido de ESE caso (lo que su propio informe
-    L2 ya le mostró), nunca el agregado global ni otro caso."""
+    """El aviso proactivo post-cierre (§4 + §13.2 del spec): la primera
+    vez que se pide después de que la evaluación de un caso ya exista.
+
+    Desde el slice 2 hace dos cosas más: si el caso pendiente ES el
+    escenario actual (auto-open inmediato tras cerrar), el resumen se
+    arma TAMBIÉN con el informe del alumno (case_report) y la sesión
+    queda en modo post-cierre (`session["post_close"] = scenario`) —
+    así las preguntas siguientes ven ese informe hasta que se cierre el
+    siguiente caso (que ya tiene su propia sesión, §13.2). Si el
+    pendiente es de OTRO caso, el aviso se entrega igual pero el modo
+    NO se abre retroactivamente.
+
+    Solo cita contenido de ESE caso (lo que su propio informe L2 ya le
+    mostró), nunca el agregado global ni otro caso."""
     exclude = learning_profile.excluded_scenarios(PROGRESS)
     history = tracker.load_history(base_dir=PROGRESS, exclude=exclude)
     scenario = learning_profile.pending_post_close(PROGRESS, history)
     if scenario is None:
-        return {"ok": True, "notice": None}
+        return {"ok": True, "notice": None, "post_close": False}
 
     case = next(c for c in history["cases"] if c["scenario"] == scenario)
     evaluation = case["evaluation"]
@@ -2032,20 +2070,29 @@ def api_teacher_pending_notice(_payload):
         for dim, (score, weight) in evaluation.get("scores", {}).items()
     ) or "sin dimensiones parseadas"
     credentials = ai_credentials.read_all(PROGRESS)
+    # El modo sólo se abre con el escenario ACTUAL: es el auto-open
+    # tras cerrar, no una puerta de servicio para casos viejos.
+    post_close = scenario == LAB.current_scenario_id()
+    case_report = _current_case_report() if post_close else None
+    seed = teacher_seed.load(PROGRESS)
     # Caso puntual, no el agregado: el feedback post-cierre (§4 del spec)
     # es sobre ESE ejercicio, no el panorama global -- por eso va en la
     # pregunta, no en user_profile (que es para el agregado de "cómo voy").
+    cierre = ("la evaluación de arriba Y el informe que escribió el "
+              "alumno (recién pegado abajo)"
+              if case_report else "SOLO estos datos")
     result = teacher.answer_live(
         f"Dame feedback de cierre para el caso {scenario} que el alumno "
         f"recién terminó. Evaluación: total {evaluation.get('total')}/100, "
         f"banda {evaluation.get('band')}. Puntajes por dimensión: "
         f"{dims_text}. Contame en 3-4 oraciones qué le costó y qué hizo "
-        "bien, con criterio técnico, usando SOLO estos datos.",
-        credentials, progress_dir=PROGRESS)
+        f"bien, con criterio técnico, usando {cierre}.",
+        credentials, progress_dir=PROGRESS, seed=seed,
+        case_report=case_report)
     if not result["ok"]:
         # Nunca marcar notificado un aviso que no llegó a entregarse --
         # si no, el alumno se queda sin su único aviso de este caso.
-        return {"ok": True, "notice": None}
+        return {"ok": True, "notice": None, "post_close": False}
 
     # Se persiste en teacher_chat ANTES de marcar notificado (hallazgo
     # Important #3 de la revisión final: el cliente solo lo agregaba al
@@ -2060,10 +2107,14 @@ def api_teacher_pending_notice(_payload):
         "question": f"[Aviso automático al cerrar {scenario}]",
         "answer": result["answer"], "kind": "notice",
         "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    if post_close:
+        # El flag guarda el id del escenario: es la marca de "este caso
+        # ya cerró" que /api/teacher/ask lee para pasar el informe.
+        session["post_close"] = scenario
     LAB.save_session(session)
 
     learning_profile.mark_notified(PROGRESS, scenario)
-    return {"ok": True, "notice": result["answer"]}
+    return {"ok": True, "notice": result["answer"], "post_close": post_close}
 
 
 def api_newsletter_list(payload):
