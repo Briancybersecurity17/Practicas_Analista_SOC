@@ -59,6 +59,10 @@ progress/*/teacher-suspicious.json
 progress/*/chat-topics.json
 progress/*/profile-state.json
 
+# Semilla del onboarding del profesor (spec 2026-10-14 §5/§13.1) — las
+# 5 respuestas del alumno, dato personal de progress/, no del repo.
+progress/*/teacher-seed.json
+
 # Material externo de Devel Group (programa de capacitación de Brian):
 # referencia para mejorar el simulador, no contenido del proyecto.
 recursos_de_devel_group_soc_analyst/

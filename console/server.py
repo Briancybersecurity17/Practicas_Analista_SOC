@@ -78,6 +78,7 @@ import yaml_load  # noqa: E402
 
 import ai_credentials  # noqa: E402
 import learning_profile  # noqa: E402
+import teacher_seed  # noqa: E402
 import teacher  # noqa: E402
 import teacher_rag  # noqa: E402
 import tracker  # noqa: E402
@@ -1995,6 +1996,24 @@ def api_progress_profile(_payload):
                               for cat in topics}}
 
 
+def api_teacher_seed(payload):
+    """Onboarding del profesor (spec 2026-10-14 §5/§13.1).
+
+    `{"answers": {...}}` valida y guarda `teacher-seed.json`; sin
+    `answers` sólo lee. La validación vive en `teacher_seed` (server-
+    side): "obligatorio, sin Saltar" es una garantía de integridad del
+    perfil, no un botón deshabilitado del cliente — un seed a medias
+    convertiría el prompt del profesor en prosa inventada."""
+    answers = payload.get("answers") if isinstance(payload, dict) else None
+    if answers is None:
+        seed = teacher_seed.load(PROGRESS)
+        return {"ok": True, "exists": seed is not None, "seed": seed}
+    err = teacher_seed.save(PROGRESS, answers)
+    if err is not None:
+        return {"ok": False, "error": err}
+    return {"ok": True, "exists": True, "seed": teacher_seed.load(PROGRESS)}
+
+
 def api_teacher_pending_notice(_payload):
     """El aviso proactivo post-cierre (§4 del spec): la primera vez que
     el alumno abre el chat después de que la evaluación de un caso ya
@@ -2432,6 +2451,7 @@ ROUTES = {
     # 2026-11-05-perfil-aprendizaje-design.md)
     "/api/progress/profile": api_progress_profile,
     "/api/teacher/pending-notice": api_teacher_pending_notice,
+    "/api/teacher/seed": api_teacher_seed,
     # Entrevista técnica (SPEC §14bis.3, interview-bank.yaml)
     "/api/interview/next": api_interview_next,
     "/api/interview/answer": api_interview_answer,
