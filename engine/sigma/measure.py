@@ -116,9 +116,31 @@ class Measurement:
         return "\n".join(lines)
 
 
+# Parseo memoizado por archivo. Los datasets son de solo lectura y no
+# cambian en el transcurso de una corrida, pero `load_dataset()` se llamaba
+# una vez por medición: tres archivos × 14.1s de `yaml.safe_load` por
+# regla medida, contra 0.35s de QueryEngine+execute — el 97% del tiempo
+# era releer lo mismo. El key lleva mtime_ns y size: si un generador
+# reescribe el YAML, se vuelve a leer (lo prueba test_sigma.py).
+_DATASET_CACHE = {}   # path resuelto -> ((mtime_ns, size), datos)
+
+
 def load_dataset(path):
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    return data or []
+    """events.yaml parseado, cacheado mientras el archivo no cambie.
+
+    Devuelve SIEMPRE una copia de la lista: el caller puede mutarla sin
+    envenenar la caché (QueryEngine hoy solo lee `self.events`, pero ese
+    no es el contrato que queremos exponer).
+    """
+    p = Path(path)
+    st = p.stat()                      # si no existe, falla igual que antes
+    key = (st.st_mtime_ns, st.st_size)
+    resolved = str(p.resolve())
+    entry = _DATASET_CACHE.get(resolved)
+    if entry is None or entry[0] != key:
+        entry = (key, yaml.safe_load(p.read_text(encoding="utf-8")) or [])
+        _DATASET_CACHE[resolved] = entry
+    return list(entry[1])
 
 
 def measure(rule_text, stack, scenario_dir, benign_dir):
