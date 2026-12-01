@@ -2879,6 +2879,45 @@ button.cred-save:hover:not(:disabled) {
   place-items: center;
   padding: 16px;
   background: color-mix(in srgb, var(--bg, #0d1117) 88%, #000);
+  /* El barrido de abajo sale por el borde (top: 110% + 90px): el
+     overlay es una pantalla fija, pero se recorta igual que el splash
+     por el mismo motivo — sin esto, scrollbar intermitente. */
+  overflow: hidden;
+  animation: ob-fade .35s ease both;
+}
+
+/* Mismo lenguaje visual que la intro del splash: rejilla con viñeta y
+   scanlines, y barrido de escaneo lento — todo en pseudos, sin tocar
+   el markup (el copy y los steps son contrato de la spec §5). */
+#onboarding-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--fg, #d6dde6) 5%, transparent) 0 1px,
+      transparent 1px 3px),
+    linear-gradient(var(--line-soft, #1d242e) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft, #1d242e) 1px, transparent 1px);
+  background-size: auto, 46px 46px, 46px 46px;
+  mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 75%);
+}
+
+#onboarding-overlay::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -100px;
+  height: 90px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent,
+    rgba(0, 197, 255, .06), transparent);
+  animation: splash-sweep 9s linear infinite;
 }
 
 .ob-sheet {
@@ -2888,6 +2927,9 @@ button.cred-save:hover:not(:disabled) {
   border: 1px solid var(--accent-dim, #2a4866);
   border-radius: var(--r, 4px);
   clip-path: var(--chamfer, none);
+  /* Por encima del fondo de los pseudos (que van con z-index 0). */
+  position: relative;
+  z-index: 1;
   animation: ob-in .45s cubic-bezier(.2, .9, .25, 1) both;
 }
 
@@ -2900,6 +2942,9 @@ button.cred-save:hover:not(:disabled) {
 }
 
 .ob-step[hidden] { display: none; }
+/* obShow() cambia hidden: al hacerse visible, el paso entra con el
+   mismo fundido que la card (reinicia sólo por display:none→block). */
+.ob-step:not([hidden]) { animation: ob-in .3s ease .08s both; }
 .ob-step h2 {
   margin: 0 0 12px;
   font: 700 20px/1.2 var(--display, var(--sans, sans-serif));
@@ -2951,8 +2996,19 @@ button.cred-save:hover:not(:disabled) {
   to   { opacity: 1; transform: none; }
 }
 
+@keyframes ob-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  #onboarding-overlay * {
+  /* `*` no alcanza a los pseudos ni al propio overlay: se nombran.
+     El overlay deja de fundir, el fondo queda estático y los pasos
+     aparecen directos — el estado final es el mismo. */
+  #onboarding-overlay,
+  #onboarding-overlay *,
+  #onboarding-overlay::before,
+  #onboarding-overlay::after {
     animation: none !important;
     transition: none !important;
   }
