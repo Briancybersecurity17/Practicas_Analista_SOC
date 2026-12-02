@@ -22,13 +22,13 @@
 # AISLAMIENTO (SPEC §4.2)
 # ────────────────────────
 # Ningún documento nombra un host, cuenta, evt-id, técnica MITRE atada a
-# un caso real, ni línea de comandos de SC-001/002/003/004. Todo es
+# un caso real, ni línea de comandos de SC-001/002/003/004/005. Todo es
 # genérico y deriva de archivos públicos: `rubrics/L2.yaml`,
 # `rubrics/closing-checklist.yaml`, `rubrics/escalation.yaml` y
 # `agents/evaluator.md` (las reglas del evaluador humano/subagente, que
 # este RAG traduce a un formato consultable). Verificado por
 # `training/test_evaluator_knowledge_no_scenarios.py` (deriva valores
-# reales de los 4 escenarios vía el motor, nunca hardcodeados — mismo
+# reales de los 5 escenarios vía el motor, nunca hardcodeados — mismo
 # mecanismo que `test_teacher_knowledge_no_scenarios.py`).
 #
 # Formato: lista de documentos {id, category, title, body, tags}.

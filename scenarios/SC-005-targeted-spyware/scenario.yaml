@@ -1,0 +1,104 @@
+# SC-005 — Spyware dirigido con entrega por señuelo
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2.4 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+#
+# Las fuentes van SIN `takeaways` (regla de SC-003/SC-004): revelarían
+# lo que el caso espera que el alumno encuentre. Se muestran al cerrar
+# el caso (viven en la clave, `debrief_takeaways`).
+
+id: SC-005
+title: Ejecutable creado en una carpeta temporal por un proceso de script
+family: targeted_spyware
+level: L2
+estimated_minutes: 60
+
+# ── Fuentes reales verificadas ────────────────────────────────────────
+# Informe verificado el 2026-12-01. Nombres, personas, dominios e IPs
+# son ficticios; la cadena modela la campaña a nivel de forma.
+sources:
+  - title: "Protopterus: Surfacing Malware Targeting Azerbaijani Civil Society"
+    publisher: "Citizen Lab (Report 196, en colaboración con Access Now)"
+    url: "https://citizenlab.ca/research/surfacing-malware-targeting-azerbaijani-civil-society/"
+    published: 2026-12-01
+  - {title: "T1566 — Phishing", publisher: "MITRE ATT&CK", url: "https://attack.mitre.org/techniques/T1566/"}
+  - {title: "T1547.001 — Registry Run Keys / Startup Folder", publisher: "MITRE ATT&CK", url: "https://attack.mitre.org/techniques/T1547/001/"}
+  - {title: "T1070.004 — File Deletion", publisher: "MITRE ATT&CK", url: "https://attack.mitre.org/techniques/T1070/004/"}
+
+# ── El entorno ────────────────────────────────────────────────────────
+environment:
+  org: ACME S.A.
+  sector: Servicios financieros
+  endpoints: 2400
+  host: RRHH-PC-07
+  description: |
+    Puesto de Recursos Humanos en el piso 2. La gente de RRHH recibe
+    convenios, nóminas y propuestas de consultoría de terceros por correo,
+    casi siempre como archivo comprimido con contraseña que llega
+    escrita en el cuerpo del mensaje. IT despliega software y scripts
+    firmados por la red, pero no revisa el contenido de los archivos que
+    la gente de RRHH abre por su cuenta.
+
+# ── La alerta que te llega ────────────────────────────────────────────
+alert:
+  id: ALERT-37
+  ts: 2026-11-24T08:47:31Z
+  severity: Alta
+  source: EDR
+  title: Ejecutable creado en una carpeta temporal por un proceso de script
+  description: |
+    El EDR detectó un proceso de script host lanzar un shell que creó un
+    archivo ejecutable dentro de una carpeta temporal del usuario en
+    RRHH-PC-07. Esta es la única información que tenés. Todo lo demás
+    hay que investigarlo.
+  initial_indicators:
+    host: RRHH-PC-07
+    user: ACME\f.ortega
+    process: wscript.exe
+
+# ── Qué se te pide ────────────────────────────────────────────────────
+objectives:
+  - Determinar si la alerta es un verdadero positivo
+  - Reconstruir cómo llegó el ejecutable al equipo y qué hizo después
+  - Establecer el alcance real (qué datos pudieron salir, qué otros equipos)
+  - Decidir contención y si corresponde escalar a IR
+  - Documentar en el informe, incluyendo qué queda sin confirmar
+
+# ── Datos disponibles ─────────────────────────────────────────────────
+available_data:
+  kql: [DeviceProcessEvents, DeviceFileEvents, DeviceRegistryEvents, DeviceNetworkEvents]
+  spl:
+    - "Sysmon:ProcessCreate"
+    - "Sysmon:FileCreate"
+    - "Sysmon:RegistryEvent"
+    - "Sysmon:NetworkConnect"
+    - "Sysmon:DnsQuery"
+  time_range:
+    start: 2026-11-24T00:00:00Z
+    end: 2026-11-24T23:59:59Z
+
+# Corpus benigno contra el que se miden los FP de una regla de este caso:
+# 7 días de endpoints Windows de ACME, sin ataque (el mismo que SC-001).
+# Va explícito: test_reference_rules.py lo lee con meta["benign_corpus"].
+benign_corpus: acme-7d
+
+# ── Pistas bajo demanda (progresivas, no dan la respuesta) ────────────
+hints:
+  - level: 1
+    text: |
+      Empezá por el triage: qué lanzó wscript.exe, con qué línea de
+      comandos, y qué escribió después. El `cmdline` suele decir más que
+      el nombre del proceso.
+  - level: 2
+    text: |
+      Si el ejecutable apareció en una carpeta temporal, preguntate qué
+      lo puso ahí y qué hizo en los minutos siguientes. Tres preguntas:
+      ¿escribió archivos? ¿tocó el registro? ¿se conectó a algo?
+  - level: 3
+    text: |
+      Contener el host no es contener el incidente. ¿El archivo con el
+      que empezó todo llegó por un canal que también usaron otros
+      equipos? ¿Hay algo en el equipo que no quedó registrado acá?
+      (Dimensión 2 de la rúbrica: alcance real. Dimensión 7: qué queda
+      sin confirmar.)

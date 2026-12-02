@@ -187,7 +187,11 @@ def compile_to_query_text(rule_text, stack, mapping, host_os=None, events=None):
     where = query.stages[0].condition
 
     def esc(value):
-        return str(value).replace('"', '\\"')
+        # Escapar backslashes ANTES que comillas: `"\Temp\"` se come la
+        # comilla de cierre al re-lexear (lexer.py:73) y la query mostrada
+        # no se puede pegar en la consola. Con `\\` el lexer colapsa a la
+        # barra única que el dato tiene (lexer.py:71).
+        return str(value).replace("\\", "\\\\").replace('"', '\\"')
 
     def render(cond, depth=0):
         from qast import BoolOp, Comparison, Not

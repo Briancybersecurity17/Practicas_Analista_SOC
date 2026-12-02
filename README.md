@@ -13,8 +13,8 @@ El diseño completo está en [SPEC.md](SPEC.md).
 
 ## Estado
 
-**El simulador ya se juega.** Hay 4 escenarios completos e investigables
-(SC-001 a SC-004), además del camino de entrenamiento y la Organización
+**El simulador ya se juega.** Hay 5 escenarios completos e investigables
+(SC-001 a SC-005), además del camino de entrenamiento y la Organización
 ACME.
 
 | Fase | Entregable | Estado |
@@ -22,7 +22,7 @@ ACME.
 | 0 | Schema de eventos, mapeos KQL+SPL, config del lab, frontera de aislamiento | ✅ 51/51 |
 | 1 | Motor de queries (parser KQL/SPL) + filtro de salida | ✅ 100/100 |
 | 1.5 | Pista de herramientas T0/T1/T2 con andamiaje | ✅ 62/62 |
-| 2 | **SC-001 jugable end-to-end** (+ SC-002, SC-003, SC-004) | ✅ 199/199 |
+| 2 | **SC-001 jugable end-to-end** (+ SC-002, SC-003, SC-004, SC-005) | ✅ 199/199 |
 | 2.5 | Evaluador (subagente) + rúbrica L2 de 8 dimensiones | ✅ 52/52 |
 | 3.5 | Matriz de acción en modo drill | ✅ 40/40 |
 | 3.7 | Escalado a IR: decisión + paquete de handoff | ✅ 48/48 |
@@ -72,9 +72,9 @@ Las dos comparten la misma sesión: podés empezar en una y seguir en la otra.
 
 Y después le pedís a Claude: **"cerrá SC-001 y evaluame"**.
 
-Hay **cuatro escenarios jugables**: SC-001 (macro de Office a C2),
-SC-002 (web shell en Linux), SC-003 (Kerberoasting) y SC-004 (AiTM →
-BEC en M365). El primero:
+Hay **cinco escenarios jugables**: SC-001 (macro de Office a C2),
+SC-002 (web shell en Linux), SC-003 (Kerberoasting), SC-004 (AiTM →
+BEC en M365) y SC-005 (spyware dirigido). El primero:
 
 **SC-001 — Macro de Office a C2.** 1821 eventos, de los cuales el 3.2% son
 maliciosos. Cadena modelada sobre dos informes reales de

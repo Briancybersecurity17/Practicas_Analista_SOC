@@ -1,0 +1,144 @@
+# Ejercicio de detección de SC-005 — 🔒 lo lee el evaluador, no el orquestador.
+#
+# `target`/`evaluation.must_detect` nombran eventos de la cadena: SELLADO.
+# `reference_rule`/`durability`/`evasion`/`hardening_lesson` los entrega
+# api_rule_reference a pedido (solución bajo pedido, mismo precedente que
+# SC-001/SC-003) — por eso no nombran evt-ids ni campos de la clave.
+#
+# Números de la lección MEDIDOS con engine/sigma/measure.py (KQL y SPL dan
+# lo mismo), no asumidos: engine/sigma/test_reference_rules.py los fija.
+
+id: DET-SC-005
+scenario: SC-005
+title: Persistencia en Run escrita desde una carpeta temporal
+
+task: |
+  Escribí una regla Sigma sobre la auditoría de endpoint de Windows
+  (logsource category: registry_set) que detecte la persistencia de este
+  caso: la clave Run de HKCU escrita por un binario que vive en una
+  carpeta temporal del usuario — sin alertar por cada autoarranque
+  legítimo de la flota.
+
+target:
+  chain_event: evt-0035
+  technique: T1547.001
+
+reference_rule: |
+  title: Persistencia en Run escrita por un binario temporal
+  id: 7c1f6a44-9b3e-4d28-a1f5-2e8b60c4d917
+  status: experimental
+  description: |
+    Valor de la clave Run de HKCU escrito por un proceso cuyo binario vive
+    en un directorio Temp del usuario: el atacante usa la ruta de descarga
+    como staging en lugar de escribir desde una ubicación permanente.
+  references:
+    - https://citizenlab.ca/research/surfacing-malware-targeting-azerbaijani-civil-society/
+    - https://attack.mitre.org/techniques/T1547/001/
+  tags:
+    - attack.persistence
+    - attack.t1547.001
+  logsource:
+    category: registry_set
+    product: windows
+  detection:
+    selection:
+      TargetObject|contains: CurrentVersion\Run
+      Image|contains: '\Temp\'
+    condition: selection
+  falsepositives:
+    - Un instalador legítimo escribiendo su Run desde un temporal del usuario (raro: el software instalado arranca desde Program Files)
+  level: medium
+
+evaluation:
+  must_detect: [evt-0035, evt-0614]
+  durability:
+    fragile_patterns:
+      - pattern: El nombre del valor de la Run o del binario ("el nombre del software")
+        why: >-
+          El atacante lo elige: renombrar el valor o el archivo es gratis y no
+          cambia el comportamiento. Una regla que lista nombres muere con el
+          primer rename.
+      - pattern: La carpeta de staging exacta (la temporal con timestamp)
+        why: >-
+          La elige él en cada vuelta — otra carpeta, otro temporal, otro
+          usuario. La fuente describe el staging como transitorio: se borra y
+          se re-crea.
+      - pattern: El dominio o la IP del descargador
+        why: >-
+          Infraestructura del atacante: cambia por campaña y hasta por víctima.
+          Un dominio muere en horas; la IP, en días.
+      - pattern: La línea exacta del borrado (rmdir /s /q con su espera de ping)
+        why: >-
+          El mismo resultado sale con del /f /q, con Remove-Item o borrando a
+          mano: la forma del comando la elige el atacante (y 7 de los 11
+          rmdir del dataset son limpiezas legítimas).
+    durable_patterns:
+      - pattern: Quién escribe la clave (un binario que vive en un directorio Temp del usuario)
+        why: >-
+          Es la relación que el atacante no puede romper sin cambiar de
+          táctica: para sobrevivir a la instalación necesita staging efímero y
+          clave activa. Puede cambiar el nombre, no la relación temporal →
+          Run.
+      - pattern: Run key apuntando a un binario FUERA de Program Files
+        why: >-
+          El software legítimo instalado arranca desde Program Files; el
+          payload vive en AppData. Es la distinción de origen que la fuente
+          describe como difícil de evadir sin perder sigilo.
+      - pattern: Correlación por SHA256 entre staging, payload y re-descargas
+        why: >-
+          El mismo hash une las apariciones del binario a lo largo del día:
+          rename y carpeta nueva no cambian el hash.
+      - pattern: La secuencia completa (descarga, instalación, Run y borrado de staging en la misma ventana)
+        why: >-
+          Ninguna pieza sola es concluyente: el ruido tiene limpiezas, Run
+          keys y scripts wscript. La secuencia completa es la que no se
+          explica como rutina.
+  evasion:
+    - technique: Instalar desde otra carpeta (Descargas, unidad de red) en vez de un temporal
+      defeats: selection — el filtro Image|contains '\Temp\'
+      note: >-
+        La regla deja de ver la escritura. Por eso el cruce durable es
+        "origen fuera de Program Files + persistencia", no la ruta exacta:
+        la ruta la elige el atacante.
+    - technique: Escribir la Run desde un binario ya permanente (sin pasar por staging)
+      defeats: selection — el filtro del escritor temporal
+      note: >-
+        Quedan el pivot por hash (si el binario pasó por Temp en algún
+        momento) y la secuencia instalación → clave → borrado; la referencia
+        ignora de dónde viene y mira qué escribe.
+    - technique: Renombrar el valor y el binario en cada vuelta
+      defeats: ninguna — la regla no lista nombres; es exactamente lo que el patrón frágil "nombre" no sobrevive
+      note: >-
+        El rename es gratis para el atacante y no cambia quién escribe la
+        clave: por eso la referencia no contiene el nombre del valor.
+    - technique: Cambiar la limpieza a otra herramienta (del, Remove-Item, borrado a mano)
+      defeats: la línea exacta del borrado — el intento 2 de la lección
+      note: >-
+        Ninguna detección durable se apoya en el texto del comando: el
+        borrado es un paso de la cadena, no un indicador.
+
+hardening_lesson: |
+  La INTENCIÓN no es "se escribió una clave Run" ni "borraron un temporal":
+  es "un binario que vive en una carpeta temporal del usuario se instaló
+  para arrancar solo, y después limpia su staging". Medido contra el ruido
+  del caso + 7 días de corpus benigno (KQL y SPL miden lo mismo):
+
+  · "ParentImage endswith wscript.exe" (el parent de la alerta): 3 TP y
+    8 FP — los scripts de logon e inicio de la flota lanzan procesos desde
+    wscript todo el tiempo. Indesplegable: 8 FP.
+  · "CommandLine contiene 'rmdir /s /q'" (la línea exacta del borrado):
+    4 TP y 7 FP — las tareas de limpieza usan la misma línea. Indesplegable:
+    7 FP.
+  · "Cualquier escritura a CurrentVersion\Run": 4 TP y 70 FP — el
+    autoarranque legítimo de Google Update, OneDrive, Teams y
+    SecurityHealth en toda la flota. Indesplegable: 70 FP.
+
+  La referencia cruza las dos mitades de la intención: QUIÉN escribe la
+  clave (un binario en \Temp\) sobre QUÉ clave escribe (Run):
+  4 TP / 0 FP, desplegable en los dos stacks. 0 FP no prueba que la regla
+  sea perfecta: prueba que este corpus no tiene un instalador legítimo
+  escribiendo Run desde un temporal. Límite honesto: la ruta de staging la
+  elige el atacante — mañana puede instalar desde Descargas o desde una
+  unidad de red y la regla deja de verlo. Lo durable es el cruce con la
+  persistencia (un binario fuera de Program Files que se hace arrancar
+  solo), no la ruta exacta.
