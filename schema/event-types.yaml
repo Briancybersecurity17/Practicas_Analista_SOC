@@ -227,6 +227,6 @@ types:
   # needed_by: null = sin caso asignado todavía (SC-004 es AiTM/BEC, no lateral)
   service_install:       { status: planned, needed_by: null }
   scheduled_task:        { status: planned, needed_by: null }
-  process_access:        { status: planned, needed_by: SC-005 }
+  process_access:        { status: planned, needed_by: SC-011 }
   file_delete:           { status: planned, needed_by: SC-006 }
   oauth_grant:           { status: planned, needed_by: SC-004 }
