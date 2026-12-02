@@ -400,9 +400,8 @@ alerts:
   # HUECO EDR / CASO SC-005 (2026-12-02, spec spyware D-B2): el hueco
   # real de la tanda EDR (SOC-201..208 y 210..212 tomados). Sin `mitre`:
   # la técnica la determina la investigación (misma regla que SC-001 y
-  # las candidatas 08/09/10). `is_case: false` hasta la ronda de
-  # integración (el flip a true + scenario: SC-005 es el Task 4 del
-  # plan 2026-12-02-sc-005-spyware.md).
+  # las candidatas 08/09/10). Flip a `is_case: true` + `scenario: SC-005`
+  # en el Task 4 del plan 2026-12-02-sc-005-spyware.md.
   - id: ALERT-37
     rule: "SOC-209 — Ejecutable creado en carpeta temporal por un proceso de script"
     severity: Alta
@@ -410,5 +409,6 @@ alerts:
     summary: "wscript.exe lanzó cmd.exe, que creó un archivo ejecutable dentro de una carpeta temporal del usuario en RRHH-PC-07"
     hostname: "RRHH-PC-07"
     user: "f.ortega"
-    is_case: false
+    is_case: true
+    scenario: SC-005
     case_candidate: true
