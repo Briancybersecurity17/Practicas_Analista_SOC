@@ -123,6 +123,11 @@ users:
   # puesto (FIN-PC-04) se asigna en la ronda de SC-004 que pueda tocar
   # esos tests (spec 2026-11-01-sc-004-aitm-bec-design.md, R-40).
   - { id: "a.godoy",    email: "a.godoy@acme.local",    department: "Finanzas" }
+  # Víctima de SC-005 (2026-12-02, spec spyware): SIN primary_host por
+  # el mismo criterio que a.godoy de arriba — los generadores/tests de
+  # SC-003 derivan "personas con puesto" de esta lista, y sumarle puesto
+  # rompe su clave. Su host (RRHH-PC-07) va en la alerta del caso.
+  - { id: "f.ortega",   email: "f.ortega@acme.local",   department: "RRHH" }
   - { id: "p.herrera",  email: "p.herrera@acme.local",  department: "RRHH",      primary_host: "RRHH-PC-01" }
   - { id: "j.navarro",  email: "j.navarro@acme.local",  department: "RRHH",      primary_host: "RRHH-PC-04" }
   - { id: "n.ferreyra", email: "n.ferreyra@acme.local", department: "IT",        primary_host: "IT-PC-01" }

@@ -1,4 +1,4 @@
-# F15 (2026-11-16): verdad TP/FP de las 29 alertas genéricas de
+# F15 (2026-11-16): verdad TP/FP de las 30 alertas genéricas de
 # Monitoring — la señal "esto era real o era ruido" que en LetsDefend
 # queda implícita en la investigación. Espec:
 # docs/superpowers/specs/2026-10-14-monitoring-casos-playbook-design.md
@@ -22,7 +22,7 @@
 # La severidad NO determina la verdad: hay FPs en Alta (04/11/14) y
 # TPs en Baja (21) — el ruido del SIEM no respeta la escala.
 #
-# ── Matriz HIT/MISS por alerta con IOC (18 de 29) ────────────────────
+# ── Matriz HIT/MISS por alerta con IOC (18 de 30) ────────────────────
 # ALERT-02  HIT   106.55.45.162 curada (F15)          → TP
 # ALERT-03  MISS  IPs internas, nunca en un feed       → FP
 # ALERT-04  MISS  rango de documentación 198.51.x      → FP
@@ -41,10 +41,10 @@
 # ALERT-34  HIT   cdn.discordapp.com (urlhaus)         → TP
 # ALERT-35  MISS  domain beneficios-empleados.cl        → FP
 # ALERT-36  MISS  domain mensajeria-express.com         → FP
-# Las 11 restantes no traen IOC consultable: su verdad no depende de
+# Las 12 restantes no traen IOC consultable: su verdad no depende de
 # Threat Intel y se decide por la evidencia de la propia alerta.
 #
-# Conteos: 29 entradas (19 TP / 9 FP). Los `rationale` explican por qué
+# Conteos: 30 entradas (20 TP / 10 FP). Los `rationale` explican por qué
 # — para el evaluador y para quien mantenga el catálogo, jamás para el
 # alumno.
 
@@ -249,3 +249,14 @@ ALERT-36:
     Notificación legítima de un envío en curso: el remitente coincide con
     el operador que usa la recepción para recibir paquetes y el link lleva
     al portal público de seguimiento, sin reporte en Threat Intel.
+
+# Hueco EDR / caso SC-005 (2026-12-02): mientras es genérica, acá vive
+# su verdad; al pasarse a is_case: true su verdad pasa al answer-key
+# gateado de su escenario (misma regla que SC-001 y ALERT-08/09/10).
+ALERT-37:
+  verdict: TP
+  rationale: >-
+    Un proceso de script host lanzó cmd.exe para crear un ejecutable en
+    una carpeta temporal del usuario: ninguna tarea de IT de RRHH hace
+    eso, y el binario creado se ejecutó después. Actividad confirmada,
+    sin explicación operacional posible.
