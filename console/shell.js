@@ -5063,11 +5063,27 @@ function monitoringRow(alert, status) {
   sevTd.append(node("span", "mon-sev", alert.severity));
   row.append(sevTd);
 
-  // Regla + línea de meta: id de la alerta y badge CASO si tiene escenario.
+  // Regla + línea de meta: id de la alerta, badge CASO REAL si tiene
+  // escenario, y el botón de historia (2026-12-03, idea de Brian): el
+  // texto vive en alert.case_story (catálogo curado) y se lee en un
+  // popover, no en la fila — la celda ya está llena con la regla.
   const ruleTd = node("td", "mon-cell-rule");
   ruleTd.append(node("span", "mon-rule", alert.rule));
   const meta = node("span", "mon-id", alert.id);
-  if (alert.is_case) meta.append(node("span", "mon-caso", "CASO"));
+  if (alert.is_case) {
+    meta.append(node("span", "mon-caso", "CASO REAL"));
+    if (alert.case_story) {
+      const info = node("button", "small ghost", "ⓘ");
+      info.classList.add("mon-info");
+      info.type = "button";
+      info.setAttribute("aria-label", "Historia real de este caso");
+      info.addEventListener("click", (ev) => {
+        ev.stopPropagation(); // el clic no debe plegar el detalle
+        openCaseStory(alert, info);
+      });
+      meta.append(info);
+    }
+  }
   ruleTd.append(meta);
   row.append(ruleTd);
 
@@ -5103,6 +5119,60 @@ function monitoringRow(alert, status) {
 
 /* Solo una fila expandida a la vez (como en un SIEM): abrir una cierra
  * la anterior, sin importar en qué canal esté. */
+/* ── Historia real del caso (2026-12-03, idea de Brian) ────────────────
+ * El chip "CASO REAL" lleva un ⓘ que abre un popover con la historia
+ * verdadera detrás del caso (alert.case_story, catálogo curado — sin
+ * spoilers: cuenta el caso de afuera, no la clave). Se cierra con Esc
+ * — cortando el listener global de wireMenu en capture, mismo criterio
+ * que wireHudConfirm/wireReference — y con mousedown afuera. */
+const CASE_STORY = { el: null, onDown: null, onKey: null };
+
+function closeCaseStory() {
+  if (CASE_STORY.onDown) {
+    document.removeEventListener("mousedown", CASE_STORY.onDown, true);
+    CASE_STORY.onDown = null;
+  }
+  if (CASE_STORY.onKey) {
+    document.removeEventListener("keydown", CASE_STORY.onKey, true);
+    CASE_STORY.onKey = null;
+  }
+  if (CASE_STORY.el) { CASE_STORY.el.remove(); CASE_STORY.el = null; }
+}
+
+function openCaseStory(alert, anchor) {
+  closeCaseStory();                       // uno a la vez: reabre limpio
+  if (!alert.case_story) return;
+  const pop = node("div", "mon-story");
+  pop.append(node("div", "mon-story-h", "Historia real"));
+  pop.append(node("p", "mon-story-p", alert.case_story));
+  pop.append(node("div", "mon-story-f", "Basado en fuentes públicas verificadas"));
+  document.body.append(pop);
+  // Anclada al ⓘ, con el borde adentro de la pantalla; si no entra
+  // abajo, sube sobre el botón.
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth;
+  let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+  let top = r.bottom + 8;
+  if (top + pop.offsetHeight > window.innerHeight - 8)
+    top = Math.max(8, r.top - pop.offsetHeight - 8);
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+  CASE_STORY.el = pop;
+
+  CASE_STORY.onKey = (ev) => {
+    if (ev.key !== "Escape") return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();        // wireMenu no navega al menú
+    closeCaseStory();
+  };
+  document.addEventListener("keydown", CASE_STORY.onKey, true);
+  CASE_STORY.onDown = (ev) => {
+    if (pop.contains(ev.target) || anchor.contains(ev.target)) return;
+    closeCaseStory();
+  };
+  document.addEventListener("mousedown", CASE_STORY.onDown, true);
+}
+
 function toggleMonDetail(row, detail) {
   const willOpen = detail.hidden;
   for (const open of document.querySelectorAll("tr.mon-detail:not([hidden])")) {
@@ -5451,7 +5521,8 @@ async function openCaseManagement(alertId) {
   // plano en la fila del detalle; status/scenario/is_case/id son
   // metadatos internos, no datos de la alerta.
   const SKIP = new Set(["id", "rule", "summary", "alert_type", "severity",
-                        "mitre", "status", "scenario", "is_case"]);
+                        "mitre", "status", "scenario", "is_case",
+                        "case_story"]);
   const LABELS = {
     hostname: "Hostname", source_ip: "Source IP",
     destination_ip: "Destination IP", requested_url: "Requested URL",

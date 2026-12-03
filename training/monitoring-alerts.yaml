@@ -29,6 +29,11 @@ alerts:
     summary: "WINWORD.EXE lanzó rundll32.exe en WS-FIN-07. Usuario: ACME\\j.morales (Finanzas, sin privilegios de administrador)."
     is_case: true
     scenario: SC-001
+    # Historia real (2026-12-03, idea de Brian): la lee el popover ⓘ
+    # del chip "CASO REAL". Sin spoilers: cuenta el caso de afuera, no
+    # la clave de este. Los muros F12/F14 + coherencia de publishers
+    # están en test_monitoring_http.
+    case_story: "The DFIR Report documentó en 2023 intrusiones donde una macro de Excel usada con fines delictivos terminaba en ransomware Nokoyawa, y en 2025 el seguimiento sobre la campaña Lunar Spider mostró que la misma cadena se sostuvo casi dos meses. Este caso reproduce esa cadena real sobre una empresa ficticia."
 
   - id: ALERT-02
     rule: "SOC-170 — Passwd en URL solicitada"
@@ -74,6 +79,7 @@ alerts:
     is_case: true
     scenario: SC-002
     case_candidate: true
+    case_story: "En 2025 SensePost investigó una campaña en la vida real que explotaba una falla de Craft CMS para tomar servidores; en 2026 Microsoft documentó webshells en hosting Linux que sobreviven entre reinicios. Acá ves qué ve un analista cuando ese ataque llega a tus servidores."
 
   - id: ALERT-09
     rule: "SOC-230 — Ráfaga de solicitudes de tickets de servicio (Kerberos)"
@@ -85,6 +91,7 @@ alerts:
     is_case: true
     scenario: SC-003
     case_candidate: true
+    case_story: "No sale de un incidente puntual sino de una técnica consagrada por MITRE ATT&CK (T1558.003) y documentada por Microsoft y SigmaHQ: abusar del protocolo Kerberos para conseguir credenciales sin tocar el dominio. El caso es esa técnica vista desde la mesa del analista."
 
   - id: ALERT-10
     # 2026-11-01 (diseño SC-004, docs/superpowers/specs/
@@ -101,6 +108,7 @@ alerts:
     is_case: true
     scenario: SC-004
     case_candidate: true
+    case_story: "Microsoft Threat Intelligence siguió desde 2022 campañas de phishing que roban la sesión del navegador para colarse en el correo de la víctima y terminar en fraude financiero (BEC). Es de los vectores más rentables del último tiempo, y este caso replica ese flujo."
 
   - id: ALERT-11
     rule: "SOC-201 — Proceso de PowerShell con flags de ofuscación"
@@ -412,3 +420,4 @@ alerts:
     is_case: true
     scenario: SC-005
     case_candidate: true
+    case_story: "Citizen Lab y Access Now publicaron el 2026-12-01 el informe «Protopterus»: malware de vigilancia apuntando a la sociedad civil en Azerbaiyán. El caso toma esa cadena real — phishing como puerta de entrada y limpieza de rastros — sobre la empresa del ejercicio."

@@ -4229,6 +4229,44 @@ tr.mon-row[data-severity] {
   background: color-mix(in srgb, var(--accent, #4da3ff) 12%, transparent);
   vertical-align: 1px;
 }
+/* Botón de historia real (2026-12-03): el ⓘ al lado del badge CASO
+   REAL. Chico y fantasma — el color lo pone el badge, no él. */
+.mon-info {
+  margin-left: 4px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
+.mon-info:hover { color: var(--accent, #4da3ff); }
+/* Popover Historia real: anclado al ⓘ (position: fixed con coords en
+   JS). Medida fija para que el texto no salte de ancho entre alertas. */
+.mon-story {
+  position: fixed;
+  z-index: 60;
+  width: min(340px, calc(100vw - 24px));
+  padding: 12px 14px;
+  background: var(--bg-raised, #131a24);
+  border: 1px solid var(--line, #262e3a);
+  box-shadow: 0 18px 34px -14px rgba(0, 0, 0, .85);
+}
+.mon-story-h {
+  margin: 0 0 7px;
+  font: 700 9.5px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.mon-story-p {
+  margin: 0;
+  font: 400 12.5px/1.5 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.mon-story-f {
+  margin-top: 9px;
+  font: 400 9.5px/1.4 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+}
 /* `--fg-faint` daba 3.45:1 (barrido de contraste 2026-11-11): el único
    texto bajo el umbral de la pantalla, en las 30 alertas de la lista. */
 .mon-type { font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-dim, #8b97a6); white-space: nowrap; }
