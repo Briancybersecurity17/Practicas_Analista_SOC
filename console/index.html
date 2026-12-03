@@ -1391,8 +1391,13 @@
         <input id="ob-goal" type="text" maxlength="240"
                placeholder="Ej: entrar a un SOC como analista junior">
 
-        <p class="ob-error" id="ob-error" hidden></p>
-        <button class="primary" id="ob-btn-send" disabled>Continuar</button>
+        <!-- La fila error+botón es .ob-actions: el error va AL LADO
+             del botón para que un error de una línea no le sume alto
+             a la card fija (el retrato no debe moverse). -->
+        <div class="ob-actions">
+          <p class="ob-error" id="ob-error" hidden></p>
+          <button class="primary" id="ob-btn-send" disabled>Continuar</button>
+        </div>
       </section>
 
       <!-- 3. Agradecimiento -->

@@ -2927,6 +2927,18 @@ button.cred-save:hover:not(:disabled) {
    recortaría un borde interior. */
 .ob-sheet {
   padding: 2px;
+  /* Altura fija (2026-12-03, playtest de Brian): la card medía 268 en
+     intro y 517 en preguntas, la fila se re-centraba y el retrato se
+     corría 209px hacia abajo al pulsar Continuar. min-height 510
+     (natural de preguntas 498 + holgura de fuentes) con border-box:
+     TODOS los pasos miden igual → fila 750 siempre, menos que los
+     757 del paso preguntas que Brian ya ve sin cortes. El paso es
+     flex y el botón va con margin-top: auto, así el aire de la card
+     fija queda DEBAJO del botón. */
+  box-sizing: border-box;
+  min-height: 510px;
+  display: flex;
+  flex-direction: column;
   background: var(--hud-rim, var(--accent-dim, #2a4866));
   border-radius: var(--r, 4px);
   clip-path: var(--chamfer, none);
@@ -3024,11 +3036,16 @@ button.cred-save:hover:not(:disabled) {
 
 .ob-step[hidden] { display: none; }
 /* Sobre la capa interior del sheet (z-index 0) y con el aire lateral
-   que dan el kicker y el propio paso. */
+   que dan el kicker y el propio paso. flex column + flex: 1: el paso
+   llena la card fija (si no, mide su contenido y el aire sobra como
+   hueco abajo) y su botón (margin-top: auto) queda anclado abajo. */
 .ob-step {
   position: relative;
   z-index: 1;
   padding: 0 26px 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 /* obShow() cambia hidden: al hacerse visible, el paso entra con el
    mismo fundido que la card (reinicia sólo por display:none→block). */
@@ -3053,6 +3070,11 @@ button.cred-save:hover:not(:disabled) {
   text-transform: uppercase;
   color: var(--fg-dim, #8b97a6);
 }
+/* En flex los márgenes se SUMAN (no colapsan como en block): sin este
+   ajuste, h2 (mb 12) + primera label (mt 13) = 25 y la natural de
+   preguntas (511) se pasaría del min-height, devolviendo el salto. El
+   h2 ya pone los 12px de aire. */
+.ob-step h2 + label { margin-top: 0; }
 .ob-step input,
 .ob-step select {
   width: 100%;
@@ -3076,8 +3098,31 @@ button.cred-save:hover:not(:disabled) {
 }
 .ob-error[hidden] { display: none; }
 
-.ob-step .primary { margin-top: 18px; }
+/* El botón de intro/gracias queda anclado al fondo de la card fija:
+   el aire del paso corto (268 vs 510) va DEBAJO del botón. */
+.ob-step .primary { margin-top: auto; }
 .ob-step .primary:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Fila error + botón del paso de preguntas: el error va AL LADO del
+   Continuar para no sumarle alto a la card fija — una línea (17.5px)
+   vive dentro de la altura del botón (~30px), así ni con el error
+   visible se mueve el retrato. margin-top: auto la ancla al fondo,
+   igual que al botón suelto de intro/gracias (gana por orden: se
+   declara después de .ob-step .primary). */
+.ob-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ob-actions .ob-error {
+  flex: 1;
+  margin: 0;
+  text-align: left;
+  font: 400 12.5px/1.4 var(--sans, sans-serif);
+  color: var(--danger, #ff6b6b);
+}
+.ob-actions .primary { margin-top: 0; }
 
 @keyframes ob-in {
   from { opacity: 0; transform: translateY(14px) scale(.985); }
