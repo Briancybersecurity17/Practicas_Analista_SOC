@@ -2962,8 +2962,10 @@ button.cred-save:hover:not(:disabled) {
   display: flex;
   position: relative;
   width: min(880px, 100%);
-  /* Piso para el retrato, que queda abajo a la derecha. */
-  padding-bottom: 172px;
+  /* Piso para el retrato (abajo a la derecha): 300px de ancho =
+     202px de alto + 38px de aire, así la cabeza queda por debajo
+     del borde de la card y la punta cae en diagonal hasta ella. */
+  padding-bottom: 240px;
 }
 .ob-bubble {
   position: relative;
@@ -2982,8 +2984,10 @@ button.cred-save:hover:not(:disabled) {
   z-index: 0;
   top: calc(100% - 2px);
   left: 72%;
-  width: 200px;
-  height: 150px;
+  /* 240×70 con preserveAspectRatio=none: la punta cae exactamente a
+     la altura de la cabeza (medida en el PNG: y≈0.154). */
+  width: 240px;
+  height: 70px;
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .55));
 }
 .ob-tail polygon { fill: var(--bg-panel, #141a22); }
@@ -2996,7 +3000,10 @@ button.cred-save:hover:not(:disabled) {
   right: 46px;
   bottom: 0;
   z-index: 2;
-  width: 250px;
+  /* 300px (playtest 2026-12-03: "podría ser más grande") → 202px
+     de alto; la fila reserva 240px para que la cabeza caiga a la
+     altura de la punta. */
+  width: 300px;
   filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .7));
   animation: ob-pop .3s ease both;
 }
