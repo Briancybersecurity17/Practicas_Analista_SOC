@@ -392,19 +392,6 @@ async function runOnboarding() {
   const overlay = q("#onboarding-overlay");
   obShow("intro");
 
-  // Avatar play-once (2026-12-02): el GIF trae loop infinito (flag
-  // Netscape 0), así que su src recién se setea acá — al abrir el
-  // overlay — y a los 2.4s (9 frames × 250ms) se lo reemplaza por el
-  // PNG del último frame: la animación corre una sola vez y queda
-  // estática en los 3 pasos. Con reduced-motion ni arranca.
-  const av = q("#ob-avatar");
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    av.src = "avatar_profe_ia.png";
-  } else {
-    av.src = "avatar_profe_ia.gif";
-    setTimeout(() => { av.src = "avatar_profe_ia.png"; }, 2400);
-  }
-
   await new Promise((resolve) => {
     overlay.querySelector("#ob-btn-intro").addEventListener("click", () => {
       obShow("preguntas");

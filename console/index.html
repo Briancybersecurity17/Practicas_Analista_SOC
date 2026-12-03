@@ -1340,70 +1340,69 @@
      reanudar (5 preguntas cortas). -->
 <div class="onboarding-overlay" id="onboarding-overlay" hidden role="dialog"
      aria-modal="true" aria-labelledby="ob-title">
-  <div class="ob-sheet">
-    <!-- Avatar del profesor: UNA sola imagen compartida por los 3
-         pasos — runOnboarding() le pone el src al abrir el overlay
-         (el GIF trae loop infinito; el JS lo corre una vez y lo deja
-         en el PNG). -->
-    <div class="ob-body">
-      <img class="ob-avatar" id="ob-avatar" alt="">
-      <div class="ob-main">
-        <p class="ob-kicker">Profesor de IA</p>
+  <div class="ob-row">
+    <!-- Retrato del profesor (frame 8, fondo transparente): queda
+         parado fuera del cuadro y la card le sale pegada y un poco
+         superpuesta — estilo intro de Pokémon. Sin animación propia
+         de imagen: entra con ob-pop. -->
+    <img class="ob-portrait" id="ob-portrait"
+         src="avatar_profe_ia.png" alt="">
+    <div class="ob-sheet">
+      <p class="ob-kicker">Profesor de IA</p>
 
-        <!-- 1. Intro -->
-        <section class="ob-step" data-ob-step="intro">
-          <h2 id="ob-title">Antes de entrar</h2>
-          <p>El profesor de IA se personaliza a vos. Son cinco preguntas
-             cortas — experiencia, stack y metas — y se hacen <strong>una
-             sola vez</strong>.</p>
-          <button class="primary" id="ob-btn-intro">Comenzar</button>
-        </section>
+      <!-- 1. Intro -->
+      <section class="ob-step" data-ob-step="intro">
+        <h2 id="ob-title">Antes de entrar</h2>
+        <p>El profesor de IA se personaliza a vos. Son cinco preguntas
+           cortas — experiencia, stack y metas — y se hacen <strong>una
+           sola vez</strong>.</p>
+        <button class="primary" id="ob-btn-intro">Comenzar</button>
+      </section>
 
-        <!-- 2. Preguntas (las 5 claves de teacher-seed.json) -->
-        <section class="ob-step" data-ob-step="preguntas" hidden>
-          <h2>Cinco preguntas</h2>
+      <!-- 2. Preguntas (las 5 claves de teacher-seed.json) -->
+      <section class="ob-step" data-ob-step="preguntas" hidden>
+        <h2>Cinco preguntas</h2>
 
-          <label for="ob-name">¿Cómo te llamás?</label>
-          <input id="ob-name" type="text" maxlength="60" autocomplete="name"
-                 placeholder="Tu nombre">
+        <label for="ob-name">¿Cómo te llamás?</label>
+        <input id="ob-name" type="text" maxlength="60" autocomplete="name"
+               placeholder="Tu nombre">
 
-          <label for="ob-exp">Experiencia previa en SOC / seguridad</label>
-          <select id="ob-exp">
-            <option value="">Elegí una opción…</option>
-            <option value="no">Ninguna todavía</option>
-            <option value="algo">Algo de experiencia</option>
-            <option value="si">Sí, ya trabajé en esto</option>
-          </select>
+        <label for="ob-exp">Experiencia previa en SOC / seguridad</label>
+        <select id="ob-exp">
+          <option value="">Elegí una opción…</option>
+          <option value="no">Ninguna todavía</option>
+          <option value="algo">Algo de experiencia</option>
+          <option value="si">Sí, ya trabajé en esto</option>
+        </select>
 
-          <label for="ob-siem">¿Qué stack de SIEM conocés?</label>
-          <select id="ob-siem">
-            <option value="">Elegí una opción…</option>
-            <option value="kql">KQL</option>
-            <option value="spl">SPL</option>
-            <option value="ambos">Ambos</option>
-            <option value="ninguno">Ninguno todavía</option>
-          </select>
+        <label for="ob-siem">¿Qué stack de SIEM conocés?</label>
+        <select id="ob-siem">
+          <option value="">Elegí una opción…</option>
+          <option value="kql">KQL</option>
+          <option value="spl">SPL</option>
+          <option value="ambos">Ambos</option>
+          <option value="ninguno">Ninguno todavía</option>
+        </select>
 
-          <label for="ob-fear">¿Qué te genera más inseguridad?</label>
-          <input id="ob-fear" type="text" maxlength="240"
-                 placeholder="Ej: no saber pivotar de logs a endpoints">
+        <label for="ob-fear">¿Qué te genera más inseguridad?</label>
+        <input id="ob-fear" type="text" maxlength="240"
+               placeholder="Ej: no saber pivotar de logs a endpoints">
 
-          <label for="ob-goal">Meta personal con el entrenamiento</label>
-          <input id="ob-goal" type="text" maxlength="240"
-                 placeholder="Ej: entrar a un SOC como analista junior">
+        <label for="ob-goal">Meta personal con el entrenamiento</label>
+        <input id="ob-goal" type="text" maxlength="240"
+               placeholder="Ej: entrar a un SOC como analista junior">
 
-          <p class="ob-error" id="ob-error" hidden></p>
-          <button class="primary" id="ob-btn-send" disabled>Continuar</button>
-        </section>
+        <p class="ob-error" id="ob-error" hidden></p>
+        <button class="primary" id="ob-btn-send" disabled>Continuar</button>
+      </section>
 
-        <!-- 3. Agradecimiento -->
-        <section class="ob-step" data-ob-step="gracias" hidden>
-          <h2>Listo, <span id="ob-thanks-name"></span></h2>
-          <p>Gracias — con eso el profesor ya arranca hablando tu idioma.
-             Nos vemos adentro.</p>
-          <button class="primary" id="ob-btn-done">Entrar</button>
-        </section>
-      </div>
+      <!-- 3. Agradecimiento -->
+      <section class="ob-step" data-ob-step="gracias" hidden>
+        <h2>Listo, <span id="ob-thanks-name"></span></h2>
+        <p>Gracias — con eso el profesor ya arranca hablando tu idioma.
+           Nos vemos adentro.</p>
+        <button class="primary" id="ob-btn-done">Entrar</button>
+      </section>
     </div>
   </div>
 </div>

@@ -2926,7 +2926,8 @@ button.cred-save:hover:not(:disabled) {
    gradiente (::before) y la levitación va en box-shadow — el clip-path
    recortaría un borde interior. */
 .ob-sheet {
-  width: min(760px, 100%);
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 2px;
   background: var(--hud-rim, var(--accent-dim, #2a4866));
   border-radius: var(--r, 4px);
@@ -2937,7 +2938,9 @@ button.cred-save:hover:not(:disabled) {
   box-shadow:
     0 26px 46px -20px rgba(0, 0, 0, .85),
     0 0 22px color-mix(in srgb, var(--accent, #4da3ff) 30%, transparent);
-  animation: ob-in .45s cubic-bezier(.2, .9, .25, 1) both;
+  /* Delay: en la secuencia de intro el retrato aparece primero y el
+     cuadro sale después. */
+  animation: ob-in .45s cubic-bezier(.2, .9, .25, 1) 0.35s both;
 }
 .ob-sheet::before {
   content: "";
@@ -2953,40 +2956,34 @@ button.cred-save:hover:not(:disabled) {
   clip-path: var(--chamfer-in, none);
 }
 
-/* Dos columnas (2026-12-02): avatar del profesor a la izquierda y el
-   contenido (kicker + 3 pasos) a la derecha — UNA sola <img> para los
-   3 pasos, así la animación no se reinicia al cambiar de paso. */
-.ob-body {
+/* Estilo intro de videojuego (v2, 2026-12-02): el retrato del
+   profesor queda parado fuera a la izquierda del cuadro de diálogo y
+   la card le sale pegada y un poco superpuesta — estilo Pokémon. El
+   retrato NO lleva recuadro: la imagen ya es de fondo transparente
+   (sólo sombra de caída). */
+.ob-row {
   display: flex;
-  align-items: flex-start;
-  column-gap: 22px;
-  padding: 24px 26px 0;
-  /* La img es contenido estático: sin esto, el ::before del sheet
-     (z-index 0, positioned) la pinta por encima y el avatar queda
-     oculto bajo el gradiente (los steps se salvan porque ya son
-     z-index 1). */
+  align-items: flex-end;
+  width: min(880px, 100%);
+}
+.ob-portrait {
   position: relative;
-  z-index: 1;
-}
-.ob-avatar {
-  width: 132px;
+  z-index: 2;
   flex: 0 0 auto;
-  border: 1px solid
-    color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
-  border-radius: var(--r-sm, 3px);
-  box-shadow: 0 0 14px
-    color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent);
+  width: 250px;
+  /* El cuadro le pega y el personaje queda por delante. */
+  margin-right: -18px;
+  filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .7));
+  animation: ob-pop .3s ease both;
 }
-.ob-main { flex: 1 1 auto; min-width: 0; }
 
-/* El aire que antes daba el padding de la card ahora vive en .ob-body
-   (arriba y a los lados) y en el paso: el sheet sólo reparte los 2px
-   del rim. El kicker va con regla separadora, al estilo .ref-head. */
+/* El aire de la card lo dan kicker y paso (el sheet sólo reparte los
+   2px del rim). El kicker va con regla separadora, al estilo .ref-head. */
 .ob-kicker {
   position: relative;
   z-index: 1;
-  margin: 0 0 16px;
-  padding: 0 0 12px;
+  margin: 24px 0 16px;
+  padding: 0 26px 12px;
   font: 400 10.5px/1 var(--mono, monospace);
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -2995,12 +2992,12 @@ button.cred-save:hover:not(:disabled) {
 }
 
 .ob-step[hidden] { display: none; }
-/* Sobre la capa interior del sheet (z-index 0): el aire lateral ya lo
-   da .ob-body, acá sólo queda el aire inferior. */
+/* Sobre la capa interior del sheet (z-index 0) y con el aire lateral
+   que dan el kicker y el propio paso. */
 .ob-step {
   position: relative;
   z-index: 1;
-  padding: 0 0 24px;
+  padding: 0 26px 24px;
 }
 /* obShow() cambia hidden: al hacerse visible, el paso entra con el
    mismo fundido que la card (reinicia sólo por display:none→block). */
@@ -3053,6 +3050,13 @@ button.cred-save:hover:not(:disabled) {
 
 @keyframes ob-in {
   from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Secuencia de intro: el retrato aparece primero (ob-pop) y el cuadro
+   de diálogo sale después (ob-in con delay en .ob-sheet). */
+@keyframes ob-pop {
+  from { opacity: 0; transform: translateY(10px) scale(.96); }
   to   { opacity: 1; transform: none; }
 }
 

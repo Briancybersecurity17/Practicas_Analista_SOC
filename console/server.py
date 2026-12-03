@@ -2559,9 +2559,8 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",
           "/shell.css": "shell.css",
-          # Avatar del profesor (onboarding): GIF animado + PNG del
-          # último frame para el estado estático (play-once en shell.js).
-          "/avatar_profe_ia.gif": "avatar_profe_ia.gif",
+          # Retrato del profesor (onboarding, v2): PNG del frame 8 con
+          # fondo transparente — sin GIF, sin animación de imagen.
           "/avatar_profe_ia.png": "avatar_profe_ia.png",
           "/console.js": "console.js", "/shell.js": "shell.js",
           "/org-building.js": "org-building.js",
