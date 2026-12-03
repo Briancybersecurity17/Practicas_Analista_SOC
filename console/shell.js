@@ -5120,12 +5120,13 @@ function monitoringRow(alert, status) {
 /* Solo una fila expandida a la vez (como en un SIEM): abrir una cierra
  * la anterior, sin importar en qué canal esté. */
 /* ── Historia real del caso (2026-12-03, idea de Brian) ────────────────
- * El chip "CASO REAL" lleva un ⓘ que abre un popover con la historia
+ * El tag "INFO" del chip "CASO REAL" abre un popover con la historia
  * verdadera detrás del caso (alert.case_story, catálogo curado — sin
  * spoilers: cuenta el caso de afuera, no la clave). Se cierra con Esc
  * — cortando el listener global de wireMenu en capture, mismo criterio
- * que wireHudConfirm/wireReference — y con mousedown afuera. */
-const CASE_STORY = { el: null, onDown: null, onKey: null };
+ * que wireHudConfirm/wireReference — con mousedown afuera y con el ✕
+ * del header (que devuelve el foco al tag, como closeReference). */
+const CASE_STORY = { el: null, onDown: null, onKey: null, back: null };
 
 function closeCaseStory() {
   if (CASE_STORY.onDown) {
@@ -5137,18 +5138,36 @@ function closeCaseStory() {
     CASE_STORY.onKey = null;
   }
   if (CASE_STORY.el) { CASE_STORY.el.remove(); CASE_STORY.el = null; }
+  // El ✕ (o Esc/afuera) deja el foco en el tag que lo abrió: sin esto
+  // el teclado queda huérfano en <body> y Tab sigue de cualquier lado.
+  if (CASE_STORY.back && CASE_STORY.back.focus) {
+    CASE_STORY.back.focus({ preventScroll: true });
+  }
+  CASE_STORY.back = null;
 }
 
 function openCaseStory(alert, anchor) {
   closeCaseStory();                       // uno a la vez: reabre limpio
   if (!alert.case_story) return;
+  CASE_STORY.back = anchor;
   const pop = node("div", "mon-story");
-  pop.append(node("div", "mon-story-h", "Historia real"));
+  // Header: kicker + ✕ (mismo patrón que el ✕ de #ref-overlay).
+  const head = node("div", "mon-story-head");
+  head.append(node("div", "mon-story-h", "Historia real"));
+  const x = node("button", "small ghost mon-story-x", "✕");
+  x.type = "button";
+  x.setAttribute("aria-label", "Cerrar historia");
+  x.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    closeCaseStory();
+  });
+  head.append(x);
+  pop.append(head);
   pop.append(node("p", "mon-story-p", alert.case_story));
   pop.append(node("div", "mon-story-f", "Basado en fuentes públicas verificadas"));
   document.body.append(pop);
-  // Anclada al ⓘ, con el borde adentro de la pantalla; si no entra
-  // abajo, sube sobre el botón.
+  // Anclada al tag INFO, con el borde adentro de la pantalla; si no
+  // entra abajo, sube sobre el botón.
   const r = anchor.getBoundingClientRect();
   const w = pop.offsetWidth;
   let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
@@ -5158,6 +5177,10 @@ function openCaseStory(alert, anchor) {
   pop.style.left = left + "px";
   pop.style.top = top + "px";
   CASE_STORY.el = pop;
+  // Foco al ✕ al abrir: con teclado, Tab parte del popover y al cerrar
+  // (✕/Esc/afuera) closeCaseStory lo devuelve al tag INFO — el cursor
+  // nunca queda huérfano en <body>.
+  x.focus();
 
   CASE_STORY.onKey = (ev) => {
     if (ev.key !== "Escape") return;

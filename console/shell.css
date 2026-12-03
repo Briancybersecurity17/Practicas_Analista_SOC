@@ -4246,31 +4246,62 @@ button.mon-info {
   cursor: pointer;
 }
 .mon-info:hover { color: var(--fg, #d6dde6); border-color: var(--fg-dim, #8b97a6); }
-/* Popover Historia real: anclado al ⓘ (position: fixed con coords en
-   JS). Medida fija para que el texto no salte de ancho entre alertas. */
+/* Popover Historia real: anclado al tag INFO (position: fixed con
+   coords en JS). Medida fija para que el texto no salte de ancho entre
+   alertas. Pase 2 (2026-12-03): chaflán como el resto de la UI, cinta
+   de accent arriba (al modo .ref-head) y header con ✕. */
 .mon-story {
   position: fixed;
   z-index: 60;
   width: min(340px, calc(100vw - 24px));
-  padding: 12px 14px;
+  padding: 0 14px 12px;
   background: var(--bg-raised, #131a24);
   border: 1px solid var(--line, #262e3a);
+  border-top: 2px solid color-mix(in srgb, var(--accent, #4da3ff) 65%, transparent);
+  clip-path: var(--chamfer-sm, none);
   box-shadow: 0 18px 34px -14px rgba(0, 0, 0, .85);
+  animation: mon-story-in .18s ease-out both;
+}
+@keyframes mon-story-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+/* Fila del header: kicker a la izquierda, ✕ a la derecha. La regla
+   inferior separa el título del cuerpo, como .ref-head. */
+.mon-story-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0 8px;
+  border-bottom: 1px solid var(--line, #262e3a);
 }
 .mon-story-h {
-  margin: 0 0 7px;
+  margin: 0;
   font: 700 9.5px/1 var(--mono, monospace);
   letter-spacing: .14em;
   text-transform: uppercase;
   color: var(--accent, #4da3ff);
 }
+/* button.mon-story-x (0-1-1) empata con button.ghost del tema y gana
+   por orden — mismo criterio que button.mon-info. */
+button.mon-story-x {
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fg-dim, #8b97a6);
+  border: 1px solid var(--line, #262e3a);
+}
+button.mon-story-x:hover { color: var(--fg, #d6dde6); border-color: var(--fg-dim, #8b97a6); }
 .mon-story-p {
-  margin: 0;
+  margin: 11px 0 0;
   font: 400 12.5px/1.5 var(--sans, sans-serif);
   color: var(--fg, #d6dde6);
 }
 .mon-story-f {
-  margin-top: 9px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line, #262e3a);
   font: 400 9.5px/1.4 var(--mono, monospace);
   color: var(--fg-dim, #8b97a6);
 }
