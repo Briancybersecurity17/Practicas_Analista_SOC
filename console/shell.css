@@ -2926,7 +2926,7 @@ button.cred-save:hover:not(:disabled) {
    gradiente (::before) y la levitación va en box-shadow — el clip-path
    recortaría un borde interior. */
 .ob-sheet {
-  width: min(560px, 100%);
+  width: min(760px, 100%);
   padding: 2px;
   background: var(--hud-rim, var(--accent-dim, #2a4866));
   border-radius: var(--r, 4px);
@@ -2953,14 +2953,40 @@ button.cred-save:hover:not(:disabled) {
   clip-path: var(--chamfer-in, none);
 }
 
-/* El aire que antes daba el padding de la card (26/28/24) ahora vive en
-   el kicker y el paso: el sheet sólo reparte los 2px del rim. El kicker
-   va full-bleed con regla separadora, al estilo .ref-head. */
+/* Dos columnas (2026-12-02): avatar del profesor a la izquierda y el
+   contenido (kicker + 3 pasos) a la derecha — UNA sola <img> para los
+   3 pasos, así la animación no se reinicia al cambiar de paso. */
+.ob-body {
+  display: flex;
+  align-items: flex-start;
+  column-gap: 22px;
+  padding: 24px 26px 0;
+  /* La img es contenido estático: sin esto, el ::before del sheet
+     (z-index 0, positioned) la pinta por encima y el avatar queda
+     oculto bajo el gradiente (los steps se salvan porque ya son
+     z-index 1). */
+  position: relative;
+  z-index: 1;
+}
+.ob-avatar {
+  width: 132px;
+  flex: 0 0 auto;
+  border: 1px solid
+    color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  border-radius: var(--r-sm, 3px);
+  box-shadow: 0 0 14px
+    color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent);
+}
+.ob-main { flex: 1 1 auto; min-width: 0; }
+
+/* El aire que antes daba el padding de la card ahora vive en .ob-body
+   (arriba y a los lados) y en el paso: el sheet sólo reparte los 2px
+   del rim. El kicker va con regla separadora, al estilo .ref-head. */
 .ob-kicker {
   position: relative;
   z-index: 1;
-  margin: 24px 0 16px;
-  padding: 0 26px 12px;
+  margin: 0 0 16px;
+  padding: 0 0 12px;
   font: 400 10.5px/1 var(--mono, monospace);
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -2969,25 +2995,25 @@ button.cred-save:hover:not(:disabled) {
 }
 
 .ob-step[hidden] { display: none; }
-/* Sobre la capa interior del sheet (z-index 0) y con el aire lateral
-   que antes daba el padding de la card. */
+/* Sobre la capa interior del sheet (z-index 0): el aire lateral ya lo
+   da .ob-body, acá sólo queda el aire inferior. */
 .ob-step {
   position: relative;
   z-index: 1;
-  padding: 0 26px 24px;
+  padding: 0 0 24px;
 }
 /* obShow() cambia hidden: al hacerse visible, el paso entra con el
    mismo fundido que la card (reinicia sólo por display:none→block). */
 .ob-step:not([hidden]) { animation: ob-in .3s ease .08s both; }
 .ob-step h2 {
   margin: 0 0 12px;
-  font: 700 20px/1.2 var(--display, var(--sans, sans-serif));
+  font: 700 24px/1.2 var(--display, var(--sans, sans-serif));
   letter-spacing: .02em;
   color: var(--fg, #e6edf3);
 }
 .ob-step p {
   margin: 0 0 16px;
-  font: 400 14px/1.6 var(--sans, sans-serif);
+  font: 400 15px/1.6 var(--sans, sans-serif);
   color: var(--fg-dim, #8b97a6);
 }
 
