@@ -2926,8 +2926,6 @@ button.cred-save:hover:not(:disabled) {
    gradiente (::before) y la levitación va en box-shadow — el clip-path
    recortaría un borde interior. */
 .ob-sheet {
-  flex: 1 1 auto;
-  min-width: 0;
   padding: 2px;
   background: var(--hud-rim, var(--accent-dim, #2a4866));
   border-radius: var(--r, 4px);
@@ -2938,9 +2936,6 @@ button.cred-save:hover:not(:disabled) {
   box-shadow:
     0 26px 46px -20px rgba(0, 0, 0, .85),
     0 0 22px color-mix(in srgb, var(--accent, #4da3ff) 30%, transparent);
-  /* Delay: en la secuencia de intro el retrato aparece primero y el
-     cuadro sale después. */
-  animation: ob-in .45s cubic-bezier(.2, .9, .25, 1) 0.35s both;
 }
 .ob-sheet::before {
   content: "";
@@ -2956,23 +2951,52 @@ button.cred-save:hover:not(:disabled) {
   clip-path: var(--chamfer-in, none);
 }
 
-/* Estilo intro de videojuego (v2, 2026-12-02): el retrato del
-   profesor queda parado fuera a la izquierda del cuadro de diálogo y
-   la card le sale pegada y un poco superpuesta — estilo Pokémon. El
-   retrato NO lleva recuadro: la imagen ya es de fondo transparente
-   (sólo sombra de caída). */
+/* v3 (2026-12-02, aprobada por Brian): la burbuja (card + punta)
+   arriba a la izquierda y el retrato del profesor abajo a la derecha
+   en diagonal. La punta NO es un triángulo aparte: nace del propio
+   borde inferior de la card (mismo fill y rim) y baja en diagonal
+   hasta apuntar al personaje — la raíz tapa el rim para que se lea
+   como una sola pieza (globo de diálogo). El retrato vive fuera del
+   flujo, en la esquina inferior derecha de la fila. */
 .ob-row {
   display: flex;
-  align-items: flex-end;
+  position: relative;
   width: min(880px, 100%);
+  /* Piso para el retrato, que queda abajo a la derecha. */
+  padding-bottom: 172px;
+}
+.ob-bubble {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: min(560px, 100%);
+  /* Delay: el retrato (ob-pop) aparece primero y la burbuja sale
+     después. */
+  animation: ob-in .45s cubic-bezier(.2, .9, .25, 1) 0.35s both;
+}
+/* La raíz se ancla al borde inferior de la card con top: 100% — sin
+   coordenadas fijas de altura, si no se despega cuando el paso cambia
+   la altura de la card. */
+.ob-tail {
+  position: absolute;
+  z-index: 0;
+  top: calc(100% - 2px);
+  left: 72%;
+  width: 200px;
+  height: 150px;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .55));
+}
+.ob-tail polygon { fill: var(--bg-panel, #141a22); }
+.ob-tail line {
+  stroke: var(--accent, #4da3ff);
+  stroke-width: 2;
 }
 .ob-portrait {
-  position: relative;
+  position: absolute;
+  right: 46px;
+  bottom: 0;
   z-index: 2;
-  flex: 0 0 auto;
   width: 250px;
-  /* El cuadro le pega y el personaje queda por delante. */
-  margin-right: -18px;
   filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .7));
   animation: ob-pop .3s ease both;
 }

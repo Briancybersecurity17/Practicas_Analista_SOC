@@ -1341,13 +1341,12 @@
 <div class="onboarding-overlay" id="onboarding-overlay" hidden role="dialog"
      aria-modal="true" aria-labelledby="ob-title">
   <div class="ob-row">
-    <!-- Retrato del profesor (frame 8, fondo transparente): queda
-         parado fuera del cuadro y la card le sale pegada y un poco
-         superpuesta — estilo intro de Pokémon. Sin animación propia
-         de imagen: entra con ob-pop. -->
-    <img class="ob-portrait" id="ob-portrait"
-         src="avatar_profe_ia.png" alt="">
-    <div class="ob-sheet">
+    <!-- Burbuja = cuadro + punta (v3, 2026-12-02): la placa arriba a
+         la izquierda y una punta del propio borde inferior estirada en
+         diagonal hacia el personaje (mismo fill y rim que la card —
+         una sola pieza, como un globo de diálogo). -->
+    <div class="ob-bubble">
+      <div class="ob-sheet">
       <p class="ob-kicker">Profesor de IA</p>
 
       <!-- 1. Intro -->
@@ -1403,7 +1402,21 @@
            Nos vemos adentro.</p>
         <button class="primary" id="ob-btn-done">Entrar</button>
       </section>
+      </div>
+      <!-- La punta nace del borde inferior de la card (top: 100% en
+           CSS) y baja en diagonal hasta apuntar al personaje: mismo
+           fill y mismo rim cian que la placa, sin piezas separadas. -->
+      <svg class="ob-tail" viewBox="0 0 200 150" aria-hidden="true">
+        <polygon points="0,0 105,0 200,150"></polygon>
+        <line x1="0" y1="0" x2="200" y2="150"></line>
+        <line x1="105" y1="0" x2="200" y2="150"></line>
+      </svg>
     </div>
+    <!-- Retrato del profesor (frame 8, fondo transparente): abajo a
+         la derecha, con la punta del cuadro apuntándole. Sin
+         animación propia de imagen: entra con ob-pop. -->
+    <img class="ob-portrait" id="ob-portrait"
+         src="avatar_profe_ia.png" alt="">
   </div>
 </div>
 
