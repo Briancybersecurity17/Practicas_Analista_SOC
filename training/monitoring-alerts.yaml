@@ -421,3 +421,17 @@ alerts:
     scenario: SC-005
     case_candidate: true
     case_story: "Citizen Lab y Access Now publicaron el 2026-12-01 el informe «Protopterus»: malware de vigilancia apuntando a la sociedad civil en Azerbaiyán. El caso toma esa cadena real — phishing como puerta de entrada y limpieza de rastros — sobre la empresa del ejercicio."
+
+  # Candidata a caso (2026-12-03, spec SC-006): sin `mitre` (obligatorio
+  # para case_candidate), sin `user` ni `service_account` (el usuario API
+  # del CVE es contenido sellado) y sin campos IOC (F15). La técnica la
+  # determina la investigación. Flip a `is_case: true` + `scenario: SC-006`
+  # + `case_story` en el Task 4 del plan 2026-12-03-sc-006-ssrf-ransomware.md.
+  - id: ALERT-38
+    rule: "SOC-306 — Ráfaga de conexiones a hosts y puertos internos desde el gateway de correo"
+    severity: Alta
+    alert_type: "Red/Network"
+    summary: "mail-gw01 se conectó a más de 40 hosts y puertos internos distintos en menos de 5 minutos"
+    hostname: "mail-gw01"
+    is_case: false
+    case_candidate: true

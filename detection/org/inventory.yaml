@@ -93,6 +93,16 @@ hosts:
     role: "File server + servicios internos (SQL del ERP, impresión, backup, deploy)"
     os: windows
     ip: "10.10.5.3"
+  # Appliance de SC-006 (2026-12-03, spec ssrf-ransomware): gateway de
+  # correo de la organización. NO es un endpoint del edificio 3D — no
+  # hay paridad inventory↔building (verificado: los tests sólo fetchean
+  # building-endpoints.json). El producto concreto (N-able MailAssure)
+  # lo descubre el alumno en la investigación; acá sólo va el rol.
+  - id: "mail-gw01"
+    department: "Servidores"
+    role: "Gateway de correo (N-able MailAssure) — relay SMTP y filtrado de spam"
+    os: linux
+    ip: "10.10.5.4"
 
 users:
   # Ya existen en detection/email-security/inbox.yaml — listados acá
