@@ -228,5 +228,5 @@ types:
   service_install:       { status: planned, needed_by: null }
   scheduled_task:        { status: planned, needed_by: null }
   process_access:        { status: planned, needed_by: SC-011 }
-  file_delete:           { status: planned, needed_by: SC-006 }
+  file_delete:           { status: planned, needed_by: SC-012 }
   oauth_grant:           { status: planned, needed_by: SC-004 }
