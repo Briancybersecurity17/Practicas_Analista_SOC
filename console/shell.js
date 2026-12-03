@@ -5073,7 +5073,7 @@ function monitoringRow(alert, status) {
   if (alert.is_case) {
     meta.append(node("span", "mon-caso", "CASO REAL"));
     if (alert.case_story) {
-      const info = node("button", "small ghost", "ⓘ");
+      const info = node("button", "small ghost", "INFO");
       info.classList.add("mon-info");
       info.type = "button";
       info.setAttribute("aria-label", "Historia real de este caso");

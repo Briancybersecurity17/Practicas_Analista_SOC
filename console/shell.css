@@ -4229,16 +4229,23 @@ tr.mon-row[data-severity] {
   background: color-mix(in srgb, var(--accent, #4da3ff) 12%, transparent);
   vertical-align: 1px;
 }
-/* Botón de historia real (2026-12-03): el ⓘ al lado del badge CASO
-   REAL. Chico y fantasma — el color lo pone el badge, no él. */
-.mon-info {
+/* Tag INFO (2026-12-03, ajuste de Brian): el ⓘ de 10px no se veía —
+   ahora es una píldora gemela de .mon-caso en TONO NEUTRO, para que el
+   color accent siga siendo de "CASO REAL". `button.mon-info` (0-1-1)
+   empatta con button.ghost de hud.css/console.css y gana por orden:
+   shell.css siempre carga después del tema. */
+button.mon-info {
   margin-left: 4px;
-  padding: 0 4px;
-  font-size: 10px;
-  line-height: 1.5;
+  padding: 2px 5px;
+  font: 700 9px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  color: var(--fg-dim, #8b97a6);
+  border: 1px solid color-mix(in srgb, var(--fg-dim, #8b97a6) 45%, transparent);
+  background: color-mix(in srgb, var(--fg-dim, #8b97a6) 10%, transparent);
   vertical-align: 1px;
+  cursor: pointer;
 }
-.mon-info:hover { color: var(--accent, #4da3ff); }
+.mon-info:hover { color: var(--fg, #d6dde6); border-color: var(--fg-dim, #8b97a6); }
 /* Popover Historia real: anclado al ⓘ (position: fixed con coords en
    JS). Medida fija para que el texto no salte de ancho entre alertas. */
 .mon-story {
