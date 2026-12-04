@@ -6718,9 +6718,6 @@ async function bootShell() {
     window.SOCConsole.applySkin("hud");
   }
 
-  q("#splash-foot").textContent =
-    `stack ${SH.stack.toUpperCase()} · andamiaje ${SH.scaffold}`;
-
   // `wireReference` va PRIMERO porque su listener de teclado es de captura y
   // tiene que poder cortarle el Esc al del menú. `wireTeacherChat` es el
   // mismo motivo: su propio Esc de captura tiene que poder cortarle el

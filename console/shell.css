@@ -165,12 +165,6 @@
   animation: press-blink 1.9s steps(1, end) infinite;
 }
 
-.splash-foot {
-  margin: 34px 0 0;
-  font: 400 11px/1.6 var(--mono, monospace);
-  color: var(--fg-dim, #8b97a6); /* 3.58/2.74 con --fg-faint → 5.62/5.34 */
-}
-
 /* ── Intro animada: boot sequence + glitch (2026-12-01) ───────────────
    Primera visita: 5 líneas de arranque tipeadas (~3s), el logo entra
    con glitch one-shot, y recién entonces queda el "press". El markup
