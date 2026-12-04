@@ -3133,23 +3133,23 @@ button.cred-save:hover:not(:disabled) {
 /* Ventanas bajas (playtest 2026-12-04, pedido por Brian): la fila base
    mide 757px (517 de card + 240 de piso) y el overlay tiene overflow:
    hidden — con un viewport < ~773px lo que se desborda es justo lo que
-   vive abajo de todo, y el retrato salía CORTADO. Aquí todo baja y se
-   encoge para que entre desde viewports de ~600px: la fila, el piso,
-   la punta y el paso de preguntas (el más alto). El retrato baja de
-   300 a 260 y no a menos (segundo ajuste del mismo día: "el icono del
-   profe podría ser más grande" — en ventanas < 780px gana SIEMPRE esta
-   media query, así que 215 se veía más chico que el aprobado): el piso
-   sube de 160 a 180 para que 260 x 0.672 = 175px de alto sigan dejando
-   la cabeza por debajo del borde de la card. Por debajo de 780px de
-   alto gana este bloque; por encima no aplica nada — el diseño
-   aprobado sigue intacto. */
+   vive abajo de todo, y el retrato salía CORTADO. Aquí todo baja para
+   que entre desde viewports de ~610px. Tercer ajuste del mismo día
+   ("podemos hacerlo más grande la imagen"): el retrato llega a 300px,
+   el tamaño aprobado del bloque base (en ventanas < 780px de alto
+   gana SIEMPRE esta media query, así que 215/260 se veían más chicos
+   que lo aprobado). El piso sube a 210 = 300 x 0.672 (PNG 512x344)
+   = 201.6 de alto + 8.4 de aire, y para que la fila de preguntas
+   siga cabiendo en 620px la card se aprieta de 431 a ~390 con
+   márgenes menores SÓLO acá (kicker/h2/labels/inputs/actions). Por
+   encima de 780px no aplica nada — el diseño aprobado sigue intacto. */
 @media (max-height: 780px) {
   .ob-row {
     min-height: 545px;
-    padding-bottom: 180px;
+    padding-bottom: 210px;
   }
   .ob-portrait {
-    width: 260px;
+    width: 300px;
     right: 40px;
   }
   .ob-tail {
@@ -3157,26 +3157,26 @@ button.cred-save:hover:not(:disabled) {
     width: 180px;
   }
   .ob-kicker {
-    margin: 14px 0 10px;
-    padding-bottom: 8px;
+    margin: 12px 0 8px;
+    padding-bottom: 6px;
   }
   .ob-step {
-    padding-bottom: 16px;
+    padding-bottom: 12px;
   }
   .ob-step h2 {
     font-size: 21px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .ob-step label {
-    margin: 9px 0 4px;
+    margin: 7px 0 3px;
   }
   .ob-step input,
   .ob-step select {
-    padding: 6px 10px;
+    padding: 5px 10px;
   }
   .ob-step .primary,
   .ob-actions {
-    margin-top: 12px;
+    margin-top: 10px;
   }
 }
 
