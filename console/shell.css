@@ -2972,8 +2972,8 @@ button.cred-save:hover:not(:disabled) {
   box-sizing: border-box;
   min-height: 757px;
   align-items: flex-end;
-  /* Piso para el retrato (abajo a la derecha): 300px de ancho =
-     202px de alto + 38px de aire, así la cabeza queda por debajo
+  /* Piso para el retrato (abajo a la derecha): 320px de ancho =
+     215px de alto + 25px de aire, así la cabeza queda por debajo
      del borde de la card y la punta cae en diagonal hasta ella. */
   padding-bottom: 240px;
 }
@@ -3010,10 +3010,10 @@ button.cred-save:hover:not(:disabled) {
   right: 46px;
   bottom: 0;
   z-index: 2;
-  /* 300px (playtest 2026-12-03: "podría ser más grande") → 202px
-     de alto; la fila reserva 240px para que la cabeza caiga a la
-     altura de la punta. */
-  width: 300px;
+  /* 320px (playtest 2026-12-03/04: "podría ser más grande" →
+     "un poco más grande") → 215px de alto; la fila reserva 240px
+     para que la cabeza caiga a la altura de la punta. */
+  width: 320px;
   filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .7));
   animation: ob-pop .3s ease both;
 }
@@ -3134,22 +3134,27 @@ button.cred-save:hover:not(:disabled) {
    mide 757px (517 de card + 240 de piso) y el overlay tiene overflow:
    hidden — con un viewport < ~773px lo que se desborda es justo lo que
    vive abajo de todo, y el retrato salía CORTADO. Aquí todo baja para
-   que entre desde viewports de ~610px. Tercer ajuste del mismo día
-   ("podemos hacerlo más grande la imagen"): el retrato llega a 300px,
-   el tamaño aprobado del bloque base (en ventanas < 780px de alto
-   gana SIEMPRE esta media query, así que 215/260 se veían más chicos
-   que lo aprobado). El piso sube a 210 = 300 x 0.672 (PNG 512x344)
-   = 201.6 de alto + 8.4 de aire, y para que la fila de preguntas
-   siga cabiendo en 620px la card se aprieta de 431 a ~390 con
-   márgenes menores SÓLO acá (kicker/h2/labels/inputs/actions). Por
-   encima de 780px no aplica nada — el diseño aprobado sigue intacto. */
+   que entre desde viewports de ~600px. Ajustes del mismo día: el
+   retrato llega a 320px — el MISMO que el bloque base (215 → 260 →
+   300 → 320, "un poco más grande"; en ventanas < 780px de alto gana
+   SIEMPRE esta media query, así que los valores chicos se veían
+   siempre). El piso sube a 224 = 320 x 0.672 (PNG 512x344) = 215 de
+   alto + 9 de aire, y para que la fila de preguntas siga cabiendo en
+   620px la card se aprieta de 431 a ~368 con márgenes menores SÓLO
+   acá (kicker/h2/labels/inputs/actions). Y como en el bloque base,
+   la fila queda CLAVADA en 592 (= card de preguntas 367.47 + piso
+   224): la fila está centrada, así que si creciera con la card el
+   retrato (bottom: 0) se movería hacia abajo al expandirse — con el
+   alto fijo, todos los pasos miden lo mismo y la card crece sólo
+   hacia arriba. Por encima de 780px no aplica nada — el diseño
+   aprobado sigue intacto. */
 @media (max-height: 780px) {
   .ob-row {
-    min-height: 545px;
-    padding-bottom: 210px;
+    min-height: 592px;
+    padding-bottom: 224px;
   }
   .ob-portrait {
-    width: 300px;
+    width: 320px;
     right: 40px;
   }
   .ob-tail {
@@ -3157,26 +3162,26 @@ button.cred-save:hover:not(:disabled) {
     width: 180px;
   }
   .ob-kicker {
-    margin: 12px 0 8px;
+    margin: 10px 0 6px;
     padding-bottom: 6px;
   }
   .ob-step {
-    padding-bottom: 12px;
+    padding-bottom: 10px;
   }
   .ob-step h2 {
     font-size: 21px;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
   .ob-step label {
-    margin: 7px 0 3px;
+    margin: 6px 0 3px;
   }
   .ob-step input,
   .ob-step select {
-    padding: 5px 10px;
+    padding: 4px 10px;
   }
   .ob-step .primary,
   .ob-actions {
-    margin-top: 10px;
+    margin-top: 8px;
   }
 }
 
