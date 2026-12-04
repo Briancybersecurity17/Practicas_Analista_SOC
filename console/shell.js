@@ -277,11 +277,19 @@ async function go(name) {
  * borrador de una respuesta a medio responder queda fuera de alcance
  * (diseño F8 aprobado 2026-11-14). */
 
+/* El menú ya no scrollea la pantalla: su scroller es la lista (recorta
+ * en la línea del cartel, 3ª vuelta). saveNav/restoreNav tienen que
+ * leer y escribir el scroller REAL o F5 perdería el lugar en la lista
+ * — screen.scrollTop en el menú da siempre 0. */
+function scrollHost(name) {
+  return name === "menu" ? q("#menu-list") : q(SCREENS[name]);
+}
+
 function saveNav() {
   // En el splash no hay ubicación que guardar: la primera visita no
   // escribe nada, así `soc-nav` sigue significando "ya navegaste".
   if (SH.screen === "splash") return;
-  const host = q(SCREENS[SH.screen]);
+  const host = scrollHost(SH.screen);
   try {
     localStorage.setItem("soc-nav", JSON.stringify({
       screen: SH.screen,
@@ -330,7 +338,7 @@ async function restoreNav() {
   if (splash) splash.hidden = true;
 
   const restoreScroll = () => {
-    const host = q(SCREENS[nav.screen]);
+    const host = scrollHost(nav.screen);
     if (host && nav.scroll) host.scrollTop = nav.scroll;
   };
 
@@ -645,6 +653,8 @@ function selectMenu(index) {
     else delete el.dataset.sel;
   });
   items[SH.sel].focus({ preventScroll: true });
+  // La lista es el scroller: nearest la trae a la vista si falta.
+  items[SH.sel].scrollIntoView({ block: "nearest" });
 }
 
 function wireMenu() {
@@ -654,6 +664,19 @@ function wireMenu() {
     const btn = ev.target.closest("[data-go]");
     if (btn) go(btn.dataset.go);
   });
+
+  // La lista es el scroller (3ª vuelta): la rueda sobre el cartel, el
+  // pie o la escena no cae en ella (no es su ancestor) y no haría
+  // nada. Se redirige a la lista; preventDefault evita además que la
+  // pantalla intente scrollear. Sólo cuando el menú es la pantalla
+  // activa (los overlays viven fuera de #screen-menu).
+  q("#screen-menu").addEventListener("wheel", (ev) => {
+    const list = q("#menu-list");
+    if (list && !list.contains(ev.target)) {
+      ev.preventDefault();
+      list.scrollTop += ev.deltaY;
+    }
+  }, { passive: false });
 
   document.addEventListener("keydown", (ev) => {
     if (SH.screen === "menu") {

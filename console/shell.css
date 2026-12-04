@@ -321,11 +321,22 @@
 /* ── MENÚ ────────────────────────────────────────────────────────────── */
 
 .menu { display: grid; place-items: center; background: var(--bg, #0d1117); }
-/* padding-top 0: el aire superior vive en .menu-head, cuyo sticky
-   arranca en el borde superior del viewport desde el primer px de
-   scroll (con el padding acá el cartel habría hecho 24px de deriva
-   antes de pegarse). */
-.menu-wrap { position: relative; z-index: 1; width: min(760px, 92vw); padding: 0 24px 24px; }
+/* 3ª vuelta (Brian): el wrap es una columna con TECHO — max-height
+   100vh (la pantalla es fixed inset:0, o sea el viewport) y
+   box-sizing para que el padding-bottom no desborde ese techo. Con
+   techo nada scrollea la pantalla: la lista (flex:1, min-height:0)
+   es el único scroller y recorta en la línea del cartel. padding-top
+   0: el aire superior vive en .menu-head. */
+.menu-wrap {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 92vw);
+  padding: 0 24px 24px;
+  box-sizing: border-box;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
 
 /* Fondo animado: imagen con zoom/drift lento, viñeta para legibilidad del
    texto encima, y un barrido de escaneo que atraviesa de arriba a abajo.
@@ -383,41 +394,54 @@
   to { top: 110%; }
 }
 
-/* El cartel (2026-12-04, pedido de Brian): sticky en el borde superior
-   — sólo la lista se desplaza, el título "SOC SIMULATOR" y la línea
-   divisoria quedan quietos. Medido antes del cambio (850×620): el head
-   se iba con el contenido (top 24 → -294 al final del scroll de 318px).
-
-   Fondo propio translúcido + blur: los ítems pasan por DEBAJO (el
-   sticky es positioned, pinta sobre la lista) y su texto no se pisa
-   con el del cartel. Centrado: ya no hay chips a la derecha. */
+/* El cartel (2026-12-04, 3ª vuelta — pedido de Brian): SIN fondo ni
+   sticky — se ve la escena a través del título y los ítems NO pasan
+   por detrás: se cortan en la línea, porque el recorte lo da la lista
+   (abajo), cuyo borde empieza EXACTO en la línea (margin-bottom 0:
+   con margen el corte ocurría 26px más abajo, en el aire). Fijo por
+   layout: flex:none dentro del wrap con techo. Medido en la vuelta 1
+   (850×620): el head se iba con el contenido (top 24 → -294 al
+   final del scroll de 318px). */
 .menu-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
   padding-top: 22px;
   padding-bottom: 14px;
-  margin-bottom: 26px;
+  margin-bottom: 0;
   border-bottom: 1px solid var(--line, #262e3a);
-  background: rgba(0, 8, 22, .85);
-  backdrop-filter: blur(7px);
 }
 
 /* El brand del menú (2026-12-04, 2ª vuelta — pedido de Brian): SIN
    recuadro, sólo texto GRANDE. El badge opaco + chaflán nació por el
    contraste sobre la foto (el accent en light daba 3.37:1, necesitaba
-   4.5); ahora ese trabajo lo hace la barra del cartel sticky
-   rgba(0,8,22,.85)+blur — el cian sobre la barra mide ~10:1 en ambos
-   temas — y el título sube de 13px (base .brand) a 24px. */
+   4.5); ahora ese trabajo lo hace la viñeta fija de la escena (mismo
+   tono oscuro en ambos temas) — y el título sube de 13px (base
+   .brand) a 24px. */
 .menu-head .brand {
   font-size: 24px;
   letter-spacing: .16em;
 }
 
-.menu-list { display: grid; gap: 12px; }
+/* La lista es el SCROLLER (3ª vuelta): flex:1 + min-height:0 la
+   ajusta al espacio que deja el cartel y overflow-y:auto recorta los
+   ítems en SU BORDE, que es la línea del cartel (el head va con
+   margin-bottom:0). El aire de 26px bajo la línea vive como
+   padding-top ADENTRO: el padding de un scroller se scrollea con el
+   contenido, así que el ítem se corta en la línea y no en el aire.
+   Antes scrolleaba la pantalla y los ítems pasaban por detrás del
+   título. */
+.menu-list {
+  display: grid;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 26px;
+  overflow-y: auto;
+  overflow-x: hidden; /* el translateX(3px) del ítem elegido no crea
+                          scrollbar horizontal en la lista */
+}
 
 .menu-item {
   display: grid;
@@ -500,6 +524,7 @@
 .menu-item[data-locked]:hover .menu-item-go { opacity: 1; }
 
 .menu-foot {
+  flex: none;
   margin: 26px 0 0;
   font: 400 11px/1.5 var(--mono, monospace);
   color: var(--fg-dim, #8b97a6); /* 3.58/2.74 con faint → 5.62/5.34 */
