@@ -406,15 +406,15 @@
   backdrop-filter: blur(7px);
 }
 
-/* El brand del menú pisa la foto de escena: en light el accent daba
-   3.37:1 sobre los píxeles oscuros de la imagen (necesita 4.5). Badge
-   con fondo opaco + chaflán, igual que los chips: 5.45+ en light y
-   10.19+ en oscuro, sobre fondo controlado en ambos temas. */
+/* El brand del menú (2026-12-04, 2ª vuelta — pedido de Brian): SIN
+   recuadro, sólo texto GRANDE. El badge opaco + chaflán nació por el
+   contraste sobre la foto (el accent en light daba 3.37:1, necesitaba
+   4.5); ahora ese trabajo lo hace la barra del cartel sticky
+   rgba(0,8,22,.85)+blur — el cian sobre la barra mide ~10:1 en ambos
+   temas — y el título sube de 13px (base .brand) a 24px. */
 .menu-head .brand {
-  padding: 5px 8px;
-  border: 1px solid var(--line, #262e3a);
-  background: var(--bg-input, #040f1f);
-  clip-path: var(--chamfer-sm, none);
+  font-size: 24px;
+  letter-spacing: .16em;
 }
 
 .menu-list { display: grid; gap: 12px; }
