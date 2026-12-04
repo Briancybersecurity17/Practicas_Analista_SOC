@@ -3130,6 +3130,51 @@ button.cred-save:hover:not(:disabled) {
   to   { opacity: 1; }
 }
 
+/* Ventanas bajas (playtest 2026-12-04, pedido por Brian): la fila base
+   mide 757px (517 de card + 240 de piso) y el overlay tiene overflow:
+   hidden — con un viewport < ~773px lo que se desborda es justo lo que
+   vive abajo de todo, y el retrato salía CORTADO. Aquí todo baja y se
+   encoge (~0.71 del bloque base) para que entre desde viewports de
+   ~600px: la fila, el piso, el retrato, la punta y el paso de preguntas
+   (el más alto). Por debajo de 780px de alto gana este bloque; por
+   encima no aplica nada — el diseño aprobado sigue intacto. */
+@media (max-height: 780px) {
+  .ob-row {
+    min-height: 545px;
+    padding-bottom: 160px;
+  }
+  .ob-portrait {
+    width: 215px;
+    right: 40px;
+  }
+  .ob-tail {
+    height: 48px;
+    width: 180px;
+  }
+  .ob-kicker {
+    margin: 14px 0 10px;
+    padding-bottom: 8px;
+  }
+  .ob-step {
+    padding-bottom: 16px;
+  }
+  .ob-step h2 {
+    font-size: 21px;
+    margin-bottom: 8px;
+  }
+  .ob-step label {
+    margin: 9px 0 4px;
+  }
+  .ob-step input,
+  .ob-step select {
+    padding: 6px 10px;
+  }
+  .ob-step .primary,
+  .ob-actions {
+    margin-top: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* `*` no alcanza a los pseudos ni al propio overlay: se nombran.
      El overlay deja de fundir, el fondo queda estático y los pasos
