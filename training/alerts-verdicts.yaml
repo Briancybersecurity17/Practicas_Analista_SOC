@@ -1,4 +1,4 @@
-# F15 (2026-11-16): verdad TP/FP de las 30 alertas genéricas de
+# F15 (2026-11-16): verdad TP/FP de las 29 alertas genéricas de
 # Monitoring — la señal "esto era real o era ruido" que en LetsDefend
 # queda implícita en la investigación. Espec:
 # docs/superpowers/specs/2026-10-14-monitoring-casos-playbook-design.md
@@ -11,7 +11,7 @@
 # muestra la alerta y el pivot a Threat Intel; la respuesta correcta se
 # investiga, no se regala (misma regla que los answer-key de casos).
 #
-# LAS ALERTAS DE CASO (SC-001, ALERT-08/09/10/37) NO TIENEN VEREDICTO ACÁ:
+# LAS ALERTAS DE CASO (SC-001, ALERT-08/09/10/37/38) NO TIENEN VEREDICTO ACÁ:
 # su verdad vive en el answer-key.yaml de su escenario, gateado.
 #
 # ── Correlación TI ↔ verdad (diseñada, testeada) ──────────────────────
@@ -249,17 +249,3 @@ ALERT-36:
     Notificación legítima de un envío en curso: el remitente coincide con
     el operador que usa la recepción para recibir paquetes y el link lleva
     al portal público de seguimiento, sin reporte en Threat Intel.
-
-# Candidata a caso de SC-006 (2026-12-03): la ráfaga NO es tráfico de
-# sincronización LDAP legítimo — el appliance fue explotado vía SSRF y
-# escaneó hosts/puertos internos. TP desde el minuto cero (su verdad
-# final, gateada, vive en el answer-key de SC-006). Sin IOC consultable:
-# no entra en la matriz EXPECTED_TI. Al hacerse is_case (Task 4) esta
-# entrada se BORRA — las alertas de caso no tienen veredicto acá.
-ALERT-38:
-  verdict: TP
-  rationale: >-
-    La ráfaga de conexiones internas desde el gateway de correo no
-    corresponde a su tráfico normal: el appliance fue explotado y quedó
-    escaneando hosts y puertos internos de la organización. Actividad
-    maliciosa confirmada, no ruido de sincronización.

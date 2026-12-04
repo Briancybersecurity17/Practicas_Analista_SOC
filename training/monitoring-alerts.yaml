@@ -433,5 +433,7 @@ alerts:
     alert_type: "Red/Network"
     summary: "mail-gw01 se conectó a más de 40 hosts y puertos internos distintos en menos de 5 minutos"
     hostname: "mail-gw01"
-    is_case: false
+    is_case: true
+    scenario: SC-006
     case_candidate: true
+    case_story: "CISA incluyó CVE-2026-134624 en su catálogo de vulnerabilidades explotadas: SSRF de severidad crítica (CVSS 9.3) en el gateway de correo N-able MailAssure. Un usuario autenticado de la API puede hacer que la appliance se conecte a hosts y puertos internos arbitrarios; hay explotación activa y el plazo de remediación de CISA ya venció."
