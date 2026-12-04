@@ -535,12 +535,6 @@ function gateLacks(t) {
 async function refreshMenu() {
   const t = await loadPath(true);
 
-  const chips = q("#menu-chips");
-  chips.replaceChildren();
-  chips.append(
-    node("span", "chip", SH.stack.toUpperCase()),
-    node("span", "chip", "andamiaje " + SH.scaffold));
-
   // Sin await: el historial de entrevista no debe demorar el menú.
   api("/api/interview/history", {}).then((h) => {
     const m = q("#menu-interview-meta");
@@ -589,10 +583,11 @@ async function refreshMenu() {
     m.textContent = `Junior ${c.junior}/${c.units} · Avanzado ${c.advanced}/${c.units}`;
   });
 
-  // Piel y tema ACTUALES (los chips del header cubren stack y
-  // andamiaje). El HUD es oscuro por definición: su tema efectivo es
-  // oscuro aunque la pref diga light, así que "claro" sólo se muestra
-  // con el sobrio encendido.
+  // Piel y tema ACTUALES. El stack y el andamiaje ya no se muestran en
+  // el cartel (es sólo "SOC SIMULATOR"): viven en Opciones y en el
+  // topbar de la consola. El HUD es oscuro por definición: su tema
+  // efectivo es oscuro aunque la pref diga light, así que "claro" sólo
+  // se muestra con el sobrio encendido.
   const oMeta = q("#menu-options-meta");
   if (oMeta) {
     const skin = window.SOCConsole.currentSkin();

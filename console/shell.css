@@ -321,7 +321,11 @@
 /* ── MENÚ ────────────────────────────────────────────────────────────── */
 
 .menu { display: grid; place-items: center; background: var(--bg, #0d1117); }
-.menu-wrap { position: relative; z-index: 1; width: min(760px, 92vw); padding: 24px; }
+/* padding-top 0: el aire superior vive en .menu-head, cuyo sticky
+   arranca en el borde superior del viewport desde el primer px de
+   scroll (con el padding acá el cartel habría hecho 24px de deriva
+   antes de pegarse). */
+.menu-wrap { position: relative; z-index: 1; width: min(760px, 92vw); padding: 0 24px 24px; }
 
 /* Fondo animado: imagen con zoom/drift lento, viñeta para legibilidad del
    texto encima, y un barrido de escaneo que atraviesa de arriba a abajo.
@@ -379,14 +383,27 @@
   to { top: 110%; }
 }
 
+/* El cartel (2026-12-04, pedido de Brian): sticky en el borde superior
+   — sólo la lista se desplaza, el título "SOC SIMULATOR" y la línea
+   divisoria quedan quietos. Medido antes del cambio (850×620): el head
+   se iba con el contenido (top 24 → -294 al final del scroll de 318px).
+
+   Fondo propio translúcido + blur: los ítems pasan por DEBAJO (el
+   sticky es positioned, pinta sobre la lista) y su texto no se pisa
+   con el del cartel. Centrado: ya no hay chips a la derecha. */
 .menu-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  padding-top: 22px;
   padding-bottom: 14px;
   margin-bottom: 26px;
   border-bottom: 1px solid var(--line, #262e3a);
-  flex-wrap: wrap;
+  background: rgba(0, 8, 22, .85);
+  backdrop-filter: blur(7px);
 }
 
 /* El brand del menú pisa la foto de escena: en light el accent daba
