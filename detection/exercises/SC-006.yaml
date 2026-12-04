@@ -1,0 +1,169 @@
+# Ejercicio de detección de SC-006 — 🔒 lo lee el evaluador, no el orquestador.
+#
+# `target`/`evaluation.must_detect` nombran eventos de la cadena: SELLADO.
+# `reference_rule`/`durability`/`evasion`/`hardening_lesson` los entrega
+# api_rule_reference a pedido (solución bajo pedido) — por eso no nombran
+# evt-ids ni campos de la clave.
+#
+# Números de la lección MEDIDOS con engine/sigma/measure.py (KQL y SPL dan
+# lo mismo), no asumidos: engine/sigma/test_reference_rules.py los fija.
+
+id: DET-SC-006
+scenario: SC-006
+title: Conexiones internas en ráfaga desde el gateway de correo
+
+task: |
+  Escribí una regla Sigma sobre la auditoría de red de los endpoints
+  (logsource category: network_connection) que detecte el escaneo interno
+  de este caso: el gateway de correo —una caja que sólo debería dialogar
+  por los puertos de su rol (SMTP, IMAP, LDAPS, DNS)— abriendo conexiones
+  hacia decenas de hosts internos en puertos que no le corresponden.
+  Sin alertar por el tráfico interno legítimo de la flota (sync de
+  directorio, scripts de sincronización, administración por SSH/WinRM).
+
+target:
+  chain_event: evt-0200
+  technique: T1046
+  vector: T1190
+
+reference_rule: |
+  title: Tráfico interno fuera de rol desde el gateway de correo
+  id: 9e1f6a44-4b2e-4d28-b1f5-2e8b60c4d918
+  status: experimental
+  description: |
+    Conexión saliente a un destino de la red interna desde el gateway de correo
+    en un puerto que no pertenece a su rol (SMTP/IMAP/LDAPS/DNS). El cruce es
+    el ancla de origen más el filtro de puertos de rol: no se listan puertos
+    ofensivos — la lista de "puertos maliciosos" la elige el atacante — sino
+    que se niega todo lo que sí le corresponde al appliance.
+  references:
+    - https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    - https://www.cve.org/CVERecord?id=CVE-2026-134624
+    - https://attack.mitre.org/techniques/T1046/
+  tags:
+    - attack.discovery
+    - attack.t1046
+    - attack.initial-access
+  logsource:
+    category: network_connection
+    product: windows
+  detection:
+    selection:
+      host: mail-gw01
+      DestinationIp|startswith: '10.'
+    filter_mail_ports:
+      DestinationPort: [25, 465, 587, 993, 995, 53, 80, 443, 389, 636, 2525]
+    condition: selection and not filter_mail_ports
+  falsepositives:
+    - Una integración nueva del appliance hablando con un servicio interno por un puerto fuera de la lista de rol (validar con el dueño del servicio antes de silenciar)
+  level: high
+
+evaluation:
+  must_detect: [evt-0200, evt-0245]
+  durability:
+    fragile_patterns:
+      - pattern: La lista de puertos "ofensivos" (22, 3389, 1433, 445…)
+        why: >-
+          La elige el atacante: mañana escanea desde otro binario contra
+          otros puertos y la lista queda corta. Además esos puertos ya
+          aparecen en administración legítima (SSH, WinRM, RDP), así que
+          la lista compra FP al mismo tiempo que no cubre variantes.
+      - pattern: La ventana o el umbral de la ráfaga (X conexiones en N minutos)
+        why: >-
+          Es un parámetro del detector, no un hecho del dato: con bajar la
+          tasa (slow scan, un host por minuto) la ventana no dispara, y un
+          pico de sync legítimo puede cruzarla. Ninguna de las dos direcciones
+          es estable.
+      - pattern: El binario o la línea de comandos del escáner (nmap -sT -Pn…)
+        why: >-
+          Se sustituye por cualquier otro escánder o por conexiones abiertas a
+          mano desde un script: el nombre del proceso no sobrevive al cambio
+          de herramienta, que es gratis para el atacante.
+      - pattern: La IP o el rango de destino concreto
+        why: >-
+          Los objetivos cambian por campaña y por red: cada vuelta barre hosts
+          distintos. Una regla amarrada a 10.10.0.0/16 muere en el primer
+          segmento que el atacante no toque.
+    durable_patterns:
+      - pattern: El ancla de origen por ROL — el gateway de correo como único emisor
+        why: >-
+          Es la relación que el atacante no puede romper sin dejar de usar la
+          appliance: si se muda a otro host, deja de ser la SSRF contra el
+          producto y la detección se re-construye con la lista de gateways del
+          inventario. El host comprometido no lo puede "renombrar".
+      - pattern: El filtro NEGATIVO de puertos de rol (SMTP/IMAP/LDAPS/DNS)
+        why: >-
+          Lo que cambia poco es el rol del servicio, no los puertos del
+          atacante: negar lo que sí le corresponde al appliance hace que el
+          filtro crezca poquísimas veces al año y sobreviva a cualquier
+          variante de escaneo que use puertos arbitrarios.
+      - pattern: La dispersión desde un solo origen (muchos destinos/puertos, pocos bytes)
+        why: >-
+          Es el patrón agregado que la fuente describe como difícil de ocultar
+          sin dejar de escanear: un cliente real habla puertos de su rol con
+          sesiones largas; el scanner abre y cierra con mínimos bytes. La
+          correlación por origen es la que no se fragmenta.
+      - pattern: El proceso emisor (el daemon de correo vs un shell o scanner)
+        why: >-
+          Quién hace la conexión lo determina el rol del servicio: el relay no
+          genera shells interactivos ni binarios de scan. Cambiar el binario
+          obliga a levantar otro contexto de ejecución en la caja, que es
+          exactamente lo que deja más rastro.
+  evasion:
+    - technique: Escanear sólo puertos del filtro de rol (probar 25/465/587 en cada host)
+      defeats: filter_mail_ports — la lista de puertos de rol que la regla niega
+      note: >-
+        El filtro que da la robustez es también el hueco: contra destinos
+        internos en puertos de correo la referencia no alerta. Por eso la
+        regla es el ancla DURABLE, no la solución completa: la dispersión de
+        puertos reales (muchos distintos, no sólo 25) sigue siendo el
+        patrón que el analista debe mirar en el agregado por origen.
+    - technique: Slow scan — un host o un puerto por minuto
+      defeats: la ventana/umbral de la ráfaga — el patrón frágil de temporalidad
+      note: >-
+        La referencia no usa tiempo: sólo quién habla hacia adónde y con qué
+        puertos de rol. Ralentizar no cambia ni el origen ni la ausencia de
+        puertos de rol; sí habría que mirar la ventana para el agrupamiento,
+        que es análisis, no regla.
+    - technique: Mover el escaneo a otro host (no salir por el gateway)
+      defeats: el ancla del host mail-gw01 — el patrón frágil de "el host exacto"
+      note: >-
+        La regla muere si el atacante deja de usar la appliance, pero entonces
+        deja de explotar la SSRF del producto: la recuperación es la lista de
+        gateways/generaciones del inventario, no un wildcard de hosts.
+    - technique: Escribir un scanner propio sin nmap (misma firma de red)
+      defeats: ninguna — la referencia no mira binarios ni comandos, sólo red
+      note: >-
+        Cambiar de herramienta no altera lo que la regla selecciona: origen
+        de rol, destino interno, puerto fuera de rol. El patrón frágil
+        "binario" está cubierto justamente por no estar en la selección.
+
+hardening_lesson: |
+  La INTENCIÓN no es "hubo conexiones internas" ni "un puerto raro": es "una
+  caja cuyo rol es hablar SMTP/IMAP/LDAPS con sus pares se conectó a decenas
+  de hosts internos en puertos que no son el suyo, en ráfaga". Medido contra
+  el ruido del caso + 7 días de corpus benigno (KQL y SPL miden lo mismo):
+
+  · "DestinationIp comienza con '10.'" (cualquier destino interno): 48 TP y
+    238 FP — el tráfico interno normal de la flota (syncs, scripts,
+    administración) también vive en 10.x. Indesplegable: 238 FP.
+  · "DestinationPort en [22, 3389, 5985]" (el puerto "sospechoso"): 12 TP y
+    76 FP — la administración por SSH/WinRM de la flota usa exactamente esos
+    puertos todo el día. Indesplegable: 76 FP.
+  · "Internos + lista de puertos sensibles" (la combinación de catálogo):
+    30 TP y 214 FP — la intersección de "todo lo interno" con "todo lo
+    administrable" es el tráfico legítimo más común de la red.
+    Indesplegable: 214 FP.
+
+  La referencia cruza las dos mitades de la intención: DÓNDE no debería salir
+  ese tráfico (el ancla del gateway, que en el corpus benigno no aparece)
+  sobre QUÉ puertos sí le corresponden (el filtro negativo de rol):
+  46 TP / 0 FP, desplegable en los dos stacks. 0 FP no prueba que la regla
+  sea perfecta: prueba que este corpus no tiene al gateway hablando
+  internamente fuera de su rol. Límite honesto: el filtro de rol es un
+  default de la organización — si mañana el appliance habla con un servicio
+  interno nuevo, hay que agregarlo a mano; y contra un escaneo confinado a
+  puertos de rol la referencia calla (la dispersión de puertos, mirada en
+  el agregado por origen, es lo que la complementa). Remate: el CVE del
+  producto está en el catálogo KEV con remediation due 2026-11-26 — vencido:
+  parchear el appliance es urgente con o sin regla desplegada.

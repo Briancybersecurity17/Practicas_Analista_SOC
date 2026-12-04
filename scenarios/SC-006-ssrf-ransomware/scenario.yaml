@@ -1,0 +1,115 @@
+# SC-006 — SSRF en appliance de correo encadenado a ransomware
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2.4 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer de este escenario. No contiene
+# la solución: ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el
+# alcance real.
+#
+# Las fuentes van SIN `takeaways` (regla de los casos previos): revelarían
+# lo que el caso espera que el alumno encuentre. Se muestran al cerrar
+# el caso (viven en la clave, `debrief_takeaways`).
+
+id: SC-006
+title: Conexiones internas en ráfaga desde el gateway de correo
+family: ssrf_ransomware
+level: L2
+estimated_minutes: 60
+
+# ── Fuentes reales verificadas ────────────────────────────────────────
+# Fuentes primarias verificadas el 2026-12-03 (API de cve.org + catálogo
+# KEV de CISA). Nombres, IPs y el producto son de una vendor advisory
+# real; la organización ACME es ficticia.
+sources:
+  - title: "CVE-2026-134624 — MailAssure / SpamExperts: Server-Side Request Forgery in relay LDAP synchronisation connection check"
+    publisher: "CVE Program (N-able como CNA)"
+    url: "https://www.cve.org/CVERecord?id=CVE-2026-134624"
+    published: 2026-11-22
+  - title: "Catálogo de Vulnerabilidades Explotadas Conocidas (KEV)"
+    publisher: "CISA"
+    url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    published: 2026-11-23
+  - title: "MailAssure / SpamExperts: SSRF in relay LDAP synchronisation connection check"
+    publisher: "N-able (advisory de seguridad)"
+    url: "https://me.n-able.com/s/security-advisory/aArVy0000002mrlKAA"
+    published: 2026-11-22
+  - {title: "T1190 — Exploit Public-Facing Application", publisher: "MITRE ATT&CK", url: "https://attack.mitre.org/techniques/T1190/"}
+  - {title: "T1046 — Network Service Scanning", publisher: "MITRE ATT&CK", url: "https://attack.mitre.org/techniques/T1046/"}
+  - {title: "T1486 — Data Encrypted for Impact", publisher: "MITRE ATT&CK", url: "https://attack.mitre.org/techniques/T1486/"}
+
+# ── El entorno ────────────────────────────────────────────────────────
+environment:
+  org: ACME S.A.
+  host: mail-gw01
+  description: |
+    El correo de la organización lo gestiona una appliance de gateway
+    (filtrado de spam y relay SMTP) administrada por IT a través de su
+    API para sincronizar directorios y relays. IT revisa el panel de
+    spam y las colas de correo, pero nadie mira las conexiones salientes
+    internas del appliance: es una caja de red más, no un endpoint con
+    EDR. Los servidores internos (archivos, ERP, respaldos) confían en
+    las conexiones que vienen de la red interna.
+
+# ── La alerta que te llega ────────────────────────────────────────────
+alert:
+  id: ALERT-38
+  ts: 2026-11-25T14:26:41Z
+  severity: Alta
+  source: Detección de red (vía SIEM)
+  title: Conexiones internas en ráfaga desde el gateway de correo
+  description: |
+    El monitoreo de red detectó que mail-gw01 se conectó a decenas de
+    hosts y puertos internos distintos en pocos minutos, un patrón que
+    no corresponde a su tráfico habitual de correo. Esta es la única
+    información que tenés. Todo lo demás hay que investigarlo.
+  initial_indicators:
+    host: mail-gw01
+    destinos: múltiples hosts y puertos internos en ráfaga
+
+# ── Qué se te pide ────────────────────────────────────────────────────
+objectives:
+  - Determinar si la alerta es un verdadero positivo
+  - Reconstruir qué hace mail-gw01 conectándose a tantos destinos internos y desde cuándo
+  - Descubrir qué ocurrió después en los hosts que alcanzó a tocar
+  - Establecer el alcance real (qué sistemas quedaron comprometidos, qué datos pudieron salir)
+  - Decidir contención y si corresponde escalar a IR
+  - Documentar en el informe, incluyendo qué queda sin confirmar
+
+# ── Datos disponibles ─────────────────────────────────────────────────
+available_data:
+  kql: [DeviceNetworkEvents, DeviceProcessEvents, DeviceFileEvents, DeviceRegistryEvents]
+  spl:
+    - "Sysmon:NetworkConnect"
+    - "Sysmon:ProcessCreate"
+    - "Sysmon:FileCreate"
+    - "Sysmon:RegistryEvent"
+    - "Sysmon:DnsQuery"
+  time_range:
+    start: 2026-11-25T00:00:00Z
+    end: 2026-11-25T23:59:59Z
+
+# Corpus benigno contra el que se miden los FP de una regla de este caso:
+# 7 días de endpoints Windows de ACME, sin ataque (el corpus diario común).
+# Va EXPLÍCITO aunque es el default (decisión D-C5): test_reference_rules.py
+# lo lee con meta["benign_corpus"] y tiraría KeyError sin la clave.
+benign_corpus: acme-7d
+
+# ── Pistas bajo demanda (progresivas, no dan la respuesta) ────────────
+hints:
+  - level: 1
+    text: |
+      Empezá por el triage: qué destinos visita mail-gw01, en cuánto
+      tiempo y desde cuándo. La dispersión de puertos dice mejor que
+      cualquier banner qué está buscando el origen de esas conexiones.
+  - level: 2
+    text: |
+      Si el appliance escaneó hosts internos, preguntate qué pasó en
+      esos hosts DESPUÉS. Tres preguntas: ¿se crearon archivos raros?
+      ¿se ejecutó algo que no corresponde a su rol? ¿hay procesos que
+      no deberían estar ahí?
+  - level: 3
+    text: |
+      Contener el appliance no es contener el incidente. Mirá el
+      catálogo KEV: ¿esta versión está en la lista y cuándo vence el
+      remediation due? ¿Qué otros sistemas están en el rango que fue
+      alcanzado? (Dimensión 2 de la rúbrica: alcance real. Dimensión 7:
+      qué queda sin confirmar.)

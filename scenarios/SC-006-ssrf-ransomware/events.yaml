@@ -1,0 +1,1433 @@
+# SC-006 — eventos de la cadena de ataque
+#
+# 🔒 ARCHIVO AISLADO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Solo lo lee el motor de queries. El orquestador NO puede abrirlo:
+# los campos `attck` y `chain_step` son la clave de corrección.
+#
+# Generado por generate.py (semilla fija 5006). No editar a mano.
+
+- id: evt-0001
+  ts: '2026-11-25T14:11:32Z'
+  type: dns_query
+  host: mail-gw01
+  user: mailsync
+  parent:
+    image: /usr/sbin/systemd
+    pid: 1
+  process:
+    image: /usr/lib/postfix/master
+    pid: 836
+    cmdline: /usr/lib/postfix/master -w -c /etc/postfix/main.cf
+  query: mx.partner-logistics.net
+  record_type: MX
+  answer: 192.0.2.14
+  integrity: Medium
+  hashes:
+    sha256: 3028e0b25e84f4c537e424985243b0ca96ba8ad1e01988cc0caa16fc844ce54c
+- id: evt-0002
+  ts: '2026-11-25T14:13:05Z'
+  type: network_connection
+  host: mail-gw01
+  user: mailsync
+  parent:
+    image: /usr/sbin/systemd
+    pid: 1
+  process:
+    image: /usr/lib/postfix/master
+    pid: 836
+    cmdline: /usr/lib/postfix/master -w -c /etc/postfix/main.cf
+  dst:
+    ip: 192.0.2.77
+    port: 25
+    hostname: mx.partner-logistics.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1832
+  integrity: Medium
+  hashes:
+    sha256: 3028e0b25e84f4c537e424985243b0ca96ba8ad1e01988cc0caa16fc844ce54c
+- id: evt-0003
+  ts: '2026-11-25T14:15:44Z'
+  type: network_connection
+  host: mail-gw01
+  user: mailsync
+  parent:
+    image: /usr/sbin/systemd
+    pid: 1
+  process:
+    image: /usr/lib/postfix/master
+    pid: 836
+    cmdline: /usr/lib/postfix/master -w -c /etc/postfix/main.cf
+  dst:
+    ip: 10.10.5.2
+    port: 389
+    hostname: srv02.acme.local
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 402
+  integrity: Medium
+  hashes:
+    sha256: 3028e0b25e84f4c537e424985243b0ca96ba8ad1e01988cc0caa16fc844ce54c
+- id: evt-0004
+  ts: '2026-11-25T14:17:20Z'
+  type: network_connection
+  host: mail-gw01
+  user: root
+  parent:
+    image: /usr/sbin/cron
+    pid: 912
+  process:
+    image: /usr/bin/curl
+    pid: 958
+    cmdline: curl -sf -o /dev/null http://panel.acme-corp-mail.net:8080/healthz
+  dst:
+    ip: 198.51.100.24
+    port: 8080
+    hostname: panel.acme-corp-mail.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 640
+  integrity: Medium
+  hashes:
+    sha256: 66f457493187567025881f966ea8cdf42e7bf6bfbc670bcd648d6c3d087b3b47
+- id: evt-0100
+  ts: '2026-11-25T14:21:56Z'
+  type: process_creation
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /opt/mailgate/bin/mailgate-api
+    pid: 8710
+  process:
+    image: /bin/bash
+    pid: 1194
+    cmdline: bash -c "curl -s http://panel.acme-corp-mail.net:8080/gate/status"
+  integrity: Medium
+  hashes:
+    sha256: d2d3891ae10dad3624d1a0161f29c04d121680ec92601cc080d2b6aaa4f06cd5
+  attck:
+  - T1190
+  chain_step: 1
+- id: evt-0101
+  ts: '2026-11-25T14:21:59Z'
+  type: process_creation
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/curl
+    pid: 1207
+    cmdline: curl -s http://10.10.0.7:8080/gate/status -o /tmp/gate.chk
+  integrity: Medium
+  hashes:
+    sha256: 66f457493187567025881f966ea8cdf42e7bf6bfbc670bcd648d6c3d087b3b47
+  attck:
+  - T1190
+- id: evt-0200
+  ts: '2026-11-25T14:22:11Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.7
+    port: 22
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 60
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+  chain_step: 2
+- id: evt-0201
+  ts: '2026-11-25T14:22:17Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.12
+    port: 3389
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 67
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0202
+  ts: '2026-11-25T14:22:23Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.19
+    port: 5985
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 74
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0203
+  ts: '2026-11-25T14:22:29Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.23
+    port: 1433
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 81
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0204
+  ts: '2026-11-25T14:22:35Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.31
+    port: 3306
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 88
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0205
+  ts: '2026-11-25T14:22:41Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.1.4
+    port: 8080
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 95
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0206
+  ts: '2026-11-25T14:22:47Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.1.8
+    port: 8443
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 102
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0207
+  ts: '2026-11-25T14:22:53Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.1.15
+    port: 9200
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 109
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0208
+  ts: '2026-11-25T14:22:59Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.1.22
+    port: 27017
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 116
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0209
+  ts: '2026-11-25T14:23:05Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.1.47
+    port: 5432
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 123
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0210
+  ts: '2026-11-25T14:23:11Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.2.5
+    port: 9090
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 130
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0211
+  ts: '2026-11-25T14:23:17Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.2.9
+    port: 6379
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 137
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0212
+  ts: '2026-11-25T14:23:23Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.2.14
+    port: 22
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 144
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0213
+  ts: '2026-11-25T14:23:29Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.2.31
+    port: 3389
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 151
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0214
+  ts: '2026-11-25T14:23:35Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.2.60
+    port: 5985
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 158
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0215
+  ts: '2026-11-25T14:23:41Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.3.6
+    port: 1433
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 165
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0216
+  ts: '2026-11-25T14:23:47Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.3.11
+    port: 3306
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 172
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0217
+  ts: '2026-11-25T14:23:53Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.3.18
+    port: 8080
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 179
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0218
+  ts: '2026-11-25T14:23:59Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.3.40
+    port: 8443
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 186
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0219
+  ts: '2026-11-25T14:24:05Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.3.55
+    port: 9200
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 193
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0220
+  ts: '2026-11-25T14:24:11Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.4.5
+    port: 27017
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 200
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0221
+  ts: '2026-11-25T14:24:17Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.4.9
+    port: 5432
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 207
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0222
+  ts: '2026-11-25T14:24:23Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.4.16
+    port: 9090
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 214
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0223
+  ts: '2026-11-25T14:24:29Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.4.28
+    port: 6379
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 221
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0224
+  ts: '2026-11-25T14:24:35Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.5.2
+    port: 22
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 228
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0225
+  ts: '2026-11-25T14:24:41Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.5.3
+    port: 3389
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 235
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0226
+  ts: '2026-11-25T14:24:47Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.5.8
+    port: 5985
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 242
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0227
+  ts: '2026-11-25T14:24:53Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.5.21
+    port: 1433
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 249
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0228
+  ts: '2026-11-25T14:24:59Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.5.44
+    port: 3306
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 256
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0229
+  ts: '2026-11-25T14:25:05Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.6.7
+    port: 8080
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 63
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0230
+  ts: '2026-11-25T14:25:11Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.6.12
+    port: 8443
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 70
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0231
+  ts: '2026-11-25T14:25:17Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.6.19
+    port: 9200
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 77
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0232
+  ts: '2026-11-25T14:25:23Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.6.30
+    port: 27017
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 84
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0233
+  ts: '2026-11-25T14:25:29Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.7.4
+    port: 5432
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 91
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0234
+  ts: '2026-11-25T14:25:35Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.7.9
+    port: 9090
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 98
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0235
+  ts: '2026-11-25T14:25:41Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.7.14
+    port: 6379
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 105
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0236
+  ts: '2026-11-25T14:25:47Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.7.26
+    port: 22
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 112
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0237
+  ts: '2026-11-25T14:25:53Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.8.5
+    port: 3389
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 119
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0238
+  ts: '2026-11-25T14:25:59Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.8.11
+    port: 5985
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 126
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0239
+  ts: '2026-11-25T14:26:05Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.8.24
+    port: 1433
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 133
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0240
+  ts: '2026-11-25T14:26:11Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.9.6
+    port: 3306
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 140
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0241
+  ts: '2026-11-25T14:26:17Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.7
+    port: 8080
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 147
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0242
+  ts: '2026-11-25T14:26:23Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.12
+    port: 8443
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 154
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0243
+  ts: '2026-11-25T14:26:29Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.19
+    port: 9200
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 161
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0244
+  ts: '2026-11-25T14:26:35Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.23
+    port: 27017
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 168
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0245
+  ts: '2026-11-25T14:26:41Z'
+  type: network_connection
+  host: mail-gw01
+  user: www-data
+  parent:
+    image: /bin/bash
+    pid: 1194
+  process:
+    image: /usr/bin/nmap
+    pid: 1244
+    cmdline: nmap -sT -Pn -p 1-65535 --open 10.10.0.0/16
+  dst:
+    ip: 10.10.0.31
+    port: 5432
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 175
+  integrity: Medium
+  hashes:
+    sha256: 6d3511f3565ed1f58f09871cb055b0ef3b0e08c9f6650b2430d8a8ef858458b1
+  attck:
+  - T1046
+- id: evt-0300
+  ts: '2026-11-25T14:27:02Z'
+  type: process_creation
+  host: SRV-03
+  user: NT SERVICE\MSSQLSERVER
+  parent:
+    image: C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Binn\sqlservr.exe
+    pid: 2800
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4704
+    cmdline: powershell -nop -w hidden -enc SUVYIChOZXctT2JqZWN0IE5ldC5XZWJDbGllbnQpLkRvd25sb2FkU3RyaW5nKCdodHRwczovL25vZGUtdXBkYXRlLWNkbi5uZXQvZGwvY2Y5Ym43N3gnKQ==
+  integrity: Medium
+  hashes:
+    sha256: f35f2436a2d6dba298eb4243ae2234f0c230f07262b94b074aa8d835a2360e00
+  attck:
+  - T1059.001
+  chain_step: 3
+- id: evt-0400
+  ts: '2026-11-25T14:27:31Z'
+  type: dns_query
+  host: SRV-03
+  user: NT SERVICE\MSSQLSERVER
+  parent:
+    image: C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Binn\sqlservr.exe
+    pid: 2800
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4704
+    cmdline: powershell -nop -w hidden -enc SUVYIChOZXctT2JqZWN0IE5ldC5XZWJDbGllbnQpLkRvd25sb2FkU3RyaW5nKCdodHRwczovL25vZGUtdXBkYXRlLWNkbi5uZXQvZGwvY2Y5Ym43N3gnKQ==
+  query: node-update-cdn.net
+  record_type: A
+  answer: 203.0.113.86
+  integrity: Medium
+  hashes:
+    sha256: f35f2436a2d6dba298eb4243ae2234f0c230f07262b94b074aa8d835a2360e00
+  attck:
+  - T1105
+  chain_step: 4
+- id: evt-0401
+  ts: '2026-11-25T14:27:34Z'
+  type: network_connection
+  host: SRV-03
+  user: NT SERVICE\MSSQLSERVER
+  parent:
+    image: C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Binn\sqlservr.exe
+    pid: 2800
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4704
+    cmdline: powershell -nop -w hidden -enc SUVYIChOZXctT2JqZWN0IE5ldC5XZWJDbGllbnQpLkRvd25sb2FkU3RyaW5nKCdodHRwczovL25vZGUtdXBkYXRlLWNkbi5uZXQvZGwvY2Y5Ym43N3gnKQ==
+  dst:
+    ip: 203.0.113.86
+    port: 443
+    hostname: node-update-cdn.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 480
+  integrity: Medium
+  hashes:
+    sha256: f35f2436a2d6dba298eb4243ae2234f0c230f07262b94b074aa8d835a2360e00
+  attck:
+  - T1105
+- id: evt-0402
+  ts: '2026-11-25T14:27:37Z'
+  type: file_create
+  host: SRV-03
+  user: NT SERVICE\MSSQLSERVER
+  parent:
+    image: C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Binn\sqlservr.exe
+    pid: 2800
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4704
+    cmdline: powershell -nop -w hidden -enc SUVYIChOZXctT2JqZWN0IE5ldC5XZWJDbGllbnQpLkRvd25sb2FkU3RyaW5nKCdodHRwczovL25vZGUtdXBkYXRlLWNkbi5uZXQvZGwvY2Y5Ym43N3gnKQ==
+  file:
+    path: C:\ProgramData\Microsoft\Windows\NetCache
+    name: syncagent.exe
+  integrity: Medium
+  hashes:
+    sha256: 887c4889d11a06dd2d76e119670b5ba5f0d6fc2590b89014cb742eb15ac016c2
+  attck:
+  - T1105
+- id: evt-0500
+  ts: '2026-11-25T14:28:02Z'
+  type: network_connection
+  host: SRV-03
+  user: NT SERVICE\MSSQLSERVER
+  parent:
+    image: C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Binn\sqlservr.exe
+    pid: 2800
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4704
+    cmdline: powershell -nop -w hidden -enc SUVYIChOZXctT2JqZWN0IE5ldC5XZWJDbGllbnQpLkRvd25sb2FkU3RyaW5nKCdodHRwczovL25vZGUtdXBkYXRlLWNkbi5uZXQvZGwvY2Y5Ym43N3gnKQ==
+  dst:
+    ip: 10.10.2.5
+    port: 445
+    hostname: FIN-PC-05
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 380
+  integrity: Medium
+  hashes:
+    sha256: f35f2436a2d6dba298eb4243ae2234f0c230f07262b94b074aa8d835a2360e00
+  attck:
+  - T1021.002
+  chain_step: 5
+- id: evt-0501
+  ts: '2026-11-25T14:28:09Z'
+  type: file_create
+  host: FIN-PC-05
+  user: ACME\svc_sql
+  parent:
+    image: C:\Windows\System32\wininit.exe
+    pid: 580
+  process:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1028
+    cmdline: C:\Windows\System32\svchost.exe -k netsvcs
+  file:
+    path: C:\Windows\Temp
+    name: wininitupd.exe
+  integrity: Medium
+  hashes:
+    sha256: 887c4889d11a06dd2d76e119670b5ba5f0d6fc2590b89014cb742eb15ac016c2
+  attck:
+  - T1021.002
+- id: evt-0502
+  ts: '2026-11-25T14:28:14Z'
+  type: process_creation
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1028
+  process:
+    image: C:\Windows\Temp\wininitupd.exe
+    pid: 4608
+    cmdline: '"C:\Windows\Temp\wininitupd.exe" --service --silent'
+  integrity: Medium
+  hashes:
+    sha256: 887c4889d11a06dd2d76e119670b5ba5f0d6fc2590b89014cb742eb15ac016c2
+  attck:
+  - T1021.002
+- id: evt-0600
+  ts: '2026-11-25T14:29:01Z'
+  type: registry_set
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1028
+  process:
+    image: C:\Windows\Temp\wininitupd.exe
+    pid: 4608
+    cmdline: '"C:\Windows\Temp\wininitupd.exe" --service --silent'
+  registry:
+    key: HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile\AuthorizedApplications\List\C:\Windows\Temp\wininitupd.exe
+    value: wininitupd.exe
+    data: C:\Windows\Temp\wininitupd.exe:*:enabled
+  integrity: Medium
+  hashes:
+    sha256: 887c4889d11a06dd2d76e119670b5ba5f0d6fc2590b89014cb742eb15ac016c2
+  attck:
+  - T1562.001
+  chain_step: 6
+- id: evt-0601
+  ts: '2026-11-25T14:29:47Z'
+  type: file_create
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1028
+  process:
+    image: C:\Windows\Temp\wininitupd.exe
+    pid: 4608
+    cmdline: '"C:\Windows\Temp\wininitupd.exe" --service --silent'
+  file:
+    path: C:\Users\v.acosta\Documents\Finance
+    name: Q4-financials.acmelock
+  integrity: Medium
+  hashes:
+    sha256: dfd5467610b9a930f6bd3ec6553efb3fe406cec2ce435f8af1f212b8d5ffdb0e
+  attck:
+  - T1486
+- id: evt-0602
+  ts: '2026-11-25T14:30:12Z'
+  type: file_create
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1028
+  process:
+    image: C:\Windows\Temp\wininitupd.exe
+    pid: 4608
+    cmdline: '"C:\Windows\Temp\wininitupd.exe" --service --silent'
+  file:
+    path: C:\Users\v.acosta\Documents\Finance
+    name: vendor-backup.acmelock
+  integrity: Medium
+  hashes:
+    sha256: 6ac143297210f883ce0a3adaec531e96f13253212b879c03ff12cf1d0a18c52c
+  attck:
+  - T1486
+- id: evt-0603
+  ts: '2026-11-25T14:30:37Z'
+  type: file_create
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1028
+  process:
+    image: C:\Windows\Temp\wininitupd.exe
+    pid: 4608
+    cmdline: '"C:\Windows\Temp\wininitupd.exe" --service --silent'
+  file:
+    path: C:\Users\v.acosta\Documents\Finance
+    name: payroll-2026-11.acmelock
+  integrity: Medium
+  hashes:
+    sha256: d70467177e377b987e1f3bcab12a68c1694848638d209485166c387a4fe6dbd0
+  attck:
+  - T1486
+- id: evt-0604
+  ts: '2026-11-25T14:30:59Z'
+  type: file_create
+  host: FIN-PC-05
+  user: ACME\v.acosta
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1028
+  process:
+    image: C:\Windows\Temp\wininitupd.exe
+    pid: 4608
+    cmdline: '"C:\Windows\Temp\wininitupd.exe" --service --silent'
+  file:
+    path: C:\Users\v.acosta\Desktop
+    name: LEEME.txt
+  integrity: Medium
+  hashes:
+    sha256: 272227683b3e46abad974c54d02e25c00dbe31eda8b88231d9f0aeacfaa1c032
+  attck:
+  - T1486
