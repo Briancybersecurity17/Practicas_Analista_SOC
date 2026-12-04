@@ -3134,17 +3134,22 @@ button.cred-save:hover:not(:disabled) {
    mide 757px (517 de card + 240 de piso) y el overlay tiene overflow:
    hidden — con un viewport < ~773px lo que se desborda es justo lo que
    vive abajo de todo, y el retrato salía CORTADO. Aquí todo baja y se
-   encoge (~0.71 del bloque base) para que entre desde viewports de
-   ~600px: la fila, el piso, el retrato, la punta y el paso de preguntas
-   (el más alto). Por debajo de 780px de alto gana este bloque; por
-   encima no aplica nada — el diseño aprobado sigue intacto. */
+   encoge para que entre desde viewports de ~600px: la fila, el piso,
+   la punta y el paso de preguntas (el más alto). El retrato baja de
+   300 a 260 y no a menos (segundo ajuste del mismo día: "el icono del
+   profe podría ser más grande" — en ventanas < 780px gana SIEMPRE esta
+   media query, así que 215 se veía más chico que el aprobado): el piso
+   sube de 160 a 180 para que 260 x 0.672 = 175px de alto sigan dejando
+   la cabeza por debajo del borde de la card. Por debajo de 780px de
+   alto gana este bloque; por encima no aplica nada — el diseño
+   aprobado sigue intacto. */
 @media (max-height: 780px) {
   .ob-row {
     min-height: 545px;
-    padding-bottom: 160px;
+    padding-bottom: 180px;
   }
   .ob-portrait {
-    width: 215px;
+    width: 260px;
     right: 40px;
   }
   .ob-tail {
