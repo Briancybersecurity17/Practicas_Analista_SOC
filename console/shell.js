@@ -3997,13 +3997,32 @@ function mixedCounts() {
   return c;
 }
 
-function mixedCountHtml() {
+/* Mamushka (2026-12-05): el listado NO apila las 4 secciones (eran
+ * 2817px con 60 tarjetas). Nivel 1 = 4 tarjetas-resumen con SU
+ * progreso; el click abre sólo esa sección (15 tarjetas). */
+function mixedSecs() {
+  return [{ kind: "scenarios", name: "Situaciones" },
+          { kind: "records", name: "Registros" },
+          { kind: mixedMailSec(), name: "Correos" },
+          { kind: "terminal", name: "Terminal — cadena Bandit" }];
+}
+
+function mixedSecName(kind) {
+  const s = mixedSecs().find((x) => x.kind === kind);
+  return s ? s.name : "Ejercicios mixtos";
+}
+
+/* Cabecera de la sección: el conteo de ESTA sección, con el molde de
+ * la barra vieja (J/A) y el de terminal aparte (resueltos/desbloqueados). */
+function mixedSecCountHtml(kind) {
   const c = mixedCounts();
-  const seg = (t, s) => `${t} <b>${s.j}/${s.n}</b> J · <b>${s.a}/${s.n}</b> A`;
-  return `<span>${seg("Situaciones", c.scenarios)}</span>`
-    + `<span>${seg("Registros", c.records)}</span>`
-    + `<span>${seg("Correos", c[mixedMailSec()])}</span>`
-    + `<span>Terminal <b>${c.terminal.done}/${c.terminal.n}</b></span>`;
+  const name = mixedSecName(kind);
+  if (kind === "terminal") {
+    return `<span>${name} <b>${c.terminal.done}/${c.terminal.n}</b>`
+      + ` resueltos · <b>${c.terminal.unlocked}</b> desbloqueados</span>`;
+  }
+  const s = c[kind] || { n: 0, j: 0, a: 0 };
+  return `<span>${name} <b>${s.j}/${s.n}</b> J · <b>${s.a}/${s.n}</b> A</span>`;
 }
 
 function mixedCardHtml() {
@@ -4042,52 +4061,82 @@ function renderMixedList() {
   MIXED.judged = null;
   setAcademiaCrumb(["Aprende a detectar ataques", "Ejercicios mixtos"]);
 
-  const tarjetas = (kind) => mixedEx(kind).map((it, i) => {
-    const j = mixedSolved(it.id, "junior");
-    const v = mixedSolved(it.id, "advanced");
-    return `<button class="ac-card" data-mx-kind="${kind}"`
-      + ` data-mx-idx="${i}">`
-      + `<h3>${acEsc(mixedName(kind, i))}</h3>`
-      + `<div class="ac-badges">`
-      + `<span class="ac-done${j ? " on" : ""}">${j ? "✓ Junior" : "Junior"}</span>`
-      + `<span class="ac-done${v ? " on" : ""}">${v ? "✓ Avanzado" : "Avanzado"}</span>`
-      + `</div></button>`;
-  }).join("");
-
   const c = mixedCounts();
-  const niveles = mixedEx("terminal").map((it, i) => {
-    const bloqueado = i >= c.terminal.unlocked;
-    const resuelto = mixedSolved(it.id, "terminal");
-    return `<button class="ac-card${bloqueado ? " ac-lock" : ""}"`
-      + ` data-mx-kind="terminal" data-mx-idx="${i}">`
-      + `<h3>${acEsc(mixedName("terminal", i))}</h3>`
-      + `<div class="ac-badges">`
-      + (bloqueado
-        ? `<span class="ac-done">Candado</span>`
-        : `<span class="ac-done${resuelto ? " on" : ""}">`
-          + `${resuelto ? "✓ Resuelto" : "Disponible"}</span>`)
-      + `</div></button>`;
-  }).join("");
+  const card = (sec) => {
+    const s = c[sec.kind] || { n: 0, j: 0, a: 0, done: 0, unlocked: 0 };
+    const meta = sec.kind === "terminal"
+      ? `<p class="ac-meta">Resueltos ${s.done}/${s.n}`
+        + ` · Desbloqueados ${s.unlocked}</p>`
+      : `<p class="ac-meta">Junior ${s.j}/${s.n}`
+        + ` · Avanzado ${s.a}/${s.n}</p>`;
+    return `<button class="ac-card" data-mx-sec="${sec.kind}"`
+      + ` aria-label="${acEsc(sec.name)}">`
+      + `<h3>${acEsc(sec.name)}</h3>${meta}</button>`;
+  };
 
   q("#academia-body").innerHTML =
-    `<div class="ac-count">${mixedCountHtml()}</div>`
-    + `<div class="ac-actions"><button class="small ghost" data-ac-back>`
+    `<div class="ac-actions"><button class="small ghost" data-ac-back>`
     + `← Academia</button></div>`
-    + `<div class="mx-list">`
-    + `<section><p class="mx-sec-h">Situaciones</p>`
-    + `<div class="mx-items">${tarjetas("scenarios")}</div></section>`
-    + `<section><p class="mx-sec-h">Registros</p>`
-    + `<div class="mx-items">${tarjetas("records")}</div></section>`
-    + `<section><p class="mx-sec-h">Correos</p>`
-    + `<div class="mx-items">${tarjetas(mixedMailSec())}</div></section>`
-    + `<section><p class="mx-sec-h">Terminal — cadena Bandit</p>`
-    + `<div class="mx-items">${niveles}</div></section>`
-    + `</div>`;
+    + `<div class="ac-list">${mixedSecs().map(card).join("")}</div>`;
+}
+
+/* Nivel 2 del mamushka: UNA sección con sus 15 ejercicios. Esc (o el
+ * botón ←) vuelve a las 4 tarjetas del nivel 1. */
+function renderMixedSection(kind) {
+  const doc = SH.mixed;
+  if (!doc || !doc.ok) return;
+  closeAcademiaNotes();
+  const notesBtn = q("[data-ac-notes]");
+  if (notesBtn) notesBtn.hidden = true;
+  ACADEMIA_EVENTS.back = renderMixedList;   // Esc: sección → 4 tarjetas
+  ACADEMIA.id = null;
+  ACADEMIA.unit = null;
+  ACADEMIA.sel = null;
+  ACADEMIA.judged = null;
+  MIXED.kind = null;
+  MIXED.idx = 0;
+  MIXED.sel = null;
+  MIXED.judged = null;
+  const name = mixedSecName(kind);
+  setAcademiaCrumb(["Aprende a detectar ataques", "Ejercicios mixtos", name]);
+
+  const c = mixedCounts();
+  const tarjetas = kind === "terminal"
+    ? mixedEx("terminal").map((it, i) => {
+        const bloqueado = i >= c.terminal.unlocked;
+        const resuelto = mixedSolved(it.id, "terminal");
+        return `<button class="ac-card${bloqueado ? " ac-lock" : ""}"`
+          + ` data-mx-kind="terminal" data-mx-idx="${i}">`
+          + `<h3>${acEsc(mixedName("terminal", i))}</h3>`
+          + `<div class="ac-badges">`
+          + (bloqueado
+            ? `<span class="ac-done">Candado</span>`
+            : `<span class="ac-done${resuelto ? " on" : ""}">`
+              + `${resuelto ? "✓ Resuelto" : "Disponible"}</span>`)
+          + `</div></button>`;
+      }).join("")
+    : mixedEx(kind).map((it, i) => {
+        const j = mixedSolved(it.id, "junior");
+        const v = mixedSolved(it.id, "advanced");
+        return `<button class="ac-card" data-mx-kind="${kind}"`
+          + ` data-mx-idx="${i}">`
+          + `<h3>${acEsc(mixedName(kind, i))}</h3>`
+          + `<div class="ac-badges">`
+          + `<span class="ac-done${j ? " on" : ""}">${j ? "✓ Junior" : "Junior"}</span>`
+          + `<span class="ac-done${v ? " on" : ""}">${v ? "✓ Avanzado" : "Avanzado"}</span>`
+          + `</div></button>`;
+      }).join("");
+
+  q("#academia-body").innerHTML =
+    `<div class="ac-count">${mixedSecCountHtml(kind)}</div>`
+    + `<div class="ac-actions"><button class="small ghost" data-mx-back>`
+    + `← Ejercicios mixtos</button></div>`
+    + `<div class="mx-list">${tarjetas}</div>`;
 }
 
 function renderMixed(kind, idx) {
   const item = mixedEx(kind)[idx];
-  if (!item) { renderMixedList(); return; }
+  if (!item) { renderMixedSection(kind); return; }
   MIXED.kind = kind;
   MIXED.idx = idx;
   // Historia visible POR NIVEL (spec §3.5): entrar a otro ejercicio no
@@ -4096,7 +4145,8 @@ function renderMixed(kind, idx) {
     MIXED.hist = [];
     MIXED.levelId = item.id;
   }
-  ACADEMIA_EVENTS.back = renderMixedList;   // Esc: ejercicio → listado
+  // Esc jerárquico (mamushka): del ejercicio se vuelve a SU sección.
+  ACADEMIA_EVENTS.back = () => renderMixedSection(MIXED.kind);
   closeAcademiaNotes();
   const notesBtn = q("[data-ac-notes]");
   if (notesBtn) notesBtn.hidden = true;
@@ -4170,7 +4220,7 @@ function renderMixedExercise(kind, item) {
   }
 
   parts.push('<div class="ac-actions"><button class="small ghost" '
-    + 'data-mx-back>← Ejercicios mixtos</button></div>');
+    + `data-mx-sec-back>← ${acEsc(mixedSecName(MIXED.kind))}</button></div>`);
   q("#academia-body").innerHTML = parts.join("");
 }
 
@@ -4203,7 +4253,7 @@ function renderMixedTerm(item) {
     parts.push(`<div class="ac-teach">${mdBlock(MIXED.judged.teach)}</div>`);
   }
   parts.push('<div class="ac-actions"><button class="small ghost" '
-    + 'data-mx-back>← Ejercicios mixtos</button></div>');
+    + `data-mx-sec-back>← ${acEsc(mixedSecName(MIXED.kind))}</button></div>`);
   q("#academia-body").innerHTML = parts.join("");
   const out = q(".ac-term-out");
   if (out) out.textContent = MIXED.hist.join("\n");
@@ -4625,6 +4675,13 @@ function wireAcademia() {
     if (t.closest("[data-ac-unit-next]")) { goAcademiaUnit(1); return; }
     if (t.closest("[data-ac-mixed]")) { openMixed(); return; }
     if (t.closest("[data-mx-back]")) { renderMixedList(); return; }
+    if (t.closest("[data-mx-sec-back]")) {
+      renderMixedSection(MIXED.kind);
+      return;
+    }
+    // Mamushka: la tarjeta-resumen del nivel 1 abre SU sección.
+    const secCard = t.closest("[data-mx-sec]");
+    if (secCard) { renderMixedSection(secCard.dataset.mxSec); return; }
     const mx = t.closest("[data-mx-kind]");
     if (mx) {
       const kind = mx.dataset.mxKind;
