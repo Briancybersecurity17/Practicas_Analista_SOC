@@ -69,6 +69,10 @@
   .tr-bar-mini-fill, .tr-item, .tr-trig, .tr-block { transition: none !important; }
   .menu-scene img, .menu-scene-scan, .tr-scene img { animation: none !important; }
   .org-scene img { animation: none !important; }
+  /* El banner animado del menú: un <img src=gif> no se frena con
+     animation — se reemplaza por su primer frame (mismo encuadre,
+     espejo incluido). */
+  .menu-item-art[src$=".gif"] { content: url("img/banner-entrenamiento-still.jpg"); }
   /* Grilla de Event IDs: entrada escalonada de las tarjetas, transición
      grilla↔detalle. Sin esto, la vista es instantánea — nada se pierde. */
   .ref-card, .ref-detail, .ref-view-leave { animation: none !important; }
@@ -446,7 +450,7 @@
 
 .menu-item {
   display: grid;
-  grid-template-columns: 46px 1fr 22px;
+  grid-template-columns: 46px 1fr 176px 22px;
   align-items: center;
   gap: 16px;
   width: 100%;
@@ -500,6 +504,21 @@
 .menu-item-meta[data-locked] { color: var(--media, #e3b341); }
 .menu-item-meta[data-done]   { color: var(--ok, #3fb950); }
 
+/* Banner por ítem (rediseño 2026-12-04, pedido de Brian): la
+   ilustración va a la derecha del texto y se disuelve HACIA él con una
+   máscara — sin borde duro entre la tarjeta y la imagen, y dejando ver
+   el hover del ítem en la zona transparente (por eso máscara y no un
+   overlay). El ancho fijo hace que el alto natural de la imagen
+   (~99px) defina la fila. Sólo entrenamiento y analiza alertas vienen
+   espejadas (el héroe, al lado visible); las otras cuatro se
+   regeneraron con el sujeto ya a la derecha. */
+.menu-item-art {
+  width: 176px;
+  height: auto;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36%);
+  mask-image: linear-gradient(to right, transparent 0, #000 36%);
+}
+
 .menu-item-go { font-size: 16px; color: var(--fg-dim, #8b97a6); }
 .menu-item:hover .menu-item-go,
 .menu-item[data-sel] .menu-item-go { color: var(--accent, #4da3ff); }
@@ -523,6 +542,9 @@
 .menu-item[data-locked]:hover .menu-item-t,
 .menu-item[data-locked]:hover .menu-item-d,
 .menu-item[data-locked]:hover .menu-item-go { opacity: 1; }
+/* El arte también se atenúa, con regla PROPIA: la cadena de selectores
+   de arriba está pineada por un test de la casa y no se toca. */
+.menu-item[data-locked] .menu-item-art { opacity: .74; }
 
 .menu-foot {
   flex: none;

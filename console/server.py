@@ -2603,6 +2603,16 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # oficina nocturna, imagen de Brian convertida a JPEG. Mismo
           # permitido que Soc_Menu.png.
           "/img/org-scene.jpg": "img/org-scene.jpg",
+          # Banners del menú (rediseño 2026-12-04): seis ilustraciones
+          # de Brian —entrenamiento y analiza, espejadas— más el frame
+          # quieto del GIF para prefers-reduced-motion.
+          "/img/banner-entrenamiento.gif": "img/banner-entrenamiento.gif",
+          "/img/banner-entrenamiento-still.jpg": "img/banner-entrenamiento-still.jpg",
+          "/img/banner-analiza.jpg": "img/banner-analiza.jpg",
+          "/img/banner-aprende.jpg": "img/banner-aprende.jpg",
+          "/img/banner-organizacion.jpg": "img/banner-organizacion.jpg",
+          "/img/banner-opciones.jpg": "img/banner-opciones.jpg",
+          "/img/banner-entrevista.jpg": "img/banner-entrevista.jpg",
           # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
           # antes de la grilla) — las imágenes originales de Brian viven en
           # la raíz del proyecto, copiadas (no movidas) acá.
