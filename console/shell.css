@@ -2500,13 +2500,14 @@ button.cred-save:hover:not(:disabled) {
   color: var(--fg-dim, #8b97a6);
 }
 /* Arte de las tarjetas-resumen (2ª vuelta 2026-12-05: imitación del
- * menú). Los 4 PNG de Brian LLENAN la tarjeta — cover + right center,
- * hasta el borde derecho — y su borde izquierdo se disuelve hacia el
- * texto con mask-image, misma fórmula que .menu-item-art (máscara y
- * no overlay: el hover de la tarjeta se ve en la zona transparente).
- * Fondo: el panel del menú (--bg-panel), como los ítems. Sustituye a
- * los GIF loop=1 + still + ::after de la ronda anterior: el arte nuevo
- * es estático, no hay animación que frenar en reduced-motion. */
+ * menú). Los 4 banners JPG de Brian (1024×384, opacos) LLENAN la
+ * tarjeta — cover + right center, hasta el borde derecho — y su borde
+ * izquierdo se disuelve hacia el texto con mask-image, misma fórmula
+ * que .menu-item-art (máscara y no overlay: el hover de la tarjeta se
+ * ve en la zona transparente). Fondo: el panel del menú (--bg-panel),
+ * como los ítems. Sustituye a los GIF loop=1 + still + ::after de las
+ * rondas anteriores: el arte es estático, no hay animación que frenar
+ * en reduced-motion. */
 .ac-card-art {
   position: relative;
   overflow: hidden;

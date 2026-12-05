@@ -2614,22 +2614,23 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/img/banner-opciones.jpg": "img/banner-opciones.jpg",
           "/img/banner-entrevista.jpg": "img/banner-entrevista.jpg",
           # Tarjetas-resumen de Ejercicios mixtos (mamushka 2026-12-05,
-          # 2ª vuelta: imitación del menú). Los 4 PNG de Brian (marco
-          # HUD + sujeto, fondo transparente) llenan la tarjeta con
-          # cover y su borde izquierdo se disuelve con mask-image hacia
-          # el texto — misma técnica que .menu-item-art. Sustituyen a
-          # los GIF loop=1 + still de la ronda anterior: el arte nuevo
-          # es estático. Los originales de la raíz (01_situaciones …
-          # 04_terminal) quedan intactos; para regenerar basta copiar
-          # cada uno con el nombre de su sección.
-          "/img/banner-situaciones.png":
-              "img/banner-situaciones.png",
-          "/img/banner-registros.png":
-              "img/banner-registros.png",
-          "/img/banner-correo.png":
-              "img/banner-correo.png",
-          "/img/banner-terminal.png":
-              "img/banner-terminal.png",
+          # 3ª vuelta). Los 4 banners de Brian (2048×768 opacos: sujeto
+          # a la derecha, zona de texto vacía a la izquierda) se sirven
+          # como JPG 1024×384 — patrón de los banners del menú, sin
+          # alfa que conservar y 20× más liviano que el PNG original
+          # (6.4 MB → 260 KB). La tarjeta los LLENA con cover +
+          # object-position right y disuelve su borde izquierdo con
+          # mask-image hacia el texto — misma técnica que
+          # .menu-item-art. Los originales de la raíz
+          # (banner_situaciones … banner_terminal) quedan intactos.
+          "/img/banner-situaciones.jpg":
+              "img/banner-situaciones.jpg",
+          "/img/banner-registros.jpg":
+              "img/banner-registros.jpg",
+          "/img/banner-correo.jpg":
+              "img/banner-correo.jpg",
+          "/img/banner-terminal.jpg":
+              "img/banner-terminal.jpg",
           # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
           # antes de la grilla) — las imágenes originales de Brian viven en
           # la raíz del proyecto, copiadas (no movidas) acá.

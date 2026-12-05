@@ -4073,13 +4073,13 @@ function renderMixedList() {
         + ` · Desbloqueados ${s.unlocked}</p>`
       : `<p class="ac-meta">Junior ${s.j}/${s.n}`
         + ` · Avanzado ${s.a}/${s.n}</p>`;
-    // Arte de Brian a la derecha: PNG estático que LLENA la tarjeta
+    // Arte de Brian a la derecha: JPG opaco que LLENA la tarjeta
     // (cover + right center) con la izquierda disuelta en máscara,
-    // igual que el banner del menú. El still de reduced-motion sobra:
-    // no hay animación que frenar.
+    // igual que el banner del menú. Sin animación: no hay still que
+    // servir en reduced-motion.
     return `<button class="ac-card ac-card-art" data-mx-sec="${sec.kind}"`
       + ` aria-label="${acEsc(sec.name)}">`
-      + `<img class="ac-art" src="img/${sec.art}.png" alt=""`
+      + `<img class="ac-art" src="img/${sec.art}.jpg" alt=""`
       + ` loading="lazy" decoding="async">`
       + `<h3>${acEsc(sec.name)}</h3>${meta}</button>`;
   };
