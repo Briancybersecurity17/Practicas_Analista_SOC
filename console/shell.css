@@ -2499,6 +2499,55 @@ button.cred-save:hover:not(:disabled) {
   letter-spacing: .08em;
   color: var(--fg-dim, #8b97a6);
 }
+/* Arte V1 «sangre a la derecha» (aprobado 2026-12-05): el GIF de Brian
+ * ocupa el flanco derecho de la tarjeta y el texto queda sobre un
+ * degradado del propio fondo — misma lógica de lectura que el menú. */
+.ac-card-art {
+  position: relative;
+  overflow: hidden;
+  min-height: 142px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-right: 46%;
+}
+.ac-art {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: block;
+  height: 132px;
+  width: auto;
+}
+.ac-card-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to right, var(--bg-raised) 0%,
+    var(--bg-raised) 34%, rgba(27, 34, 44, 0) 78%);
+}
+.ac-card-art h3,
+.ac-card-art .ac-meta { position: relative; z-index: 2; }
+
+/* Reduced-motion: un <img src=.gif> no se frena con animation:none —
+ * se sirve el still del ÚLTIMO frame con content:url() (molde del
+ * banner de Entrenamiento). Bloque propio: el del menú sigue intacto. */
+@media (prefers-reduced-motion: reduce) {
+  .ac-art[src$="banner-situaciones.gif"] {
+    content: url("img/banner-situaciones-still.png");
+  }
+  .ac-art[src$="banner-registros.gif"] {
+    content: url("img/banner-registros-still.png");
+  }
+  .ac-art[src$="banner-correo.gif"] {
+    content: url("img/banner-correo-still.png");
+  }
+  .ac-art[src$="banner-terminal.gif"] {
+    content: url("img/banner-terminal-still.png");
+  }
+}
 .ac-lock { opacity: .6; }
 .ac-lock h3 { color: var(--fg-dim, #8b97a6); }
 .ac-answer {

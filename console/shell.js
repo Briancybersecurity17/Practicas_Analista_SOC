@@ -4001,10 +4001,14 @@ function mixedCounts() {
  * 2817px con 60 tarjetas). Nivel 1 = 4 tarjetas-resumen con SU
  * progreso; el click abre sólo esa sección (15 tarjetas). */
 function mixedSecs() {
-  return [{ kind: "scenarios", name: "Situaciones" },
-          { kind: "records", name: "Registros" },
-          { kind: mixedMailSec(), name: "Correos" },
-          { kind: "terminal", name: "Terminal — cadena Bandit" }];
+  return [{ kind: "scenarios", name: "Situaciones",
+            art: "banner-situaciones" },
+          { kind: "records", name: "Registros",
+            art: "banner-registros" },
+          { kind: mixedMailSec(), name: "Correos",
+            art: "banner-correo" },
+          { kind: "terminal", name: "Terminal — cadena Bandit",
+            art: "banner-terminal" }];
 }
 
 function mixedSecName(kind) {
@@ -4069,8 +4073,12 @@ function renderMixedList() {
         + ` · Desbloqueados ${s.unlocked}</p>`
       : `<p class="ac-meta">Junior ${s.j}/${s.n}`
         + ` · Avanzado ${s.a}/${s.n}</p>`;
-    return `<button class="ac-card" data-mx-sec="${sec.kind}"`
+    // Arte de Brian a la derecha (V1): el GIF corre una vez y se queda
+    // en su último frame (loop=1); el still lo sirve reduced-motion.
+    return `<button class="ac-card ac-card-art" data-mx-sec="${sec.kind}"`
       + ` aria-label="${acEsc(sec.name)}">`
+      + `<img class="ac-art" src="img/${sec.art}.gif" alt=""`
+      + ` loading="lazy" decoding="async">`
       + `<h3>${acEsc(sec.name)}</h3>${meta}</button>`;
   };
 

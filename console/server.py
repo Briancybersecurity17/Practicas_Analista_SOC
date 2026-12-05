@@ -2613,6 +2613,30 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/img/banner-organizacion.jpg": "img/banner-organizacion.jpg",
           "/img/banner-opciones.jpg": "img/banner-opciones.jpg",
           "/img/banner-entrevista.jpg": "img/banner-entrevista.jpg",
+          # Tarjetas-resumen de Ejercicios mixtos (mamushka 2026-12-05):
+          # los 4 GIF de Brian con loop=1 —se reproducen una sola vez y
+          # se quedan en el último frame (medido en Chromium, Firefox y
+          # WebKit: 0.00% de diff contra el frame final)— más su still
+          # PNG del último frame para prefers-reduced-motion. Los
+          # originales de la raíz quedan intactos: para regenerar se
+          # reescribe el campo de loop del bloque NETSCAPE2.0 (0→1) y se
+          # extrae el último frame.
+          "/img/banner-situaciones.gif":
+              "img/banner-situaciones.gif",
+          "/img/banner-situaciones-still.png":
+              "img/banner-situaciones-still.png",
+          "/img/banner-registros.gif":
+              "img/banner-registros.gif",
+          "/img/banner-registros-still.png":
+              "img/banner-registros-still.png",
+          "/img/banner-correo.gif":
+              "img/banner-correo.gif",
+          "/img/banner-correo-still.png":
+              "img/banner-correo-still.png",
+          "/img/banner-terminal.gif":
+              "img/banner-terminal.gif",
+          "/img/banner-terminal-still.png":
+              "img/banner-terminal-still.png",
           # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
           # antes de la grilla) — las imágenes originales de Brian viven en
           # la raíz del proyecto, copiadas (no movidas) acá.
