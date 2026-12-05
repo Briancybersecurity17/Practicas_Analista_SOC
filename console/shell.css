@@ -449,12 +449,18 @@
 }
 
 .menu-item {
+  /* relative: la flecha ▸ sale del flow y flota sobre el panel de la
+     imagen (2ª vuelta de los banners, 2026-12-05). */
+  position: relative;
   display: grid;
-  grid-template-columns: 46px 1fr 176px 22px;
+  grid-template-columns: 46px 1fr 234px;
   align-items: center;
   gap: 16px;
   width: 100%;
-  padding: 18px 20px;
+  /* padding-right 0: la imagen llega al borde derecho de la tarjeta.
+     El padding vertical lo cancela .menu-item-art con margen negativo
+     — así el arte LLENA la tarjeta en vez de flotar como un thumb. */
+  padding: 18px 0 18px 20px;
   text-align: left;
   cursor: pointer;
   font: inherit;
@@ -504,22 +510,45 @@
 .menu-item-meta[data-locked] { color: var(--media, #e3b341); }
 .menu-item-meta[data-done]   { color: var(--ok, #3fb950); }
 
-/* Banner por ítem (rediseño 2026-12-04, pedido de Brian): la
-   ilustración va a la derecha del texto y se disuelve HACIA él con una
-   máscara — sin borde duro entre la tarjeta y la imagen, y dejando ver
-   el hover del ítem en la zona transparente (por eso máscara y no un
-   overlay). El ancho fijo hace que el alto natural de la imagen
-   (~99px) defina la fila. Sólo entrenamiento y analiza alertas vienen
-   espejadas (el héroe, al lado visible); las otras cuatro se
-   regeneraron con el sujeto ya a la derecha. */
+/* Banner por ítem (rediseño 2026-12-04, pedido de Brian; 2ª vuelta
+   2026-12-05: sangre total). La ilustración LLENA la tarjeta: stretch
+   a toda la altura con margen negativo que cancela el padding, y la
+   columna de 234px la lleva hasta el borde derecho. cover +
+   object-position right: al recortar siempre se queda el sujeto (está
+   a la derecha en los seis banners, espejados o no). La máscara sigue
+   disolviendo el borde izquierdo HACIA el texto — sin borde duro, y
+   dejando ver el hover de la tarjeta en la zona transparente (por eso
+   máscara y no un overlay).
+
+   Sólo entrenamiento y analiza alertas vienen espejadas (el héroe, al
+   lado visible); las otras cuatro se regeneraron con el sujeto ya a
+   la derecha. */
 .menu-item-art {
-  width: 176px;
-  height: auto;
+  /* width + aspect-ratio constriñen al <img> del grid: sin ellos usa
+     su tamaño intrínseco (medido en vivo: tarjetas de 943px). */
+  align-self: stretch;
+  width: 100%;
+  aspect-ratio: 1677 / 938;
+  margin: -18px 0;
+  object-fit: cover;
+  object-position: right center;
+  overflow: hidden;
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36%);
   mask-image: linear-gradient(to right, transparent 0, #000 36%);
 }
 
-.menu-item-go { font-size: 16px; color: var(--fg-dim, #8b97a6); }
+/* Flota sobre el panel de la imagen (sale del flow): el glow oscuro
+   detrás la hace legible sobre cualquier arte. */
+.menu-item-go {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  font-size: 16px;
+  color: var(--fg-dim, #8b97a6);
+  text-shadow: 0 0 8px rgba(0, 0, 0, .85), 0 0 3px rgba(0, 0, 0, .9);
+}
 .menu-item:hover .menu-item-go,
 .menu-item[data-sel] .menu-item-go { color: var(--accent, #4da3ff); }
 
