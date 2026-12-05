@@ -1135,11 +1135,16 @@ function renderPanel() {
       const b = document.createElement("button");
       b.className = "org-3d-dept";
       b.dataset.dept = String(dept.id);
+      // Color del depto: el mismo FLOOR_PALETTE que su callout en el
+      // edificio — fila y cartel hablan igual (rediseño 2026-12-04).
+      b.style.setProperty("--dept", dept.color);
       const unit = dept.isServer ? "SERVIDORES" : "ENDPOINTS";
       const aislados = dept.devices.filter(x => x.contained).length;
       const name = document.createElement("span");
+      name.className = "org-3d-name";
       name.textContent = dept.name;
       const qty = document.createElement("span");
+      qty.className = "org-3d-qty";
       qty.textContent = `${dept.devices.length} ${unit}`;
       const state = document.createElement("span");
       if (aislados > 0) {
@@ -1148,12 +1153,21 @@ function renderPanel() {
       } else if (dept.devices.length === 0) {
         // Recepción es planta 0 del edificio sin devices en el escenario
         // ("integrar ahora, datos después"): no mandar "OPERATIVO" con 0.
+        // Pendiente de integrar = mismo rojo que un aislado (LED is-crit,
+        // diseño aprobado 2026-12-04).
         state.textContent = "SIN EQUIPO";
-        state.className = "org-3d-state";
+        state.className = "org-3d-state-crit";
       } else {
         state.textContent = "OPERATIVO";
         state.className = "org-3d-state";
       }
+      // LED de estado: el punto que makeLabel dibuja en los callouts,
+      // ahora en la fila. aria-hidden: el texto ya dice el estado.
+      const led = document.createElement("span");
+      led.className = "org-3d-led " +
+        (state.className === "org-3d-state" ? "is-ok" : "is-crit");
+      led.setAttribute("aria-hidden", "true");
+      state.prepend(led);
       b.append(name, qty, state);
       panel.appendChild(b);
     }

@@ -220,6 +220,16 @@
      §4 EDR, §5 Threat Intel, §6 Email Security) están implementadas;
      Monitoreo (§2) espera SC-002+ y Sandbox (§7) sigue reservado. -->
 <div class="screen sub" id="screen-org" hidden>
+  <!-- Fondo: planta de oficina nocturna (rediseño 2026-12-04, pedido de
+       Brian). El mismo tratamiento que .menu-scene —drift lento, viñeta
+       y barrido— para que las dos pantallas se lean como la misma app.
+       fixed porque .screen es overflow:auto (como en Entrenamiento):
+       un fondo absolute inflaría el área scrolleable con su propio
+       alto. Detrás de .org-wrap, que va con z-index:1. -->
+  <div class="org-scene" aria-hidden="true">
+    <img src="img/org-scene.jpg" alt="">
+    <div class="menu-scene-scan"></div>
+  </div>
   <div class="org-wrap">
     <header class="sub-head">
       <button class="small ghost" data-go="menu">◂ Menú</button>

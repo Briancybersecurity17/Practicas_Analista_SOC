@@ -68,6 +68,7 @@
      pierde sin ellas — el estado final es el mismo. */
   .tr-bar-mini-fill, .tr-item, .tr-trig, .tr-block { transition: none !important; }
   .menu-scene img, .menu-scene-scan, .tr-scene img { animation: none !important; }
+  .org-scene img { animation: none !important; }
   /* Grilla de Event IDs: entrada escalonada de las tarjetas, transición
      grilla↔detalle. Sin esto, la vista es instantánea — nada se pierde. */
   .ref-card, .ref-detail, .ref-view-leave { animation: none !important; }
@@ -4075,7 +4076,44 @@ button.cred-save:hover:not(:disabled) {
   color: var(--fg-dim, #8b97a6);
 }
 
-.org-wrap { display: flex; flex-direction: column; height: 100%; }
+/* Fondo: planta de oficina nocturna (rediseño 2026-12-04, pedido de
+   Brian). Mismo tratamiento que .menu-scene —drift + viñeta + barrido—
+   para que las dos pantallas se lean como la misma app. fixed: .screen
+   es overflow:auto y un fondo absolute inflaría el área scrolleable
+   (mismo motivo que .tr-scene); inset 0 11px 0 0 deja libre el carril
+   de la scrollbar. Se oculta con su pantalla (hidden -> display:none). */
+.org-scene {
+  position: fixed;
+  inset: 0 11px 0 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--bg, #0d1117);
+}
+.org-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(1.08) contrast(1.04);
+  animation: menu-scene-drift 32s ease-in-out infinite alternate;
+}
+/* Viñeta más densa que la del menú: encima hay texto chico en cuatro
+   secciones (nav, listas, panel), no una lista de 5 ítems. */
+.org-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 8, 22, .62), rgba(0, 5, 17, .78));
+  box-shadow: inset 0 0 150px 45px rgba(0, 0, 8, .55);
+}
+/* z-index:1 obligatorio: la escena está posicionada con z-index 0 y, sin
+   stacking context propio en el wrap, el contenido estático quedaría
+   pintando por debajo y la foto lo taparía. */
+.org-wrap { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; }
 .org-nav { display: flex; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--line, #262e3a); }
 /* Pestañas con chaflán, al modo de .mon-nav-item y .iv-nav-item.
    EL BUG QUE ESTE CAMBIO FIJA: el selector era [aria-current="true"],
@@ -5229,9 +5267,54 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
    sigue renderizando igual. */
 .org-3d-stage { position: relative; min-height: 480px; border: 1px solid var(--line, #262e3a); border-radius: 0; clip-path: var(--chamfer-sm, none); overflow: hidden; background: var(--bg-panel, #0a121c); }
 .org-3d-stage canvas { display: block; width: 100%; height: 100%; outline: none; }
-.org-3d-panel { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 480px; }
+/* Legibilidad sobre la escena (2026-12-04): el panel era transparente
+   (medido en vivo: rgba(0,0,0,0)) y el texto quedaba sobre la foto.
+   Fondo translúcido + blur; chaflán igual que el stage de al lado. */
+.org-3d-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 480px;
+  box-sizing: border-box;
+  padding: 10px;
+  background: rgba(5, 2, 18, .72);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: 0;
+  clip-path: var(--chamfer-sm, none);
+}
 .org-3d-dept, .org-3d-chip, .org-host-row.contained { font-family: var(--mono, monospace); }
-.org-3d-dept { display: flex; justify-content: space-between; gap: 8px; }
+/* Filas de la lista "Departamentos" (rediseño 2026-12-04): color del
+   depto —el mismo FLOOR_PALETTE que sus callouts del edificio— como
+   filo izquierdo, jerarquía (nombre en 700, datos apagados) y LED de
+   estado. El texto no cambia: es la información. El CSS rojo que el
+   comentario de renderPanel prometía (.org-3d-state-crit) nunca existió
+   en el archivo: los tres spans medían el mismo rgb(92,139,173), planos. */
+.org-3d-dept {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: rgba(10, 6, 26, .55);
+  border: 1px solid var(--line, #262e3a);
+  border-left: 2px solid color-mix(in srgb, var(--dept, var(--accent, #4da3ff)) 70%, transparent);
+  border-radius: 0;
+  text-align: left;
+}
+.org-3d-dept:hover {
+  background: color-mix(in srgb, var(--dept, var(--accent, #4da3ff)) 16%, rgba(10, 6, 26, .55));
+  border-color: color-mix(in srgb, var(--dept, var(--accent, #4da3ff)) 55%, var(--line, #262e3a));
+}
+.org-3d-dept .org-3d-name { font: 700 11px/1.3 var(--mono, monospace); color: var(--fg, #d7dde6); letter-spacing: .03em; }
+.org-3d-dept .org-3d-qty { font: 400 10px/1.3 var(--mono, monospace); color: var(--fg-dim, #8b97a6); }
+.org-3d-state, .org-3d-state-crit { display: inline-flex; align-items: center; gap: 5px; font: 700 10px/1 var(--mono, monospace); text-transform: uppercase; }
+.org-3d-state { color: var(--ok, #35c07a); }
+.org-3d-state-crit { color: var(--crit, #d6333f); }
+/* LED de estado: el mismo punto que makeLabel dibuja en los callouts
+   del edificio, ahora en la fila (aria-hidden: el texto ya lo dice). */
+.org-3d-led { width: 6px; height: 6px; flex: 0 0 auto; background: currentColor; box-shadow: 0 0 6px currentColor; border-radius: 50%; }
 .org-3d-chip { font: 700 10px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); text-transform: uppercase; }
 .org-host-row.contained { color: var(--crit, #d6333f); border-color: var(--crit, #d6333f); }
 

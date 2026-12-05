@@ -2599,6 +2599,10 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # Fondo de Entrenamiento (rediseño 2026-11-11): reemplaza al
           # canvas de la lluvia Matrix. Mismo permitido que Soc_Menu.png.
           "/img/Soc_training_menu.png": "img/Soc_training_menu.png",
+          # Fondo de Organización ACME (rediseño 2026-12-04): planta de
+          # oficina nocturna, imagen de Brian convertida a JPEG. Mismo
+          # permitido que Soc_Menu.png.
+          "/img/org-scene.jpg": "img/org-scene.jpg",
           # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
           # antes de la grilla) — las imágenes originales de Brian viven en
           # la raíz del proyecto, copiadas (no movidas) acá.
