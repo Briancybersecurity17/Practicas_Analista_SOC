@@ -2613,30 +2613,23 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/img/banner-organizacion.jpg": "img/banner-organizacion.jpg",
           "/img/banner-opciones.jpg": "img/banner-opciones.jpg",
           "/img/banner-entrevista.jpg": "img/banner-entrevista.jpg",
-          # Tarjetas-resumen de Ejercicios mixtos (mamushka 2026-12-05):
-          # los 4 GIF de Brian con loop=1 —se reproducen una sola vez y
-          # se quedan en el último frame (medido en Chromium, Firefox y
-          # WebKit: 0.00% de diff contra el frame final)— más su still
-          # PNG del último frame para prefers-reduced-motion. Los
-          # originales de la raíz quedan intactos: para regenerar se
-          # reescribe el campo de loop del bloque NETSCAPE2.0 (0→1) y se
-          # extrae el último frame.
-          "/img/banner-situaciones.gif":
-              "img/banner-situaciones.gif",
-          "/img/banner-situaciones-still.png":
-              "img/banner-situaciones-still.png",
-          "/img/banner-registros.gif":
-              "img/banner-registros.gif",
-          "/img/banner-registros-still.png":
-              "img/banner-registros-still.png",
-          "/img/banner-correo.gif":
-              "img/banner-correo.gif",
-          "/img/banner-correo-still.png":
-              "img/banner-correo-still.png",
-          "/img/banner-terminal.gif":
-              "img/banner-terminal.gif",
-          "/img/banner-terminal-still.png":
-              "img/banner-terminal-still.png",
+          # Tarjetas-resumen de Ejercicios mixtos (mamushka 2026-12-05,
+          # 2ª vuelta: imitación del menú). Los 4 PNG de Brian (marco
+          # HUD + sujeto, fondo transparente) llenan la tarjeta con
+          # cover y su borde izquierdo se disuelve con mask-image hacia
+          # el texto — misma técnica que .menu-item-art. Sustituyen a
+          # los GIF loop=1 + still de la ronda anterior: el arte nuevo
+          # es estático. Los originales de la raíz (01_situaciones …
+          # 04_terminal) quedan intactos; para regenerar basta copiar
+          # cada uno con el nombre de su sección.
+          "/img/banner-situaciones.png":
+              "img/banner-situaciones.png",
+          "/img/banner-registros.png":
+              "img/banner-registros.png",
+          "/img/banner-correo.png":
+              "img/banner-correo.png",
+          "/img/banner-terminal.png":
+              "img/banner-terminal.png",
           # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
           # antes de la grilla) — las imágenes originales de Brian viven en
           # la raíz del proyecto, copiadas (no movidas) acá.
