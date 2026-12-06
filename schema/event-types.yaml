@@ -37,7 +37,7 @@ common_fields:
     type: string
     required: true
     description: Hostname donde ocurrió el evento.
-    example: WS-FIN-07
+    example: FIN-PC-07
   user:
     type: string
     required: false

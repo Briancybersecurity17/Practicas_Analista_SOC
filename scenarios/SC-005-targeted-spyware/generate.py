@@ -302,7 +302,7 @@ for e in events:
     _USED.add(e["process"]["pid"])
 
 HOSTS = (
-    ["WS-FIN-07"]
+    ["FIN-PC-07"]
     + [f"REC-PC-0{i}" for i in range(1, 4)]
     + [f"FIN-PC-{i:02d}" for i in range(1, 15)]
     + [f"RRHH-PC-{i:02d}" for i in range(1, 9)]

@@ -4,7 +4,7 @@ Modo campaña (SPEC §5.2) — el modo central.
     python campaign.py --start         # empezar
     python campaign.py                 # estado del turno
     python campaign.py -q "query"      # investigar
-    python campaign.py --close "aislé WS-FIN-07, deshabilité j.morales"
+    python campaign.py --close "aislé FIN-PC-07, deshabilité j.morales"
     python campaign.py --timeline      # qué pasó turno a turno
     python campaign.py --reset
 
@@ -70,7 +70,7 @@ def start():
     step = adv["plan"][0]
     state.hosts_held = [step["gives"]["host"]]
     state.accounts_held = [step["gives"]["account"]]
-    state.persistence = ["WS-FIN-07: HKCU Run key 'Update' → wsupdate.dll"]
+    state.persistence = ["FIN-PC-07: HKCU Run key 'Update' → wsupdate.dll"]
     state.c2_channels = ["cdn.inv-acme.net (185.220.101.44)"]
     state.history.append({
         "turn": 1, "phase": step["phase"], "goal": step["goal"],
@@ -91,11 +91,11 @@ def start():
     print(f"  TURNO 1 — {adv['plan'][0]['goal']}")
     print(f"  {'─' * 68}\n")
     print("    ALERTA A-1041 [Alta] · 2026-03-14 09:25")
-    print("    WINWORD.EXE lanzó rundll32.exe en WS-FIN-07")
+    print("    WINWORD.EXE lanzó rundll32.exe en FIN-PC-07")
     print("    Usuario: ACME\\j.morales (Finanzas, sin privilegios de admin)\n")
     print("  Investigá y cerrá el turno diciendo qué contuviste:\n")
     print('    python campaign.py -q "DeviceProcessEvents | where ..."')
-    print('    python campaign.py --close "aislé WS-FIN-07, deshabilité j.morales"\n')
+    print('    python campaign.py --close "aislé FIN-PC-07, deshabilité j.morales"\n')
     return 0
 
 

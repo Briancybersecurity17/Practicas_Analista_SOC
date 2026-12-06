@@ -1369,7 +1369,7 @@ function seedQuery() {
         + '| table _time, host, ______',
 
     S1: '// S1 — la query es tuya.\n'
-      + '// Intención: qué proceso lanzó WINWORD.EXE en WS-FIN-07, y con\n'
+      + '// Intención: qué proceso lanzó WINWORD.EXE en FIN-PC-07, y con\n'
       + '// qué línea de comandos.\n'
       + (kql ? '// Tablas: ' : '// Sourcetypes: '),
 

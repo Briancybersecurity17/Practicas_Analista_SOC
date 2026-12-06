@@ -156,7 +156,7 @@ def blocked_by_containment(step, state, gained=None):
        nunca consiguió, porque el paso que lo entregaba fue bloqueado.
 
     La razón 2 faltaba en la primera versión, y producía un adversario
-    imposible: contener WS-FIN-07 bloqueaba `credential_access` (que daba
+    imposible: contener FIN-PC-07 bloqueaba `credential_access` (que daba
     `svc_backup`), pero `lateral_movement` corría igual — usando una
     cuenta que el adversario nunca había robado. Es el mismo bug que
     `has_access()` en Fase 4: el estado del adversario tiene que ser
@@ -261,7 +261,7 @@ def contain(state, asset, kind="host"):
     """
     Registra una contención con el minuto en que ocurrió.
 
-    El minuto importa: contener WS-FIN-07 en el minuto 20 detiene el paso
+    El minuto importa: contener FIN-PC-07 en el minuto 20 detiene el paso
     que iba a correr en el 25; contenerlo en el 40 no detiene nada.
     """
     action = "contain_host" if kind == "host" else "disable_account"

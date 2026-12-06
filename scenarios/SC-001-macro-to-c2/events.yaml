@@ -9,7 +9,7 @@
 - id: evt-0030
   ts: '2026-03-14T09:21:48Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
@@ -25,7 +25,7 @@
 - id: evt-0038
   ts: '2026-03-14T09:22:11Z'
   type: file_create
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
@@ -40,7 +40,7 @@
 - id: evt-0041
   ts: '2026-03-14T09:22:17Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
@@ -57,7 +57,7 @@
 - id: evt-0046
   ts: '2026-03-14T09:22:58Z'
   type: file_create
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -72,7 +72,7 @@
 - id: evt-0048
   ts: '2026-03-14T09:23:02Z'
   type: registry_set
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -86,7 +86,7 @@
 - id: evt-0050
   ts: '2026-03-14T09:23:40Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   process:
     image: C:\Windows\System32\rundll32.exe
   query: cdn.inv-acme.net
@@ -98,7 +98,7 @@
 - id: evt-0600
   ts: '2026-03-14T09:24:05Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -116,7 +116,7 @@
 - id: evt-0601
   ts: '2026-03-14T09:24:51Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -134,7 +134,7 @@
 - id: evt-0602
   ts: '2026-03-14T09:25:30Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -152,7 +152,7 @@
 - id: evt-0603
   ts: '2026-03-14T09:26:13Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -170,7 +170,7 @@
 - id: evt-0604
   ts: '2026-03-14T09:26:56Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -188,7 +188,7 @@
 - id: evt-0605
   ts: '2026-03-14T09:28:04Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -206,7 +206,7 @@
 - id: evt-0606
   ts: '2026-03-14T09:29:21Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -224,7 +224,7 @@
 - id: evt-0607
   ts: '2026-03-14T09:30:40Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -242,7 +242,7 @@
 - id: evt-0608
   ts: '2026-03-14T09:31:56Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -260,7 +260,7 @@
 - id: evt-0609
   ts: '2026-03-14T09:32:56Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -278,7 +278,7 @@
 - id: evt-0610
   ts: '2026-03-14T09:33:56Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -296,7 +296,7 @@
 - id: evt-0611
   ts: '2026-03-14T09:34:59Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -314,7 +314,7 @@
 - id: evt-0612
   ts: '2026-03-14T09:36:23Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -332,7 +332,7 @@
 - id: evt-0613
   ts: '2026-03-14T09:37:34Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -350,7 +350,7 @@
 - id: evt-0614
   ts: '2026-03-14T09:38:39Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -368,7 +368,7 @@
 - id: evt-0615
   ts: '2026-03-14T09:39:47Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -386,7 +386,7 @@
 - id: evt-0616
   ts: '2026-03-14T09:41:07Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -404,7 +404,7 @@
 - id: evt-0617
   ts: '2026-03-14T09:41:59Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -422,7 +422,7 @@
 - id: evt-0618
   ts: '2026-03-14T09:42:48Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -440,7 +440,7 @@
 - id: evt-0619
   ts: '2026-03-14T09:43:51Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -458,7 +458,7 @@
 - id: evt-0620
   ts: '2026-03-14T09:45:01Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -476,7 +476,7 @@
 - id: evt-0621
   ts: '2026-03-14T09:46:11Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -494,7 +494,7 @@
 - id: evt-0622
   ts: '2026-03-14T09:47:33Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -512,7 +512,7 @@
 - id: evt-0623
   ts: '2026-03-14T09:48:24Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -530,7 +530,7 @@
 - id: evt-0624
   ts: '2026-03-14T09:49:25Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -548,7 +548,7 @@
 - id: evt-0625
   ts: '2026-03-14T09:50:09Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -566,7 +566,7 @@
 - id: evt-0626
   ts: '2026-03-14T09:50:51Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -584,7 +584,7 @@
 - id: evt-0627
   ts: '2026-03-14T09:52:00Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -602,7 +602,7 @@
 - id: evt-0628
   ts: '2026-03-14T09:53:14Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -620,7 +620,7 @@
 - id: evt-0629
   ts: '2026-03-14T09:54:21Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -638,7 +638,7 @@
 - id: evt-0630
   ts: '2026-03-14T09:55:16Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -656,7 +656,7 @@
 - id: evt-0631
   ts: '2026-03-14T09:56:09Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -674,7 +674,7 @@
 - id: evt-0632
   ts: '2026-03-14T09:57:23Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -692,7 +692,7 @@
 - id: evt-0633
   ts: '2026-03-14T09:58:21Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -710,7 +710,7 @@
 - id: evt-0710
   ts: '2026-03-14T09:41:12Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\System32\rundll32.exe
@@ -726,7 +726,7 @@
 - id: evt-0711
   ts: '2026-03-14T09:41:13Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\System32\cmd.exe
@@ -742,7 +742,7 @@
 - id: evt-0720
   ts: '2026-03-14T09:47:30Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\svc_backup
   parent:
     image: C:\Windows\System32\rundll32.exe
@@ -759,7 +759,7 @@
 - id: evt-0730
   ts: '2026-03-14T09:48:15Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
@@ -767,7 +767,7 @@
   dst:
     ip: 10.20.3.112
     port: 445
-    hostname: WS-FIN-12
+    hostname: FIN-PC-12
   protocol: tcp
   direction: outbound
   bytes_sent: 98304
@@ -777,7 +777,7 @@
 - id: evt-0735
   ts: '2026-03-14T09:48:52Z'
   type: file_create
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\svchost.exe
@@ -792,7 +792,7 @@
 - id: evt-0740
   ts: '2026-03-14T09:49:20Z'
   type: process_creation
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   parent:
     image: C:\Windows\System32\svchost.exe
@@ -808,7 +808,7 @@
 - id: evt-0800
   ts: '2026-03-14T09:50:10Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -826,7 +826,7 @@
 - id: evt-0801
   ts: '2026-03-14T09:51:22Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -844,7 +844,7 @@
 - id: evt-0802
   ts: '2026-03-14T09:52:42Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -862,7 +862,7 @@
 - id: evt-0803
   ts: '2026-03-14T09:53:53Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -880,7 +880,7 @@
 - id: evt-0804
   ts: '2026-03-14T09:54:58Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -898,7 +898,7 @@
 - id: evt-0805
   ts: '2026-03-14T09:55:45Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -916,7 +916,7 @@
 - id: evt-0806
   ts: '2026-03-14T09:56:33Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -934,7 +934,7 @@
 - id: evt-0807
   ts: '2026-03-14T09:57:18Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -952,7 +952,7 @@
 - id: evt-0808
   ts: '2026-03-14T09:58:24Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -970,7 +970,7 @@
 - id: evt-0809
   ts: '2026-03-14T09:59:39Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -988,7 +988,7 @@
 - id: evt-0810
   ts: '2026-03-14T10:00:48Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -1006,7 +1006,7 @@
 - id: evt-0811
   ts: '2026-03-14T10:01:50Z'
   type: network_connection
-  host: WS-FIN-12
+  host: FIN-PC-12
   user: ACME\svc_backup
   process:
     image: C:\Windows\System32\rundll32.exe
@@ -1024,7 +1024,7 @@
 - id: evt-0810
   ts: '2026-03-14T09:50:05Z'
   type: dns_query
-  host: WS-FIN-12
+  host: FIN-PC-12
   process:
     image: C:\Windows\System32\rundll32.exe
   query: cdn.inv-acme.net

@@ -338,7 +338,7 @@ def endpoint_noise(rng, days, extra_user=None):
     events = []
     for host in INVENTORY["hosts"]:
         hid = host["id"]
-        if hid == "WS-FIN-07":
+        if hid == "FIN-PC-07":
             continue
         user = host.get("primary_user") or extra_user.get(hid)
         linux = host.get("os") == "linux"

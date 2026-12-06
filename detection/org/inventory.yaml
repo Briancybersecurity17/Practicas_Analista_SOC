@@ -8,12 +8,19 @@
 # derivando sus propios datos como hoy (spec §3.2). Este archivo es
 # solo la referencia que usa el catálogo de alertas.
 #
-# ACTUALIZADO 2026-10-20: los 32 hosts (hosts reales, sin WS-FIN-07)
-# salen de console/vendor/building-endpoints.json — el edificio 3D de
+# ACTUALIZADO 2026-10-20: los 32 hosts (hosts reales) salen de
+# console/vendor/building-endpoints.json — el edificio 3D de
 # la Organización ACME, fuente de verdad visual que Brian construyó
 # con OpenCode (2026-10-15/16). Antes de este cambio, el inventario
-# tenía 7 hosts inventados con naming de SC-001 (WS-FIN-07 estilo) que
+# tenía 7 hosts inventados con naming de SC-001 que
 # NO coincidían con lo que Brian ve jugando en el edificio 3D.
+#
+# ACTUALIZADO 2026-12-06 (M5): la última excepción con el naming
+# viejo (el host víctima de SC-001) se fusionó con su homólogo del
+# edificio — FIN-PC-07, dueño j.morales: un host, un nombre. Los
+# datasets que todavía emiten el nombre viejo (el ruido SELLADO de
+# SC-006) lo siguen trayendo vía department_for, que conserva el
+# prefijo WS-FIN- por R-20.
 #
 # Los 3 servidores del edificio (SRV-01/02/03) no tienen rol asignado
 # en building-endpoints.json — decisión de contenido (no del edificio)
@@ -21,18 +28,6 @@
 # narrativa de las alertas Web Attack/Cloud-Identidad.
 
 hosts:
-  # SC-001, el único caso investigable real: vive en
-  # scenarios/SC-001-macro-to-c2 y sus hosts SÍ tienen eventos
-  # investigables (vía el motor). No es un endpoint del edificio 3D —
-  # es una excepción documentada, no se migra a FIN-PC-xx porque eso
-  # rompería la conexión con el dataset real del caso.
-  - id: "WS-FIN-07"
-    department: "Finanzas"
-    primary_user: "j.morales"
-    os: windows
-    ip: "10.10.0.7"
-    note: "Host de SC-001 (caso investigable real) — no es un endpoint del edificio 3D"
-
   # Recepción (piso 0) — 3 endpoints
   # primary_user (2026-10-28, K-17): persona habitual del puesto. Solo
   # los puestos con persona asignada en el directorio; el resto queda
@@ -48,7 +43,7 @@ hosts:
   - { id: "FIN-PC-04", department: "Finanzas", os: windows, ip: "10.10.2.4" }
   - { id: "FIN-PC-05", department: "Finanzas", os: windows, ip: "10.10.2.5", primary_user: "v.acosta" }
   - { id: "FIN-PC-06", department: "Finanzas", os: windows, ip: "10.10.2.6" }
-  - { id: "FIN-PC-07", department: "Finanzas", os: windows, ip: "10.10.2.7" }
+  - { id: "FIN-PC-07", department: "Finanzas", os: windows, ip: "10.10.2.7", primary_user: "j.morales" }
   - { id: "FIN-PC-08", department: "Finanzas", os: windows, ip: "10.10.2.8" }
   - { id: "FIN-PC-09", department: "Finanzas", os: windows, ip: "10.10.2.9", primary_user: "l.benitez" }
   - { id: "FIN-PC-10", department: "Finanzas", os: windows, ip: "10.10.2.10" }

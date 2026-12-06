@@ -121,7 +121,7 @@ def parse_containment(text, state, adversary_spec):
     Lee en texto libre qué contuvo el analista.
 
     No es NLP: busca verbos de contención conocidos cerca de nombres de
-    activos conocidos. El analista escribe en su informe "aislé WS-FIN-07",
+    activos conocidos. El analista escribe en su informe "aislé FIN-PC-07",
     y eso tiene que contar.
     """
     verbs = adversary_spec["containment_verbs"]

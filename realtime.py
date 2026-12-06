@@ -3,7 +3,7 @@ Modo tiempo real simulado (SPEC §5.3).
 
     python realtime.py --start              # arrancar el reloj
     python realtime.py -q "query"           # investigar (cuesta 2 min)
-    python realtime.py --contain WS-FIN-07  # aislar (cuesta 5 min)
+    python realtime.py --contain FIN-PC-07  # aislar (cuesta 5 min)
     python realtime.py --disable svc_backup # deshabilitar cuenta (4 min)
     python realtime.py --status             # el reloj y lo que pasó
     python realtime.py --finish             # cerrar y ver el post-mortem

@@ -45,7 +45,7 @@ SVCHOST = r"C:\Windows\System32\svchost.exe"
 NET = r"C:\Windows\System32\net.exe"
 CMD = r"C:\Windows\System32\cmd.exe"
 
-VICTIM = "WS-FIN-07"
+VICTIM = "FIN-PC-07"
 USER = "ACME\\j.morales"
 C2_IP = "185.220.101.44"
 C2_DOMAIN = "cdn.inv-acme.net"
@@ -53,8 +53,8 @@ DLL_TEMP = r"C:\Users\j.morales\AppData\Local\Temp\Factura_4471.dll"
 DLL_PERSIST = r"C:\Users\j.morales\AppData\Roaming\Microsoft\Windows\wsupdate.dll"
 
 # Segundo host, alcanzado por movimiento lateral. Esta es la parte que
-# distingue un cierre L1 ("contuve WS-FIN-07") de uno L2 (alcance real).
-VICTIM2 = "WS-FIN-12"
+# distingue un cierre L1 ("contuve FIN-PC-07") de uno L2 (alcance real).
+VICTIM2 = "FIN-PC-12"
 SVC_USER = "ACME\\svc_backup"
 
 events = []
@@ -146,7 +146,7 @@ ev(id="evt-0711", ts=ts(9, 41, 13), type="process_creation", host=VICTIM, user=U
 
 # Paso 9 — EL PIVOTE CRÍTICO.
 # La cuenta de servicio svc_backup tiene una sesión en el host comprometido.
-# Quien contiene solo WS-FIN-07 y no mira esto, deja el incidente vivo.
+# Quien contiene solo FIN-PC-07 y no mira esto, deja el incidente vivo.
 ev(id="evt-0720", ts=ts(9, 47, 30), type="process_creation", host=VICTIM, user=SVC_USER,
    parent={"image": RUNDLL, "pid": 7332},
    process={"image": POWERSHELL, "pid": 8012,
@@ -196,9 +196,9 @@ ev(id="evt-0810", ts=ts(9, 50, 5), type="dns_query", host=VICTIM2,
 # RUIDO BENIGNO — lo que hace que esto sea entrenamiento y no un quiz
 # ══════════════════════════════════════════════════════════════════════
 
-HOSTS = [f"WS-FIN-{i:02d}" for i in range(1, 15)] + \
-        [f"WS-HR-{i:02d}" for i in range(1, 9)] + \
-        [f"WS-IT-{i:02d}" for i in range(1, 5)] + \
+HOSTS = [f"FIN-PC-{i:02d}" for i in range(1, 15)] + \
+        [f"RRHH-PC-{i:02d}" for i in range(1, 9)] + \
+        [f"IT-PC-{i:02d}" for i in range(1, 5)] + \
         ["SRV-FILE-01", "SRV-APP-02", "SRV-DC-01"]
 
 USERS = ["ACME\\a.lopez", "ACME\\r.diaz", "ACME\\m.gomez", "ACME\\c.ruiz",
@@ -320,7 +320,7 @@ for g in gen_process_noise(noise_rng, HOSTS, USERS, day=day_label):
 # 11. El script de inventario invocó net user /domain — evidencia benigna
 #     que sostiene el FP diseñado de ALERT-18 (auditoría de coherencia
 #     2026-11-22: el summary "net user /domain" no tenía respaldo en
-#     registros de WS-FIN-07; el único `net` registrado era el `net group
+#     registros de FIN-PC-07; el único `net` registrado era el `net group
 #     "Domain Admins"` de la cadena, que no es el indicador de esta
 #     alerta). El script de inventario ya corre en este host (nz-0106/
 #     0107/0111): acá el usuario de Finanzas lo ejecuta a pedido del

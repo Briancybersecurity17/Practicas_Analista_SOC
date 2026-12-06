@@ -112,11 +112,11 @@ python console/server.py          # → http://127.0.0.1:8099
 │ ● Alta 1    │  │ TIMELINE          lo que VOS confirmaste         │  │
 │             │  │  09:22:17  rundll32 cargó una DLL   [EVIDENCIA]  │  │
 │ ▸ A-1041    │  └──────────────────────────────────────────────────┘  │
-│   WS-FIN-07 │  ┌──────────────────────────────────────────────────┐  │
+│   FIN-PC-07 │  ┌──────────────────────────────────────────────────┐  │
 │   j.morales │  │ EDITOR            S2 · plantilla con huecos      │  │
 │             │  │  DeviceProcessEvents                             │  │
 │ ACTIVOS     │  │  | where ______ == "WINWORD.EXE"                 │  │
-│ WS-FIN-07   │  ├──────────────────────────────────────────────────┤  │
+│ FIN-PC-07   │  ├──────────────────────────────────────────────────┤  │
 │ j.morales   │  │ RESULTADOS        62 filas · 31 ms               │  │
 │ rundll32.exe│  │  clic en una celda → pivotea por ese valor       │  │
 └─────────────┴──┴──────────────────────────────────────────────────┴──┘
@@ -129,7 +129,7 @@ Cuatro cosas que no son decoración:
   sembrado según ese nivel: S3 te da la query entera, S2 una plantilla con
   huecos, S1 solo la intención, S0 nada.
 - **Las celdas son pivoteables.** Un clic **agrega** la cláusula `| where
-  DeviceName == "WS-FIN-07"` en vez de reemplazar tu query: ves cómo se
+  DeviceName == "FIN-PC-07"` en vez de reemplazar tu query: ves cómo se
   construye el filtro, que es exactamente el salto T1→T2.
 - **El timeline lo escribís vos**, y cada hecho se marca como *evidencia*,
   *inferencia* o *supuesto*. El servidor no corrige: esa diferencia entre lo
@@ -201,7 +201,7 @@ preguntas de diseño que el spec tenía abiertas.
 ```bash
 python campaign.py --start
 python campaign.py -q "DeviceProcessEvents | where ..."
-python campaign.py --close "aislé WS-FIN-07, deshabilité j.morales"
+python campaign.py --close "aislé FIN-PC-07, deshabilité j.morales"
 python campaign.py --timeline
 ```
 
@@ -210,7 +210,7 @@ exfiltrar la base de RRHH — y avanza cada vez que cerrás un turno. Pero no
 avanza en línea recta: **reacciona a lo que contuviste**.
 
 ```
-Turno 1  │ Aislás WS-FIN-07, matás el proceso.
+Turno 1  │ Aislás FIN-PC-07, matás el proceso.
          │ → "Usa las credenciales desde otro host. El aislamiento no
          │    sirvió: el acceso ya no dependía de esa máquina."
          ▼
@@ -234,7 +234,7 @@ viste**. Qué hosts y qué cuentas estuvieron comprometidos sin que los
 detectaras nunca.
 
 Escribís el cierre en lenguaje natural. El motor entiende cómo se escribe un
-informe de verdad: *"Investigué WS-FIN-07. Aislé el host"* cuenta, igual que
+informe de verdad: *"Investigué FIN-PC-07. Aislé el host"* cuenta, igual que
 *"roté las credenciales"* o *"eliminé la Run key"*.
 
 ---
@@ -354,7 +354,7 @@ decisión de IR"* le ahorra a IR quince minutos y una decisión a ciegas.
 ```bash
 python realtime.py --start
 python realtime.py -q "tu query"            # −2 min
-python realtime.py --contain WS-FIN-07      # −5 min
+python realtime.py --contain FIN-PC-07      # −5 min
 python realtime.py --finish                 # post-mortem
 ```
 
@@ -367,9 +367,9 @@ query, y castigaría a quien lee la documentación.
 
 Lo que enseña, medido:
 
-| Contenés WS-FIN-07 en… | Resultado |
+| Contenés FIN-PC-07 en… | Resultado |
 |---|---|
-| **minuto 7** | nunca roba `svc_backup`, nunca llega a WS-FIN-12, nunca exfiltra |
+| **minuto 7** | nunca roba `svc_backup`, nunca llega a FIN-PC-12, nunca exfiltra |
 | **minuto 60** | no detiene nada — ya tiene todo |
 
 El mismo acto, resultados opuestos. Y el post-mortem te dice algo que
@@ -622,7 +622,7 @@ Un escenario se escribe **una sola vez**, en formato agnóstico del SIEM:
 ```yaml
 - id: evt-0041
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   parent:  { image: "...\\WINWORD.EXE" }
   process: { image: "...\\rundll32.exe", cmdline: "...,DllRegisterServer" }
 ```

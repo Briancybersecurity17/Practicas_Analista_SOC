@@ -40,9 +40,9 @@ WMIPRVSE = r"C:\Windows\System32\wbem\WmiPrvSE.exe"
 PSEXESVC = r"C:\Windows\PSEXESVC.exe"
 TEAMS = r"C:\Users\user\AppData\Local\Microsoft\Teams\Teams.exe"
 
-WORKSTATIONS = ([f"WS-FIN-{i:02d}" for i in range(1, 15)]
-                + [f"WS-HR-{i:02d}" for i in range(1, 9)]
-                + [f"WS-IT-{i:02d}" for i in range(1, 5)]
+WORKSTATIONS = ([f"FIN-PC-{i:02d}" for i in range(1, 15)]
+                + [f"RRHH-PC-{i:02d}" for i in range(1, 9)]
+                + [f"IT-PC-{i:02d}" for i in range(1, 5)]
                 + [f"WS-VEN-{i:02d}" for i in range(1, 11)])
 SERVERS = ["SRV-FILE-01", "SRV-APP-02", "SRV-DC-01", "SRV-HR-01", "SRV-BACKUP-01"]
 ALL_HOSTS = WORKSTATIONS + SERVERS

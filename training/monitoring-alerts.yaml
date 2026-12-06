@@ -26,7 +26,7 @@ alerts:
     rule: "Proceso de Office creó un proceso hijo inusual"
     severity: Alta
     alert_type: EDR
-    summary: "WINWORD.EXE lanzó rundll32.exe en WS-FIN-07. Usuario: ACME\\j.morales (Finanzas, sin privilegios de administrador)."
+    summary: "WINWORD.EXE lanzó rundll32.exe en FIN-PC-07. Usuario: ACME\\j.morales (Finanzas, sin privilegios de administrador)."
     is_case: true
     scenario: SC-001
     # Historia real (2026-12-03, idea de Brian): la lee el popover ⓘ
@@ -135,7 +135,7 @@ alerts:
     alert_type: EDR
     mitre: [T1053.005]
     summary: "schtasks /create con nombre genérico de sistema (\"WindowsUpdateCheck\") apuntando a un binario en AppData"
-    hostname: "WS-FIN-07"
+    hostname: "FIN-PC-07"
     filename: "zero.exe"
     is_case: false
 
@@ -186,7 +186,7 @@ alerts:
     is_case: false
 
   # AUDITORÍA DE COHERENCIA (2026-11-22): el `net user /domain` del
-  # summary está corroborado por registros benignos en WS-FIN-07 — el
+  # summary está corroborado por registros benignos en FIN-PC-07 — el
   # script de inventario lo invocó a pedido del equipo de soporte
   # (ruido de scenarios/SC-001-macro-to-c2/noise.yaml, check 25 de
   # test_scenario.py). Sin ese ruido, el único `net` registrado en el
@@ -199,7 +199,7 @@ alerts:
     alert_type: EDR
     mitre: [T1087.002]
     summary: "net user /domain ejecutado en una workstation fuera del equipo de IT"
-    hostname: "WS-FIN-07"
+    hostname: "FIN-PC-07"
     is_case: false
 
   - id: ALERT-19
@@ -331,8 +331,8 @@ alerts:
     severity: Media
     alert_type: "Red/Network"
     mitre: [T1071.001]
-    summary: "WS-FIN-07 resolvió y conectó a un dominio registrado hace menos de 48 horas"
-    hostname: "WS-FIN-07"
+    summary: "FIN-PC-07 resolvió y conectó a un dominio registrado hace menos de 48 horas"
+    hostname: "FIN-PC-07"
     destination_ip: "125.25.101.114"
     is_case: false
 

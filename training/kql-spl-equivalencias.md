@@ -22,12 +22,12 @@ Lo primero que confunde al cambiar de stack:
 ```kusto
 // KQL — el filtro es un operador más del pipeline
 DeviceProcessEvents
-| where DeviceName == "WS-FIN-07"
+| where DeviceName == "FIN-PC-07"
 ```
 
 ```spl
 # SPL — el filtro va en la búsqueda base, sin operador
-index=endpoint sourcetype="Sysmon:ProcessCreate" host="WS-FIN-07"
+index=endpoint sourcetype="Sysmon:ProcessCreate" host="FIN-PC-07"
 ```
 
 ---
@@ -114,11 +114,11 @@ las dos cosas juntas — y es una fuente clásica de conteos equivocados.
 
 ## La misma investigación, lado a lado
 
-**Pregunta:** ¿qué lanzó Word en WS-FIN-07?
+**Pregunta:** ¿qué lanzó Word en FIN-PC-07?
 
 ```kusto
 DeviceProcessEvents
-| where DeviceName == "WS-FIN-07"
+| where DeviceName == "FIN-PC-07"
 | where InitiatingProcessFileName == "WINWORD.EXE"
 | project Timestamp, FileName, ProcessCommandLine
 | order by Timestamp asc
@@ -126,7 +126,7 @@ DeviceProcessEvents
 
 ```spl
 index=endpoint sourcetype="Sysmon:ProcessCreate"
-  host="WS-FIN-07" ParentImage="*WINWORD.EXE"
+  host="FIN-PC-07" ParentImage="*WINWORD.EXE"
 | table _time, Image, CommandLine
 | sort +_time
 ```

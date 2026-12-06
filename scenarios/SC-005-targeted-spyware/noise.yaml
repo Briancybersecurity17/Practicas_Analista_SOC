@@ -2913,7 +2913,7 @@
 - id: evt-noise-0187
   ts: '2026-11-24T10:37:08Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Program Files\Google\Chrome\Application\chrome.exe
@@ -3125,7 +3125,7 @@
 - id: evt-noise-9057
   ts: '2026-11-24T10:56:25Z'
   type: file_create
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -3683,7 +3683,7 @@
 - id: evt-noise-9152
   ts: '2026-11-24T11:40:37Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -3706,7 +3706,7 @@
 - id: evt-noise-9153
   ts: '2026-11-24T11:40:37Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -3725,7 +3725,7 @@
 - id: evt-noise-0192
   ts: '2026-11-24T11:41:24Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Program Files\Google\Chrome\Application\chrome.exe
@@ -3956,7 +3956,7 @@
 - id: evt-noise-0186
   ts: '2026-11-24T11:58:06Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -3972,7 +3972,7 @@
 - id: evt-noise-9210
   ts: '2026-11-24T12:00:20Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -3995,7 +3995,7 @@
 - id: evt-noise-9211
   ts: '2026-11-24T12:00:20Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -4062,7 +4062,7 @@
 - id: evt-noise-9045
   ts: '2026-11-24T12:09:16Z'
   type: file_create
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -4338,7 +4338,7 @@
 - id: evt-noise-0185
   ts: '2026-11-24T12:27:53Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -4556,7 +4556,7 @@
 - id: evt-noise-0189
   ts: '2026-11-24T12:53:25Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -4904,7 +4904,7 @@
 - id: evt-noise-0195
   ts: '2026-11-24T13:15:48Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -5335,7 +5335,7 @@
 - id: evt-noise-0188
   ts: '2026-11-24T13:43:08Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Program Files\Google\Chrome\Application\chrome.exe
@@ -6464,7 +6464,7 @@
 - id: evt-noise-9020
   ts: '2026-11-24T15:05:24Z'
   type: file_create
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -7697,7 +7697,7 @@
 - id: evt-noise-0194
   ts: '2026-11-24T16:34:01Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -8105,7 +8105,7 @@
 - id: evt-noise-0193
   ts: '2026-11-24T17:10:41Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\System32\svchost.exe
@@ -8307,7 +8307,7 @@
 - id: evt-noise-9128
   ts: '2026-11-24T17:32:55Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -8330,7 +8330,7 @@
 - id: evt-noise-9129
   ts: '2026-11-24T17:32:55Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Windows\explorer.exe
@@ -8754,7 +8754,7 @@
 - id: evt-noise-0190
   ts: '2026-11-24T18:07:19Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE
@@ -9470,7 +9470,7 @@
 - id: evt-noise-0191
   ts: '2026-11-24T19:02:23Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\v.acosta
   parent:
     image: C:\Program Files\Google\Chrome\Application\chrome.exe

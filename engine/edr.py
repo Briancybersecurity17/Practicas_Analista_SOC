@@ -4,7 +4,7 @@ El EDR: dispositivos de la organización ACME como entidad navegable
 
 QUÉ PROBLEMA RESUELVE
 ──────────────────────
-Hoy un host es un string suelto (`host: "WS-FIN-07"`) dentro de cada
+Hoy un host es un string suelto (`host: "FIN-PC-07"`) dentro de cada
 evento — no existe como entidad con su propia vista. Esto agrega esa
 entidad: una ficha por dispositivo con su evidencia agrupada.
 
@@ -104,8 +104,9 @@ DEPARTMENTS = {
     "WS-HR-": "RRHH",
     "WS-IT-": "IT",
     # Prefijos reales del inventario (detection/org/inventory.yaml,
-    # edificio 3D) — no reemplazan a los de arriba, WS-FIN-07 de SC-001
-    # los sigue necesitando (R-20).
+    # edificio 3D) — no reemplazan a los de arriba: el ruido SELLADO de
+    # SC-006 todavía emite el naming viejo y estos prefijos lo siguen
+    # necesitando para agruparlo en su departamento (R-20, M5 2026-12-06).
     "FIN-PC-": "Finanzas",
     "RRHH-PC-": "RRHH",
     "IT-PC-": "IT",
@@ -203,7 +204,7 @@ def list_devices(engine):
     devices = [{"hostname": h, "department": department_for(h)} for h in hosts]
 
     # Fuente 2: hosts del inventario que NO trajeron eventos en el
-    # escenario activo. Un host en ambas fuentes (p.ej. WS-FIN-07) no
+    # escenario activo. Un host en ambas fuentes (p.ej. FIN-PC-07) no
     # se repite: solo entra si todavía no está en el set.
     for entry in _inventory_hosts():
         hostname = entry.get("id")
@@ -236,7 +237,7 @@ def device_activity(engine, hostname, category):
 
     - Host CON eventos en el escenario activo → el KQL de siempre, sin
       cambio. La rama de eventos SIEMPRE gana: un host que además está
-      en el inventario (p.ej. WS-FIN-07) jamás ve filas de baseline
+      en el inventario (p.ej. FIN-PC-07) jamás ve filas de baseline
       (invariante 1, no mezcla). Su pestaña browser sigue siendo [].
     - Host SIN eventos pero presente en el inventario → la baseline
       benigna y determinista de edr_baseline, con el entry del

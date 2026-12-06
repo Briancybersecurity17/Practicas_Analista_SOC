@@ -104,16 +104,16 @@ plan:
     phase: initial_access
     goal: Establecer el primer punto de apoyo
     actions: [phishing_macro, lolbin_dll, persistence_runkey, c2_beacon]
-    gives: { host: WS-FIN-07, account: "ACME\\j.morales" }
+    gives: { host: FIN-PC-07, account: "ACME\\j.morales" }
 
   - turn: 2
     phase: credential_access
     goal: Obtener credenciales con más alcance
-    requires: { host: WS-FIN-07 }
+    requires: { host: FIN-PC-07 }
     actions: [domain_discovery, token_theft_svc_backup]
     gives: { account: "ACME\\svc_backup" }
     branches:
-      - if_contained: [WS-FIN-07]
+      - if_contained: [FIN-PC-07]
         but_not: ["ACME\\j.morales"]
         then: reconnect_from_other_host
         note: >
@@ -125,7 +125,7 @@ plan:
     goal: Llegar a un servidor
     requires: { account: "ACME\\svc_backup" }
     actions: [smb_lateral, remote_execution]
-    gives: { host: WS-FIN-12 }
+    gives: { host: FIN-PC-12 }
     branches:
       - if_contained: ["ACME\\svc_backup"]
         then: retry_with_jmorales
@@ -139,7 +139,7 @@ plan:
   - turn: 4
     phase: collection
     goal: Localizar y preparar los datos de RRHH
-    requires: { host: WS-FIN-12 }
+    requires: { host: FIN-PC-12 }
     actions: [share_enumeration, hr_data_staging]
     gives: { host: SRV-HR-01 }
 

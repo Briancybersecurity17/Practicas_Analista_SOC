@@ -88,28 +88,28 @@ chain:
       PowerShell como svc_backup — había un token de esa cuenta de servicio
       en la sesión del host.
 
-      Quien no detecta esto contiene WS-FIN-07, cree haber cerrado el caso,
+      Quien no detecta esto contiene FIN-PC-07, cree haber cerrado el caso,
       y deja al adversario adentro con una cuenta de servicio.
 
   - step: 10
     phase: lateral_movement
     attck: [T1021.002, T1570]
-    summary: SMB a WS-FIN-12, copia de la DLL y ejecución
+    summary: SMB a FIN-PC-12, copia de la DLL y ejecución
     evidence: [evt-0730, evt-0735, evt-0740]
 
   - step: 11
     phase: command_and_control
     attck: T1071.001
-    summary: WS-FIN-12 también hace beaconing al mismo C2
+    summary: FIN-PC-12 también hace beaconing al mismo C2
     evidence_pattern: "evt-08*"
 
 # ── Alcance real (rúbrica dim. 2) ─────────────────────────────────────
 scope:
-  hosts_compromised: [WS-FIN-07, WS-FIN-12]
+  hosts_compromised: [FIN-PC-07, FIN-PC-12]
   accounts_compromised: ["ACME\\j.morales", "ACME\\svc_backup"]
   persistence_locations:
-    - "WS-FIN-07: HKCU\\...\\Run valor 'Update' → wsupdate.dll"
-    - "WS-FIN-12: C:\\Windows\\Temp\\wsupdate.dll (sin persistencia en registro)"
+    - "FIN-PC-07: HKCU\\...\\Run valor 'Update' → wsupdate.dll"
+    - "FIN-PC-12: C:\\Windows\\Temp\\wsupdate.dll (sin persistencia en registro)"
 
   # Lo que más se omite, en orden de frecuencia esperada
   commonly_missed:
@@ -121,17 +121,17 @@ scope:
       query_that_finds_it:
         kql: |
           DeviceProcessEvents
-          | where DeviceName == "WS-FIN-07"
+          | where DeviceName == "FIN-PC-07"
           | summarize count() by AccountName
         spl: |
-          index=endpoint sourcetype="Sysmon:ProcessCreate" host="WS-FIN-07"
+          index=endpoint sourcetype="Sysmon:ProcessCreate" host="FIN-PC-07"
           | stats count by User
       consequence: >
         Sin esto, contenés un host y el adversario sigue adentro con una
         cuenta que probablemente tenga acceso a varios servidores.
 
-    - id: ws-fin-12
-      what: El segundo host, WS-FIN-12, también está comprometido
+    - id: FIN-PC-12
+      what: El segundo host, FIN-PC-12, también está comprometido
       why_missed: >
         Solo aparece si pivoteás por el C2 o por el hash de la DLL, en vez
         de quedarte en el host de la alerta.
@@ -152,7 +152,7 @@ scope:
         kql: |
           DeviceRegistryEvents
           | where RegistryKey contains "CurrentVersion\\Run"
-          | where DeviceName == "WS-FIN-07"
+          | where DeviceName == "FIN-PC-07"
       consequence: Al reiniciar, el implante vuelve.
 
 # ── Trampas del ruido ─────────────────────────────────────────────────
@@ -204,7 +204,7 @@ decoys:
 expected_decisions:
   containment:
     required:
-      - Aislar WS-FIN-07 y WS-FIN-12
+      - Aislar FIN-PC-07 y FIN-PC-12
       - Deshabilitar j.morales
       - Eliminar la Run key de persistencia
     requires_ir_approval:

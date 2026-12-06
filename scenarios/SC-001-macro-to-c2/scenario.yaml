@@ -49,13 +49,13 @@ alert:
   source: EDR
   title: Proceso de Office creó un proceso hijo inusual
   description: |
-    El EDR marcó que WINWORD.EXE lanzó rundll32.exe en WS-FIN-07.
+    El EDR marcó que WINWORD.EXE lanzó rundll32.exe en FIN-PC-07.
     Usuario: ACME\j.morales (Finanzas, sin privilegios de administrador).
 
     Esta es la única información que tenés. Todo lo demás hay que
     investigarlo.
   initial_indicators:
-    host: WS-FIN-07
+    host: FIN-PC-07
     user: ACME\j.morales
     process: rundll32.exe
 
