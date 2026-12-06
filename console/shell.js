@@ -3844,8 +3844,16 @@ function academiaCounts() {
 
 function acCountHtml() {
   const c = academiaCounts();
-  return `<span>Junior <b>${c.junior}/${c.units}</b></span>`
-    + `<span>Avanzado <b>${c.advanced}/${c.units}</b></span>`;
+  // Barras de progreso (pulido 2026-12-06, M1-C): el texto plano no
+  // transmitía avance. El porcentaje sale de los MISMOS números que ya
+  // calculaba academiaCounts — acá sólo se pinta. units=0 no divide.
+  const pct = (n) => Math.round(100 * n / (c.units || 1));
+  return `<span class="m-prog"><span>Junior</span>`
+    + `<span class="m-bar"><i style="width:${pct(c.junior)}%"></i></span>`
+    + `<b>${c.junior}/${c.units}</b></span>`
+    + `<span class="m-prog"><span>Avanzado</span>`
+    + `<span class="m-bar"><i style="width:${pct(c.advanced)}%"></i></span>`
+    + `<b>${c.advanced}/${c.units}</b></span>`;
 }
 
 function setAcademiaCrumb(parts) {

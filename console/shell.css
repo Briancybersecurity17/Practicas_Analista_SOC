@@ -69,6 +69,10 @@
   .tr-bar-mini-fill, .tr-item, .tr-trig, .tr-block { transition: none !important; }
   .menu-scene img, .menu-scene-scan, .tr-scene img { animation: none !important; }
   .org-scene img { animation: none !important; }
+  /* Entrada escalonada de las tarjetas de Academia (pulido 2026-12-06):
+     sin esto el stagger sigue corriendo para quien pidió menos
+       movimiento — el estado final (tarjeta visible) es el mismo. */
+  .ac-list .ac-card { animation: none !important; }
   /* El banner animado del menú: un <img src=gif> no se frena con
      animation — se reemplaza por su primer frame (mismo encuadre,
      espejo incluido). */
@@ -2270,10 +2274,15 @@ button.cred-save:hover:not(:disabled) {
   outline-offset: 2px;
 }
 
-/* Lista: fila de contadores global + grid de 10 tarjetas. */
+/* Lista: fila de contadores global + grid de 10 tarjetas.
+   Contador con BARRAS de progreso (pulido 2026-12-06, M1-C): antes
+   era texto plano ("JUNIOR 0/52") y no transmitía avance — ahora cada
+   contador lleva su barra de 6px con el porcentaje que ya calcula
+   academiaCounts (el JS sólo lo pinta). */
 .ac-count {
   display: flex;
-  gap: 16px;
+  gap: 22px;
+  align-items: center;
   margin: 0 0 14px;
   font: 700 11px/1 var(--mono, ui-monospace, monospace);
   letter-spacing: .12em;
@@ -2281,6 +2290,27 @@ button.cred-save:hover:not(:disabled) {
   color: var(--fg-dim, #8b97a6);
 }
 .ac-count b { color: var(--accent, #4da3ff); }
+.ac-count .m-prog {
+  display: grid;
+  grid-template-columns: auto 130px auto;
+  gap: 9px;
+  align-items: center;
+}
+.ac-count .m-bar {
+  height: 6px;
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  overflow: hidden;
+}
+.ac-count .m-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent),
+    var(--accent, #4da3ff));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent, #4da3ff) 60%,
+                                transparent);
+}
 .ac-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -2294,7 +2324,8 @@ button.cred-save:hover:not(:disabled) {
   border: 1px solid var(--line, #262e3a);
   border-radius: var(--r, 4px);
   cursor: pointer;
-  transition: border-color .15s ease, transform .15s ease;
+  transition: border-color .15s ease, transform .15s ease,
+              box-shadow .2s ease;
 }
 .ac-card::before {
   content: "";
@@ -2305,10 +2336,47 @@ button.cred-save:hover:not(:disabled) {
   height: 14px;
   background: linear-gradient(135deg, var(--accent, #4da3ff) 50%, transparent 50%);
   opacity: .8;
+  transition: opacity .2s ease;
 }
+/* Hover vivo (pulido 2026-12-06, M1-B): antes sólo cambiaba el borde
+   y se notaba poco — ahora levanta 2px, brilla con un glow de acento
+   (sombra exterior + sombra interna) y el chaflán pasa a opacidad 1
+   ("prende"). La sombra es el acento del tema, no un hex fijo. */
 .ac-card:hover {
-  border-color: color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
-  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent, #4da3ff) 70%, transparent);
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #4da3ff) 22%, transparent),
+              0 10px 22px -12px color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent),
+              inset 0 0 24px -14px color-mix(in srgb, var(--accent, #4da3ff) 60%, transparent);
+}
+.ac-card:hover::before { opacity: 1; }
+
+/* Entrada escalonada (pulido 2026-12-06, M1-A): la lista aparecía de
+   un tajo — cada tarjeta entra con fade + slide, 55ms de diferencia
+   entre una y la siguiente (mismo molde que la grilla de Event IDs).
+   El delay vive en nth-child porque sólo CSS sabe cuántas hay.
+   fill-mode BACKWARDS y no both: con both el keyframe retiene
+   transform: none DESPUÉS de terminar y le gana al hover (medido: el
+   translateY(-2px) no se aplicaba nunca). backwards oculta la card
+   durante su delay y al terminar la deja libre. */
+.ac-list .ac-card {
+  animation: ac-in .5s cubic-bezier(.2, .7, .3, 1) backwards;
+}
+.ac-list .ac-card:nth-child(1)  { animation-delay: .00s; }
+.ac-list .ac-card:nth-child(2)  { animation-delay: .05s; }
+.ac-list .ac-card:nth-child(3)  { animation-delay: .10s; }
+.ac-list .ac-card:nth-child(4)  { animation-delay: .15s; }
+.ac-list .ac-card:nth-child(5)  { animation-delay: .20s; }
+.ac-list .ac-card:nth-child(6)  { animation-delay: .25s; }
+.ac-list .ac-card:nth-child(7)  { animation-delay: .30s; }
+.ac-list .ac-card:nth-child(8)  { animation-delay: .35s; }
+.ac-list .ac-card:nth-child(9)  { animation-delay: .40s; }
+.ac-list .ac-card:nth-child(10) { animation-delay: .45s; }
+.ac-list .ac-card:nth-child(11) { animation-delay: .50s; }
+.ac-list .ac-card:nth-child(12) { animation-delay: .55s; }
+@keyframes ac-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
 }
 .ac-card h3 {
   margin: 0 0 3px;
