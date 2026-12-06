@@ -2613,6 +2613,12 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/img/banner-organizacion.jpg": "img/banner-organizacion.jpg",
           "/img/banner-opciones.jpg": "img/banner-opciones.jpg",
           "/img/banner-entrevista.jpg": "img/banner-entrevista.jpg",
+          # Hero del header de Academia (vida al background 2026-12-06):
+          # copia DERIVADA del banner-aprende recortada al ratio exacto
+          # del header (818×140 → 5.843) — con el original cover
+          # recortaba los costados; el derivado entra completo (alerta
+          # + cara + atacante). Fuente en assets/banner_aprende_*.
+          "/img/banner-aprende-header.jpg": "img/banner-aprende-header.jpg",
           # Tarjetas-resumen de Ejercicios mixtos (mamushka 2026-12-05,
           # 3ª vuelta). Los 4 banners de Brian (2048×768 opacos: sujeto
           # a la derecha, zona de texto vacía a la izquierda) se sirven

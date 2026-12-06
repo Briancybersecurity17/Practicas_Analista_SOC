@@ -2204,6 +2204,26 @@ button.cred-save:hover:not(:disabled) {
   --hud-rim: var(--ac-sheet-rim, #2a4866);     /* marco de 2px de la placa */
 }
 
+/* Hero en el header (vida al background 2026-12-06 — variante C4
+   aprobada): el arte entra en el .ref-head con la TÉCNICA D1 del
+   mamushka — panel sólido a la izquierda 0→42% (el crumb y los pills
+   leen sobre fondo sólido), transparente a 76%, arte a la derecha.
+   min-height 140px: el header medía 68px y con esa altura la banda
+   del arte no se lee. El arte es un DERIVADO recortado al ratio
+   exacto del header (818×140 → 5.843): con el banner original,
+   cover recortaba los costados; el derivado entra completo (alerta
+   + cara del analista + atacante) sin que nada se corte. Fuente en
+   assets/banner_aprende_detectar_ataque.png. */
+.ac-sheet .ref-head {
+  min-height: 140px;
+  background:
+    linear-gradient(to right,
+      var(--bg-panel, #141a22) 0%,
+      var(--bg-panel, #141a22) 42%,
+      color-mix(in srgb, var(--bg-panel, #141a22) 0%, transparent) 76%),
+    url("img/banner-aprende-header.jpg") right center / cover no-repeat;
+}
+
 /* Rótulos con presencia sobre la placa sobria (feedback 2026-11-19): el
    título, la categoría y la anotación del atacante iban en --fg-faint
    (muy apagado en el tema HUD) y se camuflaban con el fondo. Accent para
