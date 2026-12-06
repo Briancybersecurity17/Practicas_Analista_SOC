@@ -4068,11 +4068,14 @@ function renderMixedList() {
   const c = mixedCounts();
   const card = (sec) => {
     const s = c[sec.kind] || { n: 0, j: 0, a: 0, done: 0, unlocked: 0 };
+    // Meta en 2 líneas (pedido de Brian 2026-12-05): un contador por
+    // línea con <br> — con el « · » de una sola línea el ancho del
+    // meta cortaba «…AVANZADO / 0/15» a mitad de palabra.
     const meta = sec.kind === "terminal"
       ? `<p class="ac-meta">Resueltos ${s.done}/${s.n}`
-        + ` · Desbloqueados ${s.unlocked}</p>`
+        + `<br>Desbloqueados ${s.unlocked}</p>`
       : `<p class="ac-meta">Junior ${s.j}/${s.n}`
-        + ` · Avanzado ${s.a}/${s.n}</p>`;
+        + `<br>Avanzado ${s.a}/${s.n}</p>`;
     // Arte de Brian a la derecha: JPG opaco que LLENA la tarjeta
     // (cover + right center) con la izquierda disuelta en máscara,
     // igual que el banner del menú. Sin animación: no hay still que
