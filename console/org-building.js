@@ -375,7 +375,6 @@ function groupFloors(devices) {
     byDept.get(d.department).push({
       name: d.hostname,
       contained: !!d.contained,
-      isServer: d.hostname.toUpperCase().startsWith("SRV-"),
     });
   }
   return [...byDept].map(([name, list], i) => ({
@@ -383,7 +382,13 @@ function groupFloors(devices) {
     name,
     color: FLOOR_PALETTE[i % FLOOR_PALETTE.length],
     devices: list,
-    isServer: list.length > 0 && list.every((x) => x.isServer),
+    // M4-2 (2026-12-06): la unidad la decide el DEPTO — sus slots son
+    // SRV- (los racks del ático) — y no un every() sobre los
+    // hostnames. Con mail-gw01 en el inventario "todos con prefijo
+    // SRV" dejó de cumplirse y el rótulo caía a "7 ENDPOINTS" en vez
+    // de "7 SERVIDORES" (spec 2026-10-15 §2: en deptos de servidores
+    // la unidad es SERVIDORES, misma fórmula).
+    isServer: SLOT_PREFIX[name] === "SRV-",
   }));
 }
 
@@ -445,18 +450,21 @@ function bindSlot(slotId, dev, floor, slotMeshes) {
     if (m0) tint.push(m0);
   }
   // Placa en coordenadas mundo del wrapper: glb (x,y,z) → three (−x, z, y).
-  // Offset por tipo: sobre el monitor (+.45; +.30 en la central de REC,
-  // donde el techo del rayo llega a y 2.65) o sobre el rack (+1); en el
-  // piso congesto la placa LATERAL de REC baja a 0 (centro de SU
-  // monitor). Sólo Recepción corre REC_SHIFT en Z (tercera componente) —
+  // Offset por tipo: sobre el monitor/rack (+.45; +.30 en la central de
+  // REC, donde el techo del rayo llega a y 2.65); en el piso congesto la
+  // placa LATERAL de REC baja a 0 (centro de SU monitor). Los racks iban
+  // en +1 y M4-3 (2026-12-06) los bajó a +.45: medido en vivo, en la
+  // vista de planta la oclusión de la losa/azotea escondía las placas
+  // altas — al orbitar la cámara SRV-01/SRV-02 aparecían, así que a la
+  // entrada sólo se leía mail-gw01 (que ya iba en +.45).
+  // Sólo Recepción corre REC_SHIFT en Z (tercera componente) —
   // los muebles de REC ya viajaron ese delta al cargar y el manifiesto
   // guarda la posición pre-shift: sin esto la placa marca el lugar donde
   // estaba el monitor (ΔZ −2.60 en vivo).
   const label = makeLabel(dev.name, floor.color, { led: true, contained: dev.contained });
   const recSide = /^REC-/.test(slotId) && ep.position.x !== 0;
   const recMid = /^REC-/.test(slotId) && ep.position.x === 0;
-  const off = dev.name.toUpperCase().startsWith("SRV-") ? 1
-    : (recSide ? 0 : recMid ? .30 : .45);
+  const off = recSide ? 0 : recMid ? .30 : .45;
   const shiftZ = /^REC-/.test(slotId) ? REC_SHIFT : 0;
   label.position.set(-ep.position.x + (recSide ? Math.sign(-ep.position.x) * REC_SPREAD : 0),
                      ep.position.z + off, ep.position.y + shiftZ);
@@ -472,22 +480,27 @@ function bindSlot(slotId, dev, floor, slotMeshes) {
   }
 }
 
-// Asigna los devices del departamento a los slots de su nivel, en orden
-// alfabético — mapeo 1:1 verificado (14/8/4/3). Más hosts que slots (no
-// ocurre hoy): los que sobran viven solo en el panel lateral.
+// Asigna los devices del departamento a los slots de su nivel POR
+// NOMBRE EXACTO (M4-1, 2026-12-06). Antes se ordenaban con
+// localeCompare y se repartían POR ÍNDICE: "mail-gw01" ordena antes
+// que "SRV-*" y corrió todo un slot — rack SRV-01 ← mail-gw01, rack
+// SRV-02 ← SRV-01, rack SRV-03 ← SRV-02 y SRV-03 quedó sin rack ni
+// placa; el clic en cada rack abría la ficha equivocada (medido en
+// vivo). Los hosts sin slot propio viven sólo en el panel lateral: no
+// hay paridad inventory↔building (spec SC-006 — mail-gw01 no entra al
+// building-endpoints.json). Mapeo 1:1 verificado (14/8/4/3).
 function bindFloorDevices(floor, slotMeshes) {
-  const prefix = SLOT_PREFIX[floor.name];
-  if (!prefix) return; // depto sin nivel en el edificio ("Otros")
   const slots = floorSlots(floor.name);
-  if (!slots.length) return;
-  const devs = [...floor.devices].sort((a, b) => a.name.localeCompare(b.name));
-  devs.forEach((dev, i) => {
-    if (i >= slots.length) return;
+  if (!slots.length) return; // depto sin nivel en el edificio ("Otros")
+  const byId = new Map(slots.map((s) => [s.id.toUpperCase(), s.id]));
+  for (const dev of floor.devices) {
+    const slotId = byId.get(String(dev.name).toUpperCase());
+    if (!slotId) continue; // sin rack propio: sólo en el panel
     // Sin escalera ni fan: la fila va a ancho pleno y, en el piso
     // congesto, estirada — las laterales corren afuera y bajan al
     // centro de SU monitor (pase 6).
-    bindSlot(prefix + String(i + 1).padStart(2, "0"), dev, floor, slotMeshes);
-  });
+    bindSlot(slotId, dev, floor, slotMeshes);
+  }
 }
 
 function disposeTree(obj) {
