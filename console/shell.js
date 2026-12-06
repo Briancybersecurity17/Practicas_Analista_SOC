@@ -4029,12 +4029,23 @@ function mixedSecName(kind) {
 function mixedSecCountHtml(kind) {
   const c = mixedCounts();
   const name = mixedSecName(kind);
+  // Barras del MISMO componente que la lista global (M2-2): el
+  // contador de la sección seguia en texto plano. total=0 no divide.
+  const bar = (label, n, total, txt) => {
+    const pct = Math.round(100 * n / (total || 1));
+    return `<span class="m-prog"><span>${label}</span>`
+      + `<span class="m-bar"><i style="width:${pct}%"></i></span>`
+      + `<b>${txt}</b></span>`;
+  };
   if (kind === "terminal") {
-    return `<span>${name} <b>${c.terminal.done}/${c.terminal.n}</b>`
-      + ` resueltos · <b>${c.terminal.unlocked}</b> desbloqueados</span>`;
+    return bar("Resueltos", c.terminal.done, c.terminal.n,
+               `${c.terminal.done}/${c.terminal.n}`)
+      + bar("Desbloqueados", c.terminal.unlocked, c.terminal.n,
+            `${c.terminal.unlocked}`);
   }
   const s = c[kind] || { n: 0, j: 0, a: 0 };
-  return `<span>${name} <b>${s.j}/${s.n}</b> J · <b>${s.a}/${s.n}</b> A</span>`;
+  return bar(name, s.j, s.n, `${s.j}/${s.n} J`)
+    + bar("", s.a, s.n, `${s.a}/${s.n} A`);
 }
 
 function mixedCardHtml() {
