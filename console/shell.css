@@ -2517,6 +2517,20 @@ button.cred-save:hover:not(:disabled) {
   justify-content: center;
   background: var(--bg-panel, #141a22);
 }
+/* Degradado de lectura (aprobado 2026-12-05, 4ª vuelta): el panel
+ * queda sólido hasta el 42% y se disuelve hacia el 76%, donde el arte
+ * se ve limpio. Va POR ENCIMA del <img> (z 1) y por DEBAJO del texto
+ * (z 2): el meta largo «AVANZADO 0/15» cae siempre sobre fondo
+ * sólido, sin depender del ancho de la línea — misma lectura que el
+ * menú, donde el texto vive sobre panel. */
+.ac-card-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to right, var(--bg-panel, #141a22) 0%,
+    var(--bg-panel, #141a22) 42%, rgba(20, 26, 34, 0) 76%);
+}
 .ac-art {
   position: absolute;
   inset: 0;
