@@ -2621,8 +2621,8 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # (6.4 MB → 260 KB). La tarjeta los LLENA con cover +
           # object-position right y disuelve su borde izquierdo con
           # mask-image hacia el texto — misma técnica que
-          # .menu-item-art. Los originales de la raíz
-          # (banner_situaciones … banner_terminal) quedan intactos.
+          # .menu-item-art. Los originales de Brian viven en assets/
+          # (banner_situaciones … banner_terminal).
           "/img/banner-situaciones.jpg":
               "img/banner-situaciones.jpg",
           "/img/banner-registros.jpg":
@@ -2633,11 +2633,11 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
               "img/banner-terminal.jpg",
           # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
           # antes de la grilla) — las imágenes originales de Brian viven en
-          # la raíz del proyecto, copiadas (no movidas) acá.
+          # assets/, copiadas (no movidas) acá.
           "/img/os-windows.png": "img/os-windows.png",
           "/img/os-linux.png": "img/os-linux.png",
           # Carrusel de 5 secciones de la referencia (`?`) — mismas 3
-          # imágenes de Brian, copiadas (no movidas) de la raíz del proyecto.
+          # imágenes de Brian, copiadas (no movidas) desde assets/.
           "/img/ref-atomic.png": "img/ref-atomic.png",
           "/img/ref-telemetry.png": "img/ref-telemetry.png",
           "/img/ref-forensics.png": "img/ref-forensics.png",

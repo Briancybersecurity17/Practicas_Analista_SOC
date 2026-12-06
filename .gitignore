@@ -18,6 +18,14 @@ edificio3d-backend/
 .playwright-mcp/
 ref-overlay-*.yml
 *.png
+# Excepciones (limpieza 2026-12-05): *.png arriba es para basura de
+# sesión, pero barre TAMBIÉN el arte que la app sirve — sin estas
+# líneas los PNG de console/img/ viajan sin versionar y un clone nuevo
+# no pasa los tests. !assets/*.png cubre las fuentes de Brian (de ahí
+# salen los JPG/PNG de console/img/).
+!console/img/*.png
+!console/avatar_profe_ia.png
+!assets/*.png
 
 # El progreso es de quien juega, no del repo. Si alguna vez se versiona
 # esto, se versiona el progreso de Brian y lo hereda el que clone.
