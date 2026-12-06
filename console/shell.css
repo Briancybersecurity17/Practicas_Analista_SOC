@@ -2590,6 +2590,44 @@ button.cred-save:hover:not(:disabled) {
 }
 .ac-actions { display: flex; gap: 10px; align-items: center; }
 
+/* Chip de volver (M3, 2026-12-06 — N1 aprobado): el botón «← Academia»
+   / «← Ejercicios mixtos» era .small.ghost — sólo texto gris
+   (background: none, border: transparent de hud.css) y hasta que no
+   pasabas el mouse ni parecía un botón. Es la acción de vuelta del
+   mamushka, la más usada de la sección, así que gana chip con borde,
+   fondo elevado y el chevron en un cuadro de acento (lenguaje
+   chaflanado del overlay). El hover lo enciende y lo corre hacia
+   atrás: refuerza la sensación de retroceder. */
+.ac-actions .ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px 6px 7px;
+  background: var(--bg-raised, #1b222c);
+  border: 1px solid var(--line, #262e3a);
+  color: var(--fg-dim, #8b97a6);
+  font: 700 10.5px/1 var(--mono, ui-monospace, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  transition: border-color .15s ease, color .15s ease,
+              transform .15s ease;
+}
+.ac-actions .ghost::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  background: linear-gradient(135deg, var(--accent, #4da3ff) 50%,
+                              transparent 50%);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
+}
+.ac-actions .ghost:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent, #4da3ff) 60%, transparent);
+  color: var(--fg, #d6dde6);
+  transform: translateX(-2px);
+}
+
 /* ── v2.38 — Ejercicios mixtos (tarjeta 11, spec mixtos §3.4) ─────────
    La tarjeta 11 ocupa el ancho completo con acento propio: no compite
    con el currículo ni se confunde con las 10 fichas. El listado mixto
