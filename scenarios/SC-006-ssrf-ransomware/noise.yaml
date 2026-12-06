@@ -2269,7 +2269,7 @@
 - id: evt-noise-9115
   ts: '2026-11-25T09:20:11Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -2292,7 +2292,7 @@
 - id: evt-noise-9116
   ts: '2026-11-25T09:20:11Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -2464,7 +2464,7 @@
 - id: evt-noise-9129
   ts: '2026-11-25T09:29:04Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -2487,7 +2487,7 @@
 - id: evt-noise-9130
   ts: '2026-11-25T09:29:04Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -2955,7 +2955,7 @@
 - id: evt-noise-9093
   ts: '2026-11-25T10:00:22Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -2978,7 +2978,7 @@
 - id: evt-noise-9094
   ts: '2026-11-25T10:00:22Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -3257,7 +3257,7 @@
 - id: evt-noise-0017
   ts: '2026-11-25T10:16:07Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE
@@ -3491,7 +3491,7 @@
 - id: evt-noise-0012
   ts: '2026-11-25T10:24:02Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE
@@ -3835,7 +3835,7 @@
 - id: evt-noise-0014
   ts: '2026-11-25T10:37:45Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE
@@ -5002,7 +5002,7 @@
 - id: evt-noise-0022
   ts: '2026-11-25T11:42:01Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE
@@ -5543,7 +5543,7 @@
 - id: evt-noise-9085
   ts: '2026-11-25T12:09:22Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -5566,7 +5566,7 @@
 - id: evt-noise-9086
   ts: '2026-11-25T12:09:22Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -6113,7 +6113,7 @@
 - id: evt-noise-9075
   ts: '2026-11-25T12:36:02Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -6136,7 +6136,7 @@
 - id: evt-noise-9076
   ts: '2026-11-25T12:36:02Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -7234,7 +7234,7 @@
 - id: evt-noise-0013
   ts: '2026-11-25T13:42:05Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -7688,7 +7688,7 @@
 - id: evt-noise-0021
   ts: '2026-11-25T14:03:04Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Program Files\Google\Chrome\Application\chrome.exe
@@ -8275,7 +8275,7 @@
 - id: evt-noise-0016
   ts: '2026-11-25T14:39:45Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -9037,7 +9037,7 @@
 - id: evt-noise-0023
   ts: '2026-11-25T15:20:14Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -9996,7 +9996,7 @@
 - id: evt-noise-0018
   ts: '2026-11-25T16:40:26Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -10706,7 +10706,7 @@
 - id: evt-noise-9367
   ts: '2026-11-25T17:06:31Z'
   type: file_create
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -10902,7 +10902,7 @@
 - id: evt-noise-9363
   ts: '2026-11-25T17:18:24Z'
   type: file_create
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -11011,7 +11011,7 @@
 - id: evt-noise-0020
   ts: '2026-11-25T17:27:46Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -11149,7 +11149,7 @@
 - id: evt-noise-9039
   ts: '2026-11-25T17:34:35Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -11172,7 +11172,7 @@
 - id: evt-noise-9040
   ts: '2026-11-25T17:34:35Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -11785,7 +11785,7 @@
 - id: evt-noise-9358
   ts: '2026-11-25T18:13:36Z'
   type: file_create
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -11987,7 +11987,7 @@
 - id: evt-noise-0015
   ts: '2026-11-25T18:26:26Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Program Files\Microsoft Office\Root\Office16\OUTLOOK.EXE
@@ -12479,7 +12479,7 @@
 - id: evt-noise-0019
   ts: '2026-11-25T18:59:54Z'
   type: process_creation
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -12569,7 +12569,7 @@
 - id: evt-noise-9141
   ts: '2026-11-25T19:12:19Z'
   type: network_connection
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe
@@ -12592,7 +12592,7 @@
 - id: evt-noise-9142
   ts: '2026-11-25T19:12:19Z'
   type: dns_query
-  host: WS-FIN-07
+  host: FIN-PC-07
   user: ACME\j.morales
   parent:
     image: C:\Windows\explorer.exe

@@ -100,13 +100,11 @@ DEPARTMENTS = {
     # datos de escenario agreguen los 3 endpoints de recepción y la UI los
     # agrupe arriba de todo, igual que en el modelo de 5 niveles.
     "REC-": "Recepción",
-    "WS-FIN-": "Finanzas",
-    "WS-HR-": "RRHH",
-    "WS-IT-": "IT",
     # Prefijos reales del inventario (detection/org/inventory.yaml,
-    # edificio 3D) — no reemplazan a los de arriba: el ruido SELLADO de
-    # SC-006 todavía emite el naming viejo y estos prefijos lo siguen
-    # necesitando para agruparlo en su departamento (R-20, M5 2026-12-06).
+    # edificio 3D). Los prefijos legacy WS-FIN-/WS-HR-/WS-IT- se
+    # revocaron en M5 (2026-12-06, cierre del sello SC-006): ningún
+    # dataset del repo emite ya ese naming, y el pin M5-5 de
+    # engine/test_edr.py verifica que no vuelvan.
     "FIN-PC-": "Finanzas",
     "RRHH-PC-": "RRHH",
     "IT-PC-": "IT",

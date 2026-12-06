@@ -17,10 +17,10 @@
 #
 # ACTUALIZADO 2026-12-06 (M5): la última excepción con el naming
 # viejo (el host víctima de SC-001) se fusionó con su homólogo del
-# edificio — FIN-PC-07, dueño j.morales: un host, un nombre. Los
-# datasets que todavía emiten el nombre viejo (el ruido SELLADO de
-# SC-006) lo siguen trayendo vía department_for, que conserva el
-# prefijo WS-FIN- por R-20.
+# edificio — FIN-PC-07, dueño j.morales: un host, un nombre. El
+# cierre del sello SC-006 (aprobado por Brian el mismo día) renombró
+# sus últimas 30 refs, así que ningún dataset emite ya el naming
+# viejo y los prefijos WS-* se revocaron de DEPARTMENTS (pin M5-5).
 #
 # Los 3 servidores del edificio (SRV-01/02/03) no tienen rol asignado
 # en building-endpoints.json — decisión de contenido (no del edificio)

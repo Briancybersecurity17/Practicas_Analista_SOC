@@ -342,7 +342,7 @@ for e in events:
 # Hosts del inventario SIN la victima (FIN-PC-05), sin SRV-03 y sin el
 # gateway (su ruido sería FP de la durable). SRV-01 (linux) tampoco.
 HOSTS = (
-    ["WS-FIN-07"]
+    ["FIN-PC-07"]
     + [f"REC-PC-0{i}" for i in range(1, 4)]
     + [f"FIN-PC-{i:02d}" for i in list(range(1, 5)) + list(range(6, 15))]
     + [f"RRHH-PC-{i:02d}" for i in range(1, 9)]
