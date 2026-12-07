@@ -489,6 +489,28 @@ function bindSlot(slotId, dev, floor, slotMeshes) {
 // vivo). Los hosts sin slot propio viven sólo en el panel lateral: no
 // hay paridad inventory↔building (spec SC-006 — mail-gw01 no entra al
 // building-endpoints.json). Mapeo 1:1 verificado (14/8/4/3).
+
+// ── M6 (2026-12-06, aprobación de Brian): tags de rack compartido ──
+// "sería más fácil asignar los tags a cada rack… a veces un rack de
+// servidor tiene varias cosas no?" Un rack físico aloja varias
+// máquinas: los hosts de datos que NO son endpoint del edificio
+// (sólo existen en los datasets de SC-001) muestran una placa
+// SECUNDARIA debajo de la del rack que los aloja, en vez de quedarse
+// sin placa. Decidido sobre la fusión renombrando datos: cero
+// cambios en alertas, ejercicios o datasets. El mapeo es de
+// presentación; la evidencia de roles vive en
+// detection/org/inventory.yaml y en la spec
+// 2026-10-14-catalogo-30-alertas-design.md §3 (DC≡DC, file≡file,
+// facturación ↔ "SQL del ERP" de SRV-03 — Brian: "rack SRV-03,
+// coherencia de rol"). El tag sólo pinta si el host existe en los
+// datos (con SC-006 activo no se muestra ninguno).
+const RACK_TAGS = {
+  "SRV-DC-01": "SRV-02", // DC ≡ DC
+  "SRV-FILE-01": "SRV-03", // file ≡ file
+  "SRV-APP-02": "SRV-03", // facturación ↔ ERP (ambos Windows)
+};
+const TAG_DROP = .34; // la placa mide .277 de alto: apila con aire
+
 function bindFloorDevices(floor, slotMeshes) {
   const slots = floorSlots(floor.name);
   if (!slots.length) return; // depto sin nivel en el edificio ("Otros")
@@ -500,6 +522,31 @@ function bindFloorDevices(floor, slotMeshes) {
     // congesto, estirada — las laterales corren afuera y bajan al
     // centro de SU monitor (pase 6).
     bindSlot(slotId, dev, floor, slotMeshes);
+  }
+  // M6: placas secundarias de rack compartido. Segunda pasada para
+  // que la placa principal del anfitrión ya exista (position.copy);
+  // se apilan hacia ABAJO (+.45 → +.11 → −.23) porque subir
+  // reintegra la oclusión de M4-3 (la losa escondía en vista de
+  // planta las placas altas). Un host con slot propio no se taggea:
+  // su placa ya es la principal.
+  const stacked = new Map(); // rack → tags ya colocados
+  for (const dev of floor.devices) {
+    const rack = RACK_TAGS[dev.name];
+    if (!rack || byId.has(String(dev.name).toUpperCase())) continue;
+    const ref = deviceGroups[rack];
+    if (!ref) continue; // el rack anfitrión no está en este piso
+    const label = makeLabel(dev.name, floor.color,
+                            { led: true, contained: dev.contained });
+    const n = stacked.get(rack) || 0;
+    stacked.set(rack, n + 1);
+    label.scale.set(...labelScale());
+    label.position.copy(ref.label.position);
+    label.position.y -= TAG_DROP * (n + 1); // debajo de la principal
+    label.userData.floorId = floor.id; // vista de planta: sólo su piso
+    building.add(label);
+    // meshes/tint vacíos: no hay modelo que encender en hover, pero
+    // el LED de la placa sí sigue el estado de contención.
+    deviceGroups[dev.name] = { meshes: [], tint: [], label, contained: !!dev.contained };
   }
 }
 
