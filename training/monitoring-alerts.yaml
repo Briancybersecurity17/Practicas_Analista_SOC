@@ -50,7 +50,7 @@ alerts:
   - id: ALERT-03
     rule: "SOC-120 — Phishing detectado, interno a interno"
     severity: Media
-    alert_type: Phishing
+    alert_type: "Phishing / Email"
     mitre: [T1566.002]
     summary: "Correo con link sospechoso enviado desde cuenta interna comprometida"
     hostname: "RRHH-PC-04"
@@ -239,7 +239,7 @@ alerts:
   - id: ALERT-22
     rule: "SOC-121 — Adjunto con macro detectado"
     severity: Media
-    alert_type: Phishing
+    alert_type: "Phishing / Email"
     mitre: [T1566.001]
     summary: "Correo con adjunto .docm recibido por j.morales, remitente externo no conocido"
     user: "j.morales"
@@ -248,7 +248,7 @@ alerts:
   - id: ALERT-23
     rule: "SOC-122 — Dominio de phishing con typosquatting"
     severity: Media
-    alert_type: Phishing
+    alert_type: "Phishing / Email"
     mitre: [T1566.002]
     summary: "Correo con link a 'acme-portal-login.com' (dominio no perteneciente a ACME) recibido por rrhh@acme.local"
     user: "rrhh"
@@ -271,7 +271,7 @@ alerts:
   - id: ALERT-25
     rule: "SOC-124 — Campaña de phishing masivo detectada"
     severity: Media
-    alert_type: Phishing
+    alert_type: "Phishing / Email"
     mitre: [T1566.002]
     summary: "El mismo asunto de correo llegó a 40+ destinatarios en 10 minutos, con un link acortado idéntico"
     user: "j.morales"
@@ -375,7 +375,7 @@ alerts:
   - id: ALERT-34
     rule: "SOC-125 — Link de phishing con adjunto de doble extensión"
     severity: Alta
-    alert_type: Phishing
+    alert_type: "Phishing / Email"
     mitre: [T1566.002]
     summary: "Correo con link a 'cdn.discordapp.com' y adjunto con doble extensión recibido por s.lucero@acme.local (Recepción)"
     hostname: "REC-PC-03"
@@ -386,7 +386,7 @@ alerts:
   - id: ALERT-35
     rule: "SOC-126 — Link externo marcado por el gateway"
     severity: Media
-    alert_type: Phishing
+    alert_type: "Phishing / Email"
     mitre: [T1566.002]
     summary: "Correo con link a 'beneficios-empleados.cl' (dominio externo no conocido) recibido por c.ibarra@acme.local (Recepción)"
     hostname: "REC-PC-01"
@@ -397,7 +397,7 @@ alerts:
   - id: ALERT-36
     rule: "SOC-127 — Notificación con link de portal externo"
     severity: Baja
-    alert_type: Phishing
+    alert_type: "Phishing / Email"
     mitre: [T1566.002]
     summary: "Correo con link a 'mensajeria-express.com' recibido por m.quiroga@acme.local (Recepción)"
     hostname: "REC-PC-02"
