@@ -469,6 +469,10 @@ function bindSlot(slotId, dev, floor, slotMeshes) {
   label.position.set(-ep.position.x + (recSide ? Math.sign(-ep.position.x) * REC_SPREAD : 0),
                      ep.position.z + off, ep.position.y + shiftZ);
   label.userData.floorId = floor.id; // vista de planta: placa solo de su piso
+  // M8: la placa es clickeable — el clic resuelve labels ANTES que los
+  // meshes del rack (ver pointerup); sin esto la placa principal sólo
+  // funcionaba por accidente (el rayo la atravesaba y golpeaba el rack).
+  label.userData.hostname = dev.name;
   label.scale.set(...labelScale());
   building.add(label);
   deviceGroups[dev.name] = { meshes, tint, label, contained: !!dev.contained };
@@ -554,6 +558,9 @@ function bindFloorDevices(floor, slotMeshes) {
     label.position.copy(ref.label.position);
     label.position.y -= TAG_DROP * (n + 1); // debajo de la principal
     label.userData.floorId = floor.id; // vista de planta: sólo su piso
+    // M8: hostname en la placa secundaria — el clic en UN TAG del rack
+    // abre la ficha de ESE tag (Brian 2026-12-07), no la del anfitrión.
+    label.userData.hostname = dev.name;
     building.add(label);
     // meshes/tint vacíos: no hay modelo que encender en hover, pero
     // el LED de la placa sí sigue el estado de contención.
@@ -1129,12 +1136,17 @@ function animateCamera(position, target) {
   requestAnimationFrame(step);
 }
 
-function enterDept(id) {
+function enterDept(id, reframe = true) {
   const cambia = selected !== id;
   selected = id;
   calloutGroup.visible = false; // sin carteles en interior
   const g = floorGroups[id];
-  if (g) {
+  // M8: re-animar sólo si el piso CAMBIA (o si lo pide el caller). Antes
+  // cada clic en un tag del mismo rack te devolvía a la pose canónica en
+  // 650ms — con 2-3 tags apilados, clicabas uno y el siguiente quedaba en
+  // otras coordenadas (medido en vivo: el rayo aún pegaba el mesh del
+  // rack, pero las placas pequeñas ya no estaban ahí).
+  if (g && (reframe || cambia)) {
     const p = new THREE.Vector3();
     g.getWorldPosition(p);
     animateCamera([0,p.y+4.4,13.5],[0,p.y+1.5,0]); // frente al piso, encuadre completo
@@ -1197,6 +1209,28 @@ function wireInteraction() {
     pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
+    // 0. Prioridad HUD (M8): las placas son sprites con depthTest:false
+    // — se dibujan ENCIMA del rack, así que si el rayo toca una placa
+    // VISIBLE, esa es la que se selecciona. Sin este paso, en un rack
+    // compartido (SRV-03 + APP-02 + FILE-01) el rayo atravesaba la
+    // placa secundaria y golpeaba el mesh anfitrión: sólo abría la
+    // ficha del anfitrión y había que abrir la otra desde la lista.
+    // Ojo: meter las placas en devicePickables NO basta — el centro
+    // del sprite está dentro del rack (más lejos que su cara frontal)
+    // y el orden por distancia daría siempre ganador al mesh.
+    // updateLabelOcclusion oculta con visible=false (otros pisos /
+    // tapadas por la envoltura) y el Raycaster NO salta invisibles
+    // (three.module.js: intersectObject), así que el filtro va acá.
+    const hitLab = raycaster.intersectObjects(labels, false)
+      .find((h) => h.object.visible && h.object.userData.hostname);
+    if (hitLab) {
+      const host = hitLab.object.userData.hostname;
+      const floor = floors.find((f) => f.devices.some((d) => d.name === host));
+      if (floor) enterDept(floor.id, false); // M8: sin reframe en el mismo piso
+      onDeviceOpen(host);
+      return;
+    }
+
     // 1. Prioridad: slots con hostname (zoom a SU piso + ficha)
     const hitDev = raycaster.intersectObjects(devicePickables, true)[0];
     if (hitDev) {
@@ -1210,7 +1244,7 @@ function wireInteraction() {
         // sigue abriendose: renderDeviceDetail es async y pinta encima
         // del panel del depto que deja enterDept.
         const floor = floors.find((f) => f.devices.some((d) => d.name === host));
-        if (floor) enterDept(floor.id);
+        if (floor) enterDept(floor.id, false); // M8: sin reframe en el mismo piso
         onDeviceOpen(host);
         return;
       }
