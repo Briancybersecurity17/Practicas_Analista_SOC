@@ -109,6 +109,15 @@ DEPARTMENTS = {
     "RRHH-PC-": "RRHH",
     "IT-PC-": "IT",
     "SRV-": "Servidores",
+    # M7 (2026-12-07, aprobación de Brian): mail-gw01 (gateway de
+    # correo, SC-006) ahora SÍ es endpoint del edificio 3D (rack
+    # SRV-04, reversión de la spec SC-006 D-C3). Sin este prefijo, con
+    # eventos en el escenario activo caía en "Otros": ficha mal
+    # etiquetada y rack 4 VACÍO justo en SC-006. OJO: duplica la
+    # etiqueta "Servidores" — el orden de UI es PRIMERA ocurrencia
+    # (department_order); con última, "Servidores" empataría con "Otros"
+    # en len(order) y el tie por hostname rompería "Otros al final".
+    "MAIL-": "Servidores",
 }
 
 
@@ -119,6 +128,17 @@ def department_for(hostname):
         if upper.startswith(prefix):
             return label
     return "Otros"
+
+
+def department_order():
+    """Orden de grupos para la UI: PRIMERA ocurrencia de cada etiqueta.
+
+    "Otros" (que no está en DEPARTMENTS) queda al final vía
+    len(order) en list_devices. La primera ocurrencia hace que el
+    duplicado SRV-/MAIL- → "Servidores" conserve el índice 4 y no
+    empate con "Otros".
+    """
+    return {label: i for i, label in enumerate(dict.fromkeys(DEPARTMENTS.values()))}
 
 
 # Las tablas que pueden traer un DeviceName — se recorren todas porque un
@@ -216,8 +236,9 @@ def list_devices(engine):
             })
     # "Otros" siempre al final, el resto en el orden en que aparece en
     # DEPARTMENTS (el orden en que se agrupan en la UI) — no alfabético,
-    # que pondría "Otros" en el medio de la lista.
-    order = {label: i for i, label in enumerate(DEPARTMENTS.values())}
+    # que pondría "Otros" en el medio de la lista. Primera ocurrencia
+    # (M7): MAIL- duplica "Servidores" y la última rompería el final.
+    order = department_order()
     devices.sort(key=lambda d: (order.get(d["department"], len(order)), d["hostname"]))
     return devices
 

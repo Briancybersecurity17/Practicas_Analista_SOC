@@ -486,9 +486,11 @@ function bindSlot(slotId, dev, floor, slotMeshes) {
 // que "SRV-*" y corrió todo un slot — rack SRV-01 ← mail-gw01, rack
 // SRV-02 ← SRV-01, rack SRV-03 ← SRV-02 y SRV-03 quedó sin rack ni
 // placa; el clic en cada rack abría la ficha equivocada (medido en
-// vivo). Los hosts sin slot propio viven sólo en el panel lateral: no
-// hay paridad inventory↔building (spec SC-006 — mail-gw01 no entra al
-// building-endpoints.json). Mapeo 1:1 verificado (14/8/4/3).
+// vivo). Los hosts sin slot propio viven sólo en el panel lateral
+// (M4-1 intacto). M7 (2026-12-07, aprobación de Brian): mail-gw01 SÍ
+// entra al building-endpoints.json — reversión de la decisión previa
+// de la spec SC-006 (D-C3), §2 — como SRV-04 con su rack clonado
+// (bloque M7 en build()). Mapeo 1:1 verificado (14/8/4/4).
 
 // ── M6 (2026-12-06, aprobación de Brian): tags de rack compartido ──
 // "sería más fácil asignar los tags a cada rack… a veces un rack de
@@ -511,12 +513,21 @@ const RACK_TAGS = {
 };
 const TAG_DROP = .34; // la placa mide .277 de alto: apila con aire
 
+// ── M7 (2026-12-07, aprobación de Brian): mail-gw01 → rack 4 ──
+// El gateway de correo no empieza por "SRV-" (su hostname es de rol,
+// D-C3), pero SÍ es endpoint del edificio desde M7 (reversión de la
+// spec SC-006): su slot propio es SRV-04. El alias se resuelve ANTES
+// del byId para no depender del orden del manifiesto; el resto del
+// pipeline (placa, clic, LED, respiración, raycast) es el de M4/M6.
+const DEVICE_SLOT_ALIAS = { "MAIL-GW01": "SRV-04" };
+
 function bindFloorDevices(floor, slotMeshes) {
   const slots = floorSlots(floor.name);
   if (!slots.length) return; // depto sin nivel en el edificio ("Otros")
   const byId = new Map(slots.map((s) => [s.id.toUpperCase(), s.id]));
   for (const dev of floor.devices) {
-    const slotId = byId.get(String(dev.name).toUpperCase());
+    const key = String(dev.name).toUpperCase();
+    const slotId = DEVICE_SLOT_ALIAS[key] || byId.get(key);
     if (!slotId) continue; // sin rack propio: sólo en el panel
     // Sin escalera ni fan: la fila va a ancho pleno y, en el piso
     // congesto, estirada — las laterales corren afuera y bajan al
@@ -605,6 +616,46 @@ async function build() {
     giroY.add(giroX);
     building.add(giroY);
     building.updateMatrixWorld(true);
+
+    // ── M7 (2026-12-07, aprobación de Brian): cuarto rack para
+    // mail-gw01 ── Fila de 4 PAREJOS (Brian eligió sobre "extremo sin
+    // mover nada"): los 3 racks del GLB corren -2.2 en X de modelo y el
+    // clon del rack 03 ocupa el extremo → -6.6/-2.2/+2.2/+6.6, gap de
+    // siempre (2.68), losa ±8 alcanzando (medido: racks de 1.72 de
+    // ancho, 4.4 de paso). Reversión aprobada de la spec SC-006
+    // (D-C3/§2): mail-gw01 entra al building-endpoints.json como
+    // SRV-04. Los racks son meshes PLANOS bajo el root (sin transform,
+    // geometría horneada): .clone() + renombrar 03→04 + traslado en
+    // coordenadas de MUNDO, mismo precedente que los muebles de REC
+    // (REC_SHIFT). world = (−x, z, y) — ver transform glb→three arriba:
+    // +2.2 en mundo = -2.2 en modelo.
+    const RACK_SHIFT = 2.2;
+    const rackShift = (o, dx) => {
+      const world = o.getWorldPosition(new THREE.Vector3());
+      world.x += dx;
+      o.position.copy(o.parent.worldToLocal(world));
+    };
+    const rack03 = [];
+    model.traverse((o) => {
+      const n = o.name || "";
+      if (o.isMesh && (/^SRV-RACK-03-/.test(n) || /^SRV-03(-|$)/.test(n)
+        || n === "SRV-CEILING-BLUE-BAR-3")) rack03.push(o);
+    });
+    for (const src of rack03) {
+      const c = src.clone(); // copia PLANOS: sin transform que arrastrar
+      c.name = src.name.replace("SRV-RACK-03-", "SRV-RACK-04-")
+        .replace("SRV-03", "SRV-04")
+        .replace("SRV-CEILING-BLUE-BAR-3", "SRV-CEILING-BLUE-BAR-4");
+      src.parent.add(c);
+      rackShift(c, -RACK_SHIFT); // x modelo +4.4 → +6.6 (extremo)
+    }
+    model.traverse((o) => {
+      const n = o.name || "";
+      if (o.isMesh && (/^SRV-RACK-0[123]-/.test(n) || /^SRV-0[123](-|$)/.test(n)
+        || /^SRV-CEILING-BLUE-BAR-[123]$/.test(n))) {
+        rackShift(o, RACK_SHIFT); // modelo -4.4/0/+4.4 → -6.6/-2.2/+2.2
+      }
+    });
 
     // Hitset del GLB (patrón validado en los visores): raycast solo en
     // las losas FLOOR-0X-* y en los meshes de slots; muros, mobiliario,

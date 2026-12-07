@@ -455,7 +455,7 @@
       "floorName": "SERVIDORES",
       "type": "server",
       "position": {
-        "x": -4.4,
+        "x": -6.6,
         "y": -1.98,
         "z": 14.6
       },
@@ -469,7 +469,7 @@
       "floorName": "SERVIDORES",
       "type": "server",
       "position": {
-        "x": 0,
+        "x": -2.2,
         "y": -1.98,
         "z": 14.6
       },
@@ -483,11 +483,25 @@
       "floorName": "SERVIDORES",
       "type": "server",
       "position": {
-        "x": 4.4,
+        "x": 2.2,
         "y": -1.98,
         "z": 14.6
       },
       "meshName": "SRV-03",
+      "defaultStatus": "unknown"
+    },
+    {
+      "id": "SRV-04",
+      "department": "Servidores",
+      "floor": 4,
+      "floorName": "SERVIDORES",
+      "type": "server",
+      "position": {
+        "x": 6.6,
+        "y": -1.98,
+        "z": 14.6
+      },
+      "meshName": "SRV-04",
       "defaultStatus": "unknown"
     }
   ]

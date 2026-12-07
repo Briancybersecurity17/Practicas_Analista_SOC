@@ -89,10 +89,12 @@ hosts:
     os: windows
     ip: "10.10.5.3"
   # Appliance de SC-006 (2026-12-03, spec ssrf-ransomware): gateway de
-  # correo de la organización. NO es un endpoint del edificio 3D — no
-  # hay paridad inventory↔building (verificado: los tests sólo fetchean
-  # building-endpoints.json). El producto concreto (N-able MailAssure)
-  # lo descubre el alumno en la investigación; acá sólo va el rol.
+  # correo de la organización. M7 (2026-12-07, aprobación de Brian):
+  # SÍ es endpoint del edificio 3D — reversión de la decisión previa
+  # de la spec SC-006 (D-C3) — con rack propio SRV-04 en el piso de
+  # Servidores (fila de 4 parejos). El producto concreto (N-able
+  # MailAssure) lo descubre el alumno en la investigación; acá sólo va
+  # el rol.
   - id: "mail-gw01"
     department: "Servidores"
     role: "Gateway de correo (N-able MailAssure) — relay SMTP y filtrado de spam"
