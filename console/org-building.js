@@ -100,6 +100,7 @@ const glowMats = [];        // neones de losa y barras de racks (respiración)
 let selected = null;      // floor.id en vista interior | null
 let selectedDev = null;      // hostname con la ficha abierta (monitor encendido)
 let lastHovered = null;      // hostname resaltado en el frame anterior
+let lastHoverLabel = null;   // sprite de placa bajo el mouse | null (M9)
 const calloutGroup = new THREE.Group(); // carteles HUD por planta (ocultos en interior)
 const callouts = [];                    // {line, halo, sprite, a} por planta
 const calloutSprites = [];              // sprites del raycast de clic
@@ -1069,6 +1070,25 @@ function setHoverGlow(hostname, on) {
   }
 }
 
+// M9 (2026-12-07, pedido de Brian): la placa bajo el cursor BRILLA —
+// "para saber cuál estoy marcando", sobre todo en los racks con 2 o 3
+// tags apilados. Las placas secundarias NO tienen meshes (meshes: []
+// desde M6), así que setHoverGlow no les llega: el resaltado vive en el
+// SPRITE. Color >1 pinta los píxeles por encima del umbral de bloom
+// (.85) → halo del color de la placa; escala ×1.07 da el relieve. s0
+// guarda la escala base (labelScale() difiere por piso) para restaurar
+// al salir; el guard `!s0` evita guardar ya-escalada en un doble on.
+function setLabelHover(label, on) {
+  if (on) {
+    if (!label.userData.s0) label.userData.s0 = label.scale.clone();
+    label.scale.multiplyScalar(1.07);
+    label.material.color.setRGB(2.1, 2.1, 2.1);
+  } else {
+    if (label.userData.s0) { label.scale.copy(label.userData.s0); label.userData.s0 = null; }
+    label.material.color.setRGB(1, 1, 1);
+  }
+}
+
 // Selección persistente (shell.js la llama al abrir/cerrar la ficha de
 // un equipo): repinta el anterior (vuelve a su reposo) y enciende el
 // nuevo con su color natural — sin reconstruir la escena. El hover del
@@ -1110,15 +1130,35 @@ function animate() {
   updateLabelOcclusion();
 
   raycaster.setFromCamera(pointer, camera);
+  // M9: la placa bajo el cursor gana sobre el mesh (misma prioridad que
+  // el clic, M8) — sólo visibles con hostname: updateLabelOcclusion
+  // oculta con visible=false y el Raycaster no salta invisibles.
+  const hitLab = raycaster.intersectObjects(labels, false)
+    .find((h) => h.object.visible && h.object.userData.hostname);
+  const lab = hitLab ? hitLab.object : null;
+  if (lab !== lastHoverLabel) {
+    if (lastHoverLabel) setLabelHover(lastHoverLabel, false);
+    lastHoverLabel = lab;
+    if (lab) setLabelHover(lab, true);
+  }
+  // cursor: placa o losa/cartel del piso (desde M9 animate también
+  // manda; dirty-check para no pelear con los writes de pointermove)
+  const wantCur = lab || hoverFloor !== null ? "pointer" : "";
+  if (canvas.style.cursor !== wantCur) canvas.style.cursor = wantCur;
+
   const hit = raycaster.intersectObjects(devicePickables, true)[0];
 
   if (lastHovered) { setHoverGlow(lastHovered, false); lastHovered = null; }
 
-  if (hit) {
+  // host bajo el cursor: la placa MANDA (una tag secundaria sin meshes
+  // deja el rack apagado — el resaltado es de la TAG, no del anfitrión)
+  let host = lab ? lab.userData.hostname : null;
+  if (!host && hit) {
     let g = hit.object;
     while (g && !g.userData.hostname) g = g.parent;
-    if (g) { lastHovered = g.userData.hostname; setHoverGlow(lastHovered, true); }
+    host = g ? g.userData.hostname : null;
   }
+  if (host) { lastHovered = host; setHoverGlow(lastHovered, true); }
   composer.render();
 }
 
@@ -1261,7 +1301,12 @@ function wireInteraction() {
     if (id !== hoverFloor) { hoverFloor = id; canvas.style.cursor = id !== null ? "pointer" : ""; applyHover(); }
   });
   canvas.addEventListener("pointerleave", () => {
-    if (hoverFloor !== null) { hoverFloor = null; canvas.style.cursor = ""; applyHover(); }
+    if (hoverFloor !== null) { hoverFloor = null; applyHover(); }
+    canvas.style.cursor = "";
+    // M9: sin cursor en el canvas no hay placa/mesh bajo el mouse —
+    // rayo fuera de NDC para que animate() no re-aplique el glow con la
+    // última posición (la placa quedaba encendida sobre el panel).
+    pointer.set(2, 2);
   });
 }
 
