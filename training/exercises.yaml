@@ -363,7 +363,7 @@ T1:
   - id: T1-10
     task: |
       Un proceso del servidor web (php-fpm8.2) lanzó hijos directos.
-      Listalos: hora, PID y línea de comandos.
+      Listá los: hora, PID y línea de comandos.
     requires: where · == / wildcard · project / table
     teaches: where + igualdad (Linux)
     expect: { rows: 2, columns: 3 }
@@ -1266,7 +1266,7 @@ T2:
           | stats dc(properties.ipAddress) by properties.sessionId
         explain: |
           Un `SessionId` identifica una sesión, no una IP: un usuario
-          legítimo refresca su token de token varias veces desde la
+          legítimo refresca su token varias veces desde la
           MISMA conexión, así que su sesión da `dcount(IPAddress) == 1`.
           Si la MISMA sesión aparece desde dos IPs distintas, no es que
           la persona haya viajado entre un refresh y el siguiente — es

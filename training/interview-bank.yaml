@@ -198,7 +198,7 @@ questions:
       - El intervalo regular es sospechoso pero NO concluyente.
       - "Hay software legítimo que hace beaconing: agentes de monitoreo, APM, telemetría."
       - Lo que decide es QUÉ PROCESO lo hace y si el dominio tiene reputación/registro reciente.
-      - "El jitter: el C2 moderno NO usa intervalos exactos — un intervalo perfecto puede ser *menos* sospechoso."
+      - "El jitter: muchos C2 modernos agregan jitter — un intervalo perfecto puede ser *menos* sospechoso (Cobalt Strike va sin jitter por defecto)."
     strong_answer: |
       Es sospechoso, pero no alcanza. Lo primero que miro es qué proceso
       genera el tráfico: si es un agente de APM o de monitoreo firmado,
@@ -207,19 +207,19 @@ questions:
       Después el dominio: ¿cuándo se registró? ¿tiene reputación? ¿resuelve
       a infraestructura de hosting barato?
 
-      Y un detalle que me parece importante: el C2 moderno suele usar
+      Y un detalle que me parece importante: muchos C2 modernos agregan
       jitter — Cobalt Strike, por ejemplo, te deja configurar un porcentaje
       de variación aleatoria sobre el intervalo justamente para no verse
-      como un reloj. Un intervalo de exactamente
-      60 segundos es más típico de software legítimo que de un implante
-      bien configurado.
+      como un reloj (aunque va sin jitter por defecto). Por eso un intervalo
+      de exactamente 60 segundos es más típico de software legítimo que de
+      un implante bien configurado.
 
       Así que el intervalo regular me hace mirar, pero lo que decide es el
       proceso y la reputación del destino.
     tell: |
-      Mencionar el jitter al revés —que el intervalo perfecto es MENOS
-      sospechoso— es una señal fuerte de que leyó reportes reales, no
-      solo material de curso.
+      Mencionar el jitter al revés —muchos C2 modernos agregan jitter, así
+      que un intervalo perfecto puede ser MENOS sospechoso— es una señal
+      fuerte de que leyó reportes reales, no solo material de curso.
 
   - id: Q-06
     kind: situacional

@@ -79,7 +79,7 @@ blocks:
       operadores necesita (`requiere:` en el encabezado); si te equivocás
       en un campo, el motor te lista los disponibles.
 
-      Los tres ejercicios de telemetría Linux (T1-10 a T1-12) se apoyan
+      Los dos ejercicios de telemetría Linux (T1-10 y T1-11) se apoyan
       en ◆ Referencias → Linux: logs de Ubuntu, búsqueda por patrón —
       ahí no hay Event IDs.
     items:
@@ -221,8 +221,8 @@ blocks:
 # en 30 segundos, se parte en dos o se recorta. El material largo va a la
 # referencia consultable (event-ids.yaml), no acá.
 #
-# `body` admite el markdown mínimo que renderiza mdLite: **negrita**,
-# `código`, párrafos, y tablas simples.
+# `body` se renderiza con mdBlock (shell.js: mdLite más tablas y listas):
+# **negrita**, `código`, párrafos, listas y tablas simples.
 # ══════════════════════════════════════════════════════════════════════
 
 cards:
@@ -299,13 +299,13 @@ cards:
         dos nombres; es lo que más cuesta al cambiar de stack.
       - **¿Dónde?** — `DeviceName` / `host`. En qué equipo pasó.
       - **¿Quién?** — `AccountName` / `User`. Con qué cuenta.
+      - **¿Qué?** — depende del tipo: el proceso que se creó, la IP a la que
+        se conectó, el archivo que se escribió.
 
       Fijate: `host` y `_time` van en minúscula, pero `User` no. No es un
       error de tipeo — `host` y `_time` son campos propios de Splunk;
       `User`, `Image` y `ParentImage` son campos de Sysmon, y Sysmon respeta
       su capitalización original.
-      - **¿Qué?** — depende del tipo: el proceso que se creó, la IP a la que
-        se conectó, el archivo que se escribió.
 
       Y en los eventos de proceso hay un quinto campo que vale más que los
       otros cuatro juntos: **quién lanzó a quién**.
@@ -711,7 +711,7 @@ cards:
       | Qué preguntás | KQL | SPL |
       |---|---|---|
       | ¿cuántos por ventana? | `summarize count() by bin(⟨campo⟩, 1h)` | `timechart span=1h count` |
-      | agrupar sin contar | `summarize count() by bin(⟨campo⟩, 5m)` | `bin ⟨campo⟩ span=5m` |
+      | agrupar sin contar | `summarize by bin(⟨campo⟩, 5m)` | `bin ⟨campo⟩ span=5m` |
 
       - **`bin` trocea la columna de tiempo**: cada fila del resultado
         es una ventana con su conteo — ya no es un evento, es una
