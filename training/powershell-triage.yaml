@@ -200,16 +200,16 @@ exercises:
       conjunto?
     options:
       kql:
-        - "Los tres flags juntos (-nop -w hidden -enc) ya son la señal fuerte, con o sin poder leer el comando completo — ejecución automatizada, sin ventana, con el comando escondido"
         - Si el base64 no decodifica a texto legible completo, el comando no es una amenaza real
         - Hay que ignorar el evento hasta conseguir el comando completo decodificado
         - El error de decodificación significa que el log está corrupto
+        - "Los tres flags juntos (-nop -w hidden -enc) ya son la señal fuerte, con o sin poder leer el comando completo — ejecución automatizada, sin ventana, con el comando escondido"
       spl:
-        - "Los tres flags juntos (-nop -w hidden -enc) ya son la señal fuerte, con o sin poder leer el comando completo — ejecución automatizada, sin ventana, con el comando escondido"
         - Si el base64 no decodifica a texto legible completo, el comando no es una amenaza real
         - Hay que ignorar el evento hasta conseguir el comando completo decodificado
         - El error de decodificación significa que el log está corrupto
-    answer: 0
+        - "Los tres flags juntos (-nop -w hidden -enc) ya son la señal fuerte, con o sin poder leer el comando completo — ejecución automatizada, sin ventana, con el comando escondido"
+    answer: 3
     summary: decidir con evidencia ofuscada
     teaches: |
       Qué se puede decidir con una línea ofuscada a medio decodificar:

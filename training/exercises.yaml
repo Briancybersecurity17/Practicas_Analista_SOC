@@ -20,9 +20,9 @@ T0:
   - id: T0-1
     question: ¿En qué tabla/sourcetype buscarías la creación de un proceso?
     options:
-      kql: [DeviceProcessEvents, DeviceNetworkEvents, DeviceRegistryEvents]
-      spl: ["Sysmon:ProcessCreate", "Sysmon:NetworkConnect", "Sysmon:RegistryEvent"]
-    answer: 0
+      kql: [DeviceNetworkEvents, DeviceProcessEvents, DeviceRegistryEvents]
+      spl: ["Sysmon:NetworkConnect", "Sysmon:ProcessCreate", "Sysmon:RegistryEvent"]
+    answer: 1
     # Resumen del slot "enseña:" del encabezado: tira corta (≤30 chars,
     # el slot corta a ~38 con el prefijo) visible ANTES de responder, así
     # que nunca contiene la respuesta. El texto completo vive en `teaches`
@@ -35,9 +35,9 @@ T0:
   - id: T0-2
     question: ¿Y una consulta DNS?
     options:
-      kql: [DeviceNetworkEvents, DeviceDnsEvents, DeviceProcessEvents]
-      spl: ["Sysmon:DnsQuery", "Sysmon:NetworkConnect", "Sysmon:ProcessCreate"]
-    answer: 0
+      kql: [DeviceDnsEvents, DeviceProcessEvents, DeviceNetworkEvents]
+      spl: ["Sysmon:NetworkConnect", "Sysmon:ProcessCreate", "Sysmon:DnsQuery"]
+    answer: 2
     summary: cómo resuelve DNS cada stack
     teaches: |
       Cada stack resuelve el problema DNS a su manera — y ahí se juega la
@@ -63,9 +63,9 @@ T0:
   - id: T0-4
     question: ¿Dónde está la hora de un evento?
     options:
-      kql: [Timestamp, EventTime, _time]
-      spl: [_time, Timestamp, EventTime]
-    answer: 0
+      kql: [EventTime, Timestamp, _time]
+      spl: [Timestamp, _time, EventTime]
+    answer: 1
     summary: los nombres cambian por stack
     teaches: |
       Cambiar de stack cuesta más por los nombres de las columnas que por

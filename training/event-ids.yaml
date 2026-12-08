@@ -736,16 +736,16 @@ exercises:
       ¿Qué pasa?
     options:
       kql:
-        - La GPO de línea de comandos en eventos de creación de proceso no está habilitada
         - El evento 4688 nunca incluye la línea de comandos
+        - La GPO de línea de comandos en eventos de creación de proceso no está habilitada
         - PowerShell oculta sus propios argumentos
         - Hay que mirar el 4689 en vez del 4688
       spl:
-        - La GPO de línea de comandos en eventos de creación de proceso no está habilitada
         - El evento 4688 nunca incluye la línea de comandos
+        - La GPO de línea de comandos en eventos de creación de proceso no está habilitada
         - PowerShell oculta sus propios argumentos
         - Hay que mirar el 4689 en vez del 4688
-    answer: 0
+    answer: 1
     summary: el 4688 y su línea de comandos
     teaches: |
       El 4688 tiene más matices de los que sugiere su nombre, y éste es el
@@ -769,16 +769,16 @@ exercises:
       correcta?
     options:
       kql:
-        - Es normal; cada logon de SYSTEM lo dispara. Lo que importa es filtrar las cuentas que no son de servicio del sistema ni administradores esperados
         - Es un ataque en curso; cientos de logons privilegiados por hora no son normales
         - El DC está mal configurado y hay que bajar el nivel de auditoría
+        - Es normal; cada logon de SYSTEM lo dispara. Lo que importa es filtrar las cuentas que no son de servicio del sistema ni administradores esperados
         - Significa que alguien agregó cuentas al grupo de administradores de dominio
       spl:
-        - Es normal; cada logon de SYSTEM lo dispara. Lo que importa es filtrar las cuentas que no son de servicio del sistema ni administradores esperados
         - Es un ataque en curso; cientos de logons privilegiados por hora no son normales
         - El DC está mal configurado y hay que bajar el nivel de auditoría
+        - Es normal; cada logon de SYSTEM lo dispara. Lo que importa es filtrar las cuentas que no son de servicio del sistema ni administradores esperados
         - Significa que alguien agregó cuentas al grupo de administradores de dominio
-    answer: 0
+    answer: 2
     summary: qué significa un conteo
     teaches: |
       Saber leer un conteo no es lo mismo que saber qué significa — éste
@@ -801,16 +801,16 @@ exercises:
       03:14. ¿Qué concluís?
     options:
       kql:
-        - "Hay que investigar: no hay un caso legítimo rutinario de borrar el log a mano, y la telemetría local anterior a esa hora se perdió"
         - Nada; los logs de Windows rotan solos y el 1102 es parte de esa rotación
         - El atacante borró toda la evidencia y la investigación termina ahí
         - Es un falso positivo del SIEM, porque si el log se borró no podría existir el evento
+        - "Hay que investigar: no hay un caso legítimo rutinario de borrar el log a mano, y la telemetría local anterior a esa hora se perdió"
       spl:
-        - "Hay que investigar: no hay un caso legítimo rutinario de borrar el log a mano, y la telemetría local anterior a esa hora se perdió"
         - Nada; los logs de Windows rotan solos y el 1102 es parte de esa rotación
         - El atacante borró toda la evidencia y la investigación termina ahí
         - Es un falso positivo del SIEM, porque si el log se borró no podría existir el evento
-    answer: 0
+        - "Hay que investigar: no hay un caso legítimo rutinario de borrar el log a mano, y la telemetría local anterior a esa hora se perdió"
+    answer: 3
     summary: "borrado de log: dos lecturas"
     teaches: |
       Un evento de borrado de log admite dos lecturas opuestas — éste
