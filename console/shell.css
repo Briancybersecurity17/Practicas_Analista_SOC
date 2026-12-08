@@ -663,24 +663,26 @@
   text-transform: uppercase;
 }
 
-/* Banner del encabezado en Entrenamiento. En el resto de las pantallas
-   .sub-head es fondo liso y basta un borde inferior, pero acá DETRÁS corre la
-   lluvia Matrix animada: el título transparente queda ilegible encima del
-   movimiento. Este banner respalda toda la barra —título, progreso y acciones
-   que también flotaban sobre la lluvia— con panel casi opaco, para que corte
-   con el fondo y devuelva la legibilidad. El chaflán es el mismo del resto de
-   los paneles, así la barra se integra a la estética y no se ve pegada. */
+/* Navy de referencia de toda la sección (7veintitres/7veinticuatro):
+   el gradiente casi opaco (.97/.96) que corta con la foto del SOC.
+   Antes vivía en la placa del header; Brian quitó ese recuadro
+   (2026-12-07: "no me gusta el recuadro") y la referencia se mudó acá
+   para que .tr-block (B0–B5) y .tr-body la sigan leyendo igual. */
+#screen-training {
+  --tr-navy: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
+}
+
+/* Header de Entrenamiento: igual que el de las demás pantallas — fondo
+   liso (la foto con viñeta) y la línea inferior del .sub-head base.
+   Antes era un banner con placa, borde y chaflán; nació por la lluvia
+   Matrix animada, que ya no existe (desde 2026-11-11 el fondo es foto
+   fija y el título es accent con glow). */
 #screen-training .sub-head {
-  padding: 12px 16px;
-  background: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
-  border: 1px solid var(--line, #262e3a);
-  border-radius: 0;
-  clip-path: var(--chamfer-sm, none);
   /* Gap más corto que el de las demás `.sub-head`: con los 5 ítems
      (Menú, título, progreso, Seguir, ◆ Referencias) los 14px del
      default suman 687px y a 800px de ventana el último botón se caía a
      una segunda fila sola (medido, 2026-11-11). Con 10px entran todos
-     en una línea y el banner no se parte. */
+     en una línea. */
   gap: 10px;
 }
 /* Título del header: mismo molde que .menu-head .brand (2026-12-07,
@@ -1048,15 +1050,15 @@ button.cred-save:hover:not(:disabled) {
 }
 
 /* Escala de fondos del cuerpo (7veinticuatro): TODA la sección habla el
-   navy de la barra. Este override cubre .tr-body entero (mapa, gate,
-   ficha, vacío) y las ~16 reglas .tr-* que leen var(--bg-*) lo heredan
-   sin tocarse una por una — mismo molde que .ac-sheet. panel = el
-   gradiente del banner (casi opaco: corta con la foto); raised/hover =
+   navy de referencia de la sección (--tr-navy). Este override cubre
+   .tr-body entero (mapa, gate, ficha, vacío) y las ~16 reglas .tr-* que
+   leen var(--bg-*) lo heredan sin tocarse una por una — mismo molde que
+   .ac-sheet. panel = el navy casi opaco: corta con la foto; raised/hover =
    blanco por encima, así las cajas internas y los estados se distinguen
    por CAPA y no por tono violeta. El sub-head queda fuera a propósito:
    el violeta de "Seguir" es el de la barra de referencia. */
 #screen-training .tr-body {
-  --bg-panel: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
+  --bg-panel: var(--tr-navy);
   --bg-raised: rgba(255, 255, 255, .07);
   --bg-hover: rgba(255, 255, 255, .13);
 }
@@ -1090,10 +1092,10 @@ button.cred-save:hover:not(:disabled) {
    redondeados de la pantalla. */
 .tr-block {
   padding: 13px 15px;
-  /* Mismo navy que el banner de la barra (7veintitres): el panel de los
-     bloques habla el mismo idioma que la cabecera. Casi opaco (.97/.96)
+  /* Mismo navy de referencia de la sección (7veintitres): el panel de
+     los bloques habla el mismo idioma que el resto. Casi opaco (.97/.96)
      para que corte con la foto del SOC de atrás. */
-  background: linear-gradient(180deg, rgba(22, 28, 37, .97), rgba(15, 19, 26, .96));
+  background: var(--tr-navy);
   border: 1px solid var(--line, #262e3a);
   border-radius: 0;
   clip-path: var(--chamfer-sm, none);

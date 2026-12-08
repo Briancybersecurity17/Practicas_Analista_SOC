@@ -742,19 +742,20 @@ label.field { display: block; font-size: 11px; color: var(--fg-dim); margin-bott
 .pivot-picker-sub { font-size: 12px; color: var(--fg-dim); margin: 5px 0 9px; }
 .pivot-picker-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
 
-/* ── Banner de Entrenamiento: placa HUD siempre oscura ────────────────────
-   La placa del header (shell.css) es un gradiente oscuro codificado en
-   AMBOS temas: va sobre la foto del SOC, que en light también se mantiene
-   oscura — esta pantalla en claro ya es "foto oscura + tarjetas
-   blancas". Sin este scope sus 5 textos resolvían con los tokens claros
-   sobre la placa oscura: 2.6:1 (badge) y 2.85:1 (Menú, progreso,
-   Referencias, hint) contra los 4.5 exigidos (medido en vivo con
-   composición de fondos, 2026-11-12). Acá el subárbol se resuelve con la
-   PALETA del tema oscuro (los valores de hud.css) para que el banner se
-   vea idéntico al ya aprobado en oscuro — hover incluido: ghost sobre
-   --bg-hover #1b1040 → 4.81:1. Solo cambia la paleta: la geometría y la
-   tipografía siguen siendo las del tema claro (sin chaflán, sin Orbitron),
-   igual que el resto de las pantallas sobrias. */
+/* ── Header de Entrenamiento: paleta HUD siempre oscura ───────────────────
+   El header de esta pantalla es liso desde 2026-12-07 (Brian quitó la
+   placa con borde y chaflán) y queda directo sobre la foto del SOC, que
+   en light también se mantiene oscura — esta pantalla en claro ya es
+   "foto oscura + tarjetas blancas". Sin este scope sus 5 textos
+   resolvían con los tokens claros sobre la foto oscura: 2.6:1 (badge) y
+   2.85:1 (Menú, progreso, Referencias, hint) contra los 4.5 exigidos
+   (medido en vivo con composición de fondos, 2026-11-12). Acá el subárbol
+   se resuelve con la PALETA del tema oscuro (los valores de hud.css) para
+   que el header se vea idéntico al ya aprobado en oscuro — hover
+   incluido: ghost sobre --bg-hover #1b1040 → 4.81:1. Solo cambia la
+   paleta: la geometría y la tipografía siguen siendo las del tema claro
+   (sin chaflán, sin Orbitron), igual que el resto de las pantallas
+   sobrias. */
 #screen-training .sub-head {
   --fg:        #bfefff;
   --fg-dim:    #5c8bad;
