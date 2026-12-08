@@ -367,75 +367,77 @@
       <span class="iv-hint">Esc para volver</span>
     </header>
 
-    <nav class="iv-nav" id="iv-nav" aria-label="Modos de la entrevista">
-      <button class="iv-nav-item" data-iv="single" aria-current="true">Pregunta suelta</button>
-      <button class="iv-nav-item" data-iv="full">Ronda completa</button>
-      <button class="iv-nav-item" data-iv="review">Repasar respuestas</button>
-      <button class="iv-nav-item" data-iv="rubric">Qué se evalúa</button>
-    </nav>
+    <div class="iv-body">
+      <nav class="iv-nav" id="iv-nav" aria-label="Modos de la entrevista">
+        <button class="iv-nav-item" data-iv="single" aria-current="true">Pregunta suelta</button>
+        <button class="iv-nav-item" data-iv="full">Ronda completa</button>
+        <button class="iv-nav-item" data-iv="review">Repasar respuestas</button>
+        <button class="iv-nav-item" data-iv="rubric">Qué se evalúa</button>
+      </nav>
 
-    <section class="iv-section" data-iv-section="single">
-      <!-- Dos columnas: los controles a la izquierda, panel de contexto a
-           la derecha (rediseño 2026-11-11). Antes el estado inicial dejaba
-           medio pantallón vacío abajo. El panel se oculta junto con
-           .iv-start cuando empieza la ronda: durante la respuesta manda la
-           tarjeta, a ancho de lectura. -->
-      <div class="iv-start">
-        <div class="iv-main">
-          <p class="iv-lead">Una pregunta al azar. Respondé de una sola
-            pasada: al enviar, el texto se congela y recién ahí ves la
-            respuesta modelo.</p>
-          <label class="iv-field">
-            <span>Tipo</span>
-            <span class="iv-select">
-              <select class="iv-kind">
-                <option value="">Cualquiera</option>
-                <option value="concepto">Concepto</option>
-                <option value="situacional">Situacional</option>
-                <option value="trampa">Trampa</option>
-              </select>
-            </span>
-          </label>
-          <button class="primary iv-begin">Nueva pregunta</button>
+      <section class="iv-section" data-iv-section="single">
+        <!-- Dos columnas: los controles a la izquierda, panel de contexto a
+             la derecha (rediseño 2026-11-11). Antes el estado inicial dejaba
+             medio pantallón vacío abajo. El panel se oculta junto con
+             .iv-start cuando empieza la ronda: durante la respuesta manda la
+             tarjeta, a ancho de lectura. -->
+        <div class="iv-start">
+          <div class="iv-main">
+            <p class="iv-lead">Una pregunta al azar. Respondé de una sola
+              pasada: al enviar, el texto se congela y recién ahí ves la
+              respuesta modelo.</p>
+            <label class="iv-field">
+              <span>Tipo</span>
+              <span class="iv-select">
+                <select class="iv-kind">
+                  <option value="">Cualquiera</option>
+                  <option value="concepto">Concepto</option>
+                  <option value="situacional">Situacional</option>
+                  <option value="trampa">Trampa</option>
+                </select>
+              </span>
+            </label>
+            <button class="primary iv-begin">Nueva pregunta</button>
+          </div>
+          <aside class="iv-side" hidden></aside>
         </div>
-        <aside class="iv-side" hidden></aside>
-      </div>
-      <div class="iv-run" hidden></div>
-    </section>
+        <div class="iv-run" hidden></div>
+      </section>
 
-    <section class="iv-section" data-iv-section="full" hidden>
-      <div class="iv-start">
-        <div class="iv-main">
-          <p class="iv-lead">Hasta cinco preguntas, hasta 2 por tipo (menos si
-            elegís un solo tipo), como en una entrevista real. Al final, el
-            patrón de tu auto-chequeo.</p>
-          <label class="iv-field">
-            <span>Tipo</span>
-            <span class="iv-select">
-              <select class="iv-kind">
-                <option value="">Mezclados</option>
-                <option value="concepto">Concepto</option>
-                <option value="situacional">Situacional</option>
-                <option value="trampa">Trampa</option>
-              </select>
-            </span>
-          </label>
-          <button class="primary iv-begin">Empezar ronda</button>
+      <section class="iv-section" data-iv-section="full" hidden>
+        <div class="iv-start">
+          <div class="iv-main">
+            <p class="iv-lead">Hasta cinco preguntas, hasta 2 por tipo (menos si
+              elegís un solo tipo), como en una entrevista real. Al final, el
+              patrón de tu auto-chequeo.</p>
+            <label class="iv-field">
+              <span>Tipo</span>
+              <span class="iv-select">
+                <select class="iv-kind">
+                  <option value="">Mezclados</option>
+                  <option value="concepto">Concepto</option>
+                  <option value="situacional">Situacional</option>
+                  <option value="trampa">Trampa</option>
+                </select>
+              </span>
+            </label>
+            <button class="primary iv-begin">Empezar ronda</button>
+          </div>
+          <aside class="iv-side" hidden></aside>
         </div>
-        <aside class="iv-side" hidden></aside>
-      </div>
-      <div class="iv-run" hidden></div>
-    </section>
+        <div class="iv-run" hidden></div>
+      </section>
 
-    <section class="iv-section" data-iv-section="review" hidden>
-      <div class="iv-review" id="iv-review"></div>
-    </section>
+      <section class="iv-section" data-iv-section="review" hidden>
+        <div class="iv-review" id="iv-review"></div>
+      </section>
 
-    <section class="iv-section" data-iv-section="rubric" hidden>
-      <p class="iv-lead">No es si acertaste: es cómo comunicaste. Una respuesta
-        correcta pero desordenada falla la entrevista.</p>
-      <div class="iv-rubric" id="iv-rubric"></div>
-    </section>
+      <section class="iv-section" data-iv-section="rubric" hidden>
+        <p class="iv-lead">No es si acertaste: es cómo comunicaste. Una respuesta
+          correcta pero desordenada falla la entrevista.</p>
+        <div class="iv-rubric" id="iv-rubric"></div>
+      </section>
+    </div>
   </div>
 </div>
 

@@ -32,6 +32,15 @@
   overflow: auto;
 }
 
+/* Header fijo (Brian, 2026-12-08): en Entrenamiento, Opciones y
+   Entrevista el título NO viaja con el contenido — scrollea sólo el
+   body de abajo, como en el menú principal. La pantalla deja de ser
+   el scroller (ver .sub-wrap/.tr-wrap abajo y §7treintados de
+   test_shell). Org y Monitoring ya funcionaban así. */
+#screen-training,
+#screen-options,
+#screen-interview { overflow: hidden; }
+
 /* La consola (#app) ya trae su propio layout en el tema; acá solo se
    declara que es una pantalla más del shell. */
 #app.screen { position: fixed; inset: 0; overflow: hidden; }
@@ -590,12 +599,20 @@
 /* ── Subpantallas (opciones, entrenamiento) ──────────────────────────── */
 
 .sub { background: var(--bg, #0d1117); }
+/* Wrap con techo + flex columna (molde del menú y de .org-wrap/.mon-wrap):
+   el wrap ocupa el alto de la pantalla, el .sub-head va flex:none (quieto)
+   y el body de abajo es el único scroller. box-sizing explícito (no hay
+   reset global): sin él el padding 22+40 desborda el techo de 100%. */
 .sub-wrap, .tr-wrap {
   position: relative;
   z-index: 1;
   width: min(1180px, 95vw);
   margin: 0 auto;
   padding: 22px 24px 40px;
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Fondo de Entrenamiento: imagen de un analista estudiando en el SOC,
@@ -655,6 +672,7 @@
   margin-bottom: 22px;
   border-bottom: 1px solid var(--line, #262e3a);
   flex-wrap: wrap;
+  flex: none; /* header fijo (2026-12-08): no se encoge en el wrap flex */
 }
 .sub-head h2 {
   margin: 0;
@@ -728,6 +746,11 @@
   display: grid;
   gap: 18px;
   grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  /* Scroller de Opciones (header fijo, 2026-12-08): el wrap tiene
+     techo y esta grilla es lo único que baja. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .opt {
@@ -1072,6 +1095,11 @@ button.cred-save:hover:not(:disabled) {
   grid-template-columns: 360px 1fr;
   gap: 20px;
   align-items: start;
+  /* Scroller de Entrenamiento (header fijo, 2026-12-08): mapa y
+     ejercicio bajan juntos, cortando en la línea del header. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 @media (max-width: 1180px) {
   .tr-body { grid-template-columns: 310px 1fr; }
@@ -5511,6 +5539,17 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
    esta pantalla, que era la más plana de la app. El comportamiento no
    cambia: una sola pasada, readonly tras enviar, Ctrl+Enter. */
 .iv-wrap { max-width: 1080px; }
+
+/* Scroller de Entrevista (header fijo, 2026-12-08): el wrapper agrupa
+   las pestañas (.iv-nav) y las secciones hermanas —que sin wrapper no
+   podían compartir UN solo scroller— para que sólo lo de abajo del
+   header baje. Pestañas y secciones bajan juntas, como los ítems del
+   menú. */
+.iv-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 
 /* El título .iv-crumb comparte la regla con el resto (ver .tr-crumb).
    El hint va a la derecha como .ref-hint. */

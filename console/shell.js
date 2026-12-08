@@ -278,11 +278,17 @@ async function go(name) {
  * (diseño F8 aprobado 2026-11-14). */
 
 /* El menú ya no scrollea la pantalla: su scroller es la lista (recorta
- * en la línea del cartel, 3ª vuelta). saveNav/restoreNav tienen que
- * leer y escribir el scroller REAL o F5 perdería el lugar en la lista
- * — screen.scrollTop en el menú da siempre 0. */
+ * en la línea del cartel, 3ª vuelta). Desde 2026-12-08 lo mismo vale
+ * para Entrenamiento, Opciones y Entrevista (header fijo): sus bodies
+ * son los scrollers. saveNav/restoreNav tienen que leer y escribir el
+ * scroller REAL o F5 perdería el lugar — screen.scrollTop en estas
+ * pantallas da siempre 0. */
 function scrollHost(name) {
-  return name === "menu" ? q("#menu-list") : q(SCREENS[name]);
+  if (name === "menu") return q("#menu-list");
+  if (name === "training") return q("#screen-training .tr-body");
+  if (name === "options") return q("#screen-options .opt-grid");
+  if (name === "interview") return q("#screen-interview .iv-body");
+  return q(SCREENS[name]);
 }
 
 function saveNav() {
