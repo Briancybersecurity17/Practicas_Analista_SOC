@@ -912,8 +912,8 @@ T2:
   - id: T2-5b
     task: |
       Segunda consulta. De los 3 candidatos del paso anterior, ¿cuál ejecuta
-      código escrito directamente en la línea de comandos (`-Command`) en vez
-      de correr un script guardado en disco (`-File`)?
+      código escrito directamente en la línea de comandos en vez de correr
+      un script guardado en disco?
 
       Mostrá las mismas cinco columnas del paso 1.
     requires: where · =~ / wildcard · contains / wildcard · project / table
@@ -968,12 +968,12 @@ T2:
 
   - id: T2-5c
     task: |
-      Tercera consulta. Ya tenés un candidato: un PowerShell en PC-IT-03 con
-      PID 8100. ¿Qué procesos lanzó?
+      Tercera consulta. Ya tenés un candidato del paso anterior. ¿Qué procesos
+      lanzó?
 
-      Buscá los procesos cuyo padre es ese PID, en ese host. Mostrá cuándo,
-      el nombre del padre, el del hijo, el PID del hijo y su línea de
-      comandos.
+      Buscá los procesos cuyo padre es el PID de ese candidato, en su host.
+      Mostrá cuándo, el nombre del padre, el del hijo, el PID del hijo y su
+      línea de comandos.
     requires: where · == · and · project / table
     teaches: pivoteo guiado — 3/4, relaciones entre procesos
     expect: { rows: 1, columns: 5 }
@@ -1022,7 +1022,8 @@ T2:
           | table _time, ParentImage, Image, ProcessId, ______
       S1: |
         Los hijos de un proceso son las filas cuyo PID padre es el PID del
-        candidato. Filtrá también por host.
+        candidato: un PowerShell en PC-IT-03 con PID 8100. Filtrá también
+        por host.
 
   - id: T2-5d
     task: |
