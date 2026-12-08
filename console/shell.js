@@ -6767,6 +6767,15 @@ async function ivRenderReview() {
         }
         item.append(marks);
       }
+      // Repaso con respuesta modelo (auditoría 2026-12-08, #6): el
+      // modelo se veía una sola vez, al responder; sin compararlo,
+      // repasar tus respuestas es releer tu propia redacción.
+      const mdl = node("div", "iv-past-model");
+      mdl.append(node("h4", "iv-h", "Respuesta modelo"));
+      const pts = node("ul", "iv-points");
+      for (const p of a.expected_points || []) pts.append(node("li", null, p));
+      mdl.append(pts, ivParas(a.strong_answer || "", "iv-prose iv-strong"));
+      item.append(mdl);
       sec.append(item);
     }
     box.append(sec);

@@ -338,6 +338,15 @@ def cmd_review():
             print(f"  ({a['seconds']}s, {len(a['answer'].split())} palabras)\n")
             print(wrap(a["answer"], indent=6))
             print()
+            # Repaso con respuesta modelo (auditoría 2026-12-08, #6): el
+            # modelo se veía una sola vez, al responder; sin compararlo,
+            # repasar tus respuestas es releer tu propia redacción.
+            print(f"  --- Los puntos que una buena respuesta toca ---\n")
+            for p in q["expected_points"]:
+                print(wrap(f"· {p}", indent=6))
+            print(f"\n  --- Una respuesta fuerte ---\n")
+            print(wrap(q["strong_answer"], indent=6))
+            print()
         print(f"  {'-' * 72}\n")
 
     # Progresión: ¿las respuestas se van ordenando?

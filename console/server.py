@@ -2270,7 +2270,13 @@ def api_interview_history(payload):
         answers = [{**a, "question": by_id[a["id"]]["question"],
                     "kind": by_id[a["id"]]["kind"],
                     "difficulty": by_id[a["id"]]["difficulty"],
-                    "words": len(a["answer"].split())}
+                    "words": len(a["answer"].split()),
+                    # Repaso con respuesta modelo (auditoría 2026-12-08,
+                    # #6): el historial es POST-respuesta, así que los
+                    # campos de la respuesta modelo pueden viajar — el
+                    # alumno viene a comparar, no a adivinar.
+                    **{k: by_id[a["id"]][k]
+                       for k in interview.REVEAL_FIELDS}}
                    for a in r["answers"]]
         rounds.append({"started": r["started"], "answers": answers})
     return {"ok": True, "rounds": rounds,
