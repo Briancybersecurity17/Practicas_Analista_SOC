@@ -480,11 +480,11 @@ academy:
             milisegundos en todo lo demás.
           junior:
             question: "¿Qué delata el ataque en este log?"
-            options: ["El 504 con 8.0 s y WAITFOR DELAY en el parámetro",
+            options: ["El límite limit=50 del inventario",
                       "El 200 de /api/prod con 1 fila",
                       "El 302 del login que redirige",
-                      "El límite limit=50 del inventario"]
-            answer: 0
+                      "El 504 con 8.0 s y WAITFOR DELAY en el parámetro"]
+            answer: 3
           # Avanzado: DOS líneas se colgaron — una por congestión del
           # proxy y otra con el retardo calculado en el parámetro.
           adv_snippet:
@@ -525,11 +525,11 @@ academy:
             unida a la propia.
           junior:
             question: "¿Qué hace la consulta sospechosa?"
-            options: ["Une el resultado de usuarios a la consulta original",
+            options: ["Muestra el perfil del usuario",
                       "Consulta las notas de una categoría",
                       "Crea una nota nueva (201)",
-                      "Muestra el perfil del usuario"]
-            answer: 0
+                      "Une el resultado de usuarios a la consulta original"]
+            answer: 3
           # Avanzado: nadie pide datos todavía — sólo se cuenta
           # columnas con ORDER BY numérico, contra el orden declarado.
           adv_snippet:
@@ -720,11 +720,11 @@ academy:
             `cmd=` en la query string.
           junior:
             question: "¿Qué muestra la petición fuera de lugar?"
-            options: ["Una web shell que ejecuta uname por GET",
+            options: ["El login de la aplicación",
                       "Una página de contacto con su sección",
                       "La imagen subida al directorio",
-                      "El login de la aplicación"]
-            answer: 0
+                      "Una web shell que ejecuta uname por GET"]
+            answer: 3
           # Avanzado: TRES líneas traen query en un .php o API —
           # sólo una lleva el parámetro que ejecuta.
           adv_snippet:
@@ -833,8 +833,8 @@ academy:
             idéntico y la contraseña viaja al atacante.
           junior:
             question: "¿Qué ataque muestra este registro?"
-            options: ["Phishing", "Vishing", "Watering Hole", "Scareware"]
-            answer: 0
+            options: ["Scareware", "Vishing", "Watering Hole", "Phishing"]
+            answer: 3
           # Avanzado: el host sospechoso ya no salta a la vista — es
           # un lookalike de la marca y el POST va al oficial al lado.
           adv_snippet:
@@ -962,11 +962,11 @@ academy:
             no es quién dice ser: es a dónde van las respuestas.
           junior:
             question: "¿Qué delata este correo?"
-            options: ["El Reply-To apunta a un buzón externo distinto del remitente",
+            options: ["El FROM de noreply@tienda.test",
                       "El destinatario es colaborador@empresa.test",
                       "El código 250 del servidor de correo",
-                      "El FROM de noreply@tienda.test"]
-            answer: 0
+                      "El Reply-To apunta a un buzón externo distinto del remitente"]
+            answer: 3
           # Avanzado: casi todos traen Reply-To — el tell es que el
           # dominio del que responde no coincide con el remitente.
           adv_snippet:
@@ -1007,11 +1007,11 @@ academy:
             un servicio que jamás debió recibirlo.
           junior:
             question: "¿Qué hace que este tráfico sea phishing?"
-            options: ["El login de la empresa va a un form builder de terceros",
+            options: ["La política se leyó en el dominio real",
                       "El host app.test es el oficial",
                       "El favicon llegó con 200",
-                      "La política se leyó en el dominio real"]
-            answer: 0
+                      "El login de la empresa va a un form builder de terceros"]
+            answer: 3
           # Avanzado: dos hosts ajenos al oficial — uno sólo trackea
           # envíos, el otro recibe las credenciales.
           adv_snippet:
@@ -1051,8 +1051,8 @@ academy:
           context: "Situación: un usuario recibe por correo un archivo y lo ejecuta."
           junior:
             question: "¿Cuál de estas líneas muestra la macro lanzando una carga oculta?"
-            options: ["Línea 2", "Línea 4", "Línea 6", "Ninguna"]
-            answer: 0
+            options: ["Ninguna", "Línea 4", "Línea 6", "Línea 2"]
+            answer: 3
           # Avanzado: el padre cambia (winword) y el hijo es cmd con
           # recon — sin powershell, sin -enc.
           adv_snippet:
@@ -1085,8 +1085,8 @@ academy:
           context: "Situación: un usuario abre un adjunto de correo."
           junior:
             question: "¿Cuál de estas líneas muestra al proceso hijo del phishing?"
-            options: ["Línea 2", "Línea 3", "Línea 5", "Ninguna"]
-            answer: 0
+            options: ["Ninguna", "Línea 3", "Línea 5", "Línea 2"]
+            answer: 3
           # Avanzado: LOLbin sin powershell — el hijo es mshta con
           # vbscript, lanzado por excel.
           adv_snippet:
@@ -1269,11 +1269,11 @@ academy:
             es QUIÉN lo emite.
           junior:
             question: "¿Qué delata el registro?"
-            options: ["El token emitido por auth.evil-corp.test",
+            options: ["El refresh vía sso.test",
                       "El TTL de 1 hora del token",
                       "El sign-out de 10.66.4.12",
-                      "El refresh vía sso.test"]
-            answer: 0
+                      "El token emitido por auth.evil-corp.test"]
+            answer: 3
           # Avanzado: el emisor malo lleva el nombre del SSO — el
           # raíz del dominio sigue siendo el que manda.
           adv_snippet:
@@ -1311,11 +1311,11 @@ academy:
             la DISTANCIA recorrida en minutos.
           junior:
             question: "¿Qué es imposible en este log?"
-            options: ["El mismo usuario en dos países en 35 segundos",
+            options: ["El token refresh de la sesión",
                       "El sign-out antes de volver a entrar",
                       "El MFA satisfied en 4 segundos",
-                      "El token refresh de la sesión"]
-            answer: 0
+                      "El mismo usuario en dos países en 35 segundos"]
+            answer: 3
           # Avanzado: los sign-ins seguidos en el MISMO país son
           # normales — sólo la línea que cruza frontera destaca.
           adv_snippet:

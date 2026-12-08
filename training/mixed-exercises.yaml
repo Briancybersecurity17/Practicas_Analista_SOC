@@ -27,11 +27,11 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando y cuál es la respuesta correcta?"
         options:
-          - "Un fraude que apura la decisión y cambia los datos de pago"
           - "Una operación legítima del proveedor, aprobada por gerencia"
+          - "Un fraude que apura la decisión y cambia los datos de pago"
           - "Un incidente de ransomware en el buzón del CEO"
           - "Un error del banco al procesar la transferencia"
-        answer: 0
+        answer: 1
       advanced:
         question: "Explicá con tus palabras qué buscan lograr y por qué el correo resulta creíble."
         answer:
@@ -56,11 +56,11 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "El sitio entrega archivos del servidor que deberían estar fuera del alcance de la URL"
           - "Un usuario olvidó permisos de lectura en su propia carpeta"
+          - "El sitio entrega archivos del servidor que deberían estar fuera del alcance de la URL"
           - "El foro tuvo un fallo de caché que mezcló contenido de dos sectores"
           - "Un backup público quedó expuesto por una rotación de claves"
-        answer: 0
+        answer: 1
       advanced:
         question: "¿Qué debilidad explotan y qué es lo que la delata?"
         answer:
@@ -84,11 +84,11 @@ mixed_exercises:
       junior:
         question: "¿Cuál es la explicación más probable?"
         options:
-          - "Alguien manipula la consulta que el sitio hace a su base de datos para leer datos de otros"
           - "Un problema de caché que mezcla sesiones de compradores distintos"
+          - "Alguien manipula la consulta que el sitio hace a su base de datos para leer datos de otros"
           - "El navegador guardó cookies viejas de otra cuenta"
           - "Un fallo del balanceador que enruta mal las pestañas"
-        answer: 0
+        answer: 1
       advanced:
         question: "¿Qué debilidad explotan y qué observación te lo confirma?"
         answer:
@@ -112,11 +112,11 @@ mixed_exercises:
       junior:
         question: "¿Qué es lo más probable que haya pasado?"
         options:
-          - "Un proxy delantero robó la sesión en el momento del login y la reutiliza"
           - "Le robaron la contraseña y el segundo factor en un atraco virtual"
+          - "Un proxy delantero robó la sesión en el momento del login y la reutiliza"
           - "Su equipo tiene el reloj desincronizado, lo que duplica la sesión"
           - "El app de códigos genera duplicados por un error del fabricante"
-        answer: 0
+        answer: 1
       advanced:
         question: "¿Cómo roban la sesión si ella completó todo bien?"
         answer:
@@ -141,11 +141,11 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando?"
         options:
-          - "Ataque de fuerza bruta probando contraseñas contra una cuenta"
           - "El usuario olvidó la contraseña y su navegador reintenta solo"
+          - "Ataque de fuerza bruta probando contraseñas contra una cuenta"
           - "Un script de monitoreo verificando credenciales cada minuto"
           - "Una actualización del portal que revalida todas las sesiones"
-        answer: 0
+        answer: 1
       advanced:
         question: "¿Qué patrón delimita el ataque y por qué no es un fallo del sistema?"
         answer:
@@ -169,11 +169,11 @@ mixed_exercises:
       junior:
         question: "¿Qué técnica usaron para entrar?"
         options:
-          - "Le insistieron con avisos hasta que aceptó una aprobación que no pidió"
           - "Su teléfono se sincronizó mal y duplicó las notificaciones"
+          - "Le insistieron con avisos hasta que aceptó una aprobación que no pidió"
           - "El app de códigos mandó alertas a todos los empleados por un error"
           - "Ella aprobó su propio login y el sistema lo registró dos veces"
-        answer: 0
+        answer: 1
       advanced:
         question: "¿Por qué el segundo factor no frenó el acceso?"
         answer:
@@ -198,11 +198,11 @@ mixed_exercises:
       junior:
         question: "¿Qué ocurrió en realidad?"
         options:
-          - "Credenciales filtradas en otro lado y reutilizadas contra nuestro portal"
           - "Un keylogger instalado en la máquina de mlopez"
+          - "Credenciales filtradas en otro lado y reutilizadas contra nuestro portal"
           - "Un ataque al servidor de correo que alteró las contraseñas"
           - "Un error de la base de datos que expuso las claves cifradas"
-        answer: 0
+        answer: 1
       advanced:
         question: "¿Cuál es la cadena completa del incidente?"
         answer:
@@ -229,11 +229,11 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "Un cifrado masivo de archivos que además borró las copias de seguridad"
-          - "Un error de disco que corrompió los archivos de la semana"
           - "Una actualización del sistema que renombró los archivos"
+          - "Un error de disco que corrompió los archivos de la semana"
+          - "Un cifrado masivo de archivos que además borró las copias de seguridad"
           - "Un problema del servidor de archivos que perdió permisos"
-        answer: 0
+        answer: 2
       advanced:
         question: "¿Qué buscan lograr y qué dos movimientos lo confirman?"
         answer:
@@ -258,11 +258,11 @@ mixed_exercises:
       junior:
         question: "¿Cuál es la explicación más probable?"
         options:
-          - "Alguien usa el DNS —casi nunca se bloquea— para llevar y traer datos con un servidor externo"
-          - "Un scanner revisando todos los dominios conocidos de la empresa"
           - "El proveedor de internet con consultas fallidas"
+          - "Un scanner revisando todos los dominios conocidos de la empresa"
+          - "Alguien usa el DNS —casi nunca se bloquea— para llevar y traer datos con un servidor externo"
           - "Un navegador consultando muchos sitios a la vez"
-        answer: 0
+        answer: 2
       advanced:
         question: "¿Qué debilidad explotan y qué observación lo delata?"
         answer:
@@ -286,11 +286,11 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "Un acceso que puede ser legítimo pero rompe el patrón, con indicios de llevarse datos"
-          - "Un ataque externo que robó la sesión de la usuaria"
           - "Un error de permisos que heredó la carpeta de expedientes"
+          - "Un ataque externo que robó la sesión de la usuaria"
+          - "Un acceso que puede ser legítimo pero rompe el patrón, con indicios de llevarse datos"
           - "La rutina de respaldo nocturna que copia todo"
-        answer: 0
+        answer: 2
       advanced:
         question: "¿Qué tres datos juntos hacen sospechar y de quién es el riesgo?"
         answer:
@@ -316,11 +316,11 @@ mixed_exercises:
       junior:
         question: "¿Cuál es la explicación más probable?"
         options:
-          - "El paquete de actualización fue intervenido antes de llegar a la máquina"
-          - "La herramienta siempre se comunicó con ese destino"
           - "Un virus del navegador infectó el instalador después de bajarlo"
+          - "La herramienta siempre se comunicó con ese destino"
+          - "El paquete de actualización fue intervenido antes de llegar a la máquina"
           - "El sitio oficial publicó mal el hash por un error"
-        answer: 0
+        answer: 2
       advanced:
         question: "¿Por qué es grave y qué delata la manipulación?"
         answer:
@@ -345,11 +345,11 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "Algo elevó los permisos de una cuenta común sin autorización"
-          - "La cuenta es administradora desde siempre"
           - "Un error del visor de seguridad que muestra datos viejos"
+          - "La cuenta es administradora desde siempre"
+          - "Algo elevó los permisos de una cuenta común sin autorización"
           - "El navegador necesita permisos elevados para funcionar"
-        answer: 0
+        answer: 2
       advanced:
         question: "¿Qué debilidad explotan y cómo se consolida el control?"
         answer:
@@ -374,11 +374,11 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "Un documento que descarga y ejecuta código al habilitar contenido"
-          - "La actualización automática del editor de textos"
           - "Un macro legítimo de la plantilla de compras"
+          - "La actualización automática del editor de textos"
+          - "Un documento que descarga y ejecuta código al habilitar contenido"
           - "El antivirus que aísla el archivo para analizarlo"
-        answer: 0
+        answer: 2
       advanced:
         question: "¿Qué dos pasos encadena el ataque y cuál es el engaño previo?"
         answer:
@@ -403,11 +403,11 @@ mixed_exercises:
       junior:
         question: "¿Cuál es la explicación más probable?"
         options:
-          - "Un minero de criptomonedas instalado que usa la máquina sin permiso"
-          - "Un render largo del equipo de diseño"
           - "El respaldo nocturno que comprime archivos"
+          - "Un render largo del equipo de diseño"
+          - "Un minero de criptomonedas instalado que usa la máquina sin permiso"
           - "Una actualización del sistema corriendo en segundo plano"
-        answer: 0
+        answer: 2
       advanced:
         question: "¿Qué delata el uso no autorizado de la máquina?"
         answer:
@@ -430,11 +430,11 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "Una comunicación periódica y regular con un servidor de atacante"
+          - "El navegador con una pestaña abierta"
           - "El monitoreo interno consultando un servicio caído"
           - "Un reloj sincronizando la hora con un servidor externo"
-          - "El navegador con una pestaña abierta"
-        answer: 0
+          - "Una comunicación periódica y regular con un servidor de atacante"
+        answer: 3
       advanced:
         question: "¿Qué dos características del tráfico la delatan?"
         answer:
@@ -469,11 +469,11 @@ mixed_exercises:
       junior:
         question: "Mirando las consultas DNS, ¿cuál es la maliciosa y por qué?"
         options:
-          - "La de 09:03:22: el dominio tiene un nombre aleatorio que no corresponde a ningún servicio conocido"
+          - "La de 09:05:12: un CDN no debería resolverse dentro de la red"
           - "La de 09:02:11: los pagos nunca deberían resolverse desde el DNS interno"
           - "La de 09:04:03: cualquier NXDOMAIN es siempre un indicio de compromiso"
-          - "La de 09:05:12: un CDN no debería resolverse dentro de la red"
-        answer: 0
+          - "La de 09:03:22: el dominio tiene un nombre aleatorio que no corresponde a ningún servicio conocido"
+        answer: 3
       teach: |
         La señal es la forma del nombre, no el error: «q7m2x9f4k2la» es
         ruido generado, y el hecho de que vuelva a aparecer a los
@@ -499,11 +499,11 @@ mixed_exercises:
       junior:
         question: "¿Qué tráfico del bloque es el que hay que investigar?"
         options:
-          - "La de 23:41: una subida de 40 MB a un servicio externo a deshoras"
+          - "La de 12:33: los archivos Excel nunca deben salir del navegador"
           - "La de 14:47: bajar un manual de 1.2 MB es tráfico sospechoso"
           - "La de 09:14: cualquier POST al CDN está bloqueado por política"
-          - "La de 12:33: los archivos Excel nunca deben salir del navegador"
-        answer: 0
+          - "La de 23:41: una subida de 40 MB a un servicio externo a deshoras"
+        answer: 3
       teach: |
         Leíste la columna correcta: bajadas todo el día, y de golpe una
         subida de 40 MB a las 23:41. El volumen saliendo (no entrando) y
@@ -528,11 +528,11 @@ mixed_exercises:
       junior:
         question: "¿Cuál de estos correos entra en la lista de revisión?"
         options:
-          - "El de 09:17: un remitente que imita facturación con adjunto .html y sujeto de vencimiento"
+          - "El de 14:22: ningún correo interno puede ir a la lista de usuarios"
           - "El de 08:14: los boletines internos siempre van a todo el personal"
           - "El de 11:38: los avisos de despacho no deberían llegar al depósito"
-          - "El de 14:22: ningún correo interno puede ir a la lista de usuarios"
-        answer: 0
+          - "El de 09:17: un remitente que imita facturación con adjunto .html y sujeto de vencimiento"
+        answer: 3
       teach: |
         El gateway dice «clean» en todas: el filtro no es la pista. Las
         tres piezas en una sola línea son el combo clásico — dominio que
@@ -558,11 +558,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea del access log es la que hay que investigar?"
         options:
-          - "La de 10:03:12: la URL trae instrucciones de base de datos armadas en la query"
+          - "La de 10:05:58: el favicon nunca debería pedirse dos veces"
           - "La de 10:02:07: buscar por texto plano siempre es una falla de seguridad"
           - "La de 10:04:47: cualquier segunda búsqueda repite el intento anterior"
-          - "La de 10:05:58: el favicon nunca debería pedirse dos veces"
-        answer: 0
+          - "La de 10:03:12: la URL trae instrucciones de base de datos armadas en la query"
+        answer: 3
       teach: |
         La línea mala no se esconde: la query de búsqueda contiene
         palabras que pertenecen a la consulta interna de la base —
@@ -588,11 +588,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea rompe lo que el sitio debería permitir?"
         options:
-          - "La de 11:21: pide un archivo del sistema con puntos de fuga codificados en la URL"
+          - "La de 11:24: los .docx nunca deberían estar en la raíz"
           - "La de 11:20: cualquier PDF servido desde /archivos es externo al sitio"
           - "La de 11:23: descargar la guía dos veces denota automatización"
-          - "La de 11:24: los .docx nunca deberían estar en la raíz"
-        answer: 0
+          - "La de 11:21: pide un archivo del sistema con puntos de fuga codificados en la URL"
+        answer: 3
       teach: |
         El parámetro «archivo» trae %2f codificados — puntos y barras
         escapados para que el navegador no los muestre, pero que el
@@ -619,11 +619,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea delata que el sitio ejecuta código ajeno?"
         options:
-          - "La de 14:26: un POST a un .php dentro de la carpeta de subidas, con respuesta mínima"
+          - "La de 15:04: el app.js se pide tarde, lo que delata un script oculto"
           - "La de 14:11: toda petición POST al formulario de contacto es riesgosa"
           - "La de 14:33: las imágenes deberían pedirse solo con GET, nunca servirse"
-          - "La de 15:04: el app.js se pide tarde, lo que delata un script oculto"
-        answer: 0
+          - "La de 14:26: un POST a un .php dentro de la carpeta de subidas, con respuesta mínima"
+        answer: 3
       teach: |
         Tres pistas juntas en una línea: el destino es un archivo .php
         parado en la carpeta donde se suben imágenes (ahí no debería
