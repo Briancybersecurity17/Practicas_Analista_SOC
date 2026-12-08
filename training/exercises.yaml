@@ -776,11 +776,11 @@ T2:
 
   - id: T2-3
     task: |
-      ¿Cuántos destinos distintos contactó cada host? Mostrá también cuántas
-      conexiones hizo en total.
+      Por host, listá los destinos distintos que contactó y el total de
+      conexiones que hizo.
     requires: dcount / dc · summarize / stats · count() by
     teaches: dcount + múltiples agregaciones
-    expect: { rows: 4 }
+    expect: { rows: 4, columns: 3 }
     scaffold:
       S3:
         kql: |
