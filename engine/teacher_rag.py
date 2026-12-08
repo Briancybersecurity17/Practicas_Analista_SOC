@@ -205,9 +205,11 @@ def build_messages(question: str, context: str, history: list[dict] | None = Non
                     user_profile: dict | None = None,
                     seed: dict | None = None,
                     case_report: str | None = None) -> list[dict]:
-    # `history` es memoria DENTRO del chat abierto (los turnos previos de
-    # `session["teacher_chat"]`), no un perfil que persista entre
-    # sesiones -- eso es una feature aparte, sin diseñar todavía.
+    # `history` viene de la memoria ENTRE sesiones
+    # (`progress/<perfil>/teacher-memory.json`, engine/teacher_memory.py):
+    # sobrevive al cierre del caso y al reinicio del server. La sesión
+    # del caso (`session["teacher_chat"]`) sigue existiendo para la UI,
+    # pero ya no es la fuente del history (auditoría 2026-12-08).
     #
     # `user_profile` es el perfil de aprendizaje agregado (docs/
     # superpowers/specs/2026-11-05-perfil-aprendizaje-design.md) --

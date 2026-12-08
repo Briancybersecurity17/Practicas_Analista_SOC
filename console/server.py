@@ -80,6 +80,7 @@ import ai_credentials  # noqa: E402
 import learning_profile  # noqa: E402
 import teacher_seed  # noqa: E402
 import teacher  # noqa: E402
+import teacher_memory  # noqa: E402
 import teacher_rag  # noqa: E402
 import tracker  # noqa: E402
 import current_scenario  # noqa: E402
@@ -1949,7 +1950,11 @@ def api_teacher_ask(payload):
                          f"{TEACHER_MAX_QUESTION_LEN} caracteres)."}
     credentials = ai_credentials.read_all(PROGRESS)
     session = LAB.load_session()
-    history = session.get("teacher_chat", [])[-TEACHER_HISTORY_TURNS:]
+    # La memoria ENTRE sesiones (progress/teacher-memory.json) es la
+    # fuente del history: sobrevive al cierre del caso y al reinicio
+    # del server. La sesión del caso sigue con su propio chat para la
+    # UI; esto no depende de ella.
+    history = teacher_memory.turns(PROGRESS, TEACHER_HISTORY_TURNS)
 
     # Semilla del onboarding (spec §5/§13.1): se arma en el momento,
     # en cada pregunta — el perfil no es un documento aparte.
@@ -1979,10 +1984,13 @@ def api_teacher_ask(payload):
                                   seed=seed, case_report=case_report)
     if not result["ok"]:
         return result
-    session.setdefault("teacher_chat", []).append({
-        "question": question, "answer": result["answer"],
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    turn = {"question": question, "answer": result["answer"],
+            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    session.setdefault("teacher_chat", []).append(turn)
     LAB.save_session(session)
+    # ...y en la memoria global: es la que sostiene el chat entre
+    # sesiones/casos (el turno es el mismo objeto, se serializa igual).
+    teacher_memory.append(PROGRESS, turn)
 
     # Señal B del perfil de aprendizaje: tagear el tema de la pregunta.
     # Best-effort de verdad (try/except, no solo el comentario) -- nunca
@@ -2103,15 +2111,18 @@ def api_teacher_pending_notice(_payload):
     # sola burbuja de aviso, no como una "pregunta" que el alumno nunca
     # escribió con un texto literal poco natural.
     session = LAB.load_session()
-    session.setdefault("teacher_chat", []).append({
-        "question": f"[Aviso automático al cerrar {scenario}]",
-        "answer": result["answer"], "kind": "notice",
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    notice_turn = {"question": f"[Aviso automático al cerrar {scenario}]",
+                   "answer": result["answer"], "kind": "notice",
+                   "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    session.setdefault("teacher_chat", []).append(notice_turn)
     if post_close:
         # El flag guarda el id del escenario: es la marca de "este caso
         # ya cerró" que /api/teacher/ask lee para pasar el informe.
         session["post_close"] = scenario
     LAB.save_session(session)
+    # El aviso también entra a la memoria entre sesiones: es parte del
+    # mismo chat que el profesor tiene que recordar al reabrir.
+    teacher_memory.append(PROGRESS, notice_turn)
 
     learning_profile.mark_notified(PROGRESS, scenario)
     return {"ok": True, "notice": result["answer"], "post_close": post_close}
