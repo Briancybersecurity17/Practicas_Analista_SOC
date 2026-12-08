@@ -683,39 +683,25 @@
      en una línea y el banner no se parte. */
   gap: 10px;
 }
-/* Badge del header: mismo molde que .ref-crumb (Referencias), .iv-crumb
-   (Entrevista) y .opt-crumb (Opciones) — rombo + acento + glow, un solo
-   título por pantalla. Antes llevaba un filo de acento de 3px en
-   `h2::before`; el badge trae su propio rombo, así que ese filo se fue
-   (con ambos presentes, la especificidad de `#screen-training .sub-head
-   h2::before` le ganaba al rombo y lo reemplazaba). */
-.sub-head h2.tr-crumb {
+/* Título del header: mismo molde que .menu-head .brand (2026-12-07,
+   pedido de Brian) — SIN recuadro ni rombo, sólo texto GRANDE de 24px
+   con glow. Antes eran cinco copias de un badge chaflanado de 12.5px
+   con fondo, borde, chaflán y rombo (rediseño 2026-11-11); el brand de
+   la portada quedó como el patrón y los headers lo siguen. Las cinco
+   sub-pantallas con título simple comparten UNA regla. .ref-crumb
+   queda FUERA: es un breadcrumb con navegación (setCrumb), no un
+   título. */
+.sub-head h2.tr-crumb,
+.sub-head h2.opt-crumb,
+.sub-head h2.iv-crumb,
+.sub-head h2.mon-crumb,
+.sub-head h2.org-crumb {
   margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 14px 8px 12px;
-  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
+  font: 700 24px/1.35 var(--display, var(--sans, sans-serif));
   letter-spacing: .16em;
   text-transform: uppercase;
   color: var(--accent, #4da3ff);
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
-    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
-  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
-  clip-path: var(--chamfer-sm, none);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
-              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
-  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
-}
-.tr-crumb::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  background: currentColor;
-  box-shadow: 0 0 7px currentColor;
-  transform: rotate(45deg);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent);
 }
 .tr-hint {
   margin-left: auto;
@@ -727,36 +713,7 @@
 
 /* ── OPCIONES ────────────────────────────────────────────────────────── */
 
-/* Badge del header: mismo molde que .iv-crumb (Entrevista) y .ref-crumb
-   (Referencias) — rombo + acento + glow, un solo título por pantalla. */
-.sub-head h2.opt-crumb {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 14px 8px 12px;
-  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: var(--accent, #4da3ff);
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
-    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
-  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
-  clip-path: var(--chamfer-sm, none);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
-              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
-  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
-}
-.opt-crumb::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  background: currentColor;
-  box-shadow: 0 0 7px currentColor;
-  transform: rotate(45deg);
-}
+/* El título .opt-crumb comparte la regla con el resto (ver .tr-crumb). */
 .opt-hint {
   margin-left: auto;
   font: 400 10.5px/1 var(--mono, monospace);
@@ -4317,39 +4274,8 @@ button.cred-save:hover:not(:disabled) {
 /* Organización ACME: Endpoint Security (SPEC-v2.5-EDR.md §4). Layout
    propio, agrupado por departamento — evaluado y descartado usar una
    skill de terceros (anatomy) para esto; no encajaba con un listado de
-   inventario.
-
-   Badge del header (rediseño 2026-11-11): mismo molde que .ref-crumb,
-   .iv-crumb, .opt-crumb, .tr-crumb y .mon-crumb — rombo + acento + glow,
-   un solo título por pantalla. */
-.sub-head h2.org-crumb {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 14px 8px 12px;
-  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: var(--accent, #4da3ff);
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
-    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
-  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
-  clip-path: var(--chamfer-sm, none);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
-              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
-  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
-}
-.org-crumb::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  background: currentColor;
-  box-shadow: 0 0 7px currentColor;
-  transform: rotate(45deg);
-}
+   inventario. El título .org-crumb comparte la regla con el resto
+   (ver .tr-crumb). */
 .org-hint {
   margin-left: auto;
   font: 400 10.5px/1 var(--mono, monospace);
@@ -4442,38 +4368,9 @@ button.cred-save:hover:not(:disabled) {
 /* Monitoring + Case Management + Playbook (2026-10-14) — mismo patrón
    visual que .org-wrap/.org-nav/.org-nav-item/.org-body.
 
-   Badge del header (rediseño 2026-11-11): mismo molde que .ref-crumb
-   (Referencias), .iv-crumb (Entrevista), .opt-crumb (Opciones) y
-   .tr-crumb (Entrenamiento) — rombo + acento + glow, un solo título por
-   pantalla. Vale para Monitoring y para su drill-down Incident Details. */
-.sub-head h2.mon-crumb {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 14px 8px 12px;
-  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: var(--accent, #4da3ff);
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
-    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
-  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
-  clip-path: var(--chamfer-sm, none);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
-              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
-  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
-}
-.mon-crumb::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  background: currentColor;
-  box-shadow: 0 0 7px currentColor;
-  transform: rotate(45deg);
-}
+   El título .mon-crumb comparte la regla con el resto (ver
+   .tr-crumb); vale para Monitoring y para su drill-down Incident
+   Details. */
 .mon-hint {
   margin-left: auto;
   font: 400 10.5px/1 var(--mono, monospace);
@@ -5613,36 +5510,8 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
    cambia: una sola pasada, readonly tras enviar, Ctrl+Enter. */
 .iv-wrap { max-width: 1080px; }
 
-/* Badge del header: mismo molde que .ref-crumb (rombo + acento + glow).
+/* El título .iv-crumb comparte la regla con el resto (ver .tr-crumb).
    El hint va a la derecha como .ref-hint. */
-.sub-head h2.iv-crumb {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 14px 8px 12px;
-  font: 700 12.5px/1.35 var(--display, var(--sans, sans-serif));
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: var(--accent, #4da3ff);
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
-    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
-  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
-  clip-path: var(--chamfer-sm, none);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent),
-              inset 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
-  text-shadow: 0 0 9px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
-}
-.iv-crumb::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  background: currentColor;
-  box-shadow: 0 0 7px currentColor;
-  transform: rotate(45deg);
-}
 .iv-hint {
   margin-left: auto;
   font: 400 10.5px/1 var(--mono, monospace);
