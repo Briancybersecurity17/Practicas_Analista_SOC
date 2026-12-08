@@ -688,8 +688,8 @@ cards:
 
       - **La clave tiene que existir en los dos lados**: host con host,
         hash con hash. Si los nombres difieren, renombrá uno antes de
-        unir: `rename ⟨campo⟩ AS ⟨otro⟩` en SPL; en KQL la igualdad
-        puede nombrar las dos columnas (`on ⟨campo⟩ == ⟨campo⟩`).
+        unir: `rename ⟨campo⟩ AS ⟨otro⟩` en SPL; en KQL la cláusula
+        `on` acepta una igualdad entre las columnas de los dos lados.
       - **Filtrá antes de unir**: un join es caro — lo que llega desde
         la otra tabla tiene que llegar CHICO.
       - **Leer el resultado**: cada fila es una combinación de ambos
