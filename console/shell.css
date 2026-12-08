@@ -767,13 +767,13 @@
 
 .opt-grid {
   display: grid;
-  gap: 16px;
+  gap: 18px;
   grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
 }
 
 .opt {
   position: relative;
-  padding: 16px 18px;
+  padding: 18px 20px;
   background: var(--bg-panel, #141a22);
   border: 1px solid var(--line, #262e3a);
   border-radius: 0;
@@ -822,11 +822,12 @@
   font: 400 12px/1.55 var(--sans, sans-serif);
   color: var(--fg-dim, #8b97a6);
 }
-.opt-choices { display: flex; gap: 8px; flex-wrap: wrap; }
+.opt-choices { display: flex; gap: 10px; flex-wrap: wrap; }
 
 .opt-btn {
   padding: 8px 14px;
   font: 500 12px/1 var(--mono, monospace);
+  letter-spacing: .04em;
   color: var(--fg-dim, #8b97a6);
   cursor: pointer;
   background: var(--bg-input, #0a0e14);
@@ -848,6 +849,33 @@
   box-shadow: 0 0 13px color-mix(in srgb, var(--accent, #4da3ff) 45%, transparent),
               inset 0 1px 0 rgba(255, 255, 255, .25);
   text-shadow: none;
+}
+/* Hover SOBRE el seleccionado: `button:hover:not(:disabled)` de hud.css
+   (0,2,1) y de console.css le ganaban a [aria-pressed] (0,2,0) — en HUD
+   el texto pasaba a --accent SOBRE fondo --accent (letra invisible) y en
+   Sobrio el fondo saltaba a --bg-hover con el color --bg encima. Esta
+   regla (0,3,0) manda en las dos pieles: el seleccionado conserva sus
+   colores y sólo sube el glow. Vale también para pickRow (drills), que
+   setea el mismo aria-pressed. */
+.opt-btn[aria-pressed="true"]:hover {
+  color: var(--bg, #0d1117);
+  background: var(--accent, #4da3ff);
+  border-color: var(--accent, #4da3ff);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent, #4da3ff) 62%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+/* Rombo de selección (sólo Opciones): la elección no se distingue sólo
+   por color — mismo marcador que .opt h3::before. Acotado a
+   #screen-options para no tocar pickRow ni los links de ejercicios. */
+#screen-options .opt-btn[aria-pressed="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  transform: rotate(45deg);
 }
 .opt-btn:focus-visible { outline: 2px solid var(--accent, #4da3ff); outline-offset: 2px; }
 
