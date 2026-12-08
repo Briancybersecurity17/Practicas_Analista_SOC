@@ -1729,6 +1729,15 @@ async function openExercise(id, scaffold, blockId, quiet) {
   renderExercise();
   renderPath();   // para mover el "estás acá" del mapa
   q("#tr-ex").scrollIntoView({ block: "nearest" });
+
+  // S3 como default (Brian, 2026-12-07): la solución nunca viaja con
+  // /exercise (invariante de la sección 1), pero elegir "S3 · respuesta"
+  // en Opciones ES pedirla — se pide acá con la misma función del botón
+  // "Ver respuesta" (queda registrada como reveal; record_reveal es
+  // idempotente). El guard: sólo si el ejercicio trae S3 disponible —
+  // los T0 no tienen `available` y algún T1/T2 puede no traerlo.
+  if (SH.exercise.scaffold === "S3"
+      && SH.exercise.available && SH.exercise.available.S3) revealAnswer();
 }
 
 /* ── El slot del encabezado del ejercicio: "requiere" / "enseña" ────────
