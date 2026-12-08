@@ -91,6 +91,7 @@ import threat_intel  # noqa: E402
 import email_security  # noqa: E402
 import newsletter  # noqa: E402
 import interview  # noqa: E402  (raíz del repo: el mismo módulo que el CLI)
+import interview_ai  # noqa: E402  (engine: capa opcional de IA, spec 2026-12-08)
 import ticket  # noqa: E402
 import track  # noqa: E402
 import playbook  # noqa: E402
@@ -2223,9 +2224,19 @@ def api_interview_answer(payload):
         interview.save_answers(interview.upsert_round(data, round_entry),
                                path)
     model = {k: q[k] for k in interview.REVEAL_FIELDS}
+    # Capa opcional de IA (spec 2026-12-08-entrevista-ia-feedback):
+    # sólo si el alumno la pidió (`ai: true`). Va DESPUÉS de guardar:
+    # un timeout del proveedor no puede perder la respuesta ya
+    # congelada. Cualquier fallo vuelve `ai_feedback` ok: False y la
+    # respuesta sigue siendo la estática de siempre.
+    ai_feedback = None
+    if payload.get("ai"):
+        ai_feedback = interview_ai.feedback(
+            q, answer, bank["rubric"], ai_credentials.read_all(PROGRESS))
     return {"ok": True, "id": q["id"], "seconds": seconds,
             "time_hint": q["time_hint"], "words": len(answer.split()),
-            "chars": len(answer), **model, "rubric": bank["rubric"]}
+            "chars": len(answer), **model, "rubric": bank["rubric"],
+            "ai_feedback": ai_feedback}
 
 
 def api_interview_self_check(payload):

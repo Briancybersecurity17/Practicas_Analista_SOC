@@ -5785,6 +5785,12 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
 .iv-answer[readonly]:focus { box-shadow: none; }
 .iv-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
 .iv-keyhint { font: 400 11px/1 var(--mono, monospace); color: var(--fg-dim, #8b97a6); }
+.iv-ai { display: inline-flex; align-items: center; gap: 6px; font: 400 11px/1.4 var(--mono, monospace); color: var(--fg-dim, #8b97a6); cursor: pointer; }
+/* display:inline-flex le gana a [hidden] (misma clase de bug que
+   .iv-start[hidden], shell.css:5619). Sin esto la label queda visible
+   después de enviar, aunque el atributo esté puesto. */
+.iv-ai[hidden] { display: none; }
+.iv-ai input { accent-color: var(--accent, #4da3ff); }
 
 .iv-model { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line, #262e3a); }
 .iv-h {

@@ -6387,7 +6387,7 @@ function wireNewsletter() {
  * El reloj es informativo (no corta): cortar a mitad de una idea enseña a
  * apurarse, no a ordenarse. Todo el texto entra por textContent. */
 
-const IV = { runs: {}, rubric: null };
+const IV = { runs: {}, rubric: null, aiConfigured: null };
 
 function ivSection(mode) {
   return q(`.iv-section[data-iv-section="${mode}"]`);
@@ -6422,6 +6422,23 @@ async function ivLoadRubric() {
   }
   IV.rubric = r.rubric;
   return IV.rubric;
+}
+
+/* La capa de IA es opcional y sólo se ofrece si algún provider está
+ * configurado (/api/options/ai-status): ofrecer un comentario que no
+ * puede llegar es una trampa. Se consulta una vez y se cachea — si la
+ * respuesta falla, se queda sin checkbox (camino estático intacto). */
+async function ivAiStatus() {
+  if (IV.aiConfigured !== null) return IV.aiConfigured;
+  try {
+    const r = await api("/api/options/ai-status", {});
+    const providers = (r && r.providers) || {};
+    IV.aiConfigured = Object.values(providers)
+      .some((p) => p && p.configured);
+  } catch (_e) {
+    IV.aiConfigured = false;
+  }
+  return IV.aiConfigured;
 }
 
 /* Panel de contexto del estado inicial (columna derecha de .iv-start).
@@ -6483,6 +6500,7 @@ async function ivBegin(mode) {
   ivStopClock(IV.runs[mode]);
   IV.runs[mode] = { mode, questions: r.questions, idx: 0, started: r.started,
                     timer: null };
+  await ivAiStatus();
   sec.querySelector(".iv-start").hidden = true;
   sec.querySelector(".iv-run").hidden = false;
   ivRenderQuestion(mode);
@@ -6521,6 +6539,15 @@ function ivRenderQuestion(mode) {
   const send = node("button", "primary iv-send", "Enviar respuesta");
   send.disabled = true;
   actions.append(send, node("span", "iv-keyhint", "Ctrl+Enter envía"));
+  // Opt-in de la capa de IA (spec 2026-12-08): sólo si hay provider
+  // configurado. Por defecto apagado — el flujo estático no cambia.
+  if (IV.aiConfigured) {
+    const lab = node("label", "iv-ai");
+    const cb = node("input", "iv-ai-check");
+    cb.type = "checkbox";
+    lab.append(cb, document.createTextNode(" Pedir comentario de la IA"));
+    actions.append(lab);
+  }
   card.append(actions);
 
   const model = node("div", "iv-model");
@@ -6553,12 +6580,14 @@ async function ivSend(mode, ta, send, model) {
   const answer = ta.value.trim();
   if (!answer) return;
   const seconds = Math.round((Date.now() - run.t0) / 1000);
+  const wantAi = !!ivSection(mode).querySelector(".iv-ai-check:checked");
 
   ta.readOnly = true;
   send.disabled = true;
   ivStopClock(run);
   const r = await api("/api/interview/answer",
-                      { id: qn.id, answer, seconds, started: run.started });
+                      { id: qn.id, answer, seconds, started: run.started,
+                        ai: wantAi });
   if (!r.ok) {
     // No se guardó: devolverle el campo antes que perder lo escrito.
     ta.readOnly = false;
@@ -6570,6 +6599,9 @@ async function ivSend(mode, ta, send, model) {
   ta.dataset.frozen = "1";
   send.hidden = true;
   send.nextElementSibling.hidden = true;
+  // La respuesta quedó congelada: el checkbox ya no puede cambiar nada.
+  const aiLab = ivSection(mode).querySelector(".iv-ai");
+  if (aiLab) aiLab.hidden = true;
   ivRenderModel(mode, r, model);
 }
 
@@ -6586,6 +6618,20 @@ function ivRenderModel(mode, r, model) {
     model.append(node("p", "iv-warn",
       `Respuesta muy corta (${r.chars} caracteres). En una entrevista real, `
       + "un monosílabo es una respuesta perdida."));
+  }
+
+  // Capa opcional de IA: el comentario del coach sobre CÓMO
+  // comunicaste, antes de la respuesta modelo para comparar. Si la IA
+  // falló (ok: False), el error ya viene genérico del servidor — el
+  // detalle de proveedores nunca llega acá.
+  if (r.ai_feedback) {
+    if (r.ai_feedback.ok) {
+      model.append(node("h4", "iv-h", "Comentario del entrevistador (IA)"),
+                   ivParas(r.ai_feedback.text, "iv-prose"));
+    } else {
+      model.append(node("p", "iv-note",
+        r.ai_feedback.error || "La IA no está disponible ahora mismo."));
+    }
   }
 
   model.append(node("h4", "iv-h", "Los puntos que una buena respuesta toca"));
