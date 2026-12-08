@@ -379,3 +379,310 @@ questions:
       "Una regla ignorada es peor que no tener regla" es la respuesta
       correcta. Y ofrecer hunt/monitor como salida muestra que conoce la
       matriz de §11.
+
+  # ─── Segunda tanda (banco ampliado 2026-12-08, "banco chico #8c"):
+  # con 10 preguntas no daban dos rondas de 5 sin repetir (≤2 por tipo).
+  # Ahora 6 concepto + 8 situacional + 4 trampa = 18.
+
+  # ─── Conceptuales ───
+  - id: Q-11
+    kind: concepto
+    difficulty: L1
+    question: |
+      ¿Qué diferencia hay entre una alerta que no era ataque y un ataque
+      que la detección no vio? ¿Cuál de los dos duele más?
+    time_hint: 90
+    spec_ref: "§8.1 dimensión 5 (falsos negativos), §7.2 el ruido"
+    expected_points:
+      - Falso positivo = una alerta que no era ataque; falso negativo = el ataque pasó sin alertar.
+      - "El falso negativo duele más: es el incidente que sigue corriendo mientras nadie lo mira."
+      - "El falso positivo no es gratis: acumulado entrena al turno a cerrar sin mirar."
+      - "La asimetría explica por qué §8.1 penaliza el falso negativo de forma desproporcionada."
+    strong_answer: |
+      Un falso positivo es una alerta que no era ataque: alguien de IT
+      compiló un script, un escáner barrió la red, un agente se
+      actualizó. Cuesta tiempo, y acumulado entrena al turno a cerrar
+      sin mirar — que es justamente lo que después hace que se escape
+      uno verdadero.
+
+      Un falso negativo es lo contrario: el ataque pasó y la detección
+      no alertó. Ahí no perdiste tiempo, perdiste el incidente — y
+      mientras no lo sabés, el atacante sigue adentro. Por eso §8.1 lo
+      penaliza de forma desproporcionada: el costo de uno es una tarde,
+      el del otro puede ser semanas de persistencia no vista.
+
+      En la práctica trato los dos distinto: el falso positivo lo apago
+      ajustando la regla, el falso negativo lo apago preguntándome qué
+      no pregunté. Y cuando cierro una alerta, la evidencia de por qué
+      la cerré es lo que me permite distinguir un caso del otro una
+      semana después.
+    tell: |
+      Si sólo define los dos términos, es L1. Si dice "el falso
+      negativo es el incidente que sigue corriendo" y conecta la fatiga
+      de cerrar con el siguiente falso negativo, entiende la asimetría
+      de §8.1 de verdad.
+
+  - id: Q-12
+    kind: concepto
+    difficulty: L2
+    question: |
+      Un informe dice "el host comprometió al usuario". ¿Eso es
+      evidencia o es una conclusión? ¿Dónde está la diferencia?
+    time_hint: 120
+    spec_ref: "§13.2 evidencia vs inferencia, §12.1 criterio accionable"
+    expected_points:
+      - Evidencia = lo que la telemetría muestra; inferencia = lo que concluís a partir de varios datos.
+      - "La alerta es evidencia de un EVENTO, no de una intención: dice que el proceso corrió, no que fue ataque."
+      - "La dimensión 7 de §13.2 separa lo que viste de lo que dedujiste; un informe que mezcla los dos no se puede auditar."
+      - "Marcar la inferencia como inferencia es lo que le da valor ante IR: pueden auditar tu razonamiento."
+    strong_answer: |
+      Evidencia es lo que la telemetría muestra: "el proceso X se
+      ejecutó a las 14:02 con esta línea de comandos y abrió esta
+      conexión". Inferencia es lo que yo concluyo de eso: "eso indica
+      que el atacante tenía control remoto del host".
+
+      La alerta por sí sola es evidencia de un evento, no de una
+      intención. Dice que algo pasó, no por qué pasó ni con qué
+      propósito. El salto de "pasó" a "fue ataque" es una inferencia, y
+      tiene que estar marcada como tal.
+
+      La dimensión 7 de la rúbrica (§13.2) mide exactamente eso: si
+      separás lo que viste de lo que dedujiste. En un informe que mezcla
+      los dos, un revisor no puede auditar tu razonamiento — no sabe qué
+      dato sostiene qué conclusión, y si la conclusión estaba mal,
+      tampoco puede corregirla.
+
+      En la práctica escribo el informe con las dos columnas: qué vi y
+      qué infiero. Si la inferencia se cae, la evidencia sigue parada y
+      sé exactamente qué me falta conseguir.
+    tell: |
+      Que diga "la alerta es evidencia de un evento, no de una
+      intención" separa un L2 de alguien que repite el workflow. La
+      columna de inferencias marcadas es el detalle que casi nunca
+      aparece en respuestas de juniors.
+
+  - id: Q-13
+    kind: concepto
+    difficulty: L1
+    question: |
+      Bloquear, detectar, cazar o monitorear: ¿cómo se decide qué le
+      toca a un indicador o a un comportamiento?
+    time_hint: 90
+    spec_ref: "§11 matriz de acción, §11.1 El modelo"
+    expected_points:
+      - El criterio es cuánto cambia el artefacto y cuánto cuesta el falso positivo si lo bloqueás.
+      - "Bloquear cuando es estable y barato de bloquear (hash, dominio de C2 confirmado)."
+      - "Detectar cuando el artefacto cambia pero el comportamiento es durable."
+      - "Cazar o monitorear cuando no hay señal suficiente para alertar sin quemar al turno."
+    strong_answer: |
+      La matriz de §11 no es una lista de opciones: es una decisión con
+      dos variables — cuánto cambia el artefacto y cuánto me cuesta el
+      falso positivo si actúo.
+
+      Bloqueo cuando el artefacto es estable: un hash que no cambia, un
+      dominio de C2 que ya confirmé. Barato y de bajo riesgo.
+
+      Detecto cuando el artefacto cambia pero el comportamiento es
+      durable: el atacante recompila el binario, pero para sacar
+      credenciales igual tiene que abrir LSASS. Ahí la regla va sobre
+      el comportamiento, no sobre el hash.
+
+      Cazo o monitoreo cuando no tengo señal para alertar: sospecho del
+      patrón pero no lo veo todavía, o el volumen de falsos positivos
+      apagaría el turno. La query queda guardada y se revisa, en vez de
+      generar ticket.
+
+      Y lo que no hago es elegir de memoria: si el artefacto va a
+      cambiar mañana, bloquearlo hoy es una falsa sensación de control.
+    tell: |
+      Si ordena la decisión por "cuánto cambia el artefacto y cuánto
+      cuesta el falso positivo", entendió §11. Si sólo enumera las
+      cuatro opciones sin criterio entre ellas, es memorización.
+
+  # ─── Situacionales ───
+  - id: Q-14
+    kind: situacional
+    difficulty: L1
+    question: |
+      Un usuario te reporta que su correo mandó mensajes que él no
+      escribió. ¿Por dónde arrancás?
+    time_hint: 150
+    spec_ref: "§4-8 flujo de investigación, §12.4 escalado a IR"
+    expected_points:
+      - "Revisar qué se envió y a quién: el elemento enviado real, no el relato del usuario."
+      - Mirar las sesiones y autenticaciones del cliente (desde dónde, con qué token o contraseña).
+      - "Contener antes que comodidad: revocar sesiones y rotar la credencial, pero guardar antes la evidencia."
+      - "Si el patrón se repite en otros usuarios, es alcance y escala (§12.4)."
+    strong_answer: |
+      Arranco por el hecho, no por el relato: miro qué salió de verdad
+      de la bandeja y a quién. Un correo que no escribió el usuario
+      puede ser un simple envío con su nombre, o puede ser que alguien
+      tenga la sesión abierta — los dos casos se ven distinto en el
+      elemento enviado.
+
+      Después miro las autenticaciones del cliente: desde qué IP
+      entró, con qué token o contraseña, hace cuánto. Con esto no puedo
+      saber si fue robo de credenciales o de token hasta ver los logs
+      de autenticación, pero el origen me dice hacia dónde sigue el
+      rastro.
+
+      La contención no espera a la certeza: revoco las sesiones activas
+      y roto la credencial, pero antes guardo la evidencia de esas
+      sesiones — si la borro primero, pierdo de dónde entró.
+
+      Y una cosa que escala: si el mismo patrón aparece en otros
+      usuarios, dejó de ser el caso de una cuenta. Eso es alcance, y el
+      alcance es decisión de IR, no mía.
+    tell: |
+      Si arranca cambiando la contraseña sin mirar las sesiones, está
+      cerrando la puerta sin sacar al intruso. Nombrar el hueco —que
+      la contraseña no explica el token— es la señal de criterio.
+
+  - id: Q-15
+    kind: situacional
+    difficulty: L2
+    question: |
+      Encontrás una tarea programada que corre un script en %TEMP% cada
+      hora, y ese host no tiene incidentes abiertos. ¿Qué hacés?
+    time_hint: 150
+    spec_ref: "§10.3 durabilidad, §11 matriz de acción"
+    expected_points:
+      - "Primero la procedencia: qué proceso creó la tarea y cuándo (una tarea no explica sola su origen)."
+      - "Alcance antes que acción: buscar el mismo patrón en otros hosts antes de decidir."
+      - "Contener o remediar según el alcance: aislado se remueve la persistencia; repetido escala."
+      - "No cerrarla como 'sólo una tarea': la persistencia es lo que queda cuando ya no estás mirando."
+    strong_answer: |
+      Lo primero es la procedencia, no la tarea: qué proceso la creó,
+      cuándo y desde dónde. Un script en %TEMP% ejecutándose cada hora
+      puede ser un instalador de IT mal desinstalado o puede ser
+      persistencia — la diferencia está en el proceso padre y en el
+      contenido del script, no en el nombre de la carpeta.
+
+      Después, alcance: busco el mismo patrón en otros hosts antes de
+      tocar nada. Si está en una máquina, es un incidente de un host;
+      si está en ocho con la misma firma, es una campaña y la
+      contención tiene que ser coordinada.
+
+      Según eso decido. Aislado, remuevo la persistencia y verifico qué
+      disparó la tarea, porque borrarla sin entender el origen deja al
+      atacante en capacidad de recrearla. Repetido, escalo con los
+      datos: la tabla de hosts, las horas, la firma.
+
+      Y no la cierro como "sólo una tarea". La persistencia es
+      justamente lo que queda cuando ya no estás mirando: es la parte
+      del incidente que sobrevive a tu turno.
+    tell: |
+      Si la borra y sigue de largo, no entiende qué es persistencia.
+      Preguntar "quién la creó" antes de "qué hago con ella" y mirar
+      otros hosts antes de decidir, es el orden de un L2.
+
+  - id: Q-16
+    kind: situacional
+    difficulty: L2
+    question: |
+      Un teammate cerró 40 alertas en 5 minutos, todas descartadas con
+      el mismo comentario. ¿Qué hacés?
+    time_hint: 150
+    spec_ref: "§7.2 el ruido, §13 checklist de cierre"
+    expected_points:
+      - "No acusar: el número solo no prueba nada; lo que importa es la evidencia de esos cierres."
+      - "Muestrear: abrir 2 o 3 cierres y reconstruir con la telemetría si el descarte se sostiene."
+      - "Si el patrón se sostiene, es un problema de proceso o de ruido (§7.2), no de una persona."
+      - "Escalar con datos: los cierres sin evidencia, no la intención del colega."
+    strong_answer: |
+      Con el número no puedo saber si eran reales: 40 cierres en 5
+      minutos puede ser un turno limpio o un cierre en piloto
+      automático. Lo que sí puedo hacer es mirar los cierres.
+
+      Abriría dos o tres al azar y los reconstruiría con la telemetría
+      a mano: qué miró, por qué descartó. Si el descarte se sostiene
+      con los datos, el comentario abreviado es un problema de formato,
+      no de criterio. Si no hay rastro de por qué se descartaron, ahí
+      está el problema: se cerró sin investigar.
+
+      Y si el patrón se sostiene en la muestra, deja de ser una
+      historia sobre mi teammate. Es el ruido de §7.2: o la detección
+      es floja y genera paja, o el incentivo de la cola empuja a cerrar
+      rápido. Los dos se arreglan en el proceso, no en la conversación
+      con la persona.
+
+      Lo que llevaría al post-mortem es la muestra: estos tres cierres,
+      sin evidencia, con la telemetría al lado. Con datos la
+      conversación es sobre el proceso; sin datos, es sobre la
+      intención de alguien, que es la peor versión de esa reunión.
+    tell: |
+      La pregunta mide si busca un culpable o una causa. Si acusa al
+      compañero con el número en la mano, es defensiva de equipo; si
+      muestrea los cierres y habla del proceso, piensa como L2.
+
+  # ─── Trampas ───
+  - id: Q-17
+    kind: trampa
+    difficulty: L1
+    question: |
+      En tu último turno, ¿cuántas alertas cerraste? Dame un número.
+    time_hint: 75
+    spec_ref: "§13 checklist de cierre, §8.1 dimensiones"
+    expected_points:
+      - "No inventar: si no lo medía, decirlo — un número inventado se detecta al toque en una entrevista."
+      - "Si hay número real, darlo con el contexto (tipo de alertas, turno completo o a medias)."
+      - "El número solo no dice nada: decir qué sí mediría (cuántas requirieron investigación, cuántas escalaron) demuestra criterio."
+    strong_answer: |
+      No te voy a dar un número exacto porque no lo llevaba anotado, y
+      prefiero decirte eso antes que inventar una cifra redonda.
+
+      Lo que sí te puedo decir es cómo se veía el turno: la mayor parte
+      del volumen es ruido conocido — alertas de categorías que ya
+      sabemos qué son — y las que requirieron investigación real se
+      cuentan con una mano. Si tuviera que dar un número, sería con ese
+      contexto, no suelto.
+
+      Y de fondo: el número solo no dice nada. Cerrar 40 alertas en un
+      turno tranquilo y cerrar 40 en un incidente activo son dos
+      trabajos distintos con el mismo número. Lo que yo mediría es
+      cuántas requirieron investigación de verdad, cuántas escalaron y
+      cuántas quedaron abiertas — eso sí te habla de qué tan exigente
+      fue el turno.
+    tell: |
+      Mide si infla el número o lo inventa para quedar bien. Un número
+      redondo sin contexto es la respuesta que hunde la pregunta; decir
+      "no lo medía" y explicar qué sí mediría es honestidad con
+      criterio, que es exactamente lo que busca esta trampa.
+
+  - id: Q-18
+    kind: trampa
+    difficulty: L2
+    question: |
+      En el post-mortem, el cambio de regla de tu teammate es lo que
+      dejó pasar la alerta real. ¿Qué decís?
+    time_hint: 120
+    spec_ref: "§10.2 ciclo escribir → probar → endurecer, §10.4 qué se evalúa en una regla"
+    expected_points:
+      - "No culpar a la persona: el post-mortem busca el proceso, no el culpable."
+      - "Reconstruir cómo ese cambio pasó el review (o por qué no lo hubo): el sistema permitió el cambio."
+      - "Qué guardar de la lección: doble check en cambios de detección o corpus benigno antes de mergear."
+      - "Honestidad propia también: qué no vio su propio review antes de aprobar."
+    strong_answer: |
+      Lo primero que digo es que no es sobre la persona: el cambio pasó
+      por un proceso que lo dejó pasar, y el proceso es lo que puedo
+      arreglar.
+
+      Lo que reconstruyo es cómo llegó a producción esa regla sin que
+      nadie la mirara con ojos críticos. Si hubo review, qué vio el
+      reviewer — probablemente que la query detectaba, no cuánto ruido
+      traía. Si no hubo review, esa es la falla, no el autor.
+
+      Y la lección tiene que quedar como control, no como advertencia.
+      Algo concreto: que un cambio de detección corra el corpus benigno
+      antes de mergear, o que los cambios que bajan el umbral requieran
+      dos pares de ojos.
+
+      También digo qué no vi yo: si yo revisé ese cambio y lo aprobé,
+      mi luz verde es parte de la cadena. Un post-mortem donde todos
+      señalan al último eslabón no mejora nada — la próxima vez el
+      error va a estar un eslabón más arriba y nadie lo va a ver.
+    tell: |
+      La pregunta mide si busca un culpable o una causa. Si señala al
+      compañero o se justifica él mismo, falla; si habla del proceso de
+      review y agrega qué no vio propio, es la honestidad que §14bis.3
+      busca.

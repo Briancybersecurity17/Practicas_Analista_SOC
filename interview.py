@@ -97,15 +97,39 @@ def pick_single(questions, kind=None, rng=random):
     return [rng.choice(pool)] if pool else []
 
 
-def pick_round(questions, kind=None, rng=random):
-    """Hasta 2 por tipo, al azar, barajadas, máximo 5 (`--full`)."""
+def previous_round_ids(data):
+    """Ids respondidos en la ronda más reciente del historial.
+
+    Es lo que `pick_round(avoid=...)` trata de no repetir: dos rondas
+    seguidas no se pisan mientras el banco alcance (banco chico,
+    auditoría 2026-12-08 #8c)."""
+    rounds = data.get("rounds") or []
+    if not rounds:
+        return ()
+    return tuple(a["id"] for a in (rounds[-1].get("answers") or []))
+
+
+def pick_round(questions, kind=None, rng=random, avoid=()):
+    """Hasta 2 por tipo, al azar, barajadas, máximo 5 (`--full`).
+
+    Las de `avoid` (la ronda anterior) se usan de último: primero se
+    llenan los cupos por tipo con preguntas frescas y sólo se repite
+    una si ese tipo no tiene otra disponible."""
     # Una ronda realista mezcla tipos: las entrevistas no agrupan.
+    avoid = set(avoid)
     by_kind = {}
     for q in pool_for(questions, kind):
         by_kind.setdefault(q["kind"], []).append(q)
     picked = []
     for k in KINDS:
-        picked += rng.sample(by_kind.get(k, []), min(2, len(by_kind.get(k, []))))
+        pool = by_kind.get(k, [])
+        take = min(2, len(pool))
+        fresh = [q for q in pool if q["id"] not in avoid]
+        seen = [q for q in pool if q["id"] in avoid]
+        chosen = rng.sample(fresh, min(take, len(fresh)))
+        if len(chosen) < take:
+            chosen += rng.sample(seen, min(take - len(chosen), len(seen)))
+        picked += chosen
     rng.shuffle(picked)
     return picked[:5]
 
@@ -394,7 +418,11 @@ def main():
         return run_round(found)
 
     if args.full:
-        return run_round(pick_round(questions, args.kind))
+        # Evita lo respondido en la ronda anterior (misma regla que la
+        # web): dos rondas seguidas no se pisan mientras alcance el banco.
+        return run_round(pick_round(questions, args.kind,
+                                    avoid=previous_round_ids(
+                                        load_answers())))
 
     return run_round(pick_single(questions, args.kind))
 

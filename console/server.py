@@ -2162,8 +2162,15 @@ def api_interview_next(payload):
         return {"ok": False, "error": f"Tipo desconocido: {kind!r} "
                                       f"({', '.join(interview.KINDS)})."}
     questions = interview.load_bank()["questions"]
-    picked = (interview.pick_round(questions, kind) if mode == "full"
-              else interview.pick_single(questions, kind))
+    if mode == "full":
+        # Ronda completa: evita las preguntas respondidas en la ronda
+        # anterior del historial (mismo `interview.json` que el CLI).
+        # Una ronda sin respuestas no está en el archivo, no se evita.
+        avoid = interview.previous_round_ids(
+            interview.load_answers(interview_path()))
+        picked = interview.pick_round(questions, kind, avoid=avoid)
+    else:
+        picked = interview.pick_single(questions, kind)
     if not picked:
         return {"ok": False, "error": "No hay preguntas de ese tipo."}
     # `started` identifica la ronda; no se escribe nada hasta la primera
