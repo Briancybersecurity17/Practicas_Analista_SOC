@@ -808,18 +808,20 @@ T2:
 
   - id: T2-4
     task: |
-      Contá SOLO las conexiones de red reales — sin incluir las consultas DNS.
-      (Ojo: en KQL las dos cosas viven en la misma tabla.)
-    requires: where · !=
+      Contá SOLO las conexiones de red reales — sin incluir las consultas
+      DNS. Dejá tres columnas: cuándo, en qué host y hacia qué IP.
+    requires: where · != · project / table
     teaches: conocer el esquema del stack
-    expect: { rows: 5 }
+    expect: { rows: 5, columns: 3 }
     scaffold:
       S3:
         kql: |
           DeviceNetworkEvents
           | where ActionType != "DnsQueryResponse"
+          | project Timestamp, DeviceName, RemoteIP
         spl: |
           index=endpoint sourcetype="Sysmon:NetworkConnect"
+          | table _time, host, DestinationIp
         explain: |
           Este ejercicio no enseña un operador nuevo: enseña a **no confiar en
           el nombre de la tabla**.
@@ -836,9 +838,13 @@ T2:
         kql: |
           DeviceNetworkEvents
           | where ______ != "DnsQueryResponse"
+          | ______ Timestamp, DeviceName, RemoteIP
         spl: |
           index=endpoint sourcetype="______"
-      S1: En KQL hay que excluir las filas de DNS; en SPL ya están separadas.
+          | ______ _time, host, DestinationIp
+      S1: |
+        Antes de contar, mirá qué tipos de fila trae cada stack: una
+        consulta DNS no es una conexión. Proyectá cuándo, host y destino.
 
   # ── T2-5a..d — Pivoteo guiado: una caza completa en 4 consultas ──────
   # Hipótesis: "alguien está usando PowerShell para reconocer el dominio".
