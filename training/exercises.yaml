@@ -1133,21 +1133,28 @@ T2:
   # T1-13..T1-15.
   - id: T2-7
     task: |
-      Para `svc_toy1`, contá cuántos tickets recibió con cada tipo de
-      cifrado. ¿Siempre es el mismo?
-    requires: where · == · summarize / stats · count() by
+      Leé la línea base de `svc_toy1` por QUIÉN pidió los tickets: agrupá
+      sus TGS por usuario y tipo de cifrado, y quedate sólo con las
+      cuentas que abrieron sesión (TGT) en estos datos. Dejá tres
+      columnas: quién pidió, el tipo de cifrado y el conteo.
+    requires: join · summarize / stats · count() by · where · == · project / table
     teaches: línea base por cuenta — downgrade vs legacy
-    expect: { rows: 2 }
+    expect: { rows: 3, columns: 3 }
     dataset: toy-datasets/oficina-kerberos.yaml
     scaffold:
       S3:
         kql: |
           SecurityEvent
+          | where EventID == 4769
           | where ServiceName == "svc_toy1"
-          | summarize count() by TicketEncryptionType_CF
+          | summarize Tickets = count() by TargetUserName, TicketEncryptionType_CF
+          | join (SecurityEvent | where EventID == 4768 | project TargetUserName) on TargetUserName
+          | project TargetUserName, TicketEncryptionType_CF, Tickets
         spl: |
-          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
-          | stats count by TicketEncryptionType
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName="svc_toy1"
+          | stats count AS Tickets by TargetUserName, TicketEncryptionType
+          | join TargetUserName [search index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768 | table TargetUserName]
+          | table TargetUserName, TicketEncryptionType, Tickets
         explain: |
           `svc_toy1` recibe AES casi siempre (5 de 7) y RC4 dos veces.
           Eso NO es lo mismo que `svc_toy2` (otra cuenta del dataset), que siempre
@@ -1156,15 +1163,35 @@ T2:
           RC4 es un cambio respecto de su propio comportamiento: un
           downgrade. La señal nunca es "¿esta cuenta tiene RC4?" sola —
           es "¿esta cuenta CAMBIÓ de lo que normalmente usa?".
+
+          Agrupado por QUIÉN pidió, el cuadro se corta en dos: a.lopez
+          (2 AES + 1 RC4 — el downgrade a las 14:00 es suyo) y b.ruiz
+          (3 AES, impecable). El join con los TGT (4768) es lo que deja
+          ese cuadro: sólo entra quien abrió sesión en estos datos, y la
+          query queda en tres columnas — quién, cifrado, cuántos.
+
+          Y acá está lo que el join te deja FUERA: x.curioso pidió un
+          RC4 de svc_toy1 y no aparece, porque en estos datos no está su
+          TGT. Ausencia de dato no es ausencia de sesión — el 4768 puede
+          estar fuera de la ventana del log. Antes de concluir "este
+          usuario no pidió nada", mirá qué deja afuera tu join.
       S2:
         kql: |
           SecurityEvent
+          | where EventID == 4769
           | where ServiceName == "svc_toy1"
-          | ______ count() ______ TicketEncryptionType_CF
+          | ______ Tickets = count() by TargetUserName, TicketEncryptionType_CF
+          | ______ (SecurityEvent | where EventID == 4768 | project TargetUserName) on ______
+          | ______ TargetUserName, TicketEncryptionType_CF, Tickets
         spl: |
-          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
-          | ______ count ______ TicketEncryptionType
-      S1: Agrupá por tipo de cifrado y contá cuántos tickets hay de cada uno.
+          index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName="svc_toy1"
+          | ______ count AS Tickets by TargetUserName, TicketEncryptionType
+          | ______ ______ [search index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768 | table TargetUserName]
+          | ______ TargetUserName, TicketEncryptionType, Tickets
+      S1: |
+        Agrupá los TGS de svc_toy1 por quién los pidió y su tipo de
+        cifrado, y unilos con los TGT (4768) para quedarte sólo con
+        quienes abrieron sesión en estos datos.
 
   - id: T2-8
     task: |
