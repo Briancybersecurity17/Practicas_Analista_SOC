@@ -24,9 +24,40 @@ if str(ROOT) not in sys.path:
 import yaml  # noqa: E402
 
 
+# Parseo memoizado por archivo (B1, spec 2026-12-08-eficiencia… §4):
+# el patrón de `engine/sigma/measure.py:_DATASET_CACHE`. El YAML de
+# 158 KB (63 docs) tardaba ~184 ms en parsearse EN CADA pregunta y el
+# server es single-threaded: esa era CPU bloqueando todo el simulador.
+# Key (mtime_ns, size): si un editor reescribe el corpus, se vuelve a
+# leer. Sin TTL: mientras el archivo no cambie, no se re-parsea nunca.
+_KNOWLEDGE_CACHE = {}   # path resuelto -> ((mtime_ns, size), docs)
+
+
 def load_knowledge() -> list[dict]:
-    with open(KNOWLEDGE_FILE, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+    """Corpus parseado, cacheado mientras el archivo no cambie (B1).
+
+    Devuelve SIEMPRE una copia de la lista (el caller puede mutarla
+    sin envenenar la caché); los docs se tratan como inmutables.
+    `stat()` antes del lookup: un archivo ausente falla igual que
+    antes. Al parsear se precalcula `doc["_tokens"]` una sola vez
+    (clave privada, no es API pública -- ver `retrieve()`).
+    """
+    p = Path(KNOWLEDGE_FILE)
+    st = p.stat()
+    key = (st.st_mtime_ns, st.st_size)
+    resolved = str(p.resolve())
+    entry = _KNOWLEDGE_CACHE.get(resolved)
+    if entry is None or entry[0] != key:
+        with open(p, encoding="utf-8") as f:
+            docs = yaml.safe_load(f)
+        for doc in docs:
+            doc["_tokens"] = _tokens(
+                doc.get("title", "") + " " +
+                " ".join(doc.get("tags") or []) + " " +
+                (doc.get("body") or ""))
+        entry = (key, docs)
+        _KNOWLEDGE_CACHE[resolved] = entry
+    return [dict(d) for d in entry[1]]
 
 
 # Las 6 categorías reales de training/teacher-knowledge.yaml (`category:`).
@@ -69,8 +100,14 @@ def retrieve(question: str, knowledge: list[dict], top_k: int = 4) -> list[dict]
     q_tokens = _tokens(question)
     scored = []
     for doc in knowledge:
-        pool = doc["title"] + " " + " ".join(doc.get("tags", [])) + " " + doc["body"]
-        score = len(q_tokens & _tokens(pool))
+        # Los docs del corpus cacheado traen `_tokens` precalculado
+        # (B1): sólo se tokeniza el body si la clave falta (fakes de
+        # test, listas inyectadas por el caller).
+        pool_tokens = doc.get("_tokens")
+        if pool_tokens is None:
+            pool = doc["title"] + " " + " ".join(doc.get("tags", [])) + " " + doc["body"]
+            pool_tokens = _tokens(pool)
+        score = len(q_tokens & pool_tokens)
         if score > 0:
             scored.append((score, doc))
     scored.sort(key=lambda pair: pair[0], reverse=True)
