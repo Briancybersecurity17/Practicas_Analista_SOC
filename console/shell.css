@@ -874,11 +874,18 @@
 .cred-list { display: flex; flex-direction: column; gap: 10px; }
 .cred-row {
   display: grid;
-  /* 5ta columna `auto` para el botón Quitar (2026-12-09): sólo las
-     filas con key guardada tienen 5 hijos; sin key quedan 4 y la
-     columna vacía no se nota, así el status sigue alineado en las dos
-     clases de fila. */
-  grid-template-columns: 140px 1fr auto 180px auto;
+  /* Columnas: etiqueta | input | guardar | status fijo | quitar | y una
+     6ta `1fr` que absorbe el sobrante AL FINAL de la fila. El botón
+     Quitar va DESPUÉS del status y con columna propia: sólo las filas
+     con key guardada tienen 5 hijos, y sin key quedan 4 (la columna
+     auto queda vacía y el status sigue alineado en las dos clases de
+     fila). El input va con tope (minmax(180px, 340px)) porque el
+     placeholder es el preview enmascarado -- sin tope, `1fr` lo
+     estiraba a todo el ancho de la ventana (~600 px para 70 px de
+     texto, queja de Brian 2026-12-09). El min de 180px hace que en
+     ventanas angostas la fila nunca desborde: el sobrante siempre lo
+     agarra la última columna. */
+  grid-template-columns: 140px minmax(180px, 340px) auto 180px auto 1fr;
   align-items: center;
   gap: 10px;
 }
