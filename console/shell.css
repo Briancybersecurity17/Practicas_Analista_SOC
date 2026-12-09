@@ -871,23 +871,32 @@
 
 .opt-wide { grid-column: 1 / -1; }
 
-.cred-list { display: flex; flex-direction: column; gap: 10px; }
+/* Las columnas viven ACÁ (un solo grid compartido) y cada .cred-row
+   cuelga de él con subgrid: así las 4 filas miden lo mismo. Con un
+   grid por fila, el track del input se sizingaba por el placeholder
+   de cada una (180px donde había key, 250px donde no) y Guardar/Quitar
+   no se alineaban entre filas -- medido en la app real 2026-12-09, no
+   supuesto. Columnas: etiqueta | input | guardar | status fijo |
+   quitar | y una última `1fr` que absorbe el sobrante AL FINAL. El
+   input va con tope (minmax 160px a 340px) porque el placeholder es
+   el preview enmascarado: sin tope, `1fr` lo estiraba a ~600 px en
+   ventana ancha para 70 px de texto (queja de Brian). El min evita
+   desborde en ventanas angostas (707px -> input 172, sobrante 0). */
+.cred-list {
+  display: grid;
+  grid-template-columns: 140px minmax(160px, 340px) auto 180px auto 1fr;
+  gap: 10px;
+}
 .cred-row {
   display: grid;
-  /* Columnas: etiqueta | input | guardar | status fijo | quitar | y una
-     6ta `1fr` que absorbe el sobrante AL FINAL de la fila. El botón
-     Quitar va DESPUÉS del status y con columna propia: sólo las filas
-     con key guardada tienen 5 hijos, y sin key quedan 4 (la columna
-     auto queda vacía y el status sigue alineado en las dos clases de
-     fila). El input va con tope (minmax(180px, 340px)) porque el
-     placeholder es el preview enmascarado -- sin tope, `1fr` lo
-     estiraba a todo el ancho de la ventana (~600 px para 70 px de
-     texto, queja de Brian 2026-12-09). El min de 180px hace que en
-     ventanas angostas la fila nunca desborde: el sobrante siempre lo
-     agarra la última columna. */
-  grid-template-columns: 140px minmax(180px, 340px) auto 180px auto 1fr;
+  /* Abarca las 6 columnas del padre y las reusa tal cual (subgrid):
+     Guardar/Quitar quedan en la misma X en todas las filas. El botón
+     Quitar va DESPUÉS del status con columna propia: sólo las filas
+     con key tienen 5 hijos; sin key quedan 4 y esa columna queda
+     vacía, sin mover el status. */
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 10px;
 }
 .cred-label { font: 500 12px/1.4 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
 
