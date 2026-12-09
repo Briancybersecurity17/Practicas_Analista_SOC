@@ -813,8 +813,20 @@ async function renderAICredentials() {
     save.dataset.provider = id;
     row.append(save);
 
+    // Quitar sólo donde ya hay una key guardada (pedido de Brian,
+    // 2026-12-09): sin key no hay nada que quitar, así que el botón
+    // ni siquiera se crea -- no es un botón deshabilitado. Va DESPUÉS
+    // del status: .cred-row es un grid y el status vive en la columna
+    // fija de 180px (ver sync JS<->CSS en test_options_ai_http.py).
     row.append(node("span", "cred-status",
       info.configured ? `configurada (${info.preview})` : "sin configurar"));
+
+    if (info.configured) {
+      const rm = node("button", "small ghost cred-remove", "Quitar");
+      rm.type = "button";
+      rm.dataset.provider = id;
+      row.append(rm);
+    }
     host.append(row);
   }
 }
@@ -910,6 +922,11 @@ function wireAICredentials() {
   const host = q("#cred-list");
   if (!host) return;
   host.addEventListener("click", async (ev) => {
+    const rm = ev.target.closest(".cred-remove");
+    if (rm) {
+      await removeAICredential(rm.dataset.provider);
+      return;
+    }
     const btn = ev.target.closest(".cred-save");
     if (!btn) return;
     const provider = btn.dataset.provider;
@@ -923,6 +940,63 @@ function wireAICredentials() {
     window.SOCConsole.toast(key ? "Key guardada." : "Key borrada.");
     renderAICredentials();
   });
+}
+
+/* Quitar una API key guardada (pedido de Brian, 2026-12-09). El borrado
+ * del lado servidor YA existía: /api/options/ai-save con `key: ""` hace
+ * `ai_credentials.save_key` → `data.pop(provider)` (verificado en la
+ * sección 5 de test_options_ai_http.py). Todo lo nuevo es lo que rodea
+ * al click:
+ *
+ *  - confirmación con hudConfirm (mismo componente que "Eliminar
+ *    correo"): borrar una key es irreversible hasta volver a pegarla;
+ *  - el reseteo de las áreas que usaban ese proveedor: si no, el
+ *    selector seguiría mostrando "Claude" mientras `chat_with_fallback`
+ *    se saltea al proveedor sin key y responde la cadena gratuita --
+ *    una mentira visual. Vuelven a "Automático (gratis)";
+ *  - el aviso en el toast, para que el reseteo no pase inadvertido. */
+async function removeAICredential(provider) {
+  const label = (AI_PROVIDERS.find((p) => p[0] === provider)
+                 || [provider, provider])[1];
+  // Se cuentan ANTES del diálogo: el mensaje tiene que decirle al
+  // usuario cuántas áreas se van a resetear.
+  const areas = AI_PREF_AREAS.filter(([area]) => {
+    const p = aiPref(area);
+    return !!(p && p.provider === provider);
+  });
+
+  const ok = await hudConfirm({
+    eyebrow: "Confirmar acción",
+    title: "Quitar API key",
+    subtitle: label,
+    message: areas.length
+      ? "La key se borra de este equipo. Las áreas que usaban este "
+        + "proveedor vuelven a «Automático (gratis)»."
+      : "La key se borra de este equipo. Podés volver a pegarla cuando "
+        + "quieras.",
+    rows: [["Proveedor", label],
+           ["Áreas que la usan",
+            areas.length ? String(areas.length) : "ninguna"]],
+    confirmLabel: "Quitar",
+    cancelLabel: "Cancelar",
+  });
+  if (!ok) return;
+
+  const r = await api("/api/options/ai-save", { provider, key: "" });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "No se pudo quitar la key", true);
+    return;
+  }
+
+  for (const [area] of areas) saveAiPref(area, null);
+
+  let msg = `Se quitó ${label}.`;
+  if (areas.length) {
+    msg += ` Volvió a Automático en ${areas.length} área(s).`;
+  }
+  window.SOCConsole.toast(msg);
+  renderAICredentials();
+  renderAIPrefs(); // los selectores de Personalización también cambian
 }
 
 /* ── Personalización de modelos (sub-proyecto A, spec 2026-12-08-
