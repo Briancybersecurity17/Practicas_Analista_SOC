@@ -153,7 +153,14 @@ def chat(provider, api_key, messages, model=None, effort=None,
                  "max_tokens": ANTHROPIC_MAX_TOKENS,
                  "messages": convo}
         if system_text:
-            abody["system"] = system_text
+            # B3 (spec 2026-12-08-eficiencia… §6): system como lista de
+            # bloques con un único breakpoint de caché al final -- el
+            # system entero queda como prefijo cacheable (TTL 5 min).
+            # Sólo el dialecto anthropic; messages NUNCA lleva marker
+            # (la ventana deslizante de 6 turnos lo invalidaría).
+            abody["system"] = [
+                {"type": "text", "text": system_text,
+                 "cache_control": {"type": "ephemeral"}}]
         # effort va DENTRO de output_config (GA, sin beta header). Un
         # valor fuera de la whitelist se omite y manda el default del
         # modelo -- nunca se manda basura al proveedor.
