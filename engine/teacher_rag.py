@@ -10,6 +10,7 @@ ningún archivo de la carpeta de escenarios ni su clave de corrección
 (ver SPEC §4.2 / CLAUDE.md para la lista completa de rutas prohibidas).
 """
 
+import math
 import re
 import sys
 import unicodedata
@@ -91,27 +92,77 @@ STOPWORDS = {
     "cual", "cómo", "como", "qué", "que", "cuándo", "cuando",
 }
 
+# Umbral relativo del ranking nuevo (B2, spec 2026-12-08-eficiencia… §5):
+# un doc que scorea menos de este % del mejor hit es relleno, no
+# material relevante -- se descarta en vez de llenar top_k de ruido.
+# El mejor hit nunca se descarta (100% >= 0.3*100%), y un single
+# match (único doc con overlap) queda siempre.
+MIN_SCORE_RATIO = 0.3
+
 
 def _tokens(text: str) -> set[str]:
     return set(re.findall(r"\w+", text.lower())) - STOPWORDS
 
 
 def retrieve(question: str, knowledge: list[dict], top_k: int = 4) -> list[dict]:
+    """Ranking IDF + boost de título/tags + umbral relativo (B2).
+
+    Por qué no basta el overlap crudo: con conteo plano, un doc donde
+    la palabra es frecuente (df alto) empata con uno donde es rara, y
+    los docs con una mención pasajera llenan top_k de relleno.
+
+    - `idf(t) = log((N+1)/(df+1)) + 1` sobre la query: gana el doc
+      donde el término es raro en el corpus.
+    - boost x2 si el match está en el set de tokens de título+tags
+      (el título describe al doc, una mención en el body pesa 1).
+    - umbral: descartar `score < MIN_SCORE_RATIO * score_mejor`.
+    - `.get()` defensivo en title/body/tags: los docs fake de los
+      tests (y los de narrative) no traen todas las claves.
+    """
+    knowledge = knowledge or []
     q_tokens = _tokens(question)
-    scored = []
+    if not q_tokens or not knowledge:
+        return []
+
+    # Tokens de cada doc una sola vez por llamada: el body viene
+    # precalculado en `_tokens` (B1) cuando el doc es del corpus
+    # cacheado; sólo se tokeniza si la clave falta (fakes/tests).
+    doc_sets = []
+    head_sets = []
     for doc in knowledge:
-        # Los docs del corpus cacheado traen `_tokens` precalculado
-        # (B1): sólo se tokeniza el body si la clave falta (fakes de
-        # test, listas inyectadas por el caller).
         pool_tokens = doc.get("_tokens")
         if pool_tokens is None:
-            pool = doc["title"] + " " + " ".join(doc.get("tags", [])) + " " + doc["body"]
+            pool = (doc.get("title", "") + " " +
+                    " ".join(doc.get("tags") or []) + " " +
+                    (doc.get("body") or ""))
             pool_tokens = _tokens(pool)
-        score = len(q_tokens & pool_tokens)
+        doc_sets.append(pool_tokens)
+        head_sets.append(_tokens(doc.get("title", "") + " " +
+                                 " ".join(doc.get("tags") or [])))
+
+    # IDF sólo sobre los tokens de la query (los que pueden aportar)
+    n = len(knowledge)
+    idf = {}
+    for t in q_tokens:
+        df = sum(1 for s in doc_sets if t in s)
+        idf[t] = math.log((n + 1) / (df + 1)) + 1
+
+    scored = []
+    for doc, pool_tokens, head_tokens in zip(knowledge, doc_sets, head_sets):
+        score = 0.0
+        for t in q_tokens & pool_tokens:
+            score += idf[t] * (2 if t in head_tokens else 1)
         if score > 0:
             scored.append((score, doc))
+    if not scored:
+        return []
+
+    # sort estable: en empate de score, mantiene el orden del corpus
+    # (mismo criterio de desempate de siempre).
     scored.sort(key=lambda pair: pair[0], reverse=True)
-    return [doc for _score, doc in scored[:top_k]]
+    best = scored[0][0]
+    kept = [(s, d) for s, d in scored if s >= MIN_SCORE_RATIO * best]
+    return [doc for _score, doc in kept[:top_k]]
 
 
 SYSTEM_PROMPT = (
