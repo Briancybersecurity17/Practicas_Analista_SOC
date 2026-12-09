@@ -62,36 +62,48 @@ DIMENSION_IDS = scoring.DIMENSION_IDS
 DIMENSION_LABELS = {v[0]: v[1] for v in tracker.DIMENSIONS.values()}
 
 
-# ── RAG propio, calco de `engine/teacher_rag.py:load_knowledge()`/
-#    `retrieve()` -- mismo mecanismo, archivo distinto (Task 2). ────────
+# ── RAG del evaluador: delega en `engine/teacher_rag.py` (B2) ──────────
+# Mismo ranking unificado (IDF + boost + umbral) y misma caché de
+# corpus que el profesor -- antes era un calco que podía driftar. El
+# archivo de conocimiento sigue siendo el SUYO (el YAML del
+# evaluador), nunca el del profesor.
+
+_KNOWLEDGE_CACHE = {}   # path resuelto -> ((mtime_ns, size), docs)
+
 
 def load_knowledge() -> list:
-    with open(KNOWLEDGE_FILE, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+    """Corpus del evaluador cacheado mientras el archivo no cambie (B1).
 
-
-_STOPWORDS = {
-    "de", "la", "el", "los", "las", "un", "una", "unos", "unas", "y", "o",
-    "a", "en", "es", "son", "que", "por", "para", "con", "sin", "al",
-    "del", "se", "su", "sus", "lo", "le", "les", "mi", "tu",
-}
-
-
-def _tokens(text: str) -> set:
-    return set(re.findall(r"\w+", (text or "").lower())) - _STOPWORDS
+    Mismo patrón que `teacher_rag.load_knowledge()`: key
+    `(mtime_ns, size)`, copia devuelta por carga (el caller puede
+    mutar sin envenenar la caché) y `doc["_tokens"]` precalculado.
+    """
+    p = Path(KNOWLEDGE_FILE)
+    st = p.stat()
+    key = (st.st_mtime_ns, st.st_size)
+    resolved = str(p.resolve())
+    entry = _KNOWLEDGE_CACHE.get(resolved)
+    if entry is None or entry[0] != key:
+        with open(p, encoding="utf-8") as f:
+            docs = yaml.safe_load(f)
+        for doc in docs:
+            doc["_tokens"] = teacher_rag._tokens(
+                doc.get("title", "") + " " +
+                " ".join(doc.get("tags") or []) + " " +
+                (doc.get("body") or ""))
+        entry = (key, docs)
+        _KNOWLEDGE_CACHE[resolved] = entry
+    return [dict(d) for d in entry[1]]
 
 
 def retrieve(question: str, knowledge: list, top_k: int = 4) -> list:
-    q_tokens = _tokens(question)
-    scored_docs = []
-    for doc in knowledge or []:
-        pool = doc.get("title", "") + " " + " ".join(doc.get("tags", []) or []) \
-            + " " + doc.get("body", "")
-        score = len(q_tokens & _tokens(pool))
-        if score > 0:
-            scored_docs.append((score, doc))
-    scored_docs.sort(key=lambda pair: pair[0], reverse=True)
-    return [doc for _score, doc in scored_docs[:top_k]]
+    """Delega en el ranking único de `teacher_rag.retrieve` (B2).
+
+    Mismo scoring para profesor y evaluador: sin esta delegación los
+    dos clonados driftan. Los docs fake sin title/tags/body no rompen
+    (`.get()` defensivo allá).
+    """
+    return teacher_rag.retrieve(question, knowledge, top_k=top_k)
 
 
 # ── Prosa determinística por dimensión (sin red, siempre disponible) ───
