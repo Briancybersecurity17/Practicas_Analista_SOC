@@ -241,6 +241,7 @@ async function go(name) {
     if (!ok) return;
   }
 
+  if (name === "splash") finishSplashBoot();
   if (name === "training") await loadPath();
   if (name === "menu") await refreshMenu();
   if (name === "options") renderOptions();
@@ -478,6 +479,17 @@ function runSplashBoot() {
   const lines = boot ? [...boot.querySelectorAll(".boot-line")] : [];
   if (!lines.length) return;
 
+  // Texto original de cada línea: typeLine vacía .boot-typed para
+  // tipear, y si el boot se corta a mitad (el alumno entró al menú)
+  // el texto se pierde -- finishSplashBoot lo restaura desde acá al
+  // volver al splash (ESC, 2026-12-09).
+  for (const line of lines) {
+    const typed = line.querySelector(".boot-typed");
+    if (typed && typed.dataset.full === undefined) {
+      typed.dataset.full = typed.textContent;
+    }
+  }
+
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced) {
     // Estado final de una: sin tipeo ni glitch, sólo se retira el modo.
@@ -516,6 +528,28 @@ function runSplashBoot() {
   };
 
   typeLine(0);
+}
+
+/* Estado final del splash sin re-animar (2026-12-09, vuelta desde el
+ * menú con ESC): el boot se corta al entrar (typeLine corta en
+ * SH.screen !== "splash") y sin más nadie, al volver quedaba
+ * is-booting -- el press oculto (visibility) y una línea a medias.
+ * Esto deja el splash como lo deja el boot al terminar: texto
+ * completo, [OK] en cada línea y sin is-booting. Idempotente, no
+ * re-tipea (diseño aprobado: sin animación en la vuelta). */
+function finishSplashBoot() {
+  const splash = q("#screen-splash");
+  if (!splash) return;
+  const boot = q("#splash-boot");
+  const lines = boot ? [...boot.querySelectorAll(".boot-line")] : [];
+  for (const line of lines) {
+    const typed = line.querySelector(".boot-typed");
+    if (typed && typed.dataset.full !== undefined) {
+      typed.textContent = typed.dataset.full;
+    }
+    line.classList.add("line-ok");
+  }
+  splash.classList.remove("is-booting");
 }
 
 /* ── Menú ────────────────────────────────────────────────────────────── */
@@ -686,6 +720,13 @@ function wireMenu() {
 
   document.addEventListener("keydown", (ev) => {
     if (SH.screen === "menu") {
+      // Esc vuelve al splash (2026-12-09, pedido de Brian): el cartel
+      // del menú dice "ESC PARA VOLVER" y hasta acá no se cumplía --
+      // el bloque hacía return antes del handler general de Escape.
+      // Los overlays (chat del profesor, Academia) cortan el Escape en
+      // capture phase con stopImmediatePropagation, así que con uno
+      // abierto se cierra el overlay y esto nunca se entera.
+      if (ev.key === "Escape") { ev.preventDefault(); go("splash"); }
       if (ev.key === "ArrowDown") { ev.preventDefault(); selectMenu(SH.sel + 1); }
       if (ev.key === "ArrowUp")   { ev.preventDefault(); selectMenu(SH.sel - 1); }
       if (ev.key === "Enter") {
