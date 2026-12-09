@@ -57,22 +57,28 @@ const eRest = (m, hostname) =>
   (hostname === selectedDev
    && m.userData.e0.r + m.userData.e0.g + m.userData.e0.b > 0)
     ? m.userData.e0 : eOff(m);
-// Hover: intensidad al encender la pantalla — ×2.2 cruza el umbral de
-// bloom (.85) con margen en TODOS los deptos (luminancias: cian IT .81,
-// naranja FIN .57, rosa RRHH .44, azul SRV .66). Sin esto solo el cian
-// de IT formaba halo y los demás quedaban "planos" (feedback).
-const HOVER_EI = 2.2;
+// Brillo OBJETIVO de salida (emissive × intensidad) para el bloom: el
+// umbral .85 se cruzaba con un MULTIPLICADOR fijo, y la salida
+// dependía de la luminancia del color del depto (lum rec709 lineal de
+// los materiales del GLB: cian IT .70, azul SRV .66, naranja FIN .57,
+// violeta RRHH .37). Con ×2.2 el hover de RRHH daba .82 y con ×2.1 la
+// selección daba .78: "prendido sin brillar" — el reporte F9 (2026-
+// 11-15) que SEL_EI creía resolver, y que Brian volvió a ver en RRHH
+// el 2026-12-09 ("en finanzas el monitor queda brillando, en RRHH
+// no"). eiFor normaliza por la luminancia del material: TODOS los
+// deptos alcanzan el mismo halo con cualquier color. La jerarquía
+// reposo < selección < hover la fijan los objetivos (SEL < HOVER).
+const LUM = (c) => .2126 * c.r + .7152 * c.g + .0722 * c.b;
+const HOVER_EI = 1.5;   // objetivo del hover (siempre > SEL_EI)
+const SEL_EI = 1.2;     // objetivo de la selección (ficha abierta)
+// Intensidad que alcanza el objetivo `target` con el color REAL del
+// material: ei0 conserva la intensidad base del GLB y el piso evita
+// la división por cero de un material sin color.
+const eiFor = (m, target) =>
+  (m.userData.ei0 * target) / Math.max(LUM(m.userData.e0), 1e-4);
 // Y de losa de referencia (Z0 .5 + losa .18 → .68; entre pisos 3.25): solo
 // fallback para plantas sin losa medida; la altura real sale del Box3.
 const SLAB_FALLBACK = (i) => i * 3.25 + .68;
-// Selección con ficha abierta (2026-11-15, F9): con ei0 crudo el halo
-// de selección solo salía en IT (cian .81 cruzaba el umbral .85 del
-// bloom) y en RRHH (.44), finanzas (.57) y servidores (.66) el monitor
-// quedaba "prendido sin brillar" — el mismo problema que el hover ya
-// tenía resuelto con HOVER_EI (2026-10-18). SEL_EI aplica el mismo
-// tratamiento, por debajo del hover: reposo (apagado) < selección <
-// hover del puntero.
-const SEL_EI = 2.1;
 
 const SLOT_IDS = buildingManifest.endpoints.map((e) => e.id);
 const ENDPOINTS = new Map(buildingManifest.endpoints.map((e) => [e.id, e]));
@@ -1057,14 +1063,16 @@ function setHoverGlow(hostname, on) {
         ? (scr ? e0 : HOVER_E)
         : (ref.contained ? CONTAINED_E : eRest(m, hostname)));
       if (scr) {
-        // La selección sube la intensidad con SEL_EI: con ei0 crudo el
-        // halo dependía de la luminancia del depto (solo IT cruzaba el
-        // umbral). La contención manda sobre la selección (prioridad:
-        // hover > contención > selección > apagado).
+        // eiFor lleva la salida al OBJETIVO del estado (hover o
+        // selección) con el color del depto que sea — era un
+        // multiplicador fijo y el color más oscuro (RRHH .37) no
+        // cruzaba el umbral .85 del bloom: "prendido sin brillar".
+        // La contención manda sobre la selección (prioridad: hover >
+        // contención > selección > apagado).
         const sel = !ref.contained && hostname === selectedDev;
         m.emissiveIntensity = on
-          ? m.userData.ei0 * HOVER_EI
-          : (sel ? m.userData.ei0 * SEL_EI : m.userData.ei0);
+          ? eiFor(m, HOVER_EI)
+          : (sel ? eiFor(m, SEL_EI) : m.userData.ei0);
       }
     }
   }
