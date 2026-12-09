@@ -178,6 +178,8 @@ const SH = {
   academia: null,   // catálogo de ◆ Academia (GET /api/academy), cacheado
   academiaBack: null, // foco a devolver al cerrar el overlay de Academia
   sel: 0,           // ítem seleccionado del menú, para las flechas
+  bootGen: 0,       // generación del tipeo del splash: cada arranque
+                    // invalida los timers de la anterior (ESC → replay)
   // Acordeón del mapa de Entrenamiento: qué bloque está abierto. null = aún no
   // decidido (renderPath calcula el primero); "" = el usuario lo cerró a
   // propósito y no hay que reabrirlo; "B0".."B5" = ese bloque expandido.
@@ -241,7 +243,6 @@ async function go(name) {
     if (!ok) return;
   }
 
-  if (name === "splash") finishSplashBoot();
   if (name === "training") await loadPath();
   if (name === "menu") await refreshMenu();
   if (name === "options") renderOptions();
@@ -265,6 +266,12 @@ async function go(name) {
   SH.screen = name;
   document.body.dataset.screen = name;
   saveNav();
+
+  // Volver al splash re-correr la animación (2026-12-09): el hook va
+  // DESPUÉS de mostrar la pantalla y setear SH.screen -- runSplashBoot
+  // sale si el splash sigue oculto y typeLine corta si no está en el
+  // splash.
+  if (name === "splash") replaySplashBoot();
 
   if (name === "menu") selectMenu(SH.sel);
 }
@@ -481,7 +488,7 @@ function runSplashBoot() {
 
   // Texto original de cada línea: typeLine vacía .boot-typed para
   // tipear, y si el boot se corta a mitad (el alumno entró al menú)
-  // el texto se pierde -- finishSplashBoot lo restaura desde acá al
+  // el texto se pierde -- replaySplashBoot lo restaura desde acá al
   // volver al splash (ESC, 2026-12-09).
   for (const line of lines) {
     const typed = line.querySelector(".boot-typed");
@@ -489,6 +496,13 @@ function runSplashBoot() {
       typed.dataset.full = typed.textContent;
     }
   }
+
+  // Guardia de generación: cada arranque invalida los timers del
+  // anterior. Si el alumno vuelve al splash muy rápido (ESC tras una
+  // tecla), un tick viejo por vencer retomaría a mitad de línea y
+  // competiría con la cadena nueva.
+  SH.bootGen += 1;
+  const gen = SH.bootGen;
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced) {
@@ -501,6 +515,7 @@ function runSplashBoot() {
   const CHAR_MS = 13;
 
   const typeLine = (i) => {
+    if (gen !== SH.bootGen) return; // otro arranque lo reemplazó
     if (SH.screen !== "splash") return; // entró al menú: no escribimos más
     if (i >= lines.length) {
       splash.classList.remove("is-booting");
@@ -514,6 +529,7 @@ function runSplashBoot() {
     line.classList.add("line-live");
     let c = 0;
     const tick = () => {
+      if (gen !== SH.bootGen) return;
       if (SH.screen !== "splash") return;
       c += 1;
       typed.textContent = full.slice(0, c);
@@ -530,14 +546,16 @@ function runSplashBoot() {
   typeLine(0);
 }
 
-/* Estado final del splash sin re-animar (2026-12-09, vuelta desde el
- * menú con ESC): el boot se corta al entrar (typeLine corta en
- * SH.screen !== "splash") y sin más nadie, al volver quedaba
- * is-booting -- el press oculto (visibility) y una línea a medias.
- * Esto deja el splash como lo deja el boot al terminar: texto
- * completo, [OK] en cada línea y sin is-booting. Idempotente, no
- * re-tipea (diseño aprobado: sin animación en la vuelta). */
-function finishSplashBoot() {
+/* Re-correr la animación al volver del menú con ESC (2026-12-09,
+ * pedido de Brian: "estaria bueno que muestre la animacion" --
+ * cambio del diseño inicial "sin re-animar"). Resetea el splash al
+ * estado de arranque: texto completo desde dataset.full, sin
+ * line-ok/line-live/is-glitch, con is-booting (press oculto), y
+ * arranca runSplashBoot otra vez -- tipea las ~3 s y termina con el
+ * glitch del logo. Con prefers-reduced-motion, runSplashBoot salta al
+ * estado final sin tipear. Los timers de una pasada anterior mueren
+ * solos: o los mata SH.screen al salir, o la guardia SH.bootGen. */
+function replaySplashBoot() {
   const splash = q("#screen-splash");
   if (!splash) return;
   const boot = q("#splash-boot");
@@ -547,9 +565,12 @@ function finishSplashBoot() {
     if (typed && typed.dataset.full !== undefined) {
       typed.textContent = typed.dataset.full;
     }
-    line.classList.add("line-ok");
+    line.classList.remove("line-ok");
+    line.classList.remove("line-live");
   }
-  splash.classList.remove("is-booting");
+  splash.classList.remove("is-glitch");
+  splash.classList.add("is-booting");
+  runSplashBoot();
 }
 
 /* ── Menú ────────────────────────────────────────────────────────────── */
