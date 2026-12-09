@@ -780,7 +780,11 @@ async function finalizeEvaluation() {
     // en vuelo, no dispara una segunda llamada al LLM en paralelo.
     if (!EVAL.narrativePending) {
       EVAL.narrativePending = true;
-      api("/api/report/evaluation-narrative", {}).then((nr) => {
+      // Preferencia por área `report` (sub-proyecto A): el selector de
+      // Opciones lo expone shell.js en window.SOCConsole.aiPref. null =
+      // auto (orden gratuito de siempre); el server la valida igual.
+      api("/api/report/evaluation-narrative",
+          { ai_pref: window.SOCConsole.aiPref("report") }).then((nr) => {
         EVAL.narrativePending = false;
         if (!nr.ok) return;
         if (nr.updated && nr.markdown) {

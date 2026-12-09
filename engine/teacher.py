@@ -71,7 +71,8 @@ def answer_live(question: str, credentials: dict,
                  history: list[dict] | None = None,
                  user_profile: dict | None = None,
                  seed: dict | None = None,
-                 case_report: str | None = None) -> dict:
+                 case_report: str | None = None,
+                 preference: dict | None = None) -> dict:
     question = question.strip()
     if not question:
         return {"ok": False, "error": "Escribí una pregunta antes de enviar."}
@@ -89,7 +90,8 @@ def answer_live(question: str, credentials: dict,
     try:
         text, provider, _errors = chat_with_fallback(
             credentials, messages,
-            retries=LIVE_CHAT_RETRIES, timeout=LIVE_CHAT_TIMEOUT)
+            retries=LIVE_CHAT_RETRIES, timeout=LIVE_CHAT_TIMEOUT,
+            preference=preference)
     except Exception:  # noqa: BLE001
         # Defensa en profundidad (hallazgo de la revisión final del
         # branch): `chat_with_fallback`/`chat` ya no deberían levantar

@@ -474,10 +474,15 @@ _SAFE_FALLBACK = {
 }
 
 
-def refine_with_llm(scored: dict, knowledge: list, credentials: dict) -> dict:
+def refine_with_llm(scored: dict, knowledge: list, credentials: dict,
+                    preference: dict | None = None) -> dict:
     """
     `{"ok": True, "updated": bool, "markdown": str, "json": dict}` --
     nunca levanta excepción (mismo patrón que `teacher.answer_live`).
+
+    `preference` (sub-proyecto A, spec §8) es la preferencia del
+    selector de Opciones para el área `report`, ya sanitizada en el
+    endpoint; `None` = camino actual (orden gratuito de siempre).
 
     `updated` es `False` cuando: el informe parece un intento de
     meta-instrucción (se corta ANTES de llamar a cualquier proveedor),
@@ -499,7 +504,8 @@ def refine_with_llm(scored: dict, knowledge: list, credentials: dict) -> dict:
             return {"ok": True, "updated": False, **fallback}
 
         messages = _build_prompt(scored, knowledge or [])
-        text, _provider, _errors = chat_with_fallback(credentials or {}, messages)
+        text, _provider, _errors = chat_with_fallback(
+            credentials or {}, messages, preference=preference)
         if not text:
             return {"ok": True, "updated": False, **fallback}
 

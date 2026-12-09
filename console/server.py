@@ -82,6 +82,7 @@ import teacher_seed  # noqa: E402
 import teacher  # noqa: E402
 import teacher_memory  # noqa: E402
 import teacher_rag  # noqa: E402
+import teacher_client  # noqa: E402  (sanitize_ai_pref, sub-proyecto A)
 import tracker  # noqa: E402
 import current_scenario  # noqa: E402
 import blocks as pathway  # noqa: E402
@@ -816,7 +817,7 @@ def api_report_finalize(_payload):
             "band": scored["band"], "markdown": narrative_out["markdown"]}
 
 
-def api_report_narrative_refine(_payload):
+def api_report_narrative_refine(payload):
     """
     Segundo paso opcional: intenta mejorar la PROSA (nunca los números,
     que ya quedaron escritos por `/api/report/finalize`) con un LLM
@@ -824,6 +825,11 @@ def api_report_narrative_refine(_payload):
     devuelve pasa la validación de `narrative.validate_prose`, el
     resultado es `{"ok": True, "updated": False}` -- nunca un error HTTP
     (mismo contrato que `evaluator_narrative.refine_with_llm`).
+
+    `ai_pref` (sub-proyecto A, spec §8) es la preferencia del selector
+    de Opciones para el área `report`: se valida con
+    `teacher_client.sanitize_ai_pref` (nunca lanza) y viaja como
+    `preference=`; ausente o inválido = None = camino actual.
 
     Mismo guard anti-pisado que `api_report_finalize` -- `_manual_
     evaluation_exists`: una `evaluacion-<SC>.json` con `"source"` distinto
@@ -867,7 +873,9 @@ def api_report_narrative_refine(_payload):
 
     knowledge = evaluator_narrative.load_knowledge()
     credentials = ai_credentials.read_all(PROGRESS)
-    out = evaluator_narrative.refine_with_llm(scored, knowledge, credentials)
+    out = evaluator_narrative.refine_with_llm(
+        scored, knowledge, credentials,
+        preference=teacher_client.sanitize_ai_pref(payload.get("ai_pref")))
     if out.get("updated"):
         _write_evaluation(md_path, json_path,
                            {"markdown": out["markdown"], "json": out["json"]})
@@ -1980,9 +1988,17 @@ def api_teacher_ask(payload):
             "topics": learning_profile.load_topics(PROGRESS),
         }
 
+    # Preferencia por área (spec 2026-12-08-proveedor-anthropic-por-
+    # area-design.md §3/§8): el selector de Opciones viaja en el payload
+    # y se valida server-side ANTES del motor. `sanitize_ai_pref` nunca
+    # lanza y devuelve None para cualquier cosa fuera de la whitelist --
+    # un alumno con un `ai_pref` raro sigue recibiendo respuesta.
+    preference = teacher_client.sanitize_ai_pref(payload.get("ai_pref"))
+
     result = teacher.answer_live(question, credentials, progress_dir=PROGRESS,
                                   history=history, user_profile=user_profile,
-                                  seed=seed, case_report=case_report)
+                                  seed=seed, case_report=case_report,
+                                  preference=preference)
     if not result["ok"]:
         return result
     turn = {"question": question, "answer": result["answer"],
@@ -2231,8 +2247,13 @@ def api_interview_answer(payload):
     # respuesta sigue siendo la estática de siempre.
     ai_feedback = None
     if payload.get("ai"):
+        # Preferencia por área `interview` (spec 2026-12-08-proveedor-
+        # anthropic-por-area-design.md §8): validada server-side, None =
+        # camino actual. `feedback` nunca recibe un valor crudo.
         ai_feedback = interview_ai.feedback(
-            q, answer, bank["rubric"], ai_credentials.read_all(PROGRESS))
+            q, answer, bank["rubric"], ai_credentials.read_all(PROGRESS),
+            preference=teacher_client.sanitize_ai_pref(
+                payload.get("ai_pref")))
     return {"ok": True, "id": q["id"], "seconds": seconds,
             "time_hint": q["time_hint"], "words": len(answer.split()),
             "chars": len(answer), **model, "rubric": bank["rubric"],

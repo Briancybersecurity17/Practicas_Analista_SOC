@@ -879,6 +879,60 @@
   gap: 10px;
 }
 .cred-label { font: 500 12px/1.4 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
+
+/* ── Personalización de modelos (sub-proyecto A) ──────────────────────
+   Sin `hidden` en ningún lado: el bloque se reconstruye entero en cada
+   cambio (renderAIPrefs), así que la trampa #20 --una clase con
+   `display` pisa al [hidden] del UA-- no tiene dónde apoyarse. */
+.aipref-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #262e3a);
+}
+.aipref-area:last-child { border-bottom: 0; }
+.aipref-row {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.aipref-label { font: 500 12px/1.4 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
+.aipref-select {
+  padding: 6px 10px;
+  font: 400 12px/1.4 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+  /* Esquinas vivas pero SIN clip-path: el clip recortaría el focus
+     ring/outline del control nativo (mismo motivo que .lm-field select). */
+  border-radius: 0;
+}
+.aipref-select:focus {
+  outline: none;
+  border-color: var(--accent, #4da3ff);
+}
+/* Sub-controles de Anthropic: indentados bajo el selector del área. */
+.aipref-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 24px;
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
+}
+.aipref-note {
+  margin: 0;
+  font: 400 11.5px/1.6 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+}
+.aipref-warn {
+  margin: 0;
+  font: 400 11.5px/1.6 var(--mono, monospace);
+  color: var(--danger, #ff6b6b);
+}
+
 /* Chaflanado como todo lo demás: antes tenía border-radius:3px y
    clip-path:none, el único rincón redondeado de la pantalla. */
 .cred-input {

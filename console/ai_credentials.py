@@ -13,7 +13,11 @@ import os
 from pathlib import Path
 
 FILE_NAME = "ai-credentials.json"
-PROVIDERS = ("groq", "gemini", "openrouter")
+# `anthropic` entra con el sub-proyecto A (spec 2026-12-08-proveedor-
+# anthropic-por-area-design.md): mismo tratamiento de guardado/enmascara-
+# que los otros tres, aunque su uso dependa de una preferencia explícita
+# por área (nunca entra al orden automático).
+PROVIDERS = ("groq", "gemini", "openrouter", "anthropic")
 
 
 def _path(progress_dir: Path) -> Path:

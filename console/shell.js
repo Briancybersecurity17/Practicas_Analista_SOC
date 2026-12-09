@@ -772,6 +772,7 @@ function renderOptions() {
     : "El stack cambia los ejercicios de entrenamiento; el caso de análisis usa el de lab.config.yaml.";
 
   renderAICredentials();
+  renderAIPrefs();
   renderProgressProfile();
 }
 
@@ -785,6 +786,7 @@ const AI_PROVIDERS = [
   ["groq", "Groq"],
   ["gemini", "Google Gemini"],
   ["openrouter", "OpenRouter"],
+  ["anthropic", "Anthropic Claude"],
 ];
 
 async function renderAICredentials() {
@@ -921,6 +923,181 @@ function wireAICredentials() {
     window.SOCConsole.toast(key ? "Key guardada." : "Key borrada.");
     renderAICredentials();
   });
+}
+
+/* ── Personalización de modelos (sub-proyecto A, spec 2026-12-08-
+ * proveedor-anthropic-por-area-design.md §7) ─────────────────────────
+ * Un selector POR ÁREA en Opciones: "Claude como mi profesor, lo otro
+ * con la versión gratuita". Tres áreas independientes, todas arrancan
+ * en `auto` (orden gratuito actual) -- quien no toca nada no cambia
+ * nada. La preferencia vive en localStorage (patrón "el resto de
+ * Opciones"), viaja por request como `ai_pref` y el SERVER la valida
+ * con `teacher_client.sanitize_ai_pref`: acá sólo se serializa. */
+const AI_PREF_KEY = "soc-ai-pref";
+
+const AI_PREF_AREAS = [
+  ["teacher", "Profesor (chat en vivo)"],
+  ["interview", "Entrevista técnica (comentario)"],
+  ["report", "Informe (refinamiento de prosa)"],
+];
+
+const AI_PREF_PROVIDER_OPTS = [
+  ["auto", "Automático (gratis)"],
+  ["groq", "Groq"],
+  ["gemini", "Google Gemini"],
+  ["openrouter", "OpenRouter"],
+  ["anthropic", "Anthropic Claude"],
+];
+
+/* Los 4 modelos oficiales de la skill `claude-api` (tabla cacheada
+ * 2026-11-03): [id, etiqueta con precios por millón de tokens, effort
+ * default, nota]. Los precios van a la vista en cada opción -- pedido
+ * de Brian: "que cada uno especifique que gasta más tokens en caso de
+ * opus". `Recomendado` es Opus 5.5 (default del proveedor), sin
+ * degradar al resto por costo: la decisión es del usuario. */
+const ANTHROPIC_MODELS = [
+  ["claude-opus-5-5", "Claude Opus 5.5 · $4.00 entrada / $20.00 salida "
+    + "por M de tokens · Recomendado", "medium",
+    "Mejor calidad. Gasta ~2× tokens de salida que Sonnet y ~40× que "
+    + "Haiku: es el más caro de la lista."],
+  ["claude-sonnet-5-5", "Claude Sonnet 5.5 · $2.00 entrada / $10.00 "
+    + "salida por M de tokens", "high",
+    "Equilibrio precio/calidad."],
+  ["claude-sonnet-5", "Claude Sonnet 5 · $2.00 entrada / $10.00 salida "
+    + "por M de tokens", "high",
+    "Generación anterior, mismo precio que Sonnet 5.5."],
+  ["claude-haiku-5-5", "Claude Haiku 5.5 · $0.10 entrada / $0.50 salida "
+    + "por M de tokens", "medium",
+    "El más barato y rápido de la lista."],
+];
+
+/* output_config.effort (GA): low..max, con etiqueta en español. */
+const ANTHROPIC_EFFORTS = [
+  ["low", "Bajo — más rápido y barato"],
+  ["medium", "Medio — uso general"],
+  ["high", "Alto — más cuidado en la respuesta"],
+  ["xhigh", "Muy alto — máxima deliberación"],
+  ["max", "Máximo — la mayor calidad posible"],
+];
+
+/* Lee la preferencia de un área. Devuelve null (auto) ante cualquier
+ * cosa rara: localStorage corrupto o de otra versión -- el request
+ * manda `ai_pref: null` y el server degrada a default igual. */
+function aiPref(area) {
+  try {
+    const all = JSON.parse(localStorage.getItem(AI_PREF_KEY) || "{}");
+    const p = all && all[area];
+    return (p && typeof p === "object" && p.provider) ? p : null;
+  } catch (e) { return null; }
+}
+
+function saveAiPref(area, value) {
+  try {
+    const all = JSON.parse(localStorage.getItem(AI_PREF_KEY) || "{}");
+    if (value) all[area] = value; else delete all[area];
+    localStorage.setItem(AI_PREF_KEY, JSON.stringify(all));
+  } catch (e) { /* navegación privada: queda en memoria, sin persistir */ }
+}
+
+/* console.js carga ANTES que shell.js (index.html), así que el objeto
+ * SOCConsole ya existe acá y le sumamos el lector de preferencias: el
+ * refinamiento de prosa del informe (área `report`) vive en el otro
+ * archivo y lee la suya con window.SOCConsole.aiPref("report"). */
+window.SOCConsole.aiPref = aiPref;
+
+/* Reconstruye el bloque entero en cada cambio (mismo patrón que
+ * renderOptions): así los sub-controles de Anthropic no necesitan
+ * togglear `hidden` -- la trampa #20 (una clase con `display` pisa al
+ * [hidden] del UA) queda fuera de escena. */
+async function renderAIPrefs() {
+  const host = q("#aipref-list");
+  if (!host) return;
+  const r = await api("/api/options/ai-status", {});
+  const providers = r.ok ? r.providers : {};
+  const anthropicReady = !!((providers.anthropic || {}).configured);
+  host.replaceChildren();
+
+  for (const [area, label] of AI_PREF_AREAS) {
+    const pref = aiPref(area) || { provider: "auto" };
+    const wrap = node("div", "aipref-area");
+    const row = node("div", "aipref-row");
+    row.append(node("span", "aipref-label", label));
+
+    const sel = document.createElement("select");
+    sel.className = "aipref-select";
+    for (const [v, l] of AI_PREF_PROVIDER_OPTS) {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = l;
+      sel.append(o);
+    }
+    sel.value = pref.provider || "auto";
+    sel.addEventListener("change", () => {
+      const provider = sel.value;
+      if (provider === "auto") saveAiPref(area, null);
+      else if (provider === "anthropic") {
+        const m = ANTHROPIC_MODELS[0];
+        saveAiPref(area, { provider, model: m[0], effort: m[2] });
+      } else saveAiPref(area, { provider });
+      renderAIPrefs();
+    });
+    row.append(sel);
+    wrap.append(row);
+
+    if ((pref.provider) === "anthropic") {
+      const sub = node("div", "aipref-sub");
+
+      const mRow = node("div", "aipref-row");
+      mRow.append(node("span", "aipref-label", "Modelo"));
+      const mSel = document.createElement("select");
+      mSel.className = "aipref-select";
+      for (const [id, mLabel] of ANTHROPIC_MODELS) {
+        const o = document.createElement("option");
+        o.value = id;
+        o.textContent = mLabel;
+        mSel.append(o);
+      }
+      mSel.value = ANTHROPIC_MODELS.some((m) => m[0] === pref.model)
+        ? pref.model : ANTHROPIC_MODELS[0][0];
+      mSel.addEventListener("change", () => {
+        const def = ANTHROPIC_MODELS.find((m) => m[0] === mSel.value);
+        saveAiPref(area, { provider: "anthropic", model: mSel.value,
+                           effort: def ? def[2] : "medium" });
+        renderAIPrefs();
+      });
+      mRow.append(mSel);
+      sub.append(mRow);
+
+      const eRow = node("div", "aipref-row");
+      eRow.append(node("span", "aipref-label", "Nivel de esfuerzo"));
+      const eSel = document.createElement("select");
+      eSel.className = "aipref-select";
+      for (const [v, l] of ANTHROPIC_EFFORTS) {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = l;
+        eSel.append(o);
+      }
+      eSel.value = ANTHROPIC_EFFORTS.some((e2) => e2[0] === pref.effort)
+        ? pref.effort : "medium";
+      eSel.addEventListener("change", () => {
+        saveAiPref(area, { provider: "anthropic",
+                           model: mSel.value, effort: eSel.value });
+      });
+      eRow.append(eSel);
+      sub.append(eRow);
+
+      const cur = ANTHROPIC_MODELS.find((m) => m[0] === mSel.value)
+        || ANTHROPIC_MODELS[0];
+      sub.append(node("p", "aipref-note", cur[3]));
+      if (!anthropicReady) {
+        sub.append(node("p", "aipref-warn",
+          "Falta la API key de Anthropic (sección API keys)."));
+      }
+      wrap.append(sub);
+    }
+    host.append(wrap);
+  }
 }
 
 /* ── Entrenamiento: el mapa del camino ───────────────────────────────── */
@@ -2340,7 +2517,10 @@ async function sendTeacherQuestion() {
   appendTeacherBubble("teacher-msg-q", question);
   input.value = "";
   const pending = appendTeacherBubble("teacher-msg-pending", "Pensando…");
-  const r = await api("/api/teacher/ask", { question });
+  // Preferencia por área `teacher` (sub-proyecto A): null = auto, el
+  // orden gratuito de siempre. El server la valida con sanitize_ai_pref.
+  const r = await api("/api/teacher/ask",
+                      { question, ai_pref: aiPref("teacher") });
   pending.remove();
   TEACHER.sending = false;
   q("#btn-teacher-send").disabled = false;
@@ -6587,7 +6767,7 @@ async function ivSend(mode, ta, send, model) {
   ivStopClock(run);
   const r = await api("/api/interview/answer",
                       { id: qn.id, answer, seconds, started: run.started,
-                        ai: wantAi });
+                        ai: wantAi, ai_pref: aiPref("interview") });
   if (!r.ok) {
     // No se guardó: devolverle el campo antes que perder lo escrito.
     ta.readOnly = false;

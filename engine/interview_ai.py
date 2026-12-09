@@ -78,13 +78,17 @@ def build_messages(question: str, answer: str, rubric: list) -> list:
 
 
 def feedback(q: dict, answer: str, rubric: list, credentials: dict,
-             _call=None) -> dict:
+             preference: dict | None = None, _call=None) -> dict:
     """Comentario del coach sobre la respuesta del alumno.
 
     Devuelve `{"ok": True, "text", "provider"}` o `{"ok": False,
     "error"}` con un error GENÉRICO — el detalle de qué proveedor
     falló nunca llega al alumno (misma regla que el chat del
     profesor, spec §11.2). Nunca levanta excepción.
+
+    `preference` (sub-proyecto A, spec §8) es la preferencia del
+    selector de Opciones para el área `interview`, ya sanitizada en el
+    endpoint; `None` = camino actual.
 
     `_call` es inyectable para testear sin red (ver
     `engine/test_interview_ai.py`); default: `chat_with_fallback`.
@@ -107,7 +111,8 @@ def feedback(q: dict, answer: str, rubric: list, credentials: dict,
     try:
         text, provider, _errors = call(credentials, messages,
                                        retries=CHAT_RETRIES,
-                                       timeout=CHAT_TIMEOUT)
+                                       timeout=CHAT_TIMEOUT,
+                                       preference=preference)
     except Exception:  # noqa: BLE001
         # Defensa en profundidad: el contrato de esta capa es
         # "nunca levanta excepción" — un bug nuevo en el cliente no
