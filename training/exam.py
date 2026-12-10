@@ -104,6 +104,53 @@ def validate(bank=None):
     return problemas
 
 
+def build(bank, block):
+    """
+    Las preguntas de un examen, listas para rendir.
+
+    Módulo → sus 10 bases, en el orden del banco. Final → las 60, diez
+    por módulo en orden B0..B5, **priorizando la variante** donde existe:
+    si no, el final sería una copia del examen de módulo.
+
+    Cada pregunta sale con su `module` y SIN `variant`: la variante ya se
+    aplicó (o no viajaba). Nunca toca el banco de entrada — el mismo
+    `bank` sirve para armar el de módulo y el final.
+    """
+    if block == FINAL:
+        return [q for b in BLOCKS for q in _armar(bank, b, True)]
+
+    if block not in BLOCKS:
+        raise ValueError(
+            f"Examen desconocido: {block!r}. Válidos: "
+            + ", ".join(BLOCKS + (FINAL,)))
+
+    return _armar(bank, block, False)
+
+
+def _armar(bank, bloque, con_variante):
+    """
+    Las preguntas de un módulo, con su `module` y sin `variant`.
+
+    Con `con_variante` (el final) cada pregunta se arma como
+    `{**base, **variant}`: la variante aporta el enunciado (`question` o
+    `task`, y en mc `options`/`answer`) y la base conserva `type`, `why`,
+    `expect`, `keywords` y `min_hits` — así la corrección es idéntica a
+    la del examen de módulo.
+    """
+    armadas = []
+    for q in bank["exams"][bloque]:
+        if con_variante and q.get("variant"):
+            salida = {**q, **q["variant"]}
+        else:
+            salida = dict(q)
+        # En la pantalla del examen no hay dos enunciados para la misma
+        # pregunta: o va la variante, o va la base, nunca las dos.
+        salida.pop("variant", None)
+        salida["module"] = bloque
+        armadas.append(salida)
+    return armadas
+
+
 def _valide_mezcla(bloque, preguntas):
     """4 opción múltiple + 4 query + 2 escritura libre, sin excepciones."""
     mezcla = {t: sum(1 for q in preguntas
