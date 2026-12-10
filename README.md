@@ -32,9 +32,9 @@ ACME.
 | 7 | Puente escenario↔herramienta: el error te manda al ejercicio | ✅ 91/91 |
 | 8 | Progreso, huecos recurrentes y sesgo de generación | ✅ 82/82 |
 | 10 | Tiempo real simulado + de CTI a control | ✅ 76/76 |
-| 11 | Simulacro de entrevista técnica | ✅ 77/77 |
+| 11 | Simulacro de entrevista técnica | ✅ 97/97 |
 
-**El spec está completo: 7244/7244 verificaciones en 94 suites.**
+**El spec está completo: 7288/7288 verificaciones en 94 suites.**
 
 ```bash
 python test_all.py

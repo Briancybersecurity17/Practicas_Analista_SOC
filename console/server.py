@@ -92,6 +92,7 @@ import threat_intel  # noqa: E402
 import email_security  # noqa: E402
 import newsletter  # noqa: E402
 import interview  # noqa: E402  (raíz del repo: el mismo módulo que el CLI)
+import interview_levels  # noqa: E402  (training/: pools por nivel)
 import interview_ai  # noqa: E402  (engine: capa opcional de IA, spec 2026-12-08)
 import ticket  # noqa: E402
 import track  # noqa: E402
@@ -2190,15 +2191,25 @@ def api_interview_next(payload):
         return {"ok": False, "error": f"Tipo desconocido: {kind!r} "
                                       f"({', '.join(interview.KINDS)})."}
     questions = interview.load_bank()["questions"]
+    # El nivel recorta la pool ANTES del sorteo: pick_round y
+    # pick_single no saben que existe, y la rúbrica / round_tally
+    # tampoco (diseño 2026-12-10) -- el nivel cambia QUÉ preguntas
+    # salen, nunca cómo se evalúan. Un nivel que no existe es error del
+    # payload: no se cae al default en silencio.
+    try:
+        pool = interview_levels.pool_for(
+            questions, payload.get("level") or None)
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
     if mode == "full":
         # Ronda completa: evita las preguntas respondidas en la ronda
         # anterior del historial (mismo `interview.json` que el CLI).
         # Una ronda sin respuestas no está en el archivo, no se evita.
         avoid = interview.previous_round_ids(
             interview.load_answers(interview_path()))
-        picked = interview.pick_round(questions, kind, avoid=avoid)
+        picked = interview.pick_round(pool, kind, avoid=avoid)
     else:
-        picked = interview.pick_single(questions, kind)
+        picked = interview.pick_single(pool, kind)
     if not picked:
         return {"ok": False, "error": "No hay preguntas de ese tipo."}
     # `started` identifica la ronda; no se escribe nada hasta la primera

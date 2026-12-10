@@ -6709,6 +6709,28 @@ function ivSection(mode) {
   return q(`.iv-section[data-iv-section="${mode}"]`);
 }
 
+/* Nivel de la entrevista: junior / advanced. Mismo patrón que
+ * academiaMode() -- localStorage con default "junior" y validación de
+ * los valores conocidos, porque un valor guardado a mano o heredado de
+ * otra versión no puede mandarse al endpoint. Sólo cambia QUÉ
+ * preguntas salen (training/interview-levels.yaml): la rúbrica y el
+ * auto-chequeo no se enteran del nivel. */
+const IV_LEVELS = ["junior", "advanced"];
+
+function ivLevel() {
+  let m = null;
+  try { m = localStorage.getItem("soc-interview-level"); }
+  catch (e) { m = null; }
+  return IV_LEVELS.includes(m) ? m : "junior";
+}
+
+function ivSetLevel(v) {
+  if (!IV_LEVELS.includes(v)) return ivLevel();
+  try { localStorage.setItem("soc-interview-level", v); }
+  catch (e) { /* navegación privada: queda en memoria, sin persistir */ }
+  return v;
+}
+
 /* Párrafos de un bloque YAML `|`: los saltos simples son ajuste de línea
  * del archivo, no del texto (lo mismo que hace `wrap()` en el CLI). */
 function ivParas(text, cls) {
@@ -6808,7 +6830,8 @@ async function ivFillSide() {
 async function ivBegin(mode) {
   const sec = ivSection(mode);
   const kind = sec.querySelector(".iv-kind").value;
-  const r = await api("/api/interview/next", { mode, kind });
+  const level = sec.querySelector(".iv-level").value || ivLevel();
+  const r = await api("/api/interview/next", { mode, kind, level });
   if (!r.ok) {
     window.SOCConsole.toast(r.error || "No se pudo traer la pregunta", true);
     return;
@@ -7193,8 +7216,15 @@ function wireInterview() {
     if (item) ivTab(item.dataset.iv);
   });
   for (const mode of ["single", "full"]) {
-    ivSection(mode).querySelector(".iv-begin")
+    const sec = ivSection(mode);
+    sec.querySelector(".iv-begin")
       .addEventListener("click", () => ivBegin(mode));
+    // La fuente de verdad del nivel es localStorage (mismo criterio que
+    // el radio de Academia): el HTML sale en junior por si no hay JS,
+    // y acá se pone lo último que se eligió.
+    const sel = sec.querySelector(".iv-level");
+    sel.value = ivLevel();
+    sel.addEventListener("change", () => ivSetLevel(sel.value));
   }
 }
 

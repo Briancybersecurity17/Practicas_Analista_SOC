@@ -396,6 +396,19 @@
             <p class="iv-lead">Una pregunta al azar. Respondé de una sola
               pasada: al enviar, el texto se congela y recién ahí ves la
               respuesta modelo.</p>
+            <!-- El nivel sólo cambia qué preguntas salen (9 junior /
+                 11 avanzado): la rúbrica y el auto-chequeo no cambian.
+                 El default lo fija ivLevel() desde localStorage, igual
+                 que academiaMode(). -->
+            <label class="iv-field">
+              <span>Nivel</span>
+              <span class="iv-select">
+                <select class="iv-level">
+                  <option value="junior" selected>Junior — entry level</option>
+                  <option value="advanced">Avanzado — analista SOC</option>
+                </select>
+              </span>
+            </label>
             <label class="iv-field">
               <span>Tipo</span>
               <span class="iv-select">
@@ -420,6 +433,15 @@
             <p class="iv-lead">Hasta cinco preguntas, hasta 2 por tipo (menos si
               elegís un solo tipo), como en una entrevista real. Al final, el
               patrón de tu auto-chequeo.</p>
+            <label class="iv-field">
+              <span>Nivel</span>
+              <span class="iv-select">
+                <select class="iv-level">
+                  <option value="junior" selected>Junior — entry level</option>
+                  <option value="advanced">Avanzado — analista SOC</option>
+                </select>
+              </span>
+            </label>
             <label class="iv-field">
               <span>Tipo</span>
               <span class="iv-select">

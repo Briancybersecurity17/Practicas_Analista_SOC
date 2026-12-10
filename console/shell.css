@@ -5747,7 +5747,10 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
   border-color: var(--accent, #4da3ff);
   box-shadow: 0 0 11px color-mix(in srgb, var(--accent, #4da3ff) 35%, transparent);
 }
-.iv-kind {
+/* El select de Tipo y el de Nivel comparten la regla: mismo marco
+   appearance:none, que conserva el techo y la lista nativa del
+   sistema (auditoría del select nativo). */
+.iv-kind, .iv-level {
   appearance: none;
   -webkit-appearance: none;
   width: auto;
@@ -5760,7 +5763,7 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
   color: var(--fg, #d7dde6);
   cursor: pointer;
 }
-.iv-kind:focus { outline: none; }
+.iv-kind:focus, .iv-level:focus { outline: none; }
 
 /* ── Panel de contexto (columna derecha del estado inicial) ─────────────
    Datos reales, no adorno: los criterios de la rúbrica con su peso y el

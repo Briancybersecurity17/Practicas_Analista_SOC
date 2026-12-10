@@ -1,0 +1,34 @@
+# Niveles de la entrevista técnica (SPEC §14bis.3)
+#
+# El nivel decide QUÉ preguntas salen, nunca cómo se evalúan: la rúbrica
+# (structure/declares_gaps/audibility/honest_confidence), el auto-chequeo
+# y round_tally no se enteran del nivel. Cambiar de nivel cambia la pool,
+# no el listón.
+#
+#   base   regla de dificultad: todas las preguntas con esa `difficulty`
+#          del banco. Es una REGLA, no una lista: una L1 que agregues a
+#          interview-bank.yaml entra sola en junior.
+#   plus   preguntas puntuales que suman fuera de la regla. En junior son
+#          las 2 L2 más duras que igual querés practicar: Q-06 (cuenta de
+#          servicio con login interactivo -> escalar) y Q-08 (¿qué
+#          experiencia con CrowdStrike? -> no inflar el CV).
+#
+# Validación: interview_levels.pool_for() falla ruidoso si un `plus` no
+# existe en el banco o si ya entra por el `base` (sería un duplicado
+# silencioso). No se filtra en silencio nada.
+#
+# Conteo de las pools (banco de 18):
+#   junior   9  -> concepto 3 · situacional 3 · trampa 3   (las 7 L1 + 2)
+#   advanced 11 -> concepto 3 · situacional 6 · trampa 2   (las 11 L2)
+# Los 6 pares nivel x tipo tienen al menos 1 pregunta: ningún filtro
+# deja un hueco vacío en el select de la consola.
+
+version: 1.0
+
+levels:
+  junior:
+    base: L1
+    plus: [Q-06, Q-08]
+  advanced:
+    base: L2
+    plus: []
