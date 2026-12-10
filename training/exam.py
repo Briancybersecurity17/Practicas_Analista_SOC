@@ -1,0 +1,263 @@
+# -*- coding: utf-8 -*-
+"""
+Exámenes de cierre por módulo y examen final B6.
+
+docs/superpowers/specs/2026-12-10-examenes-entrenamiento-design.md §4
+(schema del banco), §6 (gates) y §10.1 (el contenido lo redacta el
+asistente; Brian tiene la última palabra).
+
+Este archivo es sólo el subsistema estático: carga y valida el banco.
+No hay IA, no hay reloj y no se guardan respuestas (SPEC-v2 §9) — el
+examen se corrige en memoria y lo único que persiste es la mejor nota.
+
+Correr:  python training/test_exam.py
+"""
+
+from pathlib import Path
+
+import yaml
+
+# Los seis bloques del camino, en el orden en que se rinden, y el examen
+# final que se desbloquea con los seis aprobados.
+BLOCKS = ("B0", "B1", "B2", "B3", "B4", "B5")
+FINAL = "final"
+
+# Las tres formas de pregunta del schema §4. Un tipo fuera de esta lista
+# es un error de carga del banco, no una pregunta que se ignora.
+KINDS = ("mc", "query", "text")
+
+# Preguntas por módulo: diez, mezcladas 4 opción múltiple + 4 query +
+# 2 escritura libre.
+PER_MODULE = 10
+MEZCLA = {"mc": 4, "query": 4, "text": 2}
+
+# Umbral de aprobación. Módulo: 7 de 10. Final: 42 de 60 abren el camino,
+# 54 de 60 dan la distinción.
+PASS_MODULE = 70
+PASS_FINAL = 70
+DISTINCTION = 90
+
+# Claves que `expect` acepta -- exactamente las que mira
+# track.check_expectation. Una clave inventada haría fallar la corrección
+# en silencio, que es el peor modo de fallar para el alumno.
+EXPECT_KEYS = {"rows", "min_rows", "columns", "order", "first_field"}
+
+# La clave principal de cada tipo: lo que una variante DEBE traer, para que
+# el examen final no quede con un enunciado vacío.
+CLAVE_PRINCIPAL = {"mc": "question", "query": "task", "text": "task"}
+
+BANK = Path(__file__).resolve().parent / "exam-bank.yaml"
+
+
+def load_bank(path=None):
+    """
+    El banco de exámenes, tal cual está en disco.
+
+    `path` sólo lo usan los tests para apuntar a un banco distinto; en
+    producción siempre es exam-bank.yaml, al lado de este archivo.
+    """
+    destino = Path(path) if path else BANK
+    return yaml.safe_load(destino.read_text(encoding="utf-8"))
+
+
+def validate(bank=None):
+    """
+    Qué está roto en el banco: una lista de problemas legibles.
+
+    Fallo ruidoso a propósito. Una puerta que se rompe a mitad de camino
+    es el fallo de onboarding de la v1 (SPEC-v2 §0.1bis): un examen que no
+    carga tiene que decir qué bloque y qué id arreglar, no devolver un
+    `None` ni un traceback tres pantallas después.
+
+    Cada problema nombra el bloque y el id. No cruza contra blocks.yaml
+    (§10.4): un bloque `pending` puede traer examen declarado.
+    """
+    banco = load_bank() if bank is None else bank
+
+    if not isinstance(banco, dict):
+        return ["falta el mapa del banco: no es un YAML con version/dataset/exams"]
+
+    problemas = []
+    for campo in ("version", "dataset", "exams"):
+        if not banco.get(campo):
+            problemas.append(f"falta el campo '{campo}' en el banco")
+
+    exams = banco.get("exams")
+    if not isinstance(exams, dict):
+        return problemas
+
+    # Ids vistos, con el bloque donde aparecieron: un id repetido entre
+    # módulos haría que el historial pisara el de otro examen.
+    vistos = {}
+    for bloque, preguntas in exams.items():
+        if not isinstance(preguntas, list):
+            problemas.append(f"{bloque}: exams[{bloque}] no es una lista")
+            continue
+        if len(preguntas) != PER_MODULE:
+            problemas.append(
+                f"{bloque}: modulo con {len(preguntas)} preguntas, "
+                f"se esperan {PER_MODULE}")
+        problemas += _valide_mezcla(bloque, preguntas)
+        for q in preguntas:
+            problemas += _valide_pregunta(bloque, q, vistos)
+
+    return problemas
+
+
+def _valide_mezcla(bloque, preguntas):
+    """4 opción múltiple + 4 query + 2 escritura libre, sin excepciones."""
+    mezcla = {t: sum(1 for q in preguntas
+                     if isinstance(q, dict) and q.get("type") == t)
+              for t in KINDS}
+    if mezcla != MEZCLA:
+        return [f"{bloque}: mezcla {mezcla['mc']} mc, {mezcla['query']} query, "
+                f"{mezcla['text']} texto; se esperan "
+                f"{MEZCLA['mc']} + {MEZCLA['query']} + {MEZCLA['text']}"]
+    return []
+
+
+def _valide_pregunta(bloque, q, vistos):
+    """La forma de una pregunta según su tipo, más lo que comparten."""
+    if not isinstance(q, dict):
+        return [f"{bloque}: pregunta sin forma ({q!r})"]
+
+    qid = str(q.get("id") or "?")
+    if qid in vistos:
+        return [f"id duplicado: {qid} ({vistos[qid]} y {bloque})"]
+    vistos[qid] = bloque
+
+    problemas = []
+    tipo = q.get("type")
+    if tipo not in KINDS:
+        # Sin tipo no hay cómo leer el resto, pero el problema se nombra
+        # igual: "tipo" y el id, para que se encuentre con buscar.
+        problemas.append(
+            f"{bloque}/{qid}: tipo {tipo!r}, se espera mc|query|text")
+    elif tipo == "mc":
+        problemas += _valide_mc(qid, q)
+    elif tipo == "query":
+        problemas += _valide_query(qid, q)
+    else:
+        problemas += _valide_text(qid, q)
+
+    if not q.get("why"):
+        # `why` es lo que ve el alumno en la corrección: sin él, la
+        # pregunta corrige pero no enseña.
+        problemas.append(f"{qid}: falta why")
+
+    if "scaffold" in q:
+        # El andamiaje revela pistas y en un examen no las hay.
+        problemas.append(f"{qid}: una pregunta de examen no puede traer scaffold")
+
+    if "variant" in q:
+        problemas += _valide_variante(qid, q, tipo)
+
+    return problemas
+
+
+def _valide_mc(qid, q):
+    """question + options (>= 2) + answer como índice dentro de options."""
+    problemas = []
+    if not q.get("question"):
+        problemas.append(f"{qid}: una mc necesita question")
+    opciones = q.get("options")
+    if not isinstance(opciones, list) or len(opciones) < 2:
+        problemas.append(f"{qid}: options necesita al menos 2 opciones")
+    elif not isinstance(q.get("answer"), int) or \
+            not 0 <= q["answer"] < len(opciones):
+        problemas.append(
+            f"{qid}: answer fuera de options (answer={q.get('answer')!r})")
+    return problemas
+
+
+def _valide_query(qid, q):
+    """task + un expect que el motor entiende, y jamás scaffold."""
+    problemas = []
+    if not q.get("task"):
+        problemas.append(f"{qid}: una query necesita task")
+    problemas += _valide_expect(qid, q.get("expect"))
+    return problemas
+
+
+def _valide_expect(qid, expect):
+    """
+    Sólo claves que track.check_expectation entiende, y nunca vacío.
+
+    Un expect vacío pasaría toda corrección: el alumno respondería
+    cualquier cosa y saldría aprobado.
+    """
+    if not isinstance(expect, dict) or not expect:
+        return [f"{qid}: expect vacio"]
+    extra = sorted(set(expect) - EXPECT_KEYS)
+    if extra:
+        return [f"{qid}: expect con claves que check_expectation no "
+                f"entiende: {extra}"]
+    return []
+
+
+def _valide_text(qid, q):
+    """task + keywords (grupos de sinónimos) + min_hits dentro del rango."""
+    problemas = []
+    if not q.get("task"):
+        problemas.append(f"{qid}: una escritura libre necesita task")
+
+    keywords = q.get("keywords")
+    if not isinstance(keywords, list) or not keywords:
+        problemas.append(f"{qid}: keywords sin grupos de sinonimos")
+        return problemas
+    if any(not isinstance(g, list) or not g for g in keywords):
+        problemas.append(f"{qid}: keywords con grupos vacios")
+
+    min_hits = q.get("min_hits")
+    if min_hits is None:
+        return problemas
+    if not isinstance(min_hits, int) or isinstance(min_hits, bool):
+        problemas.append(f"{qid}: min_hits {min_hits!r} no es un numero")
+    elif min_hits > len(keywords):
+        problemas.append(
+            f"{qid}: min_hits {min_hits} sobre {len(keywords)} grupos")
+    elif min_hits < 1:
+        problemas.append(f"{qid}: min_hits {min_hits} debe ser al menos 1")
+    return problemas
+
+
+def _valide_variante(qid, q, tipo):
+    """
+    La variante es una hermana de su base, no una pregunta aparte.
+
+    Hereda `why` (por eso no lo declara) y sólo puede cambiar el enunciado:
+    mismo tipo, misma clave principal, ninguna pista de andamiaje. Si no,
+    el examen final mandaría una pregunta distinta a la que se corrigió.
+    """
+    variante = q.get("variant")
+    if variante is None:
+        return []
+    if not isinstance(variante, dict):
+        return [f"{qid}: variante no es un mapa"]
+
+    problemas = []
+    tipo_variante = variante.get("type", tipo)
+    if tipo_variante != tipo:
+        problemas.append(
+            f"{qid}: variante declarada con otro tipo que su base")
+
+    clave = CLAVE_PRINCIPAL.get(tipo_variante)
+    if clave and clave not in variante:
+        problemas.append(f"{qid}: variante sin la clave principal de su tipo")
+
+    if "scaffold" in variante:
+        problemas.append(f"{qid}: una variante no puede traer scaffold")
+
+    if "why" in variante:
+        problemas.append(f"{qid}: la variante hereda why de su base")
+
+    # La forma de la variante se chequea igual que la de la base, pero
+    # sólo lo que la variante declara: lo demás lo aporta la base.
+    if tipo_variante == "mc":
+        problemas += _valide_mc(qid, variante)
+    elif tipo_variante == "query" and "expect" in variante:
+        problemas += _valide_expect(qid, variante["expect"])
+    elif tipo_variante == "text" and "keywords" in variante:
+        problemas += _valide_text(qid, variante)
+
+    return problemas

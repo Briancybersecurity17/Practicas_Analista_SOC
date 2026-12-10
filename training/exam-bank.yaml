@@ -1,0 +1,847 @@
+# Banco de exámenes de Entrenamiento (spec 2026-12-10 §4 y §10.1)
+#
+# Seis exámenes de cierre (B0..B5) de 10 preguntas cada uno, más el examen
+# final (B6) de 60. Contenido ESTÁTICO: sin IA, sin reloj, sin guardar
+# respuestas (SPEC-v2 §9). El dataset es el toy de los ejercicios, nunca
+# datos reales de SC-001.
+#
+# Formas (schema §4 de la spec):
+#   mc     question + options (>= 2) + answer (índice dentro de options)
+#   query  task + expect  (sólo rows | min_rows | columns | order | first_field)
+#   text   task + keywords (grupos de sinónimos) [+ min_hits]
+#
+# Cada pregunta trae `why`, que se muestra en la corrección. NUNCA trae
+# `scaffold`: en un examen no hay andamiaje.
+#
+# `variant` (opcional) es la versión alternativa que el EXAMEN FINAL usa en
+# lugar de la base: mismo tipo, misma clave principal, hereda `why`. Hay 3
+# por módulo (una de cada tipo): si no, el final sería una copia del examen
+# de módulo.
+#
+# Los expect de las 24 queries están verificados contra
+# training/toy-datasets/oficina-limpia.yaml: un expect inventado sería una
+# pregunta imposible.
+
+version: 1.0
+dataset: toy-datasets/oficina-limpia.yaml
+exams:
+
+  # ══════════════════════════════════════════════════════════════════
+  # B0 — Orientación: ¿Qué estoy mirando?
+  # ══════════════════════════════════════════════════════════════════
+  B0:
+    - id: E0-01
+      type: mc
+      question: "¿Qué es un SIEM?"
+      options:
+        - "Un antivirus que se instala en cada endpoint"
+        - "Un lugar donde se juntan los logs de toda la organización para poder preguntarles cosas"
+        - "Un firewall que filtra el tráfico saliente"
+        - "Una base de datos de usuarios y permisos"
+      answer: 1
+      why: >-
+        C-siem: los equipos generan eventos todo el tiempo y cada uno se
+        guarda como una fila; las filas del mismo tipo van juntas, en una
+        tabla. Un SIEM responde preguntas sobre tablas, nada más que eso.
+      variant:
+        question: "Un SIEM, en una línea, es..."
+        options:
+          - "Un escáner de vulnerabilidades corporativo"
+          - "El calendario de escaneos autorizados del entorno"
+          - "Un lugar donde se juntan los logs de la organización para poder preguntarles cosas"
+          - "Un agente que bloquea malware en los endpoints"
+        answer: 2
+
+    - id: E0-02
+      type: mc
+      question: "Antes de escribir una query, ¿cuál es la primera pregunta?"
+      options:
+        - "¿Qué severidad tiene la alerta?"
+        - "¿Dónde vive este dato?"
+        - "¿Cuántos eventos hay en el SIEM?"
+        - "¿Quién es el usuario que generó el evento?"
+      answer: 1
+      why: >-
+        C-siem: no podés "buscar en el SIEM" en general — preguntás a una
+        tabla. Si buscás una conexión de red en la tabla de procesos, no es
+        que no encontrás nada sospechoso: es que estás mirando el lugar
+        equivocado. Elegir la tabla es el primer paso, no un detalle.
+
+    - id: E0-03
+      type: mc
+      question: "¿En qué tabla de KQL se registran los procesos creados?"
+      options:
+        - "DeviceNetworkEvents"
+        - "DeviceFileEvents"
+        - "DeviceProcessEvents"
+        - "DeviceRegistryEvents"
+      answer: 2
+      why: >-
+        C-tablas: cada tipo de telemetría vive en su propia tabla. En KQL
+        (Defender) los procesos están en DeviceProcessEvents; en Splunk el
+        equivalente es el sourcetype Sysmon:ProcessCreate.
+
+    - id: E0-04
+      type: mc
+      question: "¿Qué significa el Event ID 4688?"
+      options:
+        - "Inicio de sesión exitoso"
+        - "Proceso creado"
+        - "Privilegios especiales asignados"
+        - "El log de auditoría fue borrado"
+      answer: 1
+      why: >-
+        C-eventids: 4688 es proceso creado, el equivalente nativo del Sysmon
+        1. El 4624 es un logon exitoso, el 4672 privilegios especiales y el
+        1102 el borrado del log de auditoría — ése siempre es una señal.
+        No memorices el número: memorizá qué pregunta responde cada uno.
+
+    - id: E0-05
+      type: query
+      task: "Traé todos los eventos de proceso del host PC-CONTA-02."
+      expect: {rows: 2}
+      why: >-
+        DeviceProcessEvents | where DeviceName == "PC-CONTA-02". De los diez
+        eventos de proceso del dataset, dos corrieron en PC-CONTA-02: el
+        EXCEL.EXE de las 08:11 y el chrome.exe de las 10:05.
+      variant:
+        task: "¿Qué procesos se crearon en PC-CONTA-02? Dejá sólo esos eventos."
+
+    - id: E0-06
+      type: query
+      task: "Mostrá la hora y el host de cada evento de proceso, y nada más."
+      expect: {rows: 10, columns: 2}
+      why: >-
+        DeviceProcessEvents | project Timestamp, DeviceName. Diez eventos de
+        proceso y dos columnas: project se queda sólo con las que nombrás y
+        descarta el resto, en el orden en que las escribís.
+
+    - id: E0-07
+      type: query
+      task: "Listá todas las respuestas DNS del dataset, con todas sus columnas."
+      expect: {rows: 4}
+      why: >-
+        DeviceNetworkEvents | where ActionType == "DnsQueryResponse".
+        Defender no tiene tabla de DNS: las consultas viven dentro de
+        DeviceNetworkEvents, mezcladas con las conexiones. Son cuatro.
+        Es la diferencia entre stacks que más errores de conteo causa.
+
+    - id: E0-08
+      type: query
+      task: "Listá los nombres de archivo distintos de los procesos creados, sin repetir."
+      expect: {rows: 7}
+      why: >-
+        DeviceProcessEvents | distinct FileName. Siete nombres distintos:
+        OUTLOOK.EXE, chrome.exe, EXCEL.EXE, powershell.exe, WINWORD.EXE,
+        net.exe y robocopy.exe. distinct lista sin repetir y sin contar.
+
+    - id: E0-09
+      type: text
+      task: "Buscaste una conexión de red en la tabla de procesos y no salió nada. ¿Por qué eso no significa que no haya nada sospechoso?"
+      keywords:
+        - ["equivocad"]
+        - ["tabla"]
+        - ["conexión", "conexion", "red", "dns"]
+        - ["no encontr", "no hay nada", "ausencia", "falta de datos", "no pasó", "no paso"]
+      why: >-
+        C-siem y C-query: si buscás una conexión de red en la tabla de
+        procesos, no es que no encontrás nada sospechoso — es que estás
+        mirando el lugar equivocado. Y "no encontré el evento" también puede
+        ser que no se audite o que el host no reporte al SIEM.
+      variant:
+        task: "Un compañero dice: busqué y no había nada, así que el equipo está limpio. ¿Qué le respondés?"
+
+    - id: E0-10
+      type: text
+      task: "¿Qué cuatro preguntas responde todo evento de este laboratorio, y qué campo extra tienen los eventos de proceso?"
+      keywords:
+        - ["cuando", "cuándo", "timestamp", "_time"]
+        - ["donde", "dónde", "devicename", "host"]
+        - ["quien", "quién", "accountname", "user", "cuenta"]
+        - ["padre", "initiatingprocess", "parentimage", "lanz"]
+      why: >-
+        C-evento: cuándo (Timestamp en KQL, _time en SPL), dónde (DeviceName
+        / host), quién (AccountName / User) y qué. Y en los eventos de
+        proceso hay un quinto que vale más que los otros cuatro juntos:
+        quién lanzó a quién — InitiatingProcessFileName en KQL, ParentImage
+        en SPL.
+
+  # ══════════════════════════════════════════════════════════════════
+  # B1 — Primeras queries: ¿Cómo me quedo solo con lo que importa?
+  # ══════════════════════════════════════════════════════════════════
+  B1:
+    - id: E1-01
+      type: mc
+      question: "¿Qué hace `where` en una query?"
+      options:
+        - "Elige las columnas que se van a ver"
+        - "Filtra las filas que cumplen la condición"
+        - "Agrupa las filas y cuenta cada grupo"
+        - "Une dos tablas por una clave"
+      answer: 1
+      why: >-
+        C-where: where deja pasar sólo las filas que cumplen la condición. Es
+        el operador que más vas a usar en todo el camino.
+      variant:
+        question: "Dejar pasar sólo las filas que cumplen una condición es trabajo de..."
+        options:
+          - "project"
+          - "where"
+          - "summarize"
+          - "join"
+        answer: 1
+
+    - id: E1-02
+      type: mc
+      question: "¿Qué hace `project`?"
+      options:
+        - "Filtra las filas según una condición"
+        - "Elige las columnas que nombrás y descarta el resto"
+        - "Ordena los resultados de mayor a menor"
+        - "Cuenta cuántas filas distintas hay"
+      answer: 1
+      why: >-
+        C-project: project se queda sólo con las columnas que nombrás. Sin
+        proyectar, una tabla real te devuelve todas sus columnas y no se ve
+        nada. En SPL el mismo paso se llama table.
+
+    - id: E1-03
+      type: mc
+      question: "En KQL, ¿cómo se escribe la igualdad en un filtro de texto?"
+      options:
+        - "Con un solo signo igual y sin comillas: campo = valor"
+        - "Con dos signos iguales y el texto entre comillas"
+        - "Con la palabra equals y el texto entre comillas"
+        - "Con dos signos iguales, pero el texto sin comillas"
+      answer: 1
+      why: >-
+        C-where: la igualdad es == con dos signos — con uno sólo no compila.
+        El texto va entre comillas; los números, no. Y ojo: no todo valor con
+        dígitos es número, hay columnas de texto que guardan códigos.
+
+    - id: E1-04
+      type: mc
+      question: "¿Por qué conviene filtrar antes de elegir las columnas?"
+      options:
+        - "Porque así la query corre más rápido"
+        - "Porque al revés podés descartar el campo con el que ibas a filtrar"
+        - "Porque project no funciona después de where"
+        - "Porque where sólo acepta la primera columna de la tabla"
+      answer: 1
+      why: >-
+        C-query: cada línea después del | es un paso del pipeline y el orden
+        importa. Si proyectás primero, podés descartar el campo con el que
+        después ibas a filtrar.
+
+    - id: E1-05
+      type: query
+      task: "Traé todos los eventos de creación de proceso del host PC-VENTAS-01."
+      expect: {rows: 4}
+      why: >-
+        DeviceProcessEvents | where DeviceName == "PC-VENTAS-01". Cuatro
+        eventos: OUTLOOK.EXE, chrome.exe, WINWORD.EXE y powershell.exe.
+      variant:
+        task: "¿Qué procesos se crearon en PC-VENTAS-01? Traé sólo esos eventos."
+
+    - id: E1-06
+      type: query
+      task: "Mostrá sólo la hora, el host y la línea de comandos de cada proceso."
+      expect: {rows: 10, columns: 3}
+      why: >-
+        DeviceProcessEvents | project Timestamp, DeviceName,
+        ProcessCommandLine. Diez filas y tres columnas: para responder "¿qué
+        corrió y cuándo?" alcanzan tres, el resto es ruido para el que
+        recibe tu respuesta.
+
+    - id: E1-07
+      type: query
+      task: "Encontrá los procesos cuya línea de comandos menciona PowerShell."
+      expect: {rows: 3}
+      why: >-
+        DeviceProcessEvents | where ProcessCommandLine contains
+        "powershell". Tres: el backup nocturno de SRV-FILE-01, el Get-Service
+        de PC-IT-03 y el inventario de PC-VENTAS-01. contains no distingue
+        mayúsculas.
+
+    - id: E1-08
+      type: query
+      task: "Ordená los procesos del más reciente al más antiguo."
+      expect: {rows: 10, first_field: Timestamp, order: desc}
+      why: >-
+        DeviceProcessEvents | order by Timestamp desc. desc pone lo más nuevo
+        primero: es lo que querés para "¿qué pasó recién?". En SPL la
+        dirección es el prefijo del campo (sort -Timestamp), no una palabra.
+
+    - id: E1-09
+      type: text
+      task: "¿Qué diferencia hay entre `where` y `project`, y qué puede salir mal si los usás en el orden equivocado?"
+      keywords:
+        - ["where"]
+        - ["filtra", "filtras", "filas", "condicion", "condición"]
+        - ["project", "columnas"]
+        - ["descart", "perder", "ya no", "no queda", "antes"]
+      why: >-
+        C-where y C-project: where filtra FILAS, project elige COLUMNAS. Si
+        proyectás antes de filtrar, podés descartar el campo con el que
+        ibas a filtrar y el filtro falla.
+      variant:
+        task: "Un compañero escribe `project` antes que `where` y después el filtro le falla. ¿Qué le explicás?"
+
+    - id: E1-10
+      type: text
+      task: "¿Por qué el orden del pipeline importa? Contá un ejemplo concreto de lo que puede salir mal."
+      keywords:
+        - ["pipeline", "orden", "arriba", "pasos"]
+        - ["antes", "primero"]
+        - ["descart", "perder", "descartaste", "ya no"]
+        - ["fila", "entra", "transforma"]
+      why: >-
+        C-query: la fila entra por arriba, el paso la transforma y la deja
+        pasar abajo. Filtrá antes de elegir las columnas: al revés, puede que
+        descartes el campo con el que ibas a filtrar.
+
+  # ══════════════════════════════════════════════════════════════════
+  # B2 — Agregar y ordenar: ¿Cómo cuento, agrupo y priorizo?
+  # ══════════════════════════════════════════════════════════════════
+  B2:
+    - id: E2-01
+      type: mc
+      question: "¿Qué hace `summarize count() by ⟨campo⟩`?"
+      options:
+        - "Cuenta las filas de cada grupo distinto del campo"
+        - "Lista los valores del campo sin repetir"
+        - "Ordena las filas de mayor a menor"
+        - "Une dos tablas usando el campo como clave"
+      answer: 0
+      why: >-
+        C-agregar: by define los grupos — un renglón por cada valor distinto
+        de esa columna — y count() cuenta las filas de cada grupo. Es el
+        salto de "qué pasó" a "dónde pasó más".
+      variant:
+        question: "Agrupar por un campo y contar cuántas filas cae en cada grupo es trabajo de..."
+        options:
+          - "distinct"
+          - "summarize count() by ⟨campo⟩"
+          - "order by"
+          - "join"
+        answer: 1
+
+    - id: E2-02
+      type: mc
+      question: "Si escribís `summarize count()` sin `by`, ¿qué obtenés?"
+      options:
+        - "Un renglón por cada valor distinto"
+        - "Un solo número con el total"
+        - "Un error de sintaxis"
+        - "Los grupos que no tienen filas"
+      answer: 1
+      why: >-
+        C-agregar: sin by no hay grupos — queda un sólo número con el total.
+        Es "¿cuántos hay en total?", no "¿cuántos hay en cada grupo?".
+
+    - id: E2-03
+      type: mc
+      question: "¿Cuál es la diferencia entre `count()` y `dcount()`?"
+      options:
+        - "count cuenta filas; dcount cuenta valores únicos"
+        - "Los dos cuentan filas, pero dcount es más rápido"
+        - "dcount cuenta filas; count cuenta valores únicos"
+        - "count funciona sólo en SPL y dcount sólo en KQL"
+      answer: 0
+      why: >-
+        C-distintos: count() cuenta filas, dcount() cuenta valores ÚNICOS.
+        ¿Cuántas conexiones hizo? count. ¿A cuántos destinos distintos fue?
+        dcount.
+
+    - id: E2-04
+      type: mc
+      question: "Para responder «¿cuántos procesos hubo en cada host?», ¿qué usás?"
+      options:
+        - "distinct DeviceName"
+        - "summarize count() by DeviceName"
+        - "order by DeviceName"
+        - "project DeviceName"
+      answer: 1
+      why: >-
+        C-agregar: "¿cuántos de cada uno?" es contar con by. distinct sólo
+        lista sin repetir y sin contar; project descarta columnas; order by
+        ordena, no agrupa.
+
+    - id: E2-05
+      type: query
+      task: "Contá cuántos procesos se crearon en cada host."
+      expect: {rows: 4}
+      why: >-
+        DeviceProcessEvents | summarize count() by DeviceName. Cuatro grupos:
+        PC-VENTAS-01 con 4, y PC-CONTA-02, SRV-FILE-01 y PC-IT-03 con 2 cada
+        uno. Cada fila ya no es un evento: es un grupo con su conteo.
+      variant:
+        task: "Por host, ¿cuántos eventos de proceso hubo en el dataset?"
+
+    - id: E2-06
+      type: query
+      task: "Listá los hosts distintos que aparecen en los eventos de red."
+      expect: {rows: 4}
+      why: >-
+        DeviceNetworkEvents | distinct DeviceName. Cuatro hosts, sin repetir
+        y sin contar: si querés el conteo por grupo va con summarize count()
+        by.
+
+    - id: E2-07
+      type: query
+      task: "Contá el total de eventos que hay en la tabla de red, en una sola fila."
+      expect: {rows: 1}
+      why: >-
+        DeviceNetworkEvents | summarize count(). Un sólo renglón con el
+        total: nueve eventos de red (cinco conexiones y cuatro respuestas
+        DNS). Sin by no hay grupos.
+
+    - id: E2-08
+      type: query
+      task: "Por nombre de archivo, contá cuántos eventos de proceso hubo."
+      expect: {rows: 7, columns: 2}
+      why: >-
+        DeviceProcessEvents | summarize count() by FileName. Siete grupos y
+        dos columnas (FileName y count_): powershell.exe aparece tres veces,
+        chrome.exe dos, el resto una.
+
+    - id: E2-09
+      type: text
+      task: "En un resultado agregado, ¿qué representa cada fila y qué cambia en la lectura?"
+      keywords:
+        - ["grupo", "agrupad", "agregad", "cada grupo"]
+        - ["conteo", "count", "total", "cuantos", "cuántos"]
+        - ["no es un evento", "cada fila", "ya no"]
+        - ["forma", "patron", "patrón", "donde paso", "dónde pasó", "abrís", "abris"]
+      why: >-
+        C-agregar: cada fila ya no es un evento — es un grupo con su conteo.
+        Un host con 400 procesos cuando el resto tiene 20 es el que abrís
+        primero: dejás de mirar eventos sueltos y empezás a mirar formas.
+      variant:
+        task: "Después de un summarize, ¿qué es cada fila del resultado?"
+
+    - id: E2-10
+      type: text
+      task: "¿Cuándo usás `desc` y cuándo `asc`? Y ¿por qué el orden se pide después de filtrar?"
+      keywords:
+        - ["desc", "mas nuevo", "más nuevo", "recien", "recién"]
+        - ["asc", "mas viejo", "más viejo", "cadena", "cronolog", "ocurrió", "ocurrio"]
+        - ["despues", "después", "filtra antes", "primero where"]
+        - ["order by", "orden"]
+      why: >-
+        C-orden: desc pone lo más nuevo primero ("¿qué pasó recién?"), asc
+        pone lo más viejo primero y sirve para reconstruir una cadena de
+        ataque. Y el orden se pide después de filtrar: el pipeline ordena lo
+        que llega, no lo que descartaste.
+
+  # ══════════════════════════════════════════════════════════════════
+  # B3 — Pivotear: ¿Cómo conecto dos fuentes de datos?
+  # ══════════════════════════════════════════════════════════════════
+  B3:
+    - id: E3-01
+      type: mc
+      question: "¿Qué hace `join`?"
+      options:
+        - "Une dos tablas por una clave que tengan en común"
+        - "Agrupa la columna de tiempo en ventanas"
+        - "Cuenta los valores distintos de una columna"
+        - "Filtra las filas que no cumplen la condición"
+      answer: 0
+      why: >-
+        C-join: una tabla sola rara vez cuenta la historia — el archivo que
+        se creó vive en una tabla y el proceso que lo escribió en otra. join
+        las une por una clave común (host con host, hash con hash).
+      variant:
+        question: "El archivo que se creó vive en una tabla y el proceso que lo escribió en otra. ¿Qué operador las une?"
+        options:
+          - "bin"
+          - "join"
+          - "dcount"
+          - "distinct"
+        answer: 1
+
+    - id: E3-02
+      type: mc
+      question: "¿Para qué sirve `bin(Timestamp, 1h)`?"
+      options:
+        - "Agrupa el tiempo en ventanas de una hora"
+        - "Filtra los eventos de la última hora"
+        - "Ordena los eventos por hora"
+        - "Une los eventos de dos hosts en la misma hora"
+      answer: 0
+      why: >-
+        C-bin: bin trocea la columna de tiempo. Cada fila del resultado es
+        una ventana con su conteo — ya no es un evento, es una barra. Elegir
+        el span es elegir la pregunta: de 1 hora ves el día, de 5 minutos ves
+        la ráfaga.
+
+    - id: E3-03
+      type: mc
+      question: "En un mismo summarize, si `count()` queda mucho mayor que `dcount()`, ¿qué significa?"
+      options:
+        - "Que algo se repite: el mismo destino, la misma cuenta, la misma ventana"
+        - "Que la query tiene un error de sintaxis"
+        - "Que faltan columnas en el resultado"
+        - "Que el dataset está incompleto"
+      answer: 0
+      why: >-
+        C-distintos: contar todo infla el número — mil conexiones al mismo
+        sitio son UNA cosa. Que count supere a dcount te muestra la
+        repetición; lo distinto mide la superficie de la caza.
+
+    - id: E3-04
+      type: mc
+      question: "Un join es caro. ¿Qué conviene hacer antes de unir las dos tablas?"
+      options:
+        - "Ordenar las dos tablas por la clave"
+        - "Filtrar cada lado, para que lo que llegue llegue chico"
+        - "Proyectar todas las columnas de ambas"
+        - "Renombrar la clave para que no haya errores"
+      answer: 1
+      why: >-
+        C-join: filtrá antes de unir — lo que llega desde la otra tabla tiene
+        que llegar CHICO. Y si los nombres de la clave difieren, renombrá uno
+        antes: la clave tiene que existir en los dos lados.
+
+    - id: E3-05
+      type: query
+      task: "El host SRV-FILE-01 escribió archivos. ¿Qué procesos se crearon en ese mismo host? Unificá las dos fuentes usando el host como clave."
+      expect: {rows: 2}
+      why: >-
+        DeviceFileEvents | where DeviceName == "SRV-FILE-01" | join
+        (DeviceProcessEvents) on DeviceName. Dos procesos en ese host. Cada
+        fila del resultado es una combinación de ambos lados.
+      variant:
+        task: "Unificá los archivos que escribió SRV-FILE-01 con los procesos de ese mismo host, usando el host como clave."
+
+    - id: E3-06
+      type: query
+      task: "Agrupá las conexiones de red en intervalos de 1 hora y contá cuántas hubo en cada uno."
+      expect: {rows: 4}
+      why: >-
+        DeviceNetworkEvents | summarize count() by bin(Timestamp, 1h). Cuatro
+        ventanas: 08h con 4, 09h con 2, 10h con 1 y 11h con 2. Cada fila es
+        una barra, no un evento.
+
+    - id: E3-07
+      type: query
+      task: "Por host, listá los destinos distintos que contactó y el total de conexiones que hizo."
+      expect: {rows: 4, columns: 3}
+      why: >-
+        DeviceNetworkEvents | summarize Destinos = dcount(RemoteIP), Total =
+        count() by DeviceName. Cuatro filas y tres columnas. Las dos
+        agregaciones juntas en el mismo summarize es el truco: PC-VENTAS-01
+        hizo 4 conexiones a 2 destinos distintos, el resto 2 o 1 a 1.
+
+    - id: E3-08
+      type: query
+      task: "Contá sólo las conexiones de red reales — sin incluir las consultas DNS. Dejá tres columnas: cuándo, en qué host y hacia qué IP."
+      expect: {rows: 5, columns: 3}
+      why: >-
+        DeviceNetworkEvents | where ActionType != "DnsQueryResponse" |
+        project Timestamp, DeviceName, RemoteIP. Cinco conexiones y tres
+        columnas: de los nueve eventos de red, cuatro son respuestas DNS.
+
+    - id: E3-09
+      type: text
+      task: "¿Qué pregunta resuelve un pivote que un filtro sólo no resuelve?"
+      keywords:
+        - ["dos fuentes", "dos tablas", "dos lados", "correlacion", "correlacionar", "unir", "join"]
+        - ["alrededor", "que mas paso", "qué más pasó", "mas alla", "más allá", "contexto"]
+        - ["ventana", "bin", "tiempo", "ritmo", "rafaga", "ráfaga"]
+        - ["distinto", "distintos", "dcount", "sin repetir"]
+      why: >-
+        B3 (note): un L1 responde la alerta que le llegó; un L2 pregunta
+        "¿qué más pasó alrededor?", y eso se hace pivoteando — unir dos
+        fuentes, trocear el tiempo para ver el ritmo, o contar lo distinto.
+        Un filtro sólo te acota dentro de una tabla.
+      variant:
+        task: "Un L2 pregunta «¿qué más pasó alrededor?». ¿Con qué tipo de operación se responde esa pregunta?"
+
+    - id: E3-10
+      type: text
+      task: "¿Cómo se lee cada fila del resultado de un `bin`, y por qué el span elegido cambia la pregunta?"
+      keywords:
+        - ["barra", "ventana"]
+        - ["span", "grande", "chico", "una hora", "5 minutos", "tamaño"]
+        - ["rafaga", "ráfaga", "patron", "patrón", "ritmo", "crece"]
+        - ["ya no es un evento", "no es un evento", "conteo"]
+      why: >-
+        C-bin: cada fila es una ventana con su conteo, una barra. Un span
+        chico ve la ráfaga, uno grande ve el día: muy grande aplana todo,
+        muy chico lo vuelve ruido. Elegir el span es elegir la pregunta.
+
+  # ══════════════════════════════════════════════════════════════════
+  # B4 — Criterio: ¿Qué hago con lo que encontré?
+  # ══════════════════════════════════════════════════════════════════
+  B4:
+    - id: E4-01
+      type: mc
+      question: "¿Qué es evidencia?"
+      options:
+        - "Lo que se deduce de los datos"
+        - "Lo que viste en los datos: hay una fila que lo dice"
+        - "Lo que completaste sin mirar"
+        - "La severidad que le puso la regla a la alerta"
+      answer: 1
+      why: >-
+        C-evidencia: evidencia es lo que viste en los datos ("el proceso
+        rundll32.exe se conectó a 185.x.x.x a las 09:42" — hay una fila que
+        lo dice). Lo que se deduce es inferencia, lo que completaste sin
+        mirar es supuesto.
+      variant:
+        question: "Si no podés señalar la fila que lo prueba, ¿qué es lo que estás escribiendo?"
+        options:
+          - "Evidencia"
+          - "Inferencia o supuesto"
+          - "Un veredicto"
+          - "Una alerta de severidad crítica"
+        answer: 1
+
+    - id: E4-02
+      type: mc
+      question: "Una alerta dice que 40 equipos contactaron un dominio sospechoso. ¿Cuántos hosts tenés comprometidos?"
+      options:
+        - "40, porque los 40 tocaron el dominio"
+        - "Ninguno confirmado: tenés 40 para investigar"
+        - "Sólo 1, porque siempre hay uno solo"
+        - "Los que la regla marcó como críticos"
+      answer: 1
+      why: >-
+        C-alcance: "¿cuántos tengo que investigar?" y "¿cuántos están
+        comprometidos?" son dos números distintos. Verificá antes de afirmar:
+        quizá 39 lo resolvieron por DNS y sólo uno completó la conexión.
+
+    - id: E4-03
+      type: mc
+      question: "¿Cuál de estos DISPARA escalado a respuesta a incidentes?"
+      options:
+        - "Que la alerta venga marcada como crítica"
+        - "Que el caso sea complicado y te dé inseguridad"
+        - "Una cuenta de servicio comprometida"
+        - "Mucho volumen de alertas idénticas"
+      answer: 2
+      why: >-
+        C-escalar: credenciales privilegiadas comprometidas disparan escalado
+        — esa cuenta toca todo lo que toca. La severidad la puso una regla,
+        no una investigación; el volumen es tuning; y no entender un binario
+        se resuelve investigando, no escalando.
+
+    - id: E4-04
+      type: mc
+      question: "¿Cuál de estos NO justifica escalar por sí sólo?"
+      options:
+        - "Exfiltración de datos en curso"
+        - "Ransomware con cifrado activo"
+        - "Que no conozcas la familia del malware encontrado"
+        - "Alcance más allá de tu autoridad: varios sitios o dominios"
+      answer: 2
+      why: >-
+        C-escalar: un caso contenido, con alcance verificado, se resuelve —
+        no conocer la familia es un problema de conocimiento, no un criterio
+        de decisión, y se resuelve investigando o pidiendo análisis.
+
+    - id: E4-05
+      type: query
+      task: "De cada ejecución de PowerShell, mostrá la hora, el host y la cuenta que la corrió."
+      expect: {rows: 3, columns: 3}
+      why: >-
+        DeviceProcessEvents | where ProcessCommandLine contains "powershell"
+        | project Timestamp, DeviceName, AccountName. Tres ejecuciones y tres
+        columnas: svc_backup en SRV-FILE-01, t.admin en PC-IT-03 y a.lopez en
+        PC-VENTAS-01.
+      variant:
+        task: "Listá cuándo, en qué host y con qué cuenta corrió cada ejecución de PowerShell."
+
+    - id: E4-06
+      type: query
+      task: "¿En qué equipos se escribieron archivos? Listá los hosts distintos."
+      expect: {rows: 2}
+      why: >-
+        DeviceFileEvents | distinct DeviceName. Dos hosts: PC-VENTAS-01 (el
+        temporal de WINWORD.EXE) y SRV-FILE-01 (el respaldo de robocopy).
+        Acá está el alcance de la señal.
+
+    - id: E4-07
+      type: query
+      task: "Por tipo de acción de red, contá cuántos eventos hubo."
+      expect: {rows: 2, columns: 2}
+      why: >-
+        DeviceNetworkEvents | summarize count() by ActionType. Dos grupos y
+        dos columnas: ConnectionSuccess con 5 y DnsQueryResponse con 4.
+
+    - id: E4-08
+      type: query
+      task: "Traé las cinco columnas de evidencia de cada ejecución de powershell.exe: cuándo, host, cuenta, PID y línea de comandos."
+      expect: {rows: 3, columns: 5}
+      why: >-
+        DeviceProcessEvents | where FileName =~ "powershell.exe" | project
+        Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine.
+        Tres ejecuciones y cinco columnas: la evidencia con la que se escribe
+        el informe.
+
+    - id: E4-09
+      type: text
+      task: "¿Qué tenés que poder mostrar para que lo que escribís sea evidencia y no inferencia?"
+      keywords:
+        - ["fila", "dato", "registro"]
+        - ["query", "consulta", "mostrar", "señalar", "senalar"]
+        - ["inferencia", "supuesto", "deduc", "sin mirar"]
+        - ["evidencia"]
+      why: >-
+        C-evidencia: la regla práctica al escribir es que si no podés señalar
+        la fila, no es evidencia — decilo igual, pero decilo como lo que es.
+        Las tres se escriben parecido y se actúan distinto.
+      variant:
+        task: "Contá cómo separarías evidencia de inferencia cuando escribís un informe."
+
+    - id: E4-10
+      type: text
+      task: "¿Qué llevás a IR cuando escalás un caso, y qué tenés verificado antes de hacerlo?"
+      keywords:
+        - ["evidencia", "que paso", "qué pasó"]
+        - ["verific", "que no"]
+        - ["conten", "contuv", "contuviste"]
+        - ["ir", "respuesta a incidentes", "que le pedis", "qué le pedís"]
+      why: >-
+        C-escalar: si escalás, llevá cuatro cosas — qué pasó (evidencia), qué
+        contuviste ya, qué verificaste y qué no, y qué le pedís a IR. Si no
+        podés completar la cuarta, probablemente todavía no es un escalado,
+        es una pregunta.
+
+  # ══════════════════════════════════════════════════════════════════
+  # B5 — Simulaciones de decisión: Te llega esto. ¿Qué hacés primero?
+  # ══════════════════════════════════════════════════════════════════
+  B5:
+    - id: E5-01
+      type: mc
+      question: "En una simulación, ¿cuántos pasos elegís de la lista?"
+      options:
+        - "Todos los que parezcan relevantes"
+        - "Cuatro de ocho"
+        - "Uno sólo, el más urgente"
+        - "Los que estén marcados como críticos"
+      answer: 1
+      why: >-
+        C-sim: elegís 4 de 8. La lista trae pasos de más — tardíos,
+        irrelevantes o directamente malos — y meter un paso que no va cuesta
+        tanto como ordenar mal. Descartar es parte del criterio.
+      variant:
+        question: "Antes de agarrar un chip, ¿qué hay que hacer?"
+        options:
+          - "Leer la situación entera"
+          - "Ordenar los chips de mayor a menor"
+          - "Escalar a IR"
+          - "Deshabilitar la cuenta mencionada"
+        answer: 0
+
+    - id: E5-02
+      type: mc
+      question: "El orden de los cuatro pasos elegidos es..."
+      options:
+        - "Una lista fija que hay que memorizar"
+        - "Restricciones «esto antes que aquello»: cualquier secuencia que las respete puntúa completo"
+        - "Alfabético, para no equivocarse"
+        - "De menor a mayor esfuerzo"
+      answer: 1
+      why: >-
+        C-sim y C-prioridad: el orden son restricciones, no una lista fija.
+        Cualquier orden de cuatro que respete los pares «esto antes que
+        aquello» puntúa completo, sin importar en qué casillero caiga cada
+        uno.
+
+    - id: E5-03
+      type: mc
+      question: "¿Por qué va primero lo que frena el daño?"
+      options:
+        - "Porque es lo más rápido de hacer"
+        - "Porque contener es la acción reversible y barata, y el daño sigue mientras dudás"
+        - "Porque IR lo pide siempre así"
+        - "Porque es el primer chip de la lista"
+      answer: 1
+      why: >-
+        C-prioridad: si algo está pasando en este minuto, primero va lo que
+        frena el daño — contener es la acción reversible y barata. Después se
+        investiga.
+
+    - id: E5-04
+      type: mc
+      question: "¿Qué paso NO debería entrar en los casilleros?"
+      options:
+        - "El que revela información"
+        - "El que frena el daño"
+        - "El que no revela información ni frena daño: cerrar, reiniciar, arreglar de una sin mirar"
+        - "El que verifica antes de afirmar"
+      answer: 2
+      why: >-
+        C-prioridad: si un paso no revela información ni frena daño — cerrar,
+        reiniciar, "arreglar" de una sin mirar — sobra: se siente productivo
+        y no aporta nada.
+
+    - id: E5-05
+      type: query
+      task: "Listá los procesos que lanzó un servicio de Windows: el padre es services.exe. Traé todos sus campos."
+      expect: {rows: 2}
+      why: >-
+        DeviceProcessEvents | where InitiatingProcessFileName contains
+        "services". Dos, ambos en SRV-FILE-01: powershell.exe (el respaldo
+        nocturno) y robocopy.exe. El padre es el campo que decide el
+        significado del proceso.
+      variant:
+        task: "¿Qué procesos lanzó services.exe? Traé todos sus campos."
+
+    - id: E5-06
+      type: query
+      task: "Encontrá los procesos cuya línea de comandos usa robocopy."
+      expect: {rows: 1}
+      why: >-
+        DeviceProcessEvents | where ProcessCommandLine contains "robocopy".
+        Uno sólo: el respaldo /MIR de las 10:40 en SRV-FILE-01, con la cuenta
+        svc_backup.
+
+    - id: E5-07
+      type: query
+      task: "Ordená los procesos del más antiguo al más reciente."
+      expect: {rows: 10, first_field: Timestamp, order: asc}
+      why: >-
+        DeviceProcessEvents | order by Timestamp asc. asc pone lo más viejo
+        primero: es el que usás para reconstruir una cadena de ataque, para
+        que la historia se lea en el orden en que ocurrió.
+
+    - id: E5-08
+      type: query
+      task: "Filtrá las conexiones de red del host PC-IT-03."
+      expect: {rows: 2}
+      why: >-
+        DeviceNetworkEvents | where DeviceName == "PC-IT-03". Dos eventos: la
+        respuesta DNS a 140.82.121.4 a las 11:14:50 y la conexión al puerto
+        443 a esa misma IP medio segundo después.
+
+    - id: E5-09
+      type: text
+      task: "Tu primer paso ante una alerta con varias a la vez: ¿qué mirás antes de mover un chip?"
+      keywords:
+        - ["situacion", "situación", "entera", "leer", "leé", "antes de agarrar"]
+        - ["alertas", "cuantas", "cuántas", "varias"]
+        - ["impacto", "dano", "daño", "donde esta", "dónde está"]
+        - ["orden", "priori", "relev"]
+      why: >-
+        C-sim: leé la situación entera antes de agarrar un chip — cuántas
+        alertas, qué impacto, dónde está el daño. El orden sale de ahí, no
+        del primer chip que ves.
+      variant:
+        task: "Te llegan tres alertas al mismo tiempo. ¿Qué hacés antes de elegir los cuatro pasos?"
+
+    - id: E5-10
+      type: text
+      task: "Contá cómo documentarías la decisión de una simulación: qué elegiste, qué descartaste y por qué."
+      keywords:
+        - ["eleg", "seleccion", "elegiste", "seleccionaste"]
+        - ["descart", "sobra", "irrelevante"]
+        - ["porque", "por que", "porqué", "justific", "razon", "razón"]
+        - ["orden", "antes que", "restriccion", "restricción", "pares"]
+      why: >-
+        C-sim y C-prioridad: elegir 4 de 8 es parte del criterio, así que el
+        registro tiene que mostrar qué elegiste, qué descartaste y por qué,
+        más el orden y los pares «esto antes que aquello» que lo sostienen.
+        Un informe se escribe con palabras que otro entiende.
