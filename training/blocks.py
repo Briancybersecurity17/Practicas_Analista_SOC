@@ -43,6 +43,7 @@ if str(ROOT) not in sys.path:
 
 import yaml  # noqa: E402
 
+import exam  # noqa: E402
 import track  # noqa: E402
 
 # Los `kind` que un ítem puede tener. Un kind desconocido es un error de
@@ -50,18 +51,25 @@ import track  # noqa: E402
 # pantallas después.
 KINDS = ("card", "exercise", "drill", "escalation", "simulation")
 
-# Qué bloques hay que completar para abrir el modo análisis.
+# Qué bloques gatean el modo análisis: LOS SEIS, cada uno con su examen
+# de cierre aprobado (spec 2026-12-10 §6).
 #
-# POR QUÉ B0 Y B1 Y NO MÁS: es la misma regla que ya aplicaba `progress_track`
-# con T0+T1 — "nadie debería ver una alerta antes de poder responderla" —
-# traducida a bloques. Subido de (B0, B1) a (B0..B3) el 2026-11-09: una
-# auditoría pedagógica (soc-mentor) encontró que el umbral viejo dejaba
-# entrar a un caso real sin haber tocado nunca agregación ni pivoteo, pese a
-# que este mismo archivo los llama "el umbral de L2" -- el alumno llegaba a
-# una alerta que exige `join`/`summarize` de entrada sin haberlos practicado
-# en un entorno de bajo riesgo. B4/B5 (criterio, TP/FP/escalado) siguen
-# opcionales: esa decisión se practica en vivo, con el ticket del caso real.
-GATE_BLOCKS = ("B0", "B1", "B2", "B3")
+# HISTORIA DEL UMBRAL, porque el error viejo no se olvida: era (B0, B1)
+# y una auditoría pedagógica (soc-mentor, 2026-11-09) encontró que dejaba
+# entrar a un caso real sin haber tocado nunca agregación ni pivoteo —
+# "nadie debería ver una alerta antes de poder responderla", la misma
+# regla que ya aplicaba `progress_track` con T0+T1, traducida a bloques.
+# Subió a (B0..B3) ese día. El 2026-12-10 sube a los seis: con los
+# exámenes de cierre, aprobar el de B4/B5 también es umbral, y la vieja
+# justificación de "B4/B5 siguen opcionales, esa decisión se practica en
+# vivo con el ticket del caso real" ya no sostiene el candado.
+#
+# Los pasos del camino ya no cuentan directamente para abrir el modo
+# análisis: lo que cuentan es cómo encadenan el camino. Desbloquean el
+# examen de su bloque (no se rinde un examen de un bloque incompleto) y
+# el Gate A encadena los bloques (el siguiente se abre con el anterior
+# completo y su examen aprobado).
+GATE_BLOCKS = ("B0", "B1", "B2", "B3", "B4", "B5")
 
 
 # ── Carga ──────────────────────────────────────────────────────────────
@@ -462,7 +470,7 @@ def all_items(doc=None):
 
 # ── El mapa del camino ─────────────────────────────────────────────────
 
-def block_map(doc, ctx, done):
+def block_map(doc, ctx, done, exams=None):
     """
     Los seis bloques con su avance. Es lo que pinta la pantalla.
 
@@ -471,12 +479,28 @@ def block_map(doc, ctx, done):
     `progress_track.json` y el de un drill en la sesión del lab — dos
     almacenamientos distintos que este módulo no tiene por qué conocer.
 
-    Un bloque `status: pending` (hoy B5) viaja con su aviso y sin ítems. Se
-    muestra en el mapa a propósito: que se vea lo que falta del camino es
-    información, y esconderlo haría que el alumno crea que terminó.
+    `exams` es `exam.summary(...)` (o None): trae las notas de los
+    exámenes de cierre. Con None todo bloque viaja con `exam: None` —
+    retrocompatible con cualquier caller que todavía no pase notas, y
+    además cierra el gate: sin datos de examen no se abre nada.
+
+    Por bloque ACTIVO:
+      block["exam"]    = None | {"best", "attempts", "passed",
+                                 "available", "reason"}
+      block["locked"]  = bool  (Gate A: el anterior completo y aprobado)
+      block["reason"]  = str | None (qué falta para destrabar)
+    Bloque `pending`: exam=None, locked=False, reason=None — fuera de los
+    cálculos igual que de `total_done`/`total_items`.
+    `mapped["final_exam"]` = None | {"best", "attempts", "passed",
+                                     "distinction", "available", "reason"}
+
+    Un bloque `pending` viaja con su aviso y sin ítems. Se muestra en el
+    mapa a propósito: que se vea lo que falta del camino es información,
+    y esconderlo haría que el alumno crea que terminó.
     """
     blocks = []
     total_done = total_items = 0
+    prev = None  # estado del último bloque activo visto (Gate A)
 
     for block in doc.get("blocks", []):
         items = []
@@ -487,6 +511,22 @@ def block_map(doc, ctx, done):
 
         count = sum(1 for i in items if i["done"])
         pending = block.get("status") == "pending"
+        # Un bloque sin ítems no está "completo": está pendiente. Sin esta
+        # distinción B5 contaría como terminado y el camino se vería hecho
+        # al 100% con un sexto del contenido sin construir.
+        complete = bool(items) and count == len(items)
+
+        if pending:
+            # Fuera de todo: sin examen, sin lock, y rompe la cadena del
+            # Gate A — no se puede exigir el examen de un bloque que no
+            # existe (spec §6, "Bloques pending").
+            locked, reason, exam_state = False, None, None
+            prev = None
+        else:
+            locked, reason = _gate_a(prev, block["id"], exams)
+            exam_state = _exam_state(block, complete, count, exams)
+            prev = {"id": block["id"], "complete": complete,
+                    "passed": bool(exam_state and exam_state["passed"])}
 
         blocks.append({
             "id": block["id"],
@@ -498,10 +538,10 @@ def block_map(doc, ctx, done):
             "items": items,
             "done": count,
             "total": len(items),
-            # Un bloque sin ítems no está "completo": está pendiente. Sin esta
-            # distinción B5 contaría como terminado y el camino se vería hecho
-            # al 100% con un sexto del contenido sin construir.
-            "complete": bool(items) and count == len(items),
+            "complete": complete,
+            "exam": exam_state,
+            "locked": locked,
+            "reason": reason,
         })
 
         if not pending:
@@ -512,6 +552,77 @@ def block_map(doc, ctx, done):
         "blocks": blocks,
         "done": total_done,
         "total": total_items,
+        "final_exam": _final_state(exams),
+    }
+
+
+def _exam_state(block, complete, count, exams):
+    """
+    El estado del examen de cierre de un bloque activo, o None sin datos.
+
+    `available` es que los estéchos del bloque estén todos hechos: no se
+    rinde un examen de un bloque incompleto. La nota (`best`) viaja igual
+    aunque no esté disponible — si el archivo la tiene, es real.
+    """
+    if exams is None:
+        return None
+
+    st = exams["exams"].get(block["id"]) or {
+        "best": None, "attempts": 0, "passed": False}
+
+    if complete:
+        reason = None
+    else:
+        faltan = len(block.get("items") or []) - count
+        reason = (f"Completá el paso restante de {block['id']}"
+                  if faltan == 1
+                  else f"Completá los {faltan} pasos de {block['id']}")
+
+    return {
+        "best": st["best"],
+        "attempts": st["attempts"],
+        "passed": st["passed"],
+        "available": complete,
+        "reason": reason,
+    }
+
+
+def _gate_a(prev, block_id, exams):
+    """
+    Gate A: el bloque se destraba con el anterior completo y su examen
+    aprobado (spec §6). Comportamiento nuevo — hoy no hay bloqueo
+    secuencial entre bloques.
+
+    `prev` es None cuando no hay anterior (B0 nunca está locked) o cuando
+    el anterior era `pending` (no se le puede exigir examen a un bloque
+    que no existe).
+    """
+    if prev is None:
+        return False, None
+    if not prev["complete"]:
+        return True, f"Completá {prev['id']} y aprobá su examen (70%)"
+    if not prev["passed"]:
+        # Sin datos de examen (`exams=None`) también cae acá: lo que no
+        # se puede verificar no se aprueba.
+        return True, f"Aprobá el examen de {prev['id']} (70%)"
+    return False, None
+
+
+def _final_state(exams):
+    """El examen final B6, o None si no hay datos de examen."""
+    if exams is None:
+        return None
+
+    fin = exams.get("final") or {
+        "best": None, "attempts": 0, "passed": False, "distinction": False}
+
+    # Disponible con los 6 exámenes de módulo aprobados (spec §6).
+    disponible = exams["passed_modules"] >= len(exam.BLOCKS)
+    return {
+        **fin,
+        "available": disponible,
+        "reason": None if disponible
+        else f"Aprobá los {len(exam.BLOCKS)} exámenes de módulo (70%)",
     }
 
 
@@ -534,37 +645,63 @@ def resume_item(mapped):
 
 def gate(mapped):
     """
-    ¿Puede entrar al modo análisis?
+    ¿Puede entrar al modo análisis? (Gate B)
 
     Devuelve el estado completo, no un booleano: la pantalla tiene que poder
     decir QUÉ falta. Un candado sin explicación es el mismo problema de
     onboarding con otra cara.
-    """
-    missing = []
-    required = 0
-    for block in mapped["blocks"]:
-        if block["id"] not in GATE_BLOCKS:
-            continue
-        required += block["total"]
-        for item in block["items"]:
-            if not item["done"]:
-                missing.append(item["id"])
 
-    titles = [b["title"].lower() for b in mapped["blocks"]
-              if b["id"] in GATE_BLOCKS]
+    Ya no cuenta ítems, cuenta NOTAS: el Gate A encadena el camino (para
+    tomar el examen de B1 hay que haber terminado B1 entero), así que
+    "6 exámenes >= 70% implica todos los pasos hechos". Lo que falta se
+    dice en texto legible — "examen de B2 sin aprobar (mejor 50%, falta
+    70%)" — y no en ids de paso que el alumno tiene que traducir.
+    """
+    activos = [b for b in mapped["blocks"]
+               if b["id"] in GATE_BLOCKS and not b["pending"]]
+
+    missing = []
+    done = 0
+    for block in activos:
+        st = block.get("exam")
+        if st is not None and st["passed"]:
+            done += 1
+        else:
+            # Sin datos (`exam is None`) cuenta como sin rendir: lo que
+            # no se puede verificar no se aprueba.
+            missing.append(_falta(f"examen de {block['id']}",
+                                 st and st["best"], exam.PASS_MODULE))
+
+    fin = mapped.get("final_exam")
+    if fin is not None and fin["passed"]:
+        done += 1
+    else:
+        missing.append(_falta("examen final", fin and fin["best"],
+                              exam.PASS_FINAL))
+
+    # 6 módulos + el final. Los `pending` no gatean ni son gateados.
+    required = len(activos) + 1
 
     return {
-        "open": not missing,
+        "open": done == required,
         "missing": missing,
         "required": required,
-        "done": required - len(missing),
-        "blocks": list(GATE_BLOCKS),
-        "titles": titles,
+        "done": done,
+        "blocks": [b["id"] for b in activos],
+        "titles": [b["title"].lower() for b in activos],
         "why": (
             "Nadie debería ver una alerta antes de poder responderla. "
-            f"Completá {' y '.join(titles)} y se abre el modo análisis."
+            f"Aprobá los {len(activos)} exámenes de módulo y el final, "
+            "y se abre el modo análisis."
         ),
     }
+
+
+def _falta(etiqueta, best, umbral):
+    """El mensaje de `missing`: sin rendir, o sin aprobar con la nota."""
+    if best is None:
+        return f"{etiqueta} sin rendir (falta {umbral}%)"
+    return f"{etiqueta} sin aprobar (mejor {best}%, falta {umbral}%)"
 
 
 def validate(doc=None, ctx=None):

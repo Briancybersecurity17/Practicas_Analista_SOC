@@ -95,6 +95,7 @@ import interview  # noqa: E402  (raíz del repo: el mismo módulo que el CLI)
 import interview_levels  # noqa: E402  (training/: pools por nivel)
 import interview_ai  # noqa: E402  (engine: capa opcional de IA, spec 2026-12-08)
 import ticket  # noqa: E402
+import exam  # noqa: E402  (training/: notas de los exámenes de cierre)
 import track  # noqa: E402
 import playbook  # noqa: E402
 import scoring as evaluator_scoring  # noqa: E402  (engine/evaluator/scoring.py)
@@ -615,7 +616,8 @@ def _analysis_gate_error(path, headers):
         return None
     try:
         doc, ctx = _pathway()
-        mapped = pathway.block_map(doc, ctx, _progress().done)
+        mapped = pathway.block_map(doc, ctx, _progress().done,
+                                   exams=_exams())
         gate = pathway.gate(mapped)
     except Exception:  # noqa: BLE001
         return None
@@ -1356,7 +1358,7 @@ def api_training_blocks(_payload):
     """El camino completo: seis bloques con su avance. Sin respuestas."""
     doc, ctx = _pathway()
     prog = _progress()
-    mapped = pathway.block_map(doc, ctx, prog.done)
+    mapped = pathway.block_map(doc, ctx, prog.done, exams=_exams())
     return {
         "ok": True,
         "blocks": mapped["blocks"],
@@ -1364,6 +1366,9 @@ def api_training_blocks(_payload):
         "total": mapped["total"],
         "resume": pathway.resume_item(mapped),
         "gate": pathway.gate(mapped),
+        # Las notas de exámenes para pintar el estado de cada bloque
+        # (mejor nota, disponibilidad) sin un segundo request.
+        "exams": _exams(),
     }
 
 
@@ -2171,6 +2176,23 @@ def interview_path():
     # Se resuelve al llamar (no al importar) para que un test pueda
     # sandboxear `PROGRESS`, igual que la sesión.
     return PROGRESS / "interview.json"
+
+
+def exams_path():
+    # Mismo molde que `interview_path`: resuelto al llamar, para que el
+    # sandbox del harness (PROGRESS temporal) también aísle las notas.
+    return PROGRESS / "exam.json"
+
+
+def _exams():
+    """
+    El resumen de notas de exámenes para los gates y el payload.
+
+    Best-effort al doble: `exam.load` ya devuelve vacío si el archivo no
+    existe o está roto, así que esto nunca tira — el gate cerrado es la
+    consecuencia, no una excepción.
+    """
+    return exam.summary(exam.load(exams_path()))
 
 
 def _interview_question(qid):
