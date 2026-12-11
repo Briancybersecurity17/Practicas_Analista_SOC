@@ -2370,6 +2370,92 @@ def api_interview_rubric(payload):
     return {"ok": True, "rubric": interview.load_bank()["rubric"]}
 
 
+# ── Exámenes de cierre (spec 2026-12-10 §9) ────────────────────────────
+# Molde de los endpoints de entrevista: el server manda sólo lo que el
+# alumno ve (`exam.public_question`) y corrige SIEMPRE del lado server
+# (`build` + `grade` de nuevo en /answer): lo que manda el cliente es
+# la respuesta, nunca la nota. En exam.json sólo queda la nota — ni las
+# respuestas ni el texto escrito (spec §9).
+
+def _exam_block(payload):
+    """`(block, None)` si el block existe; `(None, ok:false)` si no."""
+    block = payload.get("block")
+    if block not in exam.BLOCKS + (exam.FINAL,):
+        return None, {"ok": False,
+                      "error": f"Examen desconocido: {block!r}. Válidos: "
+                               + ", ".join(exam.BLOCKS + (exam.FINAL,))}
+    return block, None
+
+
+def _exam_disponible(block):
+    """`None` si se puede rendir; `ok:false` con el motivo si no."""
+    doc, ctx = _pathway()
+    mapped = pathway.block_map(doc, ctx, _progress().done, exams=_exams())
+    if block == exam.FINAL:
+        estado = mapped["final_exam"]
+    else:
+        estado = next((b["exam"] for b in mapped["blocks"]
+                       if b["id"] == block), None)
+    if estado is not None and estado["available"]:
+        return None
+    return {"ok": False,
+            "error": (estado or {}).get("reason") or "Examen no habilitado."}
+
+
+def api_exam_start(payload):
+    """Las preguntas del examen, SIN las claves (spec §9)."""
+    block, err = _exam_block(payload)
+    if err:
+        return err
+    bloqueo = _exam_disponible(block)
+    if bloqueo:
+        return bloqueo
+
+    built = exam.build(exam.load_bank(), block)
+    resumen = _exams()
+    registro = (resumen["exams"][block] if block != exam.FINAL
+                else (resumen["final"] or {}))
+    return {"ok": True, "block": block,
+            "questions": [exam.public_question(q) for q in built],
+            "best": registro.get("best"),
+            "attempts": registro.get("attempts")}
+
+
+def api_exam_answer(payload):
+    """
+    Corrige en el server y guarda SÓLO la nota.
+
+    No confía en el cliente: rehace `build` + `grade` acá. Un valor que
+    no es número o una query a medias es una respuesta mala, no un 500
+    (`grade` nunca lanza).
+    """
+    block, err = _exam_block(payload)
+    if err:
+        return err
+    bloqueo = _exam_disponible(block)
+    if bloqueo:
+        return bloqueo
+
+    answers = payload.get("answers") or []
+    stack = payload.get("stack") or "kql"
+    built = exam.build(exam.load_bank(), block)
+    engine = _training_engine(stack)
+    result = exam.grade(built, answers, engine, block)
+
+    data = exam.load(exams_path())
+    exam.record_attempt(data, block, result["score"], result["right"],
+                        result["total"])
+    exam.save(data, exams_path())
+    return {"ok": True, "result": result, "exams": exam.summary(data)}
+
+
+def api_exam_history(_payload):
+    """Resumen + intentos (sólo notas; las respuestas jamás se guardan)."""
+    data = exam.load(exams_path())
+    return {"ok": True, "exams": exam.summary(data),
+            "attempts": data["exams"]}
+
+
 # ── ◆ Academia (spec §3.2/§5, plan Task 4) ─────────────────────────────
 # El catálogo GET sale sanitizado (public_view censura answer/suspicious/
 # teach) y el juez sólo se habla por POST: la respuesta de corrección es
@@ -2599,6 +2685,11 @@ ROUTES = {
     "/api/interview/round-summary": api_interview_round_summary,
     "/api/interview/history": api_interview_history,
     "/api/interview/rubric": api_interview_rubric,
+    # Exámenes de cierre (spec 2026-12-10 §9): /answer y /start escriben
+    # (la nota va a exam.json); sólo /history va en READ_ONLY.
+    "/api/exam/start": api_exam_start,
+    "/api/exam/answer": api_exam_answer,
+    "/api/exam/history": api_exam_history,
     # Monitoring + Case Management + Playbook
     "/api/monitoring/alerts": api_monitoring_alerts,
     "/api/monitoring/create-ticket": api_monitoring_create_ticket,
@@ -2641,6 +2732,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/progress/profile",
              "/api/interview/next", "/api/interview/history",
              "/api/interview/rubric",
+             "/api/exam/history",
              "/api/academy",
              "/api/academy/mixed",
              "/api/monitoring/alerts", "/api/playbook/get")

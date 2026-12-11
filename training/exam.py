@@ -195,6 +195,24 @@ def grade(built, answers, engine, block):
 
 # ── Almacenamiento: progress/<perfil>/exam.json ────────────────────────
 
+def public_question(q):
+    """
+    Lo que el alumno ve ANTES de responder: nada que delate la respuesta.
+
+    Whitelist, no blacklist: un campo nuevo del banco que alguien agregue
+    sin acordarse de la frontera queda afuera por defecto, no se filtra
+    al DOM. Las claves (`answer`, `why`, `expect`, `keywords`,
+    `min_hits`) y el enunciado de la variante salen recién en
+    `/api/exam/answer`, post-respuesta (spec §9).
+    """
+    salida = {k: q.get(k) for k in ("id", "type", "module",
+                                    "question", "task")
+              if k in q}
+    if "options" in q:
+        salida["options"] = q["options"]
+    return salida
+
+
 def load(path):
     """
     El progreso de exámenes, o vacío si no hay — o si está roto.
