@@ -7,7 +7,19 @@ una rúbrica explícita de nivel L2.
 
 No es un curso ni un quiz. Es un simulador con consecuencias.
 
-El diseño completo está en [SPEC.md](SPEC.md).
+## Stack
+
+- **Python 3** (probado con 3.11): el servidor es stdlib pura
+  (`http.server`), sin frameworks web. **Única dependencia: PyYAML**
+  (`pip install pyyaml`).
+- **Motor de queries propio** — lexer y parsers KQL y SPL hechos para
+  este proyecto (`engine/query/`): no necesita ningún SIEM real.
+- **Consola web en HTML/CSS/JS vanilla** — sin frameworks ni build step;
+  se sirve desde el mismo servidor Python.
+- **Three.js vendorizado** para el edificio 3D de la Organización ACME
+  (`assets/`), sin CDN.
+- **Cero servicios externos**: sin internet, sin cuentas y sin API keys
+  para arrancar — todo son archivos YAML locales.
 
 ---
 
@@ -34,22 +46,15 @@ ACME.
 | 10 | Tiempo real simulado + de CTI a control | ✅ 76/76 |
 | 11 | Simulacro de entrevista técnica | ✅ 97/97 |
 
-**El spec está completo: 7464/7464 verificaciones en 96 suites.**
-
-```bash
-python test_all.py
-```
-
-Plan completo en [SPEC.md §17](SPEC.md).
-
-> **SPEC-v2 / v2.5 — app y Organización ACME:** la tabla de arriba cubre
-> solo la SPEC **v1**. El estado de las rondas v2+ y **todo el pendiente
-> priorizado** vive en [`docs/BACKLOG.md`](docs/BACKLOG.md) (fuente única
-> de verdad) y [`docs/handlers/estado-detallado.md`](docs/handlers/estado-detallado.md).
+> La tabla cubre la SPEC v1. Las rondas siguientes (app, Organización
+> ACME, exámenes de entrenamiento) también están entregadas y jugables.
 
 ---
 
 ## Jugar un incidente
+
+Requisitos: **Python 3** y **PyYAML** (`pip install pyyaml`). Nada más —
+sin internet, sin cuentas, sin API keys.
 
 En la consola, que es como se parece a un SOC:
 
@@ -141,7 +146,7 @@ Cuatro cosas que no son decoración:
 
 **Los eventos no salen del proceso de Python.** El navegador recibe el
 metadato público del escenario y las filas de la query que escribiste, nada
-más. Es el requisito de [SPEC §15.3](SPEC.md): si la clave estuviera en el
+más. Es el requisito de la frontera de aislamiento (SPEC §15.3): si la clave estuviera en el
 DOM, estaría filtrada. Verificado volcando las 4 tablas completas por HTTP
 —214 KB— y buscando los campos de la clave en la respuesta cruda: cero.
 
@@ -178,22 +183,6 @@ llegás por otro camino, vale igual.
 | **T0** | Dónde vive cada dato: tablas, sourcetypes, nombres de campo |
 | **T1** | `where` · `project` · `order by` · `summarize` · `distinct` · rangos de tiempo |
 | **T2** | `join` y `bin()` — el umbral técnico de L2 |
-
----
-
-## Verificar
-
-```bash
-python test_all.py              # las 96 suites, 7464 verificaciones
-python test_all.py --fast       # sin la consola (la más lenta)
-```
-
-**7464 verificaciones.** Los tests son parte del método, no un agregado:
-encontraron errores míos en casi todas las fases — que Defender no tiene
-tabla DNS, dos ejercicios mal contados, la matriz de acción mal escalonada,
-el señuelo que faltaba en el corpus benigno, un adversario que usaba
-credenciales que nunca había robado — y en varios casos resolvieron
-preguntas de diseño que el spec tenía abiertas.
 
 ---
 
@@ -466,7 +455,7 @@ Operador no soportado: 'union'
 ```
 
 El mapeo error→ejercicio es **código determinista**, no criterio mío: un
-error de `join` siempre manda al ejercicio de `join`, y el test lo verifica
+error de `join` siempre manda al ejercicio de `join`, y está verificado
 produciendo los errores con el motor real.
 
 Y al revés: T1 completo desbloquea el andamiaje S2, y **T2 se exige para los
@@ -524,7 +513,7 @@ Hay **tres caminos de evaluación** que conviven sin pisarse:
    lanza un **subagente evaluador con contexto limpio**, el único que
    puede leer `answer-key.yaml` en una conversación con Claude —
    leerlo él contaminaría el resto de la sesión
-   ([SPEC §4.2.5](SPEC.md)).
+   (frontera SPEC §4.2.5).
 3. **Exportar** — el botón *Exportar para evaluación* arma un paquete
    (informe + clave + rúbrica + instrucciones) para pegar en claude.ai
    gratis, sin Claude Code ni API. Es el único lugar donde la clave sale
@@ -578,8 +567,7 @@ con un profesor que conoce el material del lab:
   *Opciones*, se guardan en tu `progress/` (gitignored, permisos
   restringidos) y jamás se muestran completas.
 - **La clave de ningún escenario entra nunca en su contexto** — la
-  misma frontera de aislamiento del motor SIEM
-  ([SPEC §4.2](SPEC.md)), con el blindaje contra prompt injection como
+  misma frontera de aislamiento del motor SIEM (SPEC §4.2), con el blindaje contra prompt injection como
   segunda capa, no como defensa principal.
 
 **Enseña, no pone nota.** Evaluar es trabajo del evaluador (arriba);
@@ -672,11 +660,9 @@ training/        KQL/SPL desde cero, drills, escalado, entrevista
 detection/       ejercicios Sigma y de CTI→control
 benign-corpus/   actividad normal, para medir falsos positivos
 rubrics/         criterios de evaluación versionados
-agents/          definición del subagente evaluador
 templates/       plantillas de informe e handoff
-docs/            BACKLOG, specs, planes y el detalle por fase
-portfolio/       artefactos publicables (se llenan al cerrar casos)
-progress/        tracking privado
+portfolio/       artefactos publicables (se llenan al cerrar casos; local)
+progress/        tracking privado (local)
 ```
 
 ### Todos los comandos
@@ -698,7 +684,6 @@ python interview.py --full      # entrevista técnica
 
 python bridge.py --stuck        # en qué me trabé
 python progress.py              # mis huecos
-python test_all.py              # las 96 suites
 ```
 
 ---
@@ -709,7 +694,7 @@ python test_all.py              # las 96 suites
 python close.py --publish
 ```
 
-Principio de [§14bis.1](SPEC.md): **nada se construye aparte para el
+Principio de diseño del portafolio: **nada se construye aparte para el
 portfolio.** Cada cierre emite dos salidas — la evaluación privada (tus
 huecos, tu brecha de auto-evaluación) y el **artefacto público**: tu trabajo,
 sin las notas del ejercicio.
@@ -739,3 +724,15 @@ al escribir queries.
 Un usuario sin experiencia en SIEM arranca en `tool_track: T0`,
 `query_scaffold: S3` — recibe la query completa explicada y va bajando el
 andamiaje a medida que progresa.
+
+---
+
+## Uso y condiciones
+
+Este proyecto se publica para que **cualquiera pueda usarlo**: clonalo,
+corralo y usalo para aprender o enseñar análisis SOC.
+
+**No está permitido modificar el proyecto ni lucrar con él.** Sin
+versiones derivadas, sin venta, sin servicios pagados basados en él ni
+inclusión en productos comerciales. El código se ofrece tal cual, para
+uso libre de aprendizaje.
