@@ -2976,24 +2976,25 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    sc = LAB.scenario
     stack = LAB.config["stack"]
-    level, origin = scaffold_level(LAB.config)
 
     # Precalentar: que la primera query del analista no pague el renderizado.
     engine = LAB.engine(stack)
     for source in engine.available_sources():
         engine.rows_for_source(source)
 
+    # El título presenta el PROYECTO, no el escenario activo: el caso
+    # ya se ve al entrar a la consola, y el banner quedaba desactualizado
+    # cada vez que el puntero cambiaba (2026-12-11, pedido de Brian).
     print(f"\n{'=' * 68}")
-    print(f"  CONSOLA SOC — {sc['id']} · {sc['title']}")
+    print("  CONSOLA SOC — Práctica de Analista SOC")
     print(f"{'=' * 68}\n")
-    print(f"    stack {stack.upper()}  ·  modo {LAB.config['mode']}  ·  "
-          f"{LAB.config['tool_track']}/{level} ({origin})")
-    print(f"\n    →  http://{HOST}:{PORT}\n")
-    print("    Los eventos NO salen de este proceso (§15.3). El navegador")
-    print("    solo recibe las filas de las queries que escribís.\n")
-    print("    Ctrl+C para cortar.\n")
+    print("  Entrenamiento con exámenes por módulo, investigación de casos")
+    print("  reales en una empresa ficticia (ACME) y entrevistas técnicas.")
+    print("  Los eventos viven en este proceso: el navegador sólo recibe")
+    print("  las filas de las queries que escribís (§15.3).\n")
+    print(f"  →  http://{HOST}:{PORT}\n")
+    print("  Ctrl+C para cortar.\n")
 
     # El primer load de la consola dispara un burst de ~15 estáticos
     # (three + addons + GLB) contra este HTTPServer single-thread: con el
