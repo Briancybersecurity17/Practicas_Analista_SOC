@@ -113,8 +113,9 @@ def pick_round(questions, kind=None, rng=random, avoid=()):
     """Hasta 2 por tipo, al azar, barajadas, máximo 5 (`--full`).
 
     Las de `avoid` (la ronda anterior) se usan de último: primero se
-    llenan los cupos por tipo con preguntas frescas y sólo se repite
-    una si ese tipo no tiene otra disponible."""
+    llenan los cupos por tipo con preguntas frescas, y sólo se repite
+    si con lo fresco no llega la ronda completa — el cupo de un tipo
+    no justifica repetir una pregunta recién respondida."""
     # Una ronda realista mezcla tipos: las entrevistas no agrupan.
     avoid = set(avoid)
     by_kind = {}
@@ -125,11 +126,25 @@ def pick_round(questions, kind=None, rng=random, avoid=()):
         pool = by_kind.get(k, [])
         take = min(2, len(pool))
         fresh = [q for q in pool if q["id"] not in avoid]
-        seen = [q for q in pool if q["id"] in avoid]
-        chosen = rng.sample(fresh, min(take, len(fresh)))
-        if len(chosen) < take:
-            chosen += rng.sample(seen, min(take - len(chosen), len(seen)))
-        picked += chosen
+        picked += rng.sample(fresh, min(take, len(fresh)))
+    # Banco chico: si con frescas no llega a 5, recién ahí se repite —
+    # y sólo lo necesario para completar la ronda, respetando el cupo
+    # de 2 por tipo (la ronda completa gana: "repetir 2 es aritmética").
+    if len(picked) < 5:
+        vistos = {q["id"] for q in picked}
+        for k in KINDS:
+            if len(picked) >= 5:
+                break
+            pool = by_kind.get(k, [])
+            take = min(2, len(pool))
+            ya = sum(1 for q in picked if q["kind"] == k)
+            seen = [q for q in pool if q["id"] in avoid
+                    and q["id"] not in vistos]
+            faltan = min(take - ya, 5 - len(picked), len(seen))
+            if faltan > 0:
+                elegidas = rng.sample(seen, faltan)
+                picked += elegidas
+                vistos.update(q["id"] for q in elegidas)
     rng.shuffle(picked)
     return picked[:5]
 
