@@ -1506,7 +1506,9 @@ async function openExam(blockId) {
     phase: "portada",
     questions: r.questions || [],
     best: (r.best === undefined) ? null : r.best,
-    intentos: Array.isArray(r.attempts) ? r.attempts.length : 0,
+    // `summary()` manda attempts como ENTERO (la cantidad); leerlo como
+    // lista dejaba la portada en "intentos: 0" para siempre.
+    intentos: typeof r.attempts === "number" ? r.attempts : 0,
     index: 0,
     answers: {},
     result: null,

@@ -91,6 +91,12 @@ def validate(bank=None):
     if not isinstance(exams, dict):
         return problemas
 
+    # Los seis módulos tienen que estar: sin uno, build() reventaría a
+    # mitad de un examen en vez de nombrar el hueco acá (§0.1bis).
+    for bloque in BLOCKS:
+        if bloque not in exams:
+            problemas.append(f"falta el modulo {bloque} en exams")
+
     # Ids vistos, con el bloque donde aparecieron: un id repetido entre
     # módulos haría que el historial pisara el de otro examen.
     vistos = {}
@@ -233,6 +239,10 @@ def load(path):
 
     data.setdefault("version", 1)
     data.setdefault("exams", {})
+    # Forma rara a mano: un `exams` que no es mapa haría reventar al
+    # resumen con un AttributeError — best-effort o nada (§0.1bis).
+    if not isinstance(data["exams"], dict):
+        data["exams"] = {}
     return data
 
 

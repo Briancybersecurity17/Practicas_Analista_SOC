@@ -2441,7 +2441,9 @@ def api_exam_answer(payload):
         return bloqueo
 
     answers = payload.get("answers") or []
-    stack = payload.get("stack") or "kql"
+    # Stack validado por el helper de todo el bloque de entrenamiento: un
+    # valor inventado cae al del laboratorio en vez de reventar el request.
+    stack = _training_stack(payload)
     built = exam.build(exam.load_bank(), block)
     engine = _training_engine(stack)
     result = exam.grade(built, answers, engine, block)

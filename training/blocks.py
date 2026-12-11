@@ -499,6 +499,7 @@ def block_map(doc, ctx, done, exams=None):
     y esconderlo haría que el alumno crea que terminó.
     """
     blocks = []
+    activos = []
     total_done = total_items = 0
     prev = None  # estado del último bloque activo visto (Gate A)
 
@@ -545,6 +546,8 @@ def block_map(doc, ctx, done, exams=None):
         })
 
         if not pending:
+            if block["id"] in GATE_BLOCKS:
+                activos.append(block["id"])
             total_done += count
             total_items += len(items)
 
@@ -552,7 +555,7 @@ def block_map(doc, ctx, done, exams=None):
         "blocks": blocks,
         "done": total_done,
         "total": total_items,
-        "final_exam": _final_state(exams),
+        "final_exam": _final_state(exams, activos),
     }
 
 
@@ -608,21 +611,31 @@ def _gate_a(prev, block_id, exams):
     return False, None
 
 
-def _final_state(exams):
-    """El examen final B6, o None si no hay datos de examen."""
+def _final_state(exams, activos=None):
+    """
+    El examen final B6, o None si no hay datos de examen.
+
+    `activos` son los ids de los bloques que gatean (los no pending).
+    Un bloque pending no exige examen ni gatea a nadie (spec §6): si el
+    final exigiera los 6 exámenes con uno pending, el Gate B quedaría
+    cerrado para siempre — se habilita con todos los ACTIVOS aprobados.
+    """
     if exams is None:
         return None
 
     fin = exams.get("final") or {
         "best": None, "attempts": 0, "passed": False, "distinction": False}
 
-    # Disponible con los 6 exámenes de módulo aprobados (spec §6).
-    disponible = exams["passed_modules"] >= len(exam.BLOCKS)
+    exigidos = list(exam.BLOCKS) if activos is None else list(activos)
+    modulos = exams.get("exams") or {}
+    aprobados = sum(1 for b in exigidos
+                    if (modulos.get(b) or {}).get("passed"))
+    disponible = aprobados >= len(exigidos)
     return {
         **fin,
         "available": disponible,
         "reason": None if disponible
-        else f"Aprobá los {len(exam.BLOCKS)} exámenes de módulo (70%)",
+        else f"Aprobá los {len(exigidos)} exámenes de módulo (70%)",
     }
 
 
