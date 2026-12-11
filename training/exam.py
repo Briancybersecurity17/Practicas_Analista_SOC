@@ -13,6 +13,8 @@ examen se corrige en memoria y lo único que persiste es la mejor nota.
 Correr:  python training/test_exam.py
 """
 
+import json
+from datetime import datetime, timezone
 from math import ceil
 from pathlib import Path
 
@@ -188,6 +190,122 @@ def grade(built, answers, engine, block):
         # La distinción es sólo del final: en un módulo no existe.
         "distinction": block == FINAL and score >= DISTINCTION,
         "items": items,
+    }
+
+
+# ── Almacenamiento: progress/<perfil>/exam.json ────────────────────────
+
+def load(path):
+    """
+    El progreso de exámenes, o vacío si no hay — o si está roto.
+
+    Best-effort: un JSON corrupto no puede cerrar el camino (SPEC-v2
+    §0.1bis). Si se perdió el archivo, el alumno rinde de nuevo: pierde
+    la nota, no el camino.
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        # ValueError cubre el JSON inválido (JSONDecodeError) y hasta el
+        # archivo guardado en un encoding que no se puede decodificar.
+        return {"version": 1, "exams": {}}
+
+    if not isinstance(data, dict):
+        return {"version": 1, "exams": {}}
+
+    data.setdefault("version", 1)
+    data.setdefault("exams", {})
+    return data
+
+
+def save(data, path):
+    """Escribe el progreso en UTF-8 sin BOM y con LF. Sólo notas."""
+    texto = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    # write_bytes: write_text traduciría el \n a \r\n en Windows.
+    Path(path).write_bytes(texto.encode("utf-8"))
+
+
+def record_attempt(data, block, score, right, total, ts=None):
+    """
+    Agrega un intento y recalcula la mejor nota. Devuelve `data`.
+
+    Guarda SÓLO la nota: ni las respuestas ni el texto que escribió el
+    alumno (spec §7). `best` se recalcula de TODOS los intentos con max,
+    así un intento peor nunca puede bajar la nota.
+    """
+    if ts is None:
+        ts = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    exams = data.setdefault("exams", {})
+    registro = exams.get(block)
+    if not isinstance(registro, dict):
+        registro = {"best": None, "attempts": []}
+        exams[block] = registro
+
+    intentos = registro.setdefault("attempts", [])
+    if not isinstance(intentos, list):
+        intentos = registro["attempts"] = []
+
+    intentos.append({"ts": ts, "score": score, "right": right,
+                     "total": total})
+    registro["best"] = best(data, block)
+    return data
+
+
+def best(data, block):
+    """
+    La mejor nota de un examen, o None si nunca se rindió.
+
+    Se recalcula de los intentos (no se le cree al campo `best` de un
+    archivo a mano): es lo que hace que un intento peor no pueda bajar
+    la nota.
+    """
+    registro = (data.get("exams") or {}).get(block)
+    if not isinstance(registro, dict):
+        return None
+    puntajes = [i["score"] for i in registro.get("attempts") or []
+                if isinstance(i, dict) and isinstance(i.get("score"), int)]
+    return max(puntajes) if puntajes else None
+
+
+def summary(data):
+    """
+    Estado de todo el camino de exámenes, para los gates y la pantalla.
+
+    Los módulos SIN intentos aparecen igual (`best: None`, `attempts: 0`,
+    `passed: False`): itera BLOCKS y tolera que falte un bloque en el
+    archivo — Task 6 construye resúmenes a mano con sólo un módulo y no
+    puede reventar.
+    """
+    exams = data.get("exams") or {}
+
+    modulos = {}
+    for b in BLOCKS:
+        registro = exams.get(b)
+        registro = registro if isinstance(registro, dict) else {}
+        puntaje = best(data, b)
+        modulos[b] = {
+            "best": puntaje,
+            "attempts": len(registro.get("attempts") or []),
+            "passed": puntaje is not None and puntaje >= PASS_MODULE,
+        }
+
+    final_reg = exams.get(FINAL)
+    if not isinstance(final_reg, dict):
+        final = None
+    else:
+        puntaje = best(data, FINAL)
+        final = {
+            "best": puntaje,
+            "attempts": len(final_reg.get("attempts") or []),
+            "passed": puntaje is not None and puntaje >= PASS_FINAL,
+            "distinction": puntaje is not None and puntaje >= DISTINCTION,
+        }
+
+    return {
+        "exams": modulos,
+        "passed_modules": sum(1 for m in modulos.values() if m["passed"]),
+        "final": final,
     }
 
 
