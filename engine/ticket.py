@@ -81,8 +81,9 @@ def ensure_ticket(session):
 
     `alert_id` y `playbook_progress` (Monitoring, 2026-10-14): qué alerta
     del catálogo es este ticket, y el historial append-only de lo que el
-    analista fue respondiendo en el playbook. `reopen()` NO los toca —
-    reabrir corrige el veredicto, no borra lo que ya se investigó.
+    analista fue respondiendo en el playbook. `ensure_ticket()` NO los
+    toca — migrar una sesión vieja no es reiniciar el intento. Quién los
+    limpia de vuelta es `restart()`, cuando se juega todo desde cero.
     """
     session.setdefault("ticket", {
         "status": "new",
@@ -159,23 +160,49 @@ def submit_verdict(session, verdict, reason):
     return {"ok": True, "ticket": t}
 
 
-def reopen(session):
+def restart(session):
     """
-    Reabrir un ticket cerrado.
+    Reiniciar un ticket cerrado: la alerta vuelve a empezar desde cero.
 
     Existe por la misma razón que `/api/timeline/remove` existe: el
-    analista se puede equivocar, y un simulador que no deja corregir un
-    veredicto apresurado enseña a no dudar de la primera impresión — que es
-    exactamente lo que NO queremos entrenar.
+    analista se puede equivocar. Pero donde el viejo `reopen()` corregía
+    el veredicto y dejaba la alerta en Investigation, `restart()`
+    (2026-12-11, Brian: "si te equivocaste lo mejor sería volver a
+    empezar, eso refuerza más la pedagogía") deshace el intento COMPLETO:
+
+    - el ticket vuelve a 'new': sin taken_at, sin veredicto, sin
+      alert_id y sin progreso de playbook — se juega entero de nuevo;
+    - las queries y el timeline hechos DURANTE la alerta (>= taken_at)
+      se descartan: si quedaran, la dimensión 8 de la rúbrica —
+      "playbook antes de investigar", que compara contra la PRIMERA
+      query de la sesión — daría siempre 0 en el segundo intento;
+    - los hints vuelven a 0.
+
+    Lo de ANTES de la alerta (otro caso u otra alerta de la misma
+    sesión) no se toca. El aislamiento de dispositivos lo libera el
+    servidor al reiniciar (edr.release_containment_for_alert): este
+    módulo no sabe nada de hosts, igual que no sabe de informes.
     """
     t = ensure_ticket(session)
     if t["status"] != "closed":
         return {"ok": False, "error": "El ticket no está cerrado."}
-    t["status"] = "in_progress"
+    since = t["taken_at"]
+
+    t["status"] = "new"
+    t["taken_at"] = None
     t["verdict"] = None
     t["verdict_reason"] = None
     t["closed_at"] = None
-    return {"ok": True, "ticket": t}
+    t["alert_id"] = None
+    t["playbook_progress"] = []
+
+    if since:
+        session["queries"] = [q for q in (session.get("queries") or [])
+                              if q.get("ts", "") < since]
+        session["timeline"] = [e for e in (session.get("timeline") or [])
+                               if e.get("added", "") < since]
+    session["hints_used"] = 0
+    return {"ok": True, "ticket": t, "cleared_since": since}
 
 
 def playbook_completed_before_investigating(session):

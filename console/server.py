@@ -468,12 +468,49 @@ def api_alert_verdict(payload):
     return result
 
 
-def api_alert_reopen(_payload):
+def api_alert_restart(_payload):
+    """
+    Reiniciar la alerta cerrada: el ticket vuelve a 'new' limpio (ver
+    ticket.restart) y se liberan los dispositivos aislados DURANTE esa
+    investigación — los que set_containment registró con esa alerta
+    activa + el hostname de la propia alerta, por si se aisló antes de
+    tomarla (edr.release_containment_for_alert).
+
+    También descarta el informe escrito durante el intento si su fecha
+    es >= taken_at: es el mismo archivo por escenario, y sin esto el
+    próximo intento lo cargaría como si fuera suyo. Un informe de un
+    intento ANTERIOR (más viejo que taken_at) no se toca.
+    """
     session = LAB.load_session()
-    result = ticket.reopen(session)
-    if result["ok"]:
-        LAB.save_session(session)
-    return result
+    t = ticket.ensure_ticket(session)
+    alert_id = t.get("alert_id")
+    result = ticket.restart(session)
+    if not result["ok"]:
+        return result
+
+    hostname = None
+    if alert_id:
+        for a in _monitoring_alerts():
+            if a["id"] == alert_id:
+                hostname = a.get("hostname")
+                break
+    released = edr.release_containment_for_alert(session, alert_id, hostname)
+
+    since = result.get("cleared_since")
+    report = LAB.report_path()
+    if report.exists():
+        stale = True
+        if since:
+            try:
+                stale = (report.stat().st_mtime
+                         >= datetime.fromisoformat(since).timestamp())
+            except ValueError:
+                stale = True
+        if stale:
+            report.unlink()
+
+    LAB.save_session(session)
+    return {"ok": True, "ticket": result["ticket"], "released": released}
 
 
 def api_alert_status(_payload):
@@ -2629,7 +2666,7 @@ ROUTES = {
     "/api/timeline/remove": api_timeline_remove,
     "/api/alert/take": api_alert_take,
     "/api/alert/verdict": api_alert_verdict,
-    "/api/alert/reopen": api_alert_reopen,
+    "/api/alert/restart": api_alert_restart,
     "/api/alert/status": api_alert_status,
     "/api/report/save": api_report_save,
     "/api/report/load": api_report_load,

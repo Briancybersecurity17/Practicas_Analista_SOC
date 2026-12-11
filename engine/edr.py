@@ -337,7 +337,44 @@ def set_containment(session, hostname, contained):
     Marca o desmarca un host como contenido. Idempotente: llamarlo con el
     mismo valor dos veces no es un error (igual que tomar un ticket dos
     veces — alguien revisando que el click prendió, no un bug).
+
+    Al aislar, registra CON QUÉ ALERTA ACTIVA se hizo (Reiniciar alerta,
+    2026-12-11): al reiniciar esa alerta, el host vuelve a su estado
+    original — ver release_containment_for_alert. Al des-aislar a mano,
+    el registro se borra (no queda un rastro huérfano).
     """
     c = ensure_containment(session)
     c[hostname] = bool(contained)
+    tracked = session.setdefault("containment_alert", {})
+    if contained:
+        tracked[hostname] = (session.get("ticket") or {}).get("alert_id")
+    else:
+        tracked.pop(hostname, None)
     return c
+
+
+def release_containment_for_alert(session, alert_id, hostname=None):
+    """
+    Libera los hosts aislados DURANTE la investigación de `alert_id`.
+
+    - los que set_containment registró con esa alerta activa (el caso
+      de Brian: una alerta cuya investigación exigió aislar 3
+      dispositivos → al reiniciar, los 3 vuelven a su estado original);
+    - `hostname`, el de la propia alerta, si estaba aislado sin alerta
+      activa (fallback: se aisló antes de tomarla).
+
+    Los aislados con OTRA alerta no se tocan. Devuelve la lista de hosts
+    liberados, para que la consola los repinte.
+    """
+    c = ensure_containment(session)
+    tracked = session.setdefault("containment_alert", {})
+    released = []
+    for host in sorted(c):
+        if not c[host]:
+            continue
+        owner = tracked.get(host)
+        if owner == alert_id or (host == hostname and owner is None):
+            c[host] = False
+            tracked.pop(host, None)
+            released.append(host)
+    return released

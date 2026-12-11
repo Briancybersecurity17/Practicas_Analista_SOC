@@ -279,14 +279,6 @@ async function submitVerdict() {
     : "Cerrado como falso positivo.");
 }
 
-async function reopenTicket() {
-  const r = await api("/api/alert/reopen", {});
-  if (!r.ok) { toast(r.error, true); return; }
-  S.state.ticket = r.ticket;
-  renderTicket();
-  toast("Ticket reabierto.");
-}
-
 /* ── Queries ─────────────────────────────────────────────────────────── */
 
 async function runQuery() {
@@ -1289,7 +1281,6 @@ function wire() {
 
   $("#btn-ticket-take").addEventListener("click", takeTicket);
   $("#btn-ticket-verdict").addEventListener("click", submitVerdict);
-  $("#btn-ticket-reopen").addEventListener("click", reopenTicket);
 
   $("#btn-report-save").addEventListener("click", saveReport);
   $("#btn-report-finalize").addEventListener("click", finalizeEvaluation);

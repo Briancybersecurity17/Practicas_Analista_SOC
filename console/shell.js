@@ -6182,13 +6182,11 @@ function monitoringActions(alert, status) {
     if (alert.is_case) out.push(monConsoleBtn(alert));
   } else if (status === "closed") {
     if (alert.is_case) out.push(monConsoleBtn(alert));
-    const btn = node("button", "small ghost", "Reabrir ↻");
+    const btn = node("button", "small ghost", "Reiniciar ↻");
     btn.type = "button";
-    btn.addEventListener("click", async (ev) => {
+    btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      const r = await window.SOCConsole.api("/api/alert/reopen", {});
-      if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
-      openMonitoring();
+      confirmRestart(alert);
     });
     out.push(btn);
   }
@@ -6333,6 +6331,38 @@ async function createTicket(alertId) {
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
   await openMonitoring();
   openCaseManagement(alertId);
+}
+
+function confirmRestart(alert) {
+  // Mismo criterio que confirmCreateTicket: el diálogo explica QUÉ
+  // desencadena en vez de preguntar "¿estás seguro?" vacío — reiniciar
+  // deshace el intento completo y libera lo que se aisló en él
+  // (Reiniciar alerta, 2026-12-11: reemplaza al viejo Reabrir).
+  hudConfirm({
+    eyebrow: "Confirmar acción",
+    title: "Reiniciar la alerta",
+    subtitle: `${alert.id} · ${alert.rule}`,
+    message: "La alerta vuelve a empezar de cero: se descarta el ticket, "
+      + "el veredicto, el progreso del playbook y todo lo investigado en "
+      + "este intento. Los dispositivos que se aislaron durante esta "
+      + "investigación vuelven a su estado original.",
+    rows: [
+      ["Severidad", alert.severity, alert.severity.toLowerCase()],
+      ["Tipo", alert.alert_type],
+    ],
+    confirmLabel: "Reiniciar",
+    cancelLabel: "Cancelar",
+  }).then(async (ok) => {
+    if (!ok) return;
+    const r = await api("/api/alert/restart", {});
+    if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+    const n = (r.released || []).length;
+    window.SOCConsole.toast(n
+      ? `Alerta reiniciada. ${n} dispositivo${n > 1 ? "s" : ""} `
+        + `liberado${n > 1 ? "s" : ""}.`
+      : "Alerta reiniciada: lista para jugar de nuevo.");
+    openMonitoring();
+  });
 }
 
 function wireMonitoring() {
@@ -6494,7 +6524,7 @@ async function finishPlaybook(outcome) {
 function renderSimpleCaseClose(outcome) {
   const host = q("#mon-case-detail");
   // Sacar una caja de cierre anterior antes de agregar la nueva: sin
-  // esto, repetir el playbook (ej. tras "Reabrir") apilaba una caja de
+  // esto, repetir el playbook (ej. tras Reiniciar) apilaba una caja de
   // cierre arriba de la otra en vez de reemplazarla.
   const old = host.querySelector(".mon-case-close");
   if (old) old.remove();
