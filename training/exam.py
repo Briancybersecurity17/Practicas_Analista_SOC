@@ -13,9 +13,12 @@ examen se corrige en memoria y lo único que persiste es la mejor nota.
 Correr:  python training/test_exam.py
 """
 
+from math import ceil
 from pathlib import Path
 
 import yaml
+
+import track
 
 # Los seis bloques del camino, en el orden en que se rinden, y el examen
 # final que se desbloquea con los seis aprobados.
@@ -149,6 +152,126 @@ def _armar(bank, bloque, con_variante):
         salida["module"] = bloque
         armadas.append(salida)
     return armadas
+
+
+def grade(built, answers, engine, block):
+    """
+    Corrige un examen entero y devuelve la nota.
+
+    `answers` = `[{"id", "value"}]` tal cual llega del navegador. Lo que
+    no se respondió cuenta mal (`total` es `len(built)` siempre) y un id
+    que no está en el examen se ignora: una respuesta de más no rompe la
+    corrección de las que sí van.
+
+    Nunca lanza. Una sintaxis rota o un campo sin responder es una
+    respuesta mala, no un 500: el examen se corrige en memoria y lo
+    único que persiste es la nota (SPEC §9).
+    """
+    por_id = {}
+    for a in answers or []:
+        if isinstance(a, dict) and a.get("id") is not None:
+            por_id[a["id"]] = a.get("value")
+
+    items = [_corrige(q, por_id.get(q.get("id")), engine) for q in built]
+
+    right = sum(1 for i in items if i["ok"])
+    total = len(built)
+    score = round(100 * right / total) if total else 0
+    umbral = PASS_FINAL if block == FINAL else PASS_MODULE
+
+    return {
+        "block": block,
+        "right": right,
+        "total": total,
+        "score": score,
+        "passed": score >= umbral,
+        # La distinción es sólo del final: en un módulo no existe.
+        "distinction": block == FINAL and score >= DISTINCTION,
+        "items": items,
+    }
+
+
+def _corrige(q, value, engine):
+    """Una pregunta, contra su forma: opción múltiple, query o texto."""
+    tipo = q.get("type")
+    item = {
+        "id": q.get("id"),
+        "module": q.get("module"),
+        "type": tipo,
+        "why": q.get("why") or "",
+    }
+
+    if tipo == "mc":
+        # `int(value)`: el índice llega como texto del formulario. Un
+        # valor que no es número (o falta) es una respuesta mala.
+        try:
+            elegido = int(value)
+        except (TypeError, ValueError):
+            elegido = None
+        item.update(your=elegido, model=q.get("answer"),
+                    ok=elegido is not None and elegido == q.get("answer"))
+    elif tipo == "query":
+        item.update(_corrige_query(q, value, engine))
+    elif tipo == "text":
+        item.update(_corrige_texto(q, value))
+    else:
+        # validate() lo rechaza, pero un tipo roto que llegue acá tiene
+        # que salir mal y con el motivo, no aprobado en silencio.
+        item.update(your=value, model="", ok=False,
+                    problems=[f"tipo de pregunta desconocido: {tipo!r}"])
+
+    return item
+
+
+def _corrige_query(q, value, engine):
+    """
+    `track.verify` compara el RESULTADO, no el texto de la query: si
+    llegás a la misma tabla por otro camino, vale.
+
+    Nunca propaga excepción — una query con la mitad escrita es una
+    respuesta mala, no un error del examen.
+    """
+    try:
+        outcome = track.verify(engine, q, value)
+    except Exception as e:  # red de seguridad: ver docstring de grade()
+        outcome = {"ok": False, "message": f"No se pudo corregir: {e}"}
+
+    # `problems` explica qué falló (filas, columnas, orden); sólo cuando
+    # no viene, se explica el mensaje crudo del motor o del vacío.
+    problems = outcome.get("problems")
+    if not problems and outcome.get("message"):
+        problems = [outcome["message"]]
+
+    return {
+        "your": value,
+        "model": "",
+        "ok": bool(outcome.get("ok")),
+        "problems": problems or [],
+    }
+
+
+def _corrige_texto(q, value):
+    """
+    Cuenta GRUPOS de sinónimos alcanzados, no palabras sueltas: si la
+    respuesta dice "scope", el grupo ["alcance", "scope"] cuenta uno.
+
+    Mayúsculas y acentos no importan (todo se compara en minúsculas).
+    """
+    texto = ("" if value is None else str(value)).lower()
+    keywords = q.get("keywords") or []
+    hits = sum(1 for grupo in keywords
+               if any(str(k).lower() in texto for k in grupo))
+
+    # Nunca 0: sin grupos declarados no se podría aprobar de pedo.
+    min_hits = q.get("min_hits") or ceil(len(keywords) / 2) or 1
+
+    return {
+        "your": value,
+        "model": "",
+        "ok": hits >= min_hits,
+        "hits": hits,
+        "min_hits": min_hits,
+    }
 
 
 def _valide_mezcla(bloque, preguntas):
