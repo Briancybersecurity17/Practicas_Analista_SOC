@@ -76,6 +76,10 @@
           <span class="menu-item-d">Desde cero: consultá un SIEM, filtrá,
             pivotá y encontrá lo que importa.</span>
           <span class="menu-item-meta" id="menu-training-meta"></span>
+          <!-- Distinción del examen final (spec 2026-12-10 §6): sólo se
+               pinta con >= 90%; es el único badge del menú porque es el
+               único logro que no cabe en el conteo de pasos. -->
+          <span class="menu-item-badge" id="menu-training-badge" hidden></span>
         </span>
         <!-- Banner por ítem (rediseño 2026-12-04): la ilustración a la
              derecha, disolviéndose hacia el texto (máscara en CSS). -->
@@ -918,6 +922,23 @@
         </article>
       </section>
     </div>
+  </div>
+</div>
+
+<!-- ══ EXÁMENES DE ENTRENAMIENTO (spec 2026-12-10) ═══════════════════════ -->
+<!-- Examen de cierre por módulo y final B6. Un solo contenedor: el
+     contenido lo pinta shell.js según la fase (portada → tomando →
+     corrigiendo → resultado), porque cada fase tiene una estructura
+     distinta y el estado vive en SH.exam. Sin reloj, navegación libre
+     (spec §9). -->
+<div class="screen sub" id="screen-exam" hidden>
+  <div class="sub-wrap exam-wrap">
+    <header class="sub-head">
+      <button class="small ghost" data-go="training">◂ Entrenamiento</button>
+      <h2 class="exam-crumb">Examen</h2>
+      <span class="exam-hint">Esc para volver</span>
+    </header>
+    <div class="exam-body" id="exam-body"></div>
   </div>
 </div>
 

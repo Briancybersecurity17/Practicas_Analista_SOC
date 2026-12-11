@@ -184,6 +184,10 @@ const SH = {
   // decidido (renderPath calcula el primero); "" = el usuario lo cerró a
   // propósito y no hay que reabrirlo; "B0".."B5" = ese bloque expandido.
   openBlock: null,
+  // Examen en curso (spec 2026-12-10): {block, phase, questions,
+  // index, answers, result} con phase en "portada" | "tomando" |
+  // "corrigiendo" | "resultado". null = no hay examen abierto.
+  exam: null,
 };
 
 /* Los cuatro tipos de paso, con su etiqueta y su marca. Están acá y no
@@ -210,6 +214,7 @@ const SCREENS = {
   monitoring:  "#screen-monitoring",
   case:        "#screen-case",
   interview:   "#screen-interview",
+  exam:        "#screen-exam",
   analyze:     "#app",
 };
 
@@ -221,6 +226,11 @@ async function go(name) {
   // foco al ítem — por eso el return antes del chequeo de SCREENS:
   // no se cambia de pantalla ni se toca SH.screen/saveNav.
   if (name === "academia") { await openAcademia(); return; }
+
+  // El examen vive en SH.exam: sin estado no hay nada que pintar (F5
+  // deja el objeto vacío, porque los borradores quedan fuera de alcance
+  // — diseño F8). En vez de una pantalla en blanco, se vuelve al camino.
+  if (name === "exam" && !SH.exam) name = "training";
 
   // Gate del modo análisis (umbral de L2): con el gate cerrado no se
   // entra — el candado del menú y la acción dicen lo mismo. adminOn()
@@ -296,6 +306,9 @@ function scrollHost(name) {
   if (name === "training") return q("#screen-training .tr-body");
   if (name === "options") return q("#screen-options .opt-grid");
   if (name === "interview") return q("#screen-interview .iv-body");
+  // La pantalla del examen tiene el mismo patrón: header quieto, el
+  // body es el único scroller (ver .sub-wrap/.iv-body en shell.css).
+  if (name === "exam") return q("#screen-exam .exam-body");
   return q(SCREENS[name]);
 }
 
@@ -596,9 +609,21 @@ function adminOn() {
 }
 
 function gateLacks(t) {
-  return `Faltan ${t.gate.required - t.gate.done} de ${t.gate.required} pasos `
-    + `en ${t.gate.blocks[0]}–${t.gate.blocks[t.gate.blocks.length - 1]} `
-    + "· hacelos en Entrenamiento (01)";
+  // El gate ya no cuenta PASOS: cuenta EXÁMENES (spec 2026-12-10 §6).
+  // `missing` llega en texto legible desde el server ("examen de B2 sin
+  // aprobar (mejor 50%, falta 70%)"), así que acá sólo se redacta para
+  // el menú y para el toast: "Falta + dónde", el formato que eligió
+  // §7veintiseis. El número NO se computa acá — ya viene contado.
+  const faltas = (t.gate.missing || []).map((m) => {
+    const hit = /^(.*?) sin (rendir|aprobar)\s*(.*)$/.exec(m);
+    if (!hit) return m;
+    // "examen de B2 sin aprobar (mejor 50%, falta 70%)" →
+    // "Falta aprobar el examen de B2 (mejor 50%, falta 70%)".
+    return `Falta ${hit[2]} el ${hit[1]}${hit[3] ? ` ${hit[3]}` : ""}`;
+  });
+  if (!faltas.length) return "Rendé los exámenes de Entrenamiento (01)";
+  const mas = faltas.length > 1 ? ` (+${faltas.length - 1} más)` : "";
+  return faltas[0] + mas + " — hacelo en Entrenamiento (01)";
 }
 
 async function refreshMenu() {
@@ -673,13 +698,33 @@ async function refreshMenu() {
   const meta = q("#menu-training-meta");
   const blocksDone = t.blocks.filter((b) => b.complete).length;
   const blocksReal = t.blocks.filter((b) => !b.pending).length;
+  // Los exámenes de cierre entran en el meta (spec 2026-12-10 §6): es
+  // el otro conteo que el alumno tiene que ver de un vistazo, porque es
+  // lo que abre el modo análisis. `exams` viaja en el mismo payload.
+  const exDone = (t.exams && t.exams.passed_modules) || 0;
   // El id "T0-5" no le dice nada a nadie: el título del paso (qué se
   // está por hacer), recortado para que la línea no desborde.
   meta.textContent = `${t.done}/${t.total} pasos · ${blocksDone}/${blocksReal} bloques`
+    + ` · exámenes ${exDone}/${blocksReal}`
     + (t.resume ? ` · seguís en ${t.resume.block} · ${clipTitle(t.resume.title)}`
                 : " · camino completo");
   if (t.done === t.total) meta.dataset.done = "1";
   else delete meta.dataset.done;
+
+  // Distinción del examen final (>= 90%): el único badge del menú, y
+  // sólo cuando está ganada — un badge apagado es ruido (mismo criterio
+  // con que el resto de los metas se pinta o no).
+  const badge = q("#menu-training-badge");
+  const fin = t.exams && t.exams.final;
+  if (badge) {
+    if (fin && fin.distinction) {
+      badge.hidden = false;
+      badge.textContent = `★ Examen final ${fin.best}%`;
+    } else {
+      badge.hidden = true;
+      badge.textContent = "";
+    }
+  }
 
   const item = q('.menu-item[data-go="monitoring"]');
   const aMeta = q("#menu-analyze-meta");
@@ -1285,6 +1330,13 @@ function renderPath() {
       || "";
   }
   for (const block of t.blocks) map.append(blockBox(block));
+
+  // El examen final B6 no es un bloque (no tiene ítems ni acordeón), pero
+  // es lo que abre Analizar alertas: se pinta al FINAL del mapa, como el
+  // cierre del camino. Sin `final_exam` en el payload no hay nada que
+  // mostrar y no se pinta nada (mismo criterio que examRow).
+  const finalRow = examRow({ id: "final", exam: t.final_exam });
+  if (finalRow) map.append(finalRow);
 }
 
 function blockBox(block) {
@@ -1317,10 +1369,25 @@ function blockBox(block) {
 
   head.append(node("span", "tr-block-n",
     block.pending ? "sin construir" : `${block.done}/${block.total}`));
+
+  // Gate A (spec 2026-12-10 §6): un bloque encadenado viaja con candado
+  // y con el MOTIVO — el alumno tiene que poder leer qué falta, no
+  // adivinarlo. `adminOn()` lo salta, igual que hace el menú: es el
+  // mismo modo revisión, no un atajo del alumno.
+  if (block.locked) {
+    head.setAttribute("data-locked", "1");
+    head.append(node("span", "tr-block-lock", "🔒"));
+  }
   // El chevron gira al abrir: sin él, no hay señal de que el header es
   // expandible más allá del cursor.
   head.append(node("span", "tr-block-chev"));
-  head.addEventListener("click", () => toggleBlock(block.id));
+  head.addEventListener("click", () => {
+    if (block.locked && !adminOn()) {
+      window.SOCConsole.toast(block.reason || "Bloque encadenado", true);
+      return;
+    }
+    toggleBlock(block.id);
+  });
   box.append(head);
 
   // Cerrado: el bloque es solo su encabezado. Devolvemos ya, sin construir
@@ -1349,6 +1416,358 @@ function blockBox(block) {
     note.innerHTML = mdLite(block.note);
     box.append(note);
   }
+
+  // La fila de examen va DESPUÉS de todo el contenido del bloque: es el
+  // cierre del tramo, no un paso más del camino. Bloques `pending` no
+  // llegan acá (ya salieron arriba) — no tienen examen ni gatean.
+  const fila = examRow(block);
+  if (fila) box.append(fila);
+  return box;
+}
+
+/* La fila de examen dentro del bloque (spec 2026-12-10 §5). Cuatro
+ * estados, todos legibles en texto — el color nunca es la única señal:
+ *   aprobado    → verde, "aprobado · mejor N%"
+ *   desaprobado → ámbar, "desaprobado · mejor N%" + reintento activo
+ *   pendiente   → botón activo "rendir"
+ *   no habilitado → apagado con el `reason` del gate (un bloque
+ *                   incompleto no rinde examen)
+ * `block.exam` es None sólo si el server no mandó notas: sin datos no
+ * se pinta nada, porque cualquier estado que se muestre sería mentira. */
+function examRow(block) {
+  const st = block.exam;
+  if (!st) return null;
+
+  const final = block.id === "final";
+  const row = node("div", "tr-exam-row");
+  const label = node("span", "tr-exam-label",
+    final ? "📝 Examen final — todo el camino" : `📝 Examen de ${block.id}`);
+
+  const btn = node("button", "tr-exam-btn");
+  btn.type = "button";
+  let estado = "rendir";
+  if (!st.available) {
+    estado = "bloqueado";
+    btn.disabled = true;
+    btn.textContent = st.reason || "no habilitado";
+    row.title = st.reason || "";
+  } else if (st.passed) {
+    estado = "aprobado";
+    btn.textContent = `aprobado · mejor ${st.best}%`;
+  } else if (st.attempts > 0) {
+    estado = "desaprobado";
+    btn.textContent = `desaprobado · mejor ${st.best}% · reintentar`;
+  } else {
+    btn.textContent = "rendir";
+  }
+  row.dataset.estado = estado;
+
+  if (st.attempts > 0) {
+    row.append(node("span", "tr-exam-attempts",
+      `${st.attempts} ${st.attempts === 1 ? "intento" : "intentos"}`));
+  }
+  row.append(label);
+  row.append(btn);
+
+  if (estado !== "bloqueado") {
+    btn.addEventListener("click", () => openExam(block.id));
+  }
+  return row;
+}
+
+/* ── La pantalla del examen (spec 2026-12-10 §5) ─────────────────────────
+ *
+ * Cuatro fases en un solo contenedor: portada → tomando → corrigiendo →
+ * resultado. Una pregunta por pantalla, navegación libre (Atrás/Siguiente
+ * no bloquean) y Entregar siempre disponible. Sin reloj (spec §9): el
+ * alumno cuánto tiempo se toma es su problema, no del examen. */
+
+/* Corrección con mínimo deliberado: correr las queries tarda
+ * milisegundos y el resultado saltaría antes de que el alumno pueda
+ * releer lo último que escribió. NO es un límite de tiempo del examen
+ * — sólo cubre el request de corrección. */
+const MIN_GRADE_MS = 2000;
+
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+
+/* Abre un examen: pide las preguntas al server (YA sin claves — ver
+ * `public_question`) y recién entonces cambia de pantalla. Si no está
+ * habilitado el server responde con el motivo y se sigue en el camino:
+ * el candado de la fila ya lo decía, pero un admin forzando la fila
+ * merece el mismo toast. */
+async function openExam(blockId) {
+  const r = await api("/api/exam/start", { block: blockId });
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || "Examen no habilitado.", true);
+    return;
+  }
+  SH.exam = {
+    block: blockId,
+    phase: "portada",
+    questions: r.questions || [],
+    best: (r.best === undefined) ? null : r.best,
+    intentos: Array.isArray(r.attempts) ? r.attempts.length : 0,
+    index: 0,
+    answers: {},
+    result: null,
+  };
+  await go("exam");
+  renderExam();
+}
+
+/* Pinta la fase que sea. Un solo punto de entrada: cambiar de fase es
+ * cambiar `SH.exam.phase` y volver a llamar — así no puede quedar una
+ * pantalla a medias. */
+function renderExam() {
+  const st = SH.exam;
+  const host = q("#exam-body");
+  if (!st || !host) return;
+  host.replaceChildren();
+  if (st.phase === "portada") host.append(examPortada(st));
+  else if (st.phase === "tomando") host.append(examTomando(st));
+  else if (st.phase === "corrigiendo") host.append(examCorrigiendo(st));
+  else host.append(examResultado(st));
+}
+
+/* PORTADA: qué examen es, cómo vino la última vez, y arrancar. */
+function examPortada(st) {
+  const box = node("div", "exam-card");
+  const final = st.block === "final";
+  // El título del bloque ("Agregar y ordenar") vive en el mapa, que ya
+  // está cargado: se llegó desde la fila de un bloque del camino.
+  const bl = final ? null
+    : ((SH.path && SH.path.blocks) || []).find((b) => b.id === st.block);
+  box.append(node("h3", "exam-title",
+    final ? "B6 — Examen final"
+          : `Examen de ${st.block} — ${bl ? bl.title : ""}`.trim()));
+
+  const mejor = (st.best === null || st.best === undefined)
+    ? "sin rendir" : `${st.best}%`;
+  box.append(node("p", "exam-meta",
+    `${st.questions.length} preguntas · tu mejor nota: ${mejor}`
+    + ` · intentos: ${st.intentos}`));
+
+  const arrancar = node("button", "primary exam-start", "Rendir examen");
+  arrancar.type = "button";
+  // Sin preguntas no hay examen que rendir: el server sólo manda la
+  // lista si el examen está habilitado, así que esto es defensa.
+  arrancar.disabled = !st.questions.length;
+  arrancar.addEventListener("click", () => {
+    st.phase = "tomando";
+    st.index = 0;
+    st.answers = {};
+    renderExam();
+  });
+  box.append(arrancar);
+  return box;
+}
+
+/* RENDIR: una pregunta por pantalla. El control depende del tipo
+ * (radios / textarea) y la respuesta queda en `st.answers` mientras se
+ * escribe, así que Atrás y Siguiente no pierden nada. */
+function examTomando(st) {
+  const box = node("div", "exam-card");
+  const total = st.questions.length;
+  const i = st.index;
+  const preg = st.questions[i];
+  if (!preg) return box;
+
+  const head = node("div", "exam-count");
+  head.append(node("span", "exam-count-n", `${i + 1} / ${total}`));
+  const bar = node("div", "exam-bar");
+  const fill = node("div", "exam-bar-fill");
+  fill.style.width = `${Math.round((100 * (i + 1)) / total)}%`;
+  bar.append(fill);
+  head.append(bar);
+  box.append(head);
+
+  const tipo = preg.type === "mc" ? "opción múltiple"
+    : preg.type === "query" ? "query ejecutable" : "escritura libre";
+  box.append(node("span", "exam-tag", `${preg.id} · ${tipo} · ${preg.module}`));
+  box.append(node("p", "exam-q",
+    preg.type === "mc" ? preg.question : preg.task));
+
+  if (preg.type === "mc") {
+    const group = node("div", "exam-opts");
+    (preg.options || []).forEach((opt, idx) => {
+      const lab = node("label", "exam-opt");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = `exam-${preg.id}`;
+      radio.checked = st.answers[preg.id] === idx;
+      radio.addEventListener("change", () => { st.answers[preg.id] = idx; });
+      lab.append(radio);
+      lab.append(node("span", "exam-opt-t", opt));
+      group.append(lab);
+    });
+    box.append(group);
+  } else {
+    const ta = document.createElement("textarea");
+    ta.className = "exam-input";
+    ta.rows = preg.type === "query" ? 5 : 6;
+    ta.placeholder = preg.type === "query"
+      ? "Escribí tu query acá" : "Escribí tu respuesta acá";
+    ta.value = st.answers[preg.id] || "";
+    ta.addEventListener("input", () => { st.answers[preg.id] = ta.value; });
+    box.append(ta);
+  }
+
+  // Navegación LIBRE: Atrás/Siguiente sólo mueven el índice; no hay
+  // pregunta bloqueada ni orden que respetar (spec §9).
+  const nav = node("div", "exam-nav");
+  const atras = node("button", "small", "◂ Atrás");
+  atras.type = "button";
+  atras.disabled = i === 0;
+  atras.addEventListener("click", () => { st.index -= 1; renderExam(); });
+  const sig = node("button", "small", "Siguiente ▸");
+  sig.type = "button";
+  sig.disabled = i === total - 1;
+  sig.addEventListener("click", () => { st.index += 1; renderExam(); });
+  nav.append(atras, sig);
+  box.append(nav);
+
+  // Entregar SIEMPRE disponible: lo no respondido cuenta mal, y eso es
+  // exactamente lo que dice el enunciado (sin responder = mal).
+  const entregar = node("button", "primary exam-deliver", "Entregar examen");
+  entregar.type = "button";
+  entregar.addEventListener("click", entregarExam);
+  box.append(entregar);
+  return box;
+}
+
+/* AGUARDANDO: el mínimo de 2 s + el request real de corrección. */
+function examCorrigiendo(st) {
+  const box = node("div", "exam-card exam-wait");
+  box.append(node("h3", "exam-title", "Corrigiendo..."));
+  box.append(node("p", "exam-meta",
+    "Tus queries corren contra el dataset del módulo."));
+  return box;
+}
+
+/* Entrega: corrige en el server (nunca en el navegador — la clave está
+ * allá) y espera el mínimo declarado. La nota llega calculada: en el
+ * cliente no se decide nada. */
+async function entregarExam() {
+  const st = SH.exam;
+  if (!st || st.phase !== "tomando") return;
+  st.phase = "corrigiendo";
+  renderExam();
+
+  const answers = Object.entries(st.answers)
+    .map(([id, value]) => ({ id, value }));
+  try {
+    const [r] = await Promise.all([
+      api("/api/exam/answer",
+          { block: st.block, answers, stack: SH.stack }),
+      sleep(MIN_GRADE_MS),
+    ]);
+    if (!r.ok) throw new Error(r.error || "No se pudo corregir el examen.");
+
+    st.result = r.result;
+    // El resumen post-intento trae la MEJOR nota actualizada: es lo que
+    // se pinta en la portada y en la fila del camino (la UI muestra la
+    // mejor, nunca la última — spec §7).
+    const resumen = r.exams || {};
+    const reg = resumen.exams
+      ? (st.block === "final" ? resumen.final : resumen.exams[st.block])
+      : null;
+    if (reg) {
+      st.best = reg.best;
+      st.intentos = reg.attempts;
+    }
+    st.phase = "resultado";
+    renderExam();
+    loadPath(true);   // el mapa, atrás, con la nota nueva
+  } catch (e) {
+    // Vuelve a RENDIR con las respuestas intactas: un error de red no
+    // puede costarle el examen al alumno.
+    st.phase = "tomando";
+    renderExam();
+    window.SOCConsole.toast(e.message || "No se pudo corregir", true);
+  }
+}
+
+/* RESULTADO: la nota primero, la corrección recién acá (spec §9: sin
+ * retroalimentación durante el examen). El tag [Bn] de cada ítem es lo
+ * que muestra de qué módulo venís flojo en el final. */
+function examResultado(st) {
+  const box = node("div", "exam-card");
+  const r = st.result;
+  if (!r) return box;
+
+  const score = st.result.score;
+  const head = node("div", "exam-score");
+  head.append(node("span", "exam-score-n", `${r.right}/${r.total} · ${score}%`));
+  const verdict = node("span", "exam-verdict",
+    r.passed ? "✓ APROBADO" : "✗ DESAPROBADO");
+  verdict.dataset.ok = r.passed ? "1" : "0";
+  head.append(verdict);
+  // La distinción es del EXAMEN FINAL (>= 90%): en un módulo no existe.
+  if (st.block === "final" && r.distinction) {
+    head.append(node("span", "exam-verdict exam-dist", "★ DISTINCIÓN"));
+  }
+  box.append(head);
+
+  const bar = node("div", "exam-bar exam-bar-big");
+  const fill = node("div", "exam-bar-fill");
+  fill.style.width = `${score}%`;
+  bar.append(fill);
+  box.append(bar);
+
+  // Corrección por ítem, en orden del examen.
+  const byId = {};
+  for (const p of st.questions) byId[p.id] = p;
+  const lista = node("div", "exam-items");
+  for (const q of r.items) {
+    const preg = byId[q.id] || {};
+    // ✓ correcta · ~ escritura libre a medias (algún grupo alcanzado)
+    // ·✗ mal. El color nunca es la única señal: el mark está en texto.
+    const mark = q.ok ? "✓"
+      : (q.type === "text" && q.hits > 0 ? "~" : "✗");
+    const fila = node("div", "exam-item");
+    fila.dataset.ok = q.ok ? "1" : "0";
+    fila.append(node("div", "exam-item-h", `${mark} ${q.id} [${q.module}]`));
+
+    if (q.type === "mc") {
+      const ops = preg.options || [];
+      const tuyo = (q.your === null || q.your === undefined)
+        ? "sin responder" : (ops[q.your] !== undefined ? ops[q.your] : q.your);
+      fila.append(node("p", "exam-item-your", `tu respuesta: ${tuyo}`));
+      fila.append(node("p", "exam-item-model",
+        `respuesta modelo: ${ops[q.model] !== undefined ? ops[q.model] : q.model}`));
+    } else if (q.type === "query") {
+      fila.append(node("pre", "exam-item-code", q.your || "(sin responder)"));
+      for (const p of (q.problems || [])) {
+        fila.append(node("p", "exam-item-prob", `· ${p}`));
+      }
+    } else {
+      fila.append(node("p", "exam-item-your", q.your || "(sin responder)"));
+      fila.append(node("p", "exam-item-hits",
+        `grupos alcanzados: ${q.hits}/${q.min_hits}`));
+    }
+    if (q.why) fila.append(node("p", "exam-item-why", q.why));
+    lista.append(fila);
+  }
+  box.append(lista);
+
+  const nav = node("div", "exam-nav");
+  const otra = node("button", "small", "Rendir de nuevo");
+  otra.type = "button";
+  otra.addEventListener("click", () => {
+    st.phase = "portada";
+    st.index = 0;
+    st.answers = {};
+    st.result = null;
+    renderExam();
+  });
+  const volver = node("button", "small", "Volver al camino");
+  volver.type = "button";
+  volver.addEventListener("click", async () => {
+    SH.exam = null;
+    await go("training");
+  });
+  nav.append(otra, volver);
+  box.append(nav);
   return box;
 }
 

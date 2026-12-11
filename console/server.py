@@ -1369,6 +1369,10 @@ def api_training_blocks(_payload):
         # Las notas de exámenes para pintar el estado de cada bloque
         # (mejor nota, disponibilidad) sin un segundo request.
         "exams": _exams(),
+        # El examen final no es un bloque, pero sí necesita su fila en el
+        # camino (es lo que abre Analizar alertas): viaja aparte, con el
+        # mismo shape que el `exam` de cada bloque.
+        "final_exam": mapped["final_exam"],
     }
 
 
