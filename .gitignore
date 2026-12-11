@@ -75,3 +75,25 @@ progress/*/teacher-seed.json
 # referencia para mejorar el simulador, no contenido del proyecto.
 recursos_de_devel_group_soc_analyst/
 capturas_clase_threathunting_soc_nvl2/
+
+# ── Repo público: SOLO el proyecto funcional (decisión de Brian 2026-12-11) ──
+# Esto se queda en local: tests, docs internos, memorias y datos
+# personales. En GitHub vive sólo el código que hace funcionar el
+# proyecto (el historial viejo con estos archivos se purga con
+# git filter-repo --invert-paths).
+CLAUDE.md
+ARCHITECTURE.md
+SPEC.md
+SPEC-v2-APP.md
+SPEC-v2.5-EDR.md
+docs/
+.claude/
+agents/
+memory/
+progress/
+portfolio/
+try_teacher_providers.py
+console/_http_harness.py
+engine/test-fixtures/
+# Sin barra: matchea en cualquier profundidad (console/, training/...)
+test_*.py
