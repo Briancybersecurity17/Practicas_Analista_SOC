@@ -97,6 +97,7 @@ import interview_ai  # noqa: E402  (engine: capa opcional de IA, spec 2026-12-08
 import ticket  # noqa: E402
 import exam  # noqa: E402  (training/: notas de los exámenes de cierre)
 import track  # noqa: E402
+import sigma_steps  # noqa: E402  (training/: corrección de reglas/decisiones B6)
 import playbook  # noqa: E402
 import scoring as evaluator_scoring  # noqa: E402  (engine/evaluator/scoring.py)
 import narrative as evaluator_narrative  # noqa: E402  (engine/evaluator/narrative.py)
@@ -1328,6 +1329,37 @@ def api_training_reveal(payload):
             "state": prog.entry(item["id"])}
 
 
+def _sigma_step(step_id, kind):
+    """
+    El ejercicio Sigma de un paso `rule`|`decision`, o el error listo.
+
+    Devuelve (ejercicio, None) o (None, respuesta). Mismo aislamiento que
+    `resolve_item`: acá se busca el enunciado, jamás la clave — la clave
+    sale recién por /api/training/rule o /api/training/decision.
+
+    `rule` agrupa los modos write y fix (spec B6 D4): son el mismo tipo
+    de paso para el alumno, con la diferencia de que el fix entrega su
+    broken_rule como enunciado.
+    """
+    _, ctx = _pathway()
+    found = sigma_steps.find(ctx["sigma"]["exercises"], step_id)
+    if not found:
+        return None, {"ok": False,
+                      "error": f"No existe el ejercicio Sigma "
+                               f"'{step_id}'.",
+                      "__status__": 404}
+    if kind == "rule":
+        ok_mode = found.get("mode") in ("write", "fix")
+    else:
+        ok_mode = found.get("mode") == "decision"
+    if not ok_mode:
+        return None, {"ok": False,
+                      "error": f"El ejercicio '{step_id}' es mode "
+                               f"'{found.get('mode')}', no '{kind}'.",
+                      "__status__": 400}
+    return found, None
+
+
 def api_training_hint(payload):
     """
     El andamiaje S1/S2 de un ejercicio: la intención, o la plantilla.
@@ -1336,6 +1368,27 @@ def api_training_hint(payload):
     intermedio que evita el salto de "no tengo idea" a "mostrame la
     respuesta".
     """
+    kind = (payload.get("kind") or "").strip().lower()
+    if kind in ("rule", "decision"):
+        # Los ejercicios Sigma (B6) no viven en training-data: su
+        # scaffold está en sigma-exercises.yaml. La plantilla S2 es un
+        # solo texto (no una variante por stack, como los T1/T2).
+        found, err = _sigma_step((payload.get("id") or "").strip(), kind)
+        if err:
+            return err
+        scaffold = found.get("scaffold") or {}
+        if (payload.get("scaffold") or "S2").upper() == "S1":
+            text = (scaffold.get("S1") or "").strip()
+            if not text:
+                return {"ok": False,
+                        "error": "Este paso no tiene andamiaje S1."}
+            return {"ok": True, "scaffold": "S1", "hint": text}
+        template = ((scaffold.get("S2") or {}).get("template") or "").strip()
+        if not template:
+            return {"ok": False,
+                    "error": "Este paso no tiene andamiaje S2."}
+        return {"ok": True, "scaffold": "S2", "template": template}
+
     data = _training_data()
     level, item = track.find(data, payload.get("id"))
     if not item:
@@ -1417,9 +1470,10 @@ def api_training_step(payload):
     """
     Un paso del camino, con su contenido y SIN su clave.
 
-    Un paso puede ser de cuatro tipos y cada uno trae lo suyo: una ficha trae
-    su texto, un ejercicio delega en `track.public_view`, un drill trae señal
-    y contexto, un caso de escalado trae el caso y los triggers posibles.
+    Un paso puede ser de varios tipos y cada uno trae lo suyo: una ficha
+    trae su texto, un ejercicio delega en `track.public_view`, un drill
+    trae señal y contexto, un caso de escalado trae el caso y los
+    triggers posibles, y una regla o decisión de B6 trae su enunciado.
     """
     doc, ctx = _pathway()
     kind = (payload.get("kind") or "").strip().lower()
@@ -1498,6 +1552,33 @@ def api_training_step(payload):
             },
             "state": prog.judgment_state(step_id),
         }
+
+    if kind in ("rule", "decision"):
+        # Ejercicios Sigma (B6): enunciado + andamiajes, SIN la clave.
+        # La corrección (y la clave) la hace /api/training/rule y
+        # /api/training/decision, después de que el alumno respondió.
+        found, err = _sigma_step(step_id, kind)
+        if err:
+            return err
+        scaffold = found.get("scaffold") or {}
+        exercise = {
+            "id": found["id"],
+            "mode": found.get("mode"),
+            "title": (found.get("title") or "").strip(),
+            "brief": (found.get("brief") or "").strip(),
+            "available": {
+                "S1": bool((scaffold.get("S1") or "").strip()),
+                "S2": bool(((scaffold.get("S2") or {}).get("template")
+                            or "").strip()),
+            },
+        }
+        # En un fix, broken_rule ES el enunciado: el alumno no puede
+        # corregir lo que no ve (spec B6: síntoma público). La
+        # reference_rule es la respuesta y jamás sale de acá.
+        if found.get("broken_rule"):
+            exercise["broken_rule"] = str(found["broken_rule"]).strip()
+        return {"ok": True, "kind": kind, "exercise": exercise,
+                "state": prog.judgment_state(step_id)}
 
     return {"ok": False,
             "error": f"Tipo de paso desconocido: '{kind}'. "
@@ -1615,6 +1696,84 @@ def api_training_judge(payload):
     return {"ok": False,
             "error": "Solo los pasos de criterio se corrigen acá. "
                      "Un ejercicio va por /api/training/check."}
+
+
+def api_training_rule(payload):
+    """
+    Corrige una regla de B6 con ejecución doble: contra el ataque (TP)
+    y contra el corpus benigno (FP).
+
+    La corrección la hace `sigma_steps.grade_rule` — el mismo motor que
+    usa la CLI y la pista de entrenamiento — así que la consola nunca
+    juzga distinto que el resto del producto. El umbral es `max_fp` del
+    EJERCICIO, no el límite global de despliegue.
+
+    Devuelve 100 o 0 (pasó / no pasó): en una regla no hay punto
+    parcial, hay medición. SigmaError y QueryError (columna inexistente
+    en `Hashes`) vuelven `kind: sigma` con el mensaje del compilador —
+    es un error de formato del texto, no un error del servidor.
+    """
+    step_id = (payload.get("id") or "").strip()
+    found, err = _sigma_step(step_id, "rule")
+    if err:
+        return err
+
+    text = payload.get("rule")
+    if not isinstance(text, str):
+        text = "" if text is None else str(text)
+
+    try:
+        result = sigma_steps.grade_rule(found, text, _training_stack(payload))
+    except (SigmaError, QueryError) as e:
+        return {"ok": False, "error": str(e), "kind": "sigma"}
+
+    state = _progress().record_judgment(
+        step_id, 100 if result["passed"] else 0, 100,
+        {"rule": text, "stack": _training_stack(payload)})
+    return {"ok": True, "kind": "rule", "result": result, "state": state}
+
+
+def api_training_decision(payload):
+    """
+    Corrige una decisión de B6: ¿detection, block, hunt o monitor?
+
+    Acción correcta vale 60, justificación con al menos la mitad de los
+    grupos de sinónimos vale 40 (spec B6 D6). La clave — acción y
+    keywords — sale recién en ESTA respuesta, igual que en drill y
+    escalado.
+
+    ValueError de la justificación corta -> 400: es la traducción del
+    contrato `grade_decision`, igual que `error_cost` en los drills.
+    """
+    step_id = (payload.get("id") or "").strip()
+    found, err = _sigma_step(step_id, "decision")
+    if err:
+        return err
+
+    action = (payload.get("action") or "").strip()
+    if action not in sigma_steps.ACTIONS:
+        return {"ok": False,
+                "error": f"La acción tiene que ser una de: "
+                         f"{', '.join(sigma_steps.ACTIONS)}.",
+                "__status__": 400}
+    justification = payload.get("justification")
+    if justification is None:
+        justification = ""
+
+    try:
+        score, notes = sigma_steps.grade_decision(found, action,
+                                                  justification)
+    except ValueError as e:
+        return {"ok": False, "error": str(e), "__status__": 400}
+
+    state = _progress().record_judgment(
+        step_id, score, 100,
+        {"action": action, "justification": str(justification)})
+    return {"ok": True, "kind": "decision", "id": step_id,
+            "score": score, "max": 100,
+            "notes": [{"area": a, "verdict": v, "text": t}
+                      for a, v, t in notes],
+            "key": found.get("key"), "state": state}
 
 
 def api_training_reference(_payload):
@@ -2688,6 +2847,9 @@ ROUTES = {
     "/api/training/blocks": api_training_blocks,
     "/api/training/step": api_training_step,
     "/api/training/judge": api_training_judge,
+    # B6 — detección (Sigma): corrección de reglas y decisiones
+    "/api/training/rule": api_training_rule,
+    "/api/training/decision": api_training_decision,
     "/api/training/reference": api_training_reference,
     "/api/training/atomics": api_training_atomics,
     "/api/training/telemetry": api_training_telemetry,
