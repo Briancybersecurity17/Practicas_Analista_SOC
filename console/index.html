@@ -884,6 +884,94 @@
           </div>
         </article>
 
+        <!-- REGLA SIGMA (kind: rule) ────────────────────────────────────
+             Escribir (o corregir) la regla y medirla con ejecución doble:
+             TP contra el dataset del ataque, FP contra el corpus benigno.
+             El umbral es el del ejercicio, no el global de despliegue.
+             La reference_rule NUNCA viaja: sólo sale medición. -->
+        <article class="tr-judge tr-rule" id="tr-rule" hidden>
+          <header class="tr-card-h">
+            <span class="tr-kind" data-kind="rule">regla sigma</span>
+            <span class="tr-id" id="tr-rule-id"></span>
+            <span class="tr-badge" id="tr-rule-badge"></span>
+          </header>
+
+          <div class="tr-signal">
+            <span class="tr-signal-k" id="tr-rule-task-k">el enunciado</span>
+            <p class="tr-signal-v" id="tr-rule-brief"></p>
+          </div>
+
+          <!-- Sólo en mode fix: la rota es el enunciado. -->
+          <div class="tr-signal" data-sub="1" id="tr-rule-broken" hidden>
+            <span class="tr-signal-k">la regla rota</span>
+            <pre class="tr-code" id="tr-rule-broken-code"></pre>
+          </div>
+
+          <div class="tr-field tr-field-wide">
+            <label class="tr-label" for="tr-rule-text">Tu regla</label>
+            <p class="tr-asks">Escribila o endurecé la de arriba, y medila:
+              la corrección es ejecución doble — ataque y benigno.</p>
+            <textarea id="tr-rule-text" rows="14" spellcheck="false"
+                      autocomplete="off"
+                      placeholder="title: ...&#10;logsource:&#10;  category: process_creation&#10;  product: windows&#10;detection:&#10;  ..."></textarea>
+          </div>
+
+          <div class="tr-actions">
+            <button type="button" class="primary" id="btn-tr-rule-measure">Medir (ejecución doble)</button>
+            <button type="button" class="small" id="btn-tr-rule-s1" hidden>Pista</button>
+            <button type="button" class="small" id="btn-tr-rule-s2" hidden>Plantilla</button>
+            <span class="tr-scaffold-tag">El veredicto sale de la medición</span>
+          </div>
+
+          <div class="tr-feedback" id="tr-rule-feedback"></div>
+          <div class="tr-nav">
+            <button class="small" id="btn-tr-rule-next" hidden>Siguiente paso ▸</button>
+          </div>
+        </article>
+
+        <!-- DECISIÓN (kind: decision) ───────────────────────────────────
+             Detección, block, hunt o monitor + justificación. El escenario
+             crudo primero; la clave (acción y grupos) recién al responder,
+             igual que en el drill. -->
+        <article class="tr-judge tr-dec" id="tr-decision" hidden>
+          <header class="tr-card-h">
+            <span class="tr-kind" data-kind="decision">decisión</span>
+            <span class="tr-id" id="tr-dec-id"></span>
+            <span class="tr-badge" id="tr-dec-badge"></span>
+          </header>
+
+          <div class="tr-signal">
+            <span class="tr-signal-k">el escenario</span>
+            <p class="tr-signal-v" id="tr-dec-brief"></p>
+          </div>
+
+          <form class="tr-form" id="tr-dec-form">
+            <div class="tr-field tr-field-wide">
+              <span class="tr-label" id="tr-dec-act-l">¿Qué control aplicás?</span>
+              <p class="tr-asks">Terminá la frase: «CTI útil termina en un
+                control medible». Elegí uno y defendelo.</p>
+              <div class="opt-choices" id="tr-dec-act" role="radiogroup"
+                   aria-labelledby="tr-dec-act-l"></div>
+            </div>
+            <div class="tr-field tr-field-wide">
+              <label class="tr-label" for="tr-dec-why">Justificación</label>
+              <p class="tr-asks">¿Por qué ese control y no otro?
+                <span class="tr-req" id="tr-dec-why-req">mínimo 20 caracteres</span></p>
+              <textarea id="tr-dec-why" rows="3" spellcheck="false"
+                        placeholder="Confianza, precisión y qué se rompe si te equivocás…"></textarea>
+            </div>
+            <div class="tr-actions">
+              <button type="submit" class="primary" id="btn-tr-dec-answer">Responder</button>
+              <span class="tr-scaffold-tag">La clave aparece recién al responder</span>
+            </div>
+          </form>
+
+          <div class="tr-feedback" id="tr-dec-feedback"></div>
+          <div class="tr-nav">
+            <button class="small" id="btn-tr-dec-next" hidden>Siguiente paso ▸</button>
+          </div>
+        </article>
+
         <!-- EJERCICIO (kind: exercise) ────────────────────────────────── -->
         <article class="tr-card" id="tr-card" hidden>
           <header class="tr-card-h">

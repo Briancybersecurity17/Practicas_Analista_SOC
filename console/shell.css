@@ -6357,3 +6357,91 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* ── Pasos REGLA y DECISIÓN (B6 · spec 2026-12-12) ─────────────────────
+   Dos vistas nuevas del camino. La regla es un editor monoespaciado con
+   el panel TP/FP de la pestaña Regla: el alumno que ya midió una regla
+   en Analizar alertas lee este resultado sin aprender nada nuevo. La
+   decisión es un drill de cuatro opciones + justificación. */
+
+/* La regla rota (mode fix) es el enunciado: se lee como código y se
+   edita en el textarea de abajo. El rojo dice "esto está mal", no
+   "esto es tu respuesta". */
+.tr-code {
+  margin: 0;
+  padding: 10px 12px;
+  font: 400 12.5px/1.6 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-left: 3px solid var(--crit, #f85149);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+/* Panel TP/FP lado a lado (§15.3). Dos columnas, una por medición: la
+   ejecución doble se entiende cuando las dos cifras se ven juntas. */
+.tr-tpfp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0;
+}
+@media (max-width: 560px) { .tr-tpfp { grid-template-columns: 1fr; } }
+
+.tr-tpfp-card {
+  padding: 10px 12px;
+  background: var(--bg-raised, #1b222c);
+  border: 1px solid var(--line, #262e3a);
+  border-left: 3px solid var(--line, #262e3a);
+}
+.tr-tpfp-card.good { border-left-color: var(--ok, #3fb950); }
+.tr-tpfp-card.bad  { border-left-color: var(--crit, #f85149); }
+
+.tr-tpfp-n {
+  font: 700 26px/1.1 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+}
+.tr-tpfp-card.good .tr-tpfp-n { color: var(--ok, #3fb950); }
+.tr-tpfp-card.bad  .tr-tpfp-n { color: var(--crit, #f85149); }
+
+.tr-tpfp-label {
+  margin-top: 3px;
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+.tr-tpfp-hint {
+  margin-top: 5px;
+  font: 400 11.5px/1.5 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+
+/* Encabezado de la tabla de fuentes de FP: la tabla misma hereda
+   .fp-table/.tr-table-wrap, que ya existen para la pestaña Regla. */
+.tr-side-h {
+  margin: 14px 0 6px;
+  font: 700 10px/1 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+
+/* La decisión no tiene editor: el campo ancho es la justificación, y el
+   contador de 20 caracteres se pinta al lado del label. */
+.tr-req { color: var(--fg-dim, #8b97a6); }
+.tr-req[data-ok="true"] { color: var(--ok, #3fb950); }
+.tr-req[data-ok="false"] { color: var(--media, #d29922); }
+
+/* Encuadre de cada vista. El editor de regla pide alto mínimo: una
+   regla Sigma real son 10+ líneas y scrollear dentro del textarea con
+   la regla cortada es la peor forma de leerla. */
+.tr-rule textarea { min-height: 15em; }
+.tr-rule .tr-actions { flex-wrap: wrap; }
+
+/* La decisión: el contador de caracteres viaja junto al label y las
+   cuatro opciones no se apilan solas en pantallas angostas. */
+.tr-dec .tr-label { display: flex; gap: 10px; align-items: baseline; }
+.tr-dec .opt-choices { gap: 8px; }

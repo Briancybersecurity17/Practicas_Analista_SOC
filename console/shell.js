@@ -203,6 +203,8 @@ const KINDS = {
   drill:      { label: "drill",     short: "drill", mark: "◆" },
   escalation: { label: "escalado",  short: "escal", mark: "▲" },
   simulation: { label: "simulación", short: "sim.",  mark: "⇅" },
+  rule:       { label: "regla",     short: "regla", mark: "✎" },
+  decision:   { label: "decisión",  short: "dec.",  mark: "◇" },
 };
 
 const SCREENS = {
@@ -1827,6 +1829,8 @@ const STEP_VIEWS = {
   drill:      "#tr-drill",
   escalation: "#tr-esc",
   simulation: "#tr-sim",
+  rule:       "#tr-rule",
+  decision:   "#tr-decision",
 };
 
 function showView(which) {
@@ -1862,6 +1866,8 @@ async function openStep(kind, id, blockId, quiet) {
   if (kind === "drill")      renderDrill(r);
   if (kind === "escalation") renderEscalation(r);
   if (kind === "simulation") renderSimulation(r);
+  if (kind === "rule")       renderRule(r);
+  if (kind === "decision")   renderDecision(r);
 
   showView(kind);
   // Abrir una ficha ya la marca leída, así que el mapa tiene que recargarse
@@ -2399,6 +2405,263 @@ function simKeyBox(key) {
  * `passed` acá haría que quien acierta un drill y después lo repite mal vea
  * "aprobado" sobre una respuesta equivocada. El mapa mira `passed`; esta
  * pantalla mira `passed_now`. */
+/* ── Paso tipo regla: escribir → medir → endurecer (B6) ─────────────── */
+
+/* Los cuatro controles del cierre de CTI (spec §10.6). Es vocabulario
+ * público del producto, no clave: la clave es qué control corresponde en
+ * CADA escenario, y esa sale del server recién al responder. */
+const DECISION_ACTIONS = ["detection", "block", "hunt", "monitor"];
+
+function renderRule(r) {
+  const ex = r.exercise;
+  const st = r.state || {};
+  SH.judge = { kind: "rule", id: ex.id, available: ex.available || {} };
+
+  q("#tr-rule-id").textContent = ex.id;
+  q("#tr-rule-task-k").textContent =
+    ex.mode === "fix" ? "la regla rota" : "el enunciado";
+  q("#tr-rule-brief").textContent = ex.brief;
+
+  // En un fix la regla rota ES el enunciado: sin verla no hay nada que
+  // corregir. La reference_rule jamás llega al cliente (server-side).
+  const broken = q("#tr-rule-broken");
+  broken.hidden = !ex.broken_rule;
+  if (ex.broken_rule) q("#tr-rule-broken-code").textContent = ex.broken_rule;
+
+  // Se arranca desde la rota (fix) o en blanco (write): el ciclo es
+  // editar → medir → endurecer, y el botón mide lo que hay.
+  q("#tr-rule-text").value = ex.broken_rule || "";
+
+  const badge = q("#tr-rule-badge");
+  if (st.passed) {
+    badge.dataset.state = "solved";
+    badge.textContent = `medida · ${st.best}/${st.max}`;
+  } else if (st.attempts) {
+    badge.dataset.state = "new";
+    badge.textContent = `${st.attempts} medición(es) · mejor ${st.best}/${st.max}`;
+  } else {
+    badge.dataset.state = "new";
+    badge.textContent = "sin medir";
+  }
+
+  // El andamiaje sólo se ofrece si existe: los `decision` no tienen
+  // scaffold (la decisión se razona, no se plantilla).
+  q("#btn-tr-rule-s1").hidden = !SH.judge.available.S1;
+  q("#btn-tr-rule-s2").hidden = !SH.judge.available.S2;
+
+  q("#tr-rule-feedback").replaceChildren();
+  q("#btn-tr-rule-next").hidden = true;
+}
+
+/* El veredicto es el mismo texto que la pestaña Regla: DESPLEGABLE /
+ * INDESPLEGABLE / NO DETECTA. Lo que cambia es el umbral — acá manda
+ * `max_fp` DEL EJERCICIO, no el límite global de despliegue. */
+async function measureStepRule() {
+  const j = SH.judge;
+  if (!j || j.kind !== "rule") return;
+
+  const text = q("#tr-rule-text").value;
+  if (!text.trim()) {
+    window.SOCConsole.toast("Escribí la regla antes de medirla.", true);
+    return;
+  }
+
+  const btn = q("#btn-tr-rule-measure");
+  btn.disabled = true;
+  btn.textContent = "Midiendo…";
+
+  const r = await api("/api/training/rule",
+                      { id: j.id, rule: text, stack: SH.stack });
+
+  btn.disabled = false;
+  btn.textContent = "Medir (ejecución doble)";
+
+  const host = q("#tr-rule-feedback");
+  host.replaceChildren();
+
+  if (!r.ok) {
+    // `kind: sigma`: error de formato del compilador. El mensaje ya
+    // nombra el problema y hasta sugiere la alternativa.
+    const box = node("div", "tr-bridge");
+    box.append(node("p", "tr-bridge-h", "no compila"));
+    const err = node("div", "tr-bridge-why");
+    err.innerHTML = mdBlock(r.error);
+    box.append(err);
+    host.append(box);
+    return;
+  }
+
+  const res = r.result || {};
+  const ok = !!res.passed;
+  host.append(verdict(ok, ok
+    ? `${res.tp} TP · ${res.fp} FP — cumple el límite de ${res.fp_limit}.`
+    : res.tp === 0
+      ? "0 TP: la regla no detecta el ataque."
+      : `${res.tp} TP, pero ${res.fp} FP superan el límite de `
+        + `${res.fp_limit}.`));
+
+  // Panel TP/FP lado a lado: es el requisito de §15.3, y el mismo
+  // lenguaje visual que la pestaña Regla del modo análisis.
+  const pair = node("div", "tr-tpfp");
+  for (const [label, value, hint, cls] of [
+    ["Verdaderos positivos", res.tp, "dataset del ataque",
+     res.tp > 0 ? "good" : "bad"],
+    ["Falsos positivos", res.fp, `corpus benigno · límite ${res.fp_limit}`,
+     res.fp <= res.fp_limit ? "good" : "bad"],
+  ]) {
+    const card = node("div", "tr-tpfp-card " + cls);
+    card.append(node("div", "tr-tpfp-n", String(value)),
+                node("div", "tr-tpfp-label", label),
+                node("div", "tr-tpfp-hint", hint));
+    pair.append(card);
+  }
+  host.append(pair);
+
+  if (res.fp > 0 && (res.fp_sources || []).length) {
+    host.append(node("div", "tr-side-h", "De dónde vienen los FP"));
+    const t = node("table", "fp-table");
+    const tr = node("tr");
+    for (const c of ["n", "proceso padre", "línea de comandos"]) {
+      tr.append(node("th", null, c));
+    }
+    const head = node("thead");
+    head.append(tr);
+    t.append(head);
+    const tb = node("tbody");
+    for (const s of res.fp_sources) {
+      const row = node("tr");
+      row.append(node("td", null, String(s.count)),
+                 node("td", null, s.parent || ""),
+                 node("td", null, s.cmdline || ""));
+      tb.append(row);
+    }
+    t.append(tb);
+    const wrap = node("div", "tr-table-wrap");
+    wrap.append(t);
+    host.append(wrap);
+    host.append(node("p", "tr-note",
+      "Esta lista es el mapa del hardening: cada fila te dice qué "
+      + "condición agregar para excluir lo legítimo sin perder el TP."));
+  }
+
+  updateJudgeBadge(q("#tr-rule-badge"), r);
+  labelNext(q("#btn-tr-rule-next"));
+  loadPath(true);
+}
+
+/* S1 = la intención, S2 = la plantilla. No es reveal: es el escalón
+ * intermedio que evita el salto de "no tengo idea" a "mostrame la
+ * respuesta", y se apila aparte de la medición para no borrarla. */
+async function askRuleHint(level) {
+  const j = SH.judge;
+  if (!j || j.kind !== "rule") return;
+
+  const r = await api("/api/training/hint",
+                      { kind: "rule", id: j.id, scaffold: level });
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  const host = q("#tr-rule-feedback");
+  host.querySelectorAll("[data-hint]").forEach((n) => n.remove());
+  const box = node("div", "tr-bridge");
+  box.dataset.hint = level;
+  box.append(node("p", "tr-bridge-h", level === "S1" ? "pista" : "plantilla"));
+  const body = node("div", "tr-bridge-why");
+  body.innerHTML = mdBlock(level === "S1" ? r.hint : r.template);
+  box.append(body);
+  host.append(box);
+}
+
+/* ── Paso tipo decisión: ¿detection, block, hunt o monitor? ──────────── */
+
+function renderDecision(r) {
+  const ex = r.exercise;
+  const st = r.state || {};
+  SH.judge = { kind: "decision", id: ex.id };
+
+  q("#tr-dec-id").textContent = ex.id;
+  q("#tr-dec-brief").textContent = ex.brief;
+
+  // Las cuatro a la vista, como en el drill: elegir y después comparar
+  // con la clave es el punto — un <select> escondría las alternativas.
+  pickRow(q("#tr-dec-act"), DECISION_ACTIONS);
+
+  const badge = q("#tr-dec-badge");
+  if (st.passed) {
+    badge.dataset.state = "solved";
+    badge.textContent = `aprobado · ${st.best}/${st.max}`;
+  } else if (st.attempts) {
+    badge.dataset.state = "new";
+    badge.textContent = `${st.attempts} intento(s) · mejor ${st.best}/${st.max}`;
+  } else {
+    badge.dataset.state = "new";
+    badge.textContent = "sin responder";
+  }
+
+  q("#tr-dec-why").value = "";
+  decCounter();
+  q("#tr-dec-feedback").replaceChildren();
+  q("#btn-tr-dec-next").hidden = true;
+}
+
+/* El mínimo de 20 caracteres se dice ANTES de que el server lo rechace,
+ * igual que en el drill: un rechazo por una regla que no estaba escrita
+ * es la misma clase de fallo. */
+function decCounter() {
+  const n = q("#tr-dec-why").value.trim().length;
+  const req = q("#tr-dec-why-req");
+  req.textContent = n >= 20
+    ? `${n} caracteres — alcanza`
+    : `${n}/20 caracteres mínimo`;
+  req.dataset.ok = String(n >= 20);
+}
+
+async function answerStepDecision() {
+  const j = SH.judge;
+  if (!j || j.kind !== "decision") return;
+
+  const payload = {
+    id: j.id,
+    action: q("#tr-dec-act").dataset.value || "",
+    justification: q("#tr-dec-why").value,
+  };
+
+  if (!payload.action) {
+    window.SOCConsole.toast("Elegí un control", true);
+    return;
+  }
+  if (payload.justification.trim().length < 20) {
+    window.SOCConsole.toast("Justificá la elección: mínimo 20 caracteres",
+                            true);
+    return;
+  }
+
+  const r = await api("/api/training/decision", payload);
+  if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
+
+  renderJudgeResult(q("#tr-dec-feedback"), r, decisionKeyBox);
+  updateJudgeBadge(q("#tr-dec-badge"), r);
+  labelNext(q("#btn-tr-dec-next"));
+  loadPath(true);
+}
+
+/* La clave de una decisión: la acción correcta y los grupos de
+ * sinónimos que la justificación tenía que tocar. Es la corrección
+ * post-respuesta, igual que `drillKeyBox`. */
+function decisionKeyBox(key) {
+  const box = node("div", "tr-reveal");
+  box.append(node("p", "tr-reveal-h", "la clave"));
+  box.append(node("p", "tr-note", `acción: ${key.action}`));
+  if ((key.keywords || []).length) {
+    box.append(node("p", "tr-reveal-h",
+      "grupos que la justificación tenía que tocar"));
+    for (const grupo of key.keywords) {
+      box.append(node("p", "tr-note",
+        Array.isArray(grupo) ? grupo.join(" · ") : String(grupo)));
+    }
+  }
+  return box;
+}
+
 function renderJudgeResult(host, r, keyBox) {
   host.replaceChildren();
   const st = r.state || {};
@@ -2873,7 +3136,8 @@ function wireTraining() {
   // que sigue en el bloque, y al terminarlo, el primero del bloque siguiente.
   for (const id of ["#btn-tr-next", "#btn-tr-doc-next",
                     "#btn-tr-drill-next", "#btn-tr-esc-next",
-                    "#btn-tr-sim-next"]) {
+                    "#btn-tr-sim-next", "#btn-tr-rule-next",
+                    "#btn-tr-dec-next"]) {
     q(id).addEventListener("click", goNextStep);
   }
 
@@ -2890,6 +3154,19 @@ function wireTraining() {
 
   q("#btn-tr-sim-answer").addEventListener("click", answerSimulation);
   wireSimDragTargets();
+
+  // B6 — detección (Sigma): medir la regla con ejecución doble y
+  // responder la decisión. El andamiaje S1/S2 va por el mismo hint
+  // que los ejercicios, con `kind` para que el server sepa a qué
+  // archivo ir.
+  q("#btn-tr-rule-measure").addEventListener("click", measureStepRule);
+  q("#btn-tr-rule-s1").addEventListener("click", () => askRuleHint("S1"));
+  q("#btn-tr-rule-s2").addEventListener("click", () => askRuleHint("S2"));
+  q("#tr-dec-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    answerStepDecision();
+  });
+  q("#tr-dec-why").addEventListener("input", decCounter);
 
   // Ctrl+Enter ejecuta, como en el editor del modo análisis.
   q("#tr-query").addEventListener("keydown", (ev) => {
