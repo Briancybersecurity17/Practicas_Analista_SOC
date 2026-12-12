@@ -1,0 +1,138 @@
+# Ataque atk-011: binario con hash conocido corriendo desde ProgramData
+# (spec B6 §5) — la regla rota busca el hash exacto, que muere al
+# recompilar.
+#
+# 🔒 Dataset de la pista Sigma (B6). Contra benign-servidor se miden
+# los FP: los procesos legítimos corren de System32, no de ProgramData.
+
+- id: ax-011-e01
+  ts: '2026-04-19T23:07:18Z'
+  type: file_create
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 6602
+  file:
+    path: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    name: edgeupd.exe
+  hashes:
+    sha256: c41e7b9026fa3d581e0b7c94d2f6a3580e1b7c4a92d6f3085b21e7c04a9d63f1
+- id: ax-011-e02
+  ts: '2026-04-19T23:07:41Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 6602
+  process:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+    cmdline: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe /silent
+  integrity: Medium
+- id: ax-011-e03
+  ts: '2026-04-19T23:08:03Z'
+  type: network_connection
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+  dst:
+    ip: 185.244.25.155
+    port: 443
+    hostname: edge-cdn-mirror.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 704
+- id: ax-011-e04
+  ts: '2026-04-19T23:08:36Z'
+  type: file_create
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+  file:
+    path: C:\ProgramData\Microsoft\EdgeUpdate\edgeupdt.dll
+    name: edgeupdt.dll
+  hashes:
+    sha256: 1f5d8a03c6b74e92a0d15f38b6e2c7409a3d1f68b5c2e9047a6d3f81c05b92e4
+- id: ax-011-e05
+  ts: '2026-04-19T23:09:02Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  parent:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6699
+    cmdline: rundll32.exe C:\ProgramData\Microsoft\EdgeUpdate\edgeupdt.dll,Init
+  integrity: Medium
+- id: ax-011-e06
+  ts: '2026-04-19T23:09:44Z'
+  type: registry_set
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+  registry:
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: EdgeUpdateSvc
+    data: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+- id: ax-011-e07
+  ts: '2026-04-19T23:10:21Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  parent:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 6744
+    cmdline: powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA'
+  integrity: Medium
+- id: ax-011-e08
+  ts: '2026-04-19T23:11:07Z'
+  type: network_connection
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+  dst:
+    ip: 185.244.25.155
+    port: 8443
+    hostname: edge-cdn-mirror.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 12582912
+- id: ax-011-e09
+  ts: '2026-04-19T23:12:33Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  parent:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 6801
+    cmdline: cmd.exe /c net localgroup administrators svc_web /add
+  integrity: Medium
+- id: ax-011-e10
+  ts: '2026-04-19T23:13:12Z'
+  type: file_create
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
+    pid: 6644
+  file:
+    path: C:\Windows\Temp\svc_dump.txt
+    name: svc_dump.txt

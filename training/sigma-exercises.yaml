@@ -523,3 +523,570 @@ exercises:
       tags:
         - attack.lateral_movement
         - attack.t1021.002
+
+  - id: SX-09
+    mode: fix
+    title: La regla que mira los hijos de schtasks no detecta nada
+    brief: |
+      Llegó una alerta a las 04:00: una tarea programada creada desde
+      cmd.exe ejecutó un binario en ProgramData que después habló con
+      una IP externa. El equipo escribió esta regla y la dejó en
+      producción:
+
+          detection:
+            parent_schtasks:
+              ParentImage|endswith: '\schtasks.exe'
+            child:
+              Image|endswith:
+                - '\cmd.exe'
+                - '\powershell.exe'
+            condition: parent_schtasks and child
+
+      Síntoma medido: **0 TP — no detecta nada** (y el ruido diario no
+      la marca, así que nadie se enteró). Arreglala: la regla tiene que
+      detectar la creación de la tarea en sí. Se mide contra el
+      incidente y contra una semana de ruido de endpoints.
+    attack: atk-009-schtasks-persist
+    benign: benign-ruido
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Mirá quién es el padre de quién en los eventos del incidente:
+        schtasks.exe aparece como HIJO de cmd, nunca como padre. La
+        condición mira el lado equivocado de la relación — y el proceso
+        que hay que vigilar es el propio schtasks con su flag de
+        creación.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel_img:
+              Image|endswith: '\schtasks.exe'
+            sel_cmd:
+              CommandLine|contains:
+                - '/create'
+                - <flag relacionado>
+            condition: sel_img and sel_cmd
+    broken_rule: |
+      title: Scheduled Task Creation From Shell
+      id: 4a7f10c9-3e52-4b86-a1d7-5c0e92f4b813
+      status: experimental
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        parent_schtasks:
+          ParentImage|endswith: '\schtasks.exe'
+        child:
+          Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+        condition: parent_schtasks and child
+      level: medium
+    reference_rule: |
+      title: Scheduled Task Creation Via Schtasks
+      id: d50e8b27-94a1-4c6f-b3e8-2f7a61c90d45
+      status: experimental
+      description: >
+        Detecta la creación de tareas programadas desde la línea de
+        comandos — persistencia (T1053.005).
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel_img:
+          Image|endswith: '\schtasks.exe'
+        sel_cmd:
+          CommandLine|contains:
+            - '/create'
+            - '/tn'
+        condition: sel_img and sel_cmd
+      falsepositives:
+        - Administradores creando tareas de mantenimiento
+      level: high
+      tags:
+        - attack.persistence
+        - attack.t1053.005
+
+  - id: SX-10
+    mode: fix
+    title: La regla vaga de "Office lanza algo peligroso" marca la oficina
+    brief: |
+      En finanzas apareció una macro que lanzó wscript desde Excel y
+      bajó código. El equipo escribió esta regla para cubrirlo:
+
+          detection:
+            parent_office:
+              ParentImage|endswith: ['\WINWORD.EXE', '\EXCEL.EXE',
+                                     '\POWERPNT.EXE', '\OUTLOOK.EXE']
+            bad_child:
+              Image|endswith: ['\powershell.exe', '\wscript.exe',
+                               '\cscript.exe', '\rundll32.exe']
+            condition: parent_office and bad_child
+
+      Síntoma medido: **29 falsos positivos** — la regla marca todos
+      los scripts diarios de IT que Office lanza con -File y el
+      rundll32 de los add-ins. Nadie la mira al tercer día. Arreglala:
+      conserva la detección del incidente y bajá los FP a cero.
+    attack: atk-010-excel-macro
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Los 29 FP comparten algo con el incidente: Office lanzando un
+        hijo. Pero los scripts de IT traen su firma en la línea de
+        comandos (-File con una ruta de scripts) y la macro no. ¿Qué
+        tercer requisito separa a wscript de powershell con -File?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            parent_office:
+              ParentImage|endswith: <binarios de Office>
+            vbs_host:
+              Image|endswith:
+                - '\wscript.exe'
+                - '\cscript.exe'
+            condition: parent_office and vbs_host
+    broken_rule: |
+      title: Office Spawning Suspicious Child
+      id: 8b2d64f1-70c9-4a35-9e12-6d4f80a1c7b6
+      status: experimental
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        parent_office:
+          ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+        bad_child:
+          Image|endswith:
+            - '\powershell.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\rundll32.exe'
+        condition: parent_office and bad_child
+      level: high
+    reference_rule: |
+      title: Office Spawning Script Host
+      id: c1f7a3e5-28d6-4b90-8f41-7e5c9a02d3b8
+      status: experimental
+      description: >
+        Detecta Office lanzando un host de scripts (wscript/cscript) —
+        ejecución de macro (T1204.002).
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        parent_office:
+          ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+        vbs_host:
+          Image|endswith:
+            - '\wscript.exe'
+            - '\cscript.exe'
+        condition: parent_office and vbs_host
+      falsepositives:
+        - Plantillas corporativas con macros firmadas (allowlist por path)
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1204.002
+
+  - id: SX-11
+    mode: fix
+    title: La regla que apunta al hash muere al recompilar
+    brief: |
+      En un servidor web corrió un binario desde ProgramData con un
+      hash que el equipo ya tenía en su lista de malos. Escribieron la
+      regla contra ese hash:
+
+          detection:
+            sel:
+              Hashes|contains: 'c41e7b9026fa3d58...'
+            condition: sel
+
+      Síntoma medido: **no sirve** — el hash pertenece a un evento de
+      archivo, no al de ejecución (la regla ni corre en el evento que
+      querés vigilar), y aunque corriera, el atacante recompila el
+      binario y el hash cambia mañana. Arreglala: la regla tiene que
+      mirar el COMPORTAMIENTO, no el artefacto.
+    attack: atk-011-hash-exfil
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Preguntate qué hace el binario, no cómo se llama: corre desde
+        una carpeta donde nunca corre nada legítimo del servidor.
+        Esa ruta es parte del comportamiento (dónde el atacante puede
+        escribir) y sobrevive a la recompilación.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|contains: <ruta donde el atacante puede escribir>
+            condition: sel
+    broken_rule: |
+      title: Known Bad Hash Execution
+      id: e93b5c18-4f70-4a26-b8d1-3c6e95f2a074
+      status: experimental
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Hashes|contains: 'c41e7b9026fa3d581e0b7c94d2f6a358'
+        condition: sel
+      level: high
+    reference_rule: |
+      title: Execution From ProgramData Writable Path
+      id: 2a6f9d41-8e35-4c7b-b0a9-5d18e7c3f602
+      status: experimental
+      description: >
+        Detecta procesos corriendo desde ProgramData — ruta escribible
+        donde nunca corre software legítimo del servidor.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|contains: '\ProgramData\'
+        condition: sel
+      falsepositives:
+        - Agentes de software que se instalan en ProgramData (revisar firma)
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1059
+
+  - id: SX-12
+    mode: fix
+    title: La regla busca un nombre de archivo que ya no existe
+    brief: |
+      En una estación corrió un binario descargado por un adjunto. El
+      equipo escribió la regla apuntando al nombre que vieron en el
+      primer incidente:
+
+          detection:
+            sel:
+              CommandLine|contains: 'pdf_open.exe'
+            condition: sel
+
+      Síntoma medido: **0 TP** — en este incidente el archivo se llama
+      invoice_viewer.exe. El nombre lo elige el atacante y cambia con
+      cada entrega. Arreglala: mirá DÓNDE corre (lo que el atacante no
+      puede cambiar sin perder el acceso al reinicio).
+    attack: atk-012-nombre-cambiado
+    benign: benign-ruido
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        El nombre del binario es un artefacto desechable. La carpeta
+        desde la que corre es decisión del atacante y tiene que ser
+        escribible por él. ¿Qué parte de la ruta del proceso es
+        estable entre entregas?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|contains: <ruta estable>
+            condition: sel
+    broken_rule: |
+      title: Known Bad Filename Execution
+      id: 7c1e4a92-5b38-4d0f-9a67-e28b31d5f049
+      status: experimental
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          CommandLine|contains: 'pdf_open.exe'
+        condition: sel
+      level: medium
+    reference_rule: |
+      title: Execution From User Temp Directory
+      id: 3d8b6f05-91c4-4e7a-a253-6f0e9c74b1d8
+      status: experimental
+      description: >
+        Detecta procesos corriendo desde el Temp del usuario — dónde
+        el atacante deja lo descargado (T1105).
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|contains: '\AppData\Local\Temp\'
+        condition: sel
+      falsepositives:
+        - Instaladores y actualizadores de usuario (revisar firma)
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1105
+
+  - id: SX-13
+    mode: fix
+    title: La regla busca texto plano y el ataque viene ofuscado
+    brief: |
+      Una macro de Excel lanzó powershell directamente con el comando
+      de descarga en texto plano en el primer incidente, y el equipo
+      escribió la regla sobre ese texto:
+
+          detection:
+            plain:
+              CommandLine|contains:
+                - '-c (New-Object'
+                - 'IEX '
+            condition: plain
+
+      Síntoma medido: **0 TP** — en este incidente la macro usa -enc
+      con base64 y el texto plano nunca aparece. Arreglala: detectá el
+      flag que revela la ofuscación (sigue siendo PowerShell lanzado
+      por Office, pero exigiendo el -enc perdés los scripts diarios).
+    attack: atk-013-excel-enc
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Mirá el cmdline real del incidente: ¿qué flag está y en los
+        scripts de IT no? Exigir el flag de ofuscación además del
+        padre te quita de encima los 22 scripts diarios con -File.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            parent_office:
+              ParentImage|endswith: <binarios de Office>
+            ps:
+              Image|endswith: '\powershell.exe'
+            enc:
+              CommandLine|contains:
+                - '-enc '
+                - '-EncodedCommand'
+            condition: parent_office and ps and enc
+    broken_rule: |
+      title: Office PowerShell Download Cradle Plain Text
+      id: 6f2c8d17-0a49-4e5b-b7c3-8d15e90a6f23
+      status: experimental
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        parent_office:
+          ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+        ps:
+          Image|endswith: '\powershell.exe'
+        plain:
+          CommandLine|contains:
+            - '-c (New-Object'
+            - 'IEX '
+        condition: parent_office and ps and plain
+      level: high
+    reference_rule: |
+      title: Office Spawning Encoded PowerShell
+      id: 9e4a7b02-6d15-4f83-a0c6-2b7d85e1f390
+      status: experimental
+      description: >
+        Detecta Office lanzando powershell con el comando ofuscado —
+        ejecución desde macro (T1204.002).
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        parent_office:
+          ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+        ps:
+          Image|endswith: '\powershell.exe'
+        enc:
+          CommandLine|contains:
+            - '-enc '
+            - '-EncodedCommand'
+        condition: parent_office and ps and enc
+      falsepositives:
+        - Administradores que empaquetan scripts en base64 desde Office
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1059.001
+
+  - id: SX-14
+    mode: fix
+    title: Renombrar el binario se la llevó puesta
+    brief: |
+      En un servidor encontraron persistencia por clave Run apuntando a
+      un binario en Roaming. El equipo escribió la regla contra el
+      nombre con el que lo vieron la primera vez:
+
+          detection:
+            sel:
+              Image|endswith: '\update_helper.exe'
+            condition: sel
+
+      Síntoma medido: **0 TP** — la siguiente entrega llegó con el
+      archivo renombrado a svchost_upd.exe. Arreglala: la ruta de la
+      carpeta del usuario es donde él tiene que dejar lo suyo, y eso
+      no cambia aunque el nombre sí.
+    attack: atk-014-rename
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        El nombre cambia con cada entrega; la carpeta no (al atacante
+        le tiene que ser escribible por el usuario). Fijate qué parte
+        de la imagen del proceso es estable y exigí esa.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|contains: <ruta estable de la carpeta>
+            condition: sel
+    broken_rule: |
+      title: Known Bad Filename Persistence
+      id: 5b93e0c6-1f87-4a2d-8c54-9e36b7a0d152
+      status: experimental
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\update_helper.exe'
+        condition: sel
+      level: medium
+    reference_rule: |
+      title: Execution From User Roaming Profile
+      id: a7d2f5b8-3c60-4e91-b8a7-4c1e60f9d283
+      status: experimental
+      description: >
+        Detecta procesos corriendo desde la carpeta Roaming del
+        usuario — persistencia y ejecución de código descargado.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|contains: '\AppData\Roaming\'
+        condition: sel
+      falsepositives:
+        - Software de usuario portátil (revisar firma)
+      level: high
+      tags:
+        - attack.persistence
+        - attack.t1547.001
+
+  - id: SX-15
+    mode: fix
+    title: El modificador que el compilador no soporta
+    brief: |
+      En un servidor web hay beaconing cada pocos minutos hacia un rango
+      de IP fijo. El equipo intentó cubrirlo con la notación de red
+      estándar de Sigma:
+
+          detection:
+            sel:
+              DestinationIp|cidr: '194.36.110.0/24'
+            condition: sel
+
+      Síntoma medido: **la regla no compila** — el error dice
+      "Modificador no soportado: |cidr". Nuestro compilador soporta
+      contains, startswith, endswith, all y re. Arreglala: traducí la
+      intención (todo el rango) a un modificador soportado.
+    attack: atk-015-cidr-beacon
+    benign: benign-ruido
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        El CIDR y el startswith dicen lo mismo: "empieza por estos
+        bytes". startswith sobre la IP te da el rango completo sin
+        enumerar host por host. Fijate en el error: te dice qué
+        modificadores existen.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: network_connection
+            product: windows
+          detection:
+            sel:
+              DestinationIp|startswith: <prefijo del rango>
+            condition: sel
+    broken_rule: |
+      title: Beacon To External Network Range
+      id: 0c6f3a95-7e21-4d8b-9f46-5a8c1e7b0d34
+      status: experimental
+      logsource:
+        category: network_connection
+        product: windows
+      detection:
+        sel:
+          DestinationIp|cidr: '194.36.110.0/24'
+        condition: sel
+      level: high
+    reference_rule: |
+      title: Beacon To External Network Range
+      id: f41b7e08-2d95-4a6c-b3f7-8e0d5c9a16b2
+      status: experimental
+      description: >
+        Detecta conexiones hacia el rango del atacante — comando y
+        control (T1071.001).
+      logsource:
+        category: network_connection
+        product: windows
+      detection:
+        sel:
+          DestinationIp|startswith: '194.36.110.'
+        condition: sel
+      falsepositives:
+        - Servicios propios en ese rango (allowlist)
+      level: high
+      tags:
+        - attack.command_and_control
+        - attack.t1071.001

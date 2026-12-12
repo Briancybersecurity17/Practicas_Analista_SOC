@@ -1,0 +1,138 @@
+# Ataque atk-012: binario ejecutado con un nombre distinto al esperado
+# (spec B6 §5) — la regla rota busca "pdf_open.exe" y el archivo real
+# se llama invoice_viewer.exe.
+#
+# 🔒 Dataset de la pista Sigma (B6). Contra benign-ruido se miden los
+# FP: nada legítimo corre desde Temp en esta semana.
+
+- id: ax-012-e01
+  ts: '2026-04-20T09:15:22Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 3710
+  file:
+    path: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    name: invoice_viewer.exe
+  hashes:
+    sha256: 8a2f6c04d9e15b73f0a2c6d81b4e5937c0f2a6d81b4e5937c0f2a6d81b4e5937
+- id: ax-012-e02
+  ts: '2026-04-20T09:15:44Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 3710
+  process:
+    image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    pid: 3755
+    cmdline: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe --preview
+  integrity: Medium
+- id: ax-012-e03
+  ts: '2026-04-20T09:16:03Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    pid: 3755
+  dst:
+    ip: 185.244.25.166
+    port: 443
+    hostname: doc-preview-cdn.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 576
+- id: ax-012-e04
+  ts: '2026-04-20T09:16:38Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    pid: 3755
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 3801
+    cmdline: cmd.exe /c whoami /groups & systeminfo
+  integrity: Medium
+- id: ax-012-e05
+  ts: '2026-04-20T09:17:11Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    pid: 3755
+  file:
+    path: C:\Users\p.gomez\AppData\Local\Temp\docs_helper.dll
+    name: docs_helper.dll
+  hashes:
+    sha256: 3b7e1f50a9c26d84e0f3b7a15c9e26d84e0f3b7a15c9e26d84e0f3b7a15c9e26
+- id: ax-012-e06
+  ts: '2026-04-20T09:17:29Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    pid: 3755
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 3844
+    cmdline: rundll32.exe C:\Users\p.gomez\AppData\Local\Temp\docs_helper.dll,Render
+  integrity: Medium
+- id: ax-012-e07
+  ts: '2026-04-20T09:18:07Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    pid: 3755
+  registry:
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    value: DocViewer
+    data: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+- id: ax-012-e08
+  ts: '2026-04-20T09:19:22Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    pid: 3755
+  dst:
+    ip: 185.244.25.166
+    port: 443
+    hostname: doc-preview-cdn.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 40960
+- id: ax-012-e09
+  ts: '2026-04-20T09:20:01Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
+    pid: 3755
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 3899
+    cmdline: powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA'
+  integrity: Medium
+- id: ax-012-e10
+  ts: '2026-04-20T09:20:44Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 3899
+  file:
+    path: C:\Users\p.gomez\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\docs.lnk
+    name: docs.lnk

@@ -1,0 +1,134 @@
+# Ataque atk-009: tarea programada creada desde cmd (spec B6 §5)
+#
+# 🔒 Dataset de la pista Sigma (B6). Contra benign-ruido se miden los
+# FP: EDR, escaneres y actualizadores no crean tareas.
+
+- id: ax-009-e01
+  ts: '2026-04-17T02:44:11Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_backup
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4410
+  process:
+    image: C:\Windows\System32\schtasks.exe
+    pid: 4448
+    cmdline: schtasks.exe /create /tn "SystemHealthScan" /tr "C:\ProgramData\ms\scan.exe" /sc daily /st 04:00 /ru SYSTEM
+  integrity: Medium
+- id: ax-009-e02
+  ts: '2026-04-17T02:44:14Z'
+  type: scheduled_task
+  host: SRV-FILE-01
+  user: ACME\svc_backup
+  process:
+    image: C:\Windows\System32\schtasks.exe
+    pid: 4448
+  task:
+    name: SystemHealthScan
+    action: C:\ProgramData\ms\scan.exe
+- id: ax-009-e03
+  ts: '2026-04-17T04:00:07Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1220
+  process:
+    image: C:\ProgramData\ms\scan.exe
+    pid: 5011
+    cmdline: C:\ProgramData\ms\scan.exe --quiet
+  integrity: System
+- id: ax-009-e04
+  ts: '2026-04-17T04:00:31Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\ProgramData\ms\scan.exe
+    pid: 5011
+  dst:
+    ip: 185.244.25.120
+    port: 443
+    hostname: health-check-cdn.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 896
+- id: ax-009-e05
+  ts: '2026-04-17T04:01:12Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\ProgramData\ms\scan.exe
+    pid: 5011
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5066
+    cmdline: powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA'
+  integrity: System
+- id: ax-009-e06
+  ts: '2026-04-17T04:01:44Z'
+  type: file_create
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5066
+  file:
+    path: C:\ProgramData\ms\cache.dat
+    name: cache.dat
+- id: ax-009-e07
+  ts: '2026-04-17T04:02:09Z'
+  type: registry_set
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\ProgramData\ms\scan.exe
+    pid: 5011
+  registry:
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: SystemHealth
+    data: C:\ProgramData\ms\scan.exe
+- id: ax-009-e08
+  ts: '2026-04-17T04:03:37Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\ProgramData\ms\scan.exe
+    pid: 5011
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 5122
+    cmdline: cmd.exe /c net user svc_file2 P@ssw0rd /add
+  integrity: System
+- id: ax-009-e09
+  ts: '2026-04-17T04:04:02Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\ProgramData\ms\scan.exe
+    pid: 5011
+  dst:
+    ip: 185.244.25.120
+    port: 8443
+    hostname: health-check-cdn.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 65536
+- id: ax-009-e10
+  ts: '2026-04-17T04:05:18Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\ProgramData\ms\scan.exe
+    pid: 5011
+  process:
+    image: C:\Windows\System32\wevtutil.exe
+    pid: 5170
+    cmdline: wevtutil.exe cl System
+  integrity: System
