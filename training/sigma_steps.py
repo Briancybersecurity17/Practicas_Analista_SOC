@@ -23,8 +23,13 @@ if hasattr(sys.stdout, "reconfigure"):
 import yaml  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 DATASETS = HERE / "sigma-datasets"
 EXERCISES = HERE / "sigma-exercises.yaml"
+
+sys.path.insert(0, str(ROOT / "engine" / "sigma"))
+
+from measure import SigmaError, measure  # noqa: E402
 
 MODES = ("write", "fix", "decision")
 ACTIONS = ("detection", "block", "hunt", "monitor")
@@ -161,3 +166,30 @@ def validate(doc=None):
                     errs.append(f"{iid}: key.{k} falta o no es entero.")
             errs.extend(_dataset_problems(iid, item))
     return errs
+
+
+def grade_rule(item, rule_text, stack):
+    """
+    Ejecución doble: la regla contra el ataque (TP) y contra el
+    corpus benigno (FP). Devuelve:
+
+        {"passed", "tp", "fp", "fp_limit", "fp_sources"}
+
+    El umbral es `key.max_fp` DEL EJERCICIO (puede ser 0): el
+    DEPLOYABLE_FP_LIMIT global (5) es el techo operativo de la
+    plataforma, no la clave de un ejercicio puntual. Lanza
+    SigmaError si la regla no compila — el endpoint la traduce a
+    un error de formato, igual que la pestaña Regla.
+    """
+    m = measure(rule_text, stack, attack_dir(item), benign_dir(item))
+    key = item.get("key") or {}
+    limit = key.get("max_fp", 0)
+    passed = m.tp >= key.get("min_tp", 1) and m.fp <= limit
+    return {
+        "passed": passed,
+        "tp": m.tp,
+        "fp": m.fp,
+        "fp_limit": limit,
+        "fp_sources": [{"parent": s[0][0], "cmdline": s[0][1],
+                        "count": s[1]} for s in m.fp_sources()[:8]],
+    }
