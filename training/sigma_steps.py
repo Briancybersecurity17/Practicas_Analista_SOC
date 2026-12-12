@@ -14,7 +14,9 @@ Sólo datos y validación estática: la corrección por medición vive en
 Correr:  python training/test_sigma_steps.py
 """
 
+import re
 import sys
+from math import ceil
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -193,3 +195,58 @@ def grade_rule(item, rule_text, stack):
         "fp_sources": [{"parent": s[0][0], "cmdline": s[0][1],
                         "count": s[1]} for s in m.fp_sources()[:8]],
     }
+
+
+def _norm(s):
+    """Minúsculas, sin acentos, espacios colapsados (calco de mixed._norm)."""
+    s = str(s).lower()
+    for a, b in (("á", "a"), ("é", "e"), ("í", "i"), ("ó", "o"),
+                 ("ú", "u"), ("ü", "u"), ("ñ", "n")):
+        s = s.replace(a, b)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def grade_decision(item, action, justification):
+    """
+    ¿Regla o no? Puntaje fijo sobre 100: la acción correcta vale 60 y
+    la justificación que alcanza al menos ceil(grupos/2) grupos de
+    sinónimos vale 40. Devuelve (score, notes) con notes =
+    [(area, verdict, text), ...] en el orden accion, justificacion.
+
+    ValueError si la justificación tiene menos de 20 caracteres (el
+    endpoint la traduce en 400, igual que error_cost en los drills):
+    una respuesta de una palabra no es una justificación.
+    """
+    text = "" if justification is None else str(justification)
+    if len(text.strip()) < 20:
+        raise ValueError("la justificacion tiene menos de 20 caracteres.")
+
+    key = item.get("key") or {}
+    notes = []
+    score = 0
+
+    if action == key.get("action"):
+        score += 60
+        notes.append(("accion", "ok",
+                      f"si, la accion correcta es '{key.get('action')}'."))
+    else:
+        notes.append(("accion", "mal",
+                      f"se esperaba '{key.get('action')}', no '{action}'."))
+
+    # Cuenta GRUPOS de sinónimos alcanzados, no palabras sueltas
+    # (mismo criterio que exam._corrige_texto).
+    texto = _norm(text)
+    keywords = key.get("keywords") or []
+    hits = sum(1 for grupo in keywords
+               if any(_norm(k) in texto for k in grupo))
+    need = ceil(len(keywords) / 2) or 1
+    if hits >= need:
+        score += 40
+        notes.append(("justificacion", "ok",
+                      f"justificacion con {hits}/{len(keywords)} grupos "
+                      f"clave (minimo {need})."))
+    else:
+        notes.append(("justificacion", "mal",
+                      f"la justificacion alcanza {hits}/{len(keywords)} "
+                      f"grupos; se necesitan {need}."))
+    return score, notes
