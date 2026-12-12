@@ -1842,6 +1842,15 @@ button.cred-remove:hover:not(:disabled) {
   border-collapse: collapse;
   border: 1px solid var(--line, #262e3a);
 }
+/* Los temas cargados (hud.css / console.css) estilan `th` y `td` de
+   forma GLOBAL para las tablas de RESULTADOS de queries: th sticky y en
+   mayúsculas, td con max-width y overflow-wrap: anywhere. En esas
+   tablas `anywhere` está bien — hay campos largos y la celda no puede
+   ensancharse. Acá es al revés: `anywhere` cuenta como ancho mínimo
+   casi cero, el navegador achica la columna hasta cortar el token, y
+   un identificador sin espacios sale partido a mitad de la palabra
+   (`XmlWinEventLog:Security` → "Securit|y" en la ficha C-tablas).
+   Se decide acá qué se hereda y qué no. */
 .md-table th,
 .md-table td {
   padding: 6px 10px;
@@ -1849,10 +1858,17 @@ button.cred-remove:hover:not(:disabled) {
   font: 400 11.5px/1.5 var(--mono, monospace);
   vertical-align: top;
   border-bottom: 1px solid var(--line-soft, #1d242e);
+  /* break-word NO reduce el ancho mínimo de la columna (a diferencia
+     de anywhere): la columna se dimensiona al token y el corte pasa
+     sólo si el token no entra entero. */
+  overflow-wrap: break-word;
 }
 .md-table th {
+  position: static;
   font-weight: 700;
   letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: normal;
   color: var(--accent, #4da3ff);
   background: var(--bg-raised, #1b222c);
 }
