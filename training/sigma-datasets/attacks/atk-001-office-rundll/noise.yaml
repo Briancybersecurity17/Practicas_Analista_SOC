@@ -1,0 +1,4 @@
+# Ruido del escenario atk-001 (spec B6 §4): filas que rodean al ataque
+# y que una regla vaga también matchea — cuenta como FP en la medición.
+# Obligatorio para engine/sigma/measure.py: "[]" si no hay ruido.
+[]

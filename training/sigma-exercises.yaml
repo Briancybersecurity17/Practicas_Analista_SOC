@@ -1,0 +1,85 @@
+# Ejercicios de la pista Sigma del bloque B6 (spec B6 §4)
+#
+# 🔒 Contiene las claves (key), los scaffold y las reglas de
+# referencia. Lo lee el motor de corrección (sigma_steps), no la
+# consola antes de que el alumno responda.
+#
+# Modos: write  (escribir la regla desde cero)
+#        fix    (arreglar la broken_rule — el enunciado la trae)
+#        decision (¿regla o no?: action + keywords, sin dataset)
+# El benign rota por ejercicio (C+): 3 corpus, ~5 ejercicios medidos
+# por cada uno entre SX-01..SX-15.
+
+exercises:
+  - id: SX-01
+    mode: write
+    title: Office lanza rundll32 con una DLL que nadie instaló
+    brief: |
+      En una estación de marketing llega una alerta de endpoints: un
+      adjunto abrió Word y, a los pocos segundos, Word lanzó
+      rundll32.exe con una DLL que apareció en Temp. Minutos después
+      el mismo proceso habló con un dominio que nadie conoce.
+
+      Escribí una regla Sigma sobre eventos process_creation de
+      Windows que detecte este patrón. Se mide dos veces: contra los
+      eventos del incidente (tiene que detectarlos) y contra días de
+      actividad normal de la oficina (no puede arrastrar lo legítimo:
+      Office lanza procesos todo el día). Si tu regla no detecta el
+      incidente o marca la oficina normal, no pasa.
+    attack: atk-001-office-rundll
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Mirá la relación padre-hijo de la fila que te interesa y, por
+        separado, la línea de comandos. ¿Qué parte de esa línea es
+        específica del ataque y no aparece en el uso normal de Office?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            parent_office:
+              ParentImage|endswith: <binarios de Office>
+            child_lolbin:
+              Image|endswith: <el binario abusado>
+            suspicious_path:
+              CommandLine|contains: <rutas escribibles por el usuario>
+            condition: parent_office and child_lolbin and suspicious_path
+    reference_rule: |
+      title: Office Spawning Rundll32 With DLL From User Writable Path
+      id: 7d21a9c4-5e08-4b6f-9a13-2c8f0d6e4b57
+      status: experimental
+      description: >
+        Detecta una aplicación de Office lanzando rundll32 para cargar
+        una DLL desde una ruta escribible por el usuario.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        parent_office:
+          ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+        child_rundll:
+          Image|endswith: '\rundll32.exe'
+        suspicious_path:
+          CommandLine|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - '\Downloads\'
+            - '\Users\Public\'
+        condition: parent_office and child_rundll and suspicious_path
+      falsepositives:
+        - Instaladores que usan rundll32 desde Temp (raro desde Office)
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1204.002
+        - attack.t1218.011

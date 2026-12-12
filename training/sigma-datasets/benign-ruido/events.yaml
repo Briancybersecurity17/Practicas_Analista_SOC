@@ -1,0 +1,2091 @@
+# Corpus benigno benign-ruido — pista Sigma (spec B6 §5)
+#
+# 🔒 Lo lee el motor, no el orquestador. Contra esto se miden
+# los FALSOS POSITIVOS de los ejercicios SX-01..SX-15.
+#
+# Generado por generate_benign.py (semilla 20261212). No editar a mano.
+
+- id: bruido-0001
+  ts: '2026-04-06T08:07:10Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1001
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1101
+    cmdline: scanner.exe --scan --quarantine --pass 1
+  integrity: System
+  noise: true
+- id: bruido-0002
+  ts: '2026-04-06T08:07:44Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1002
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1102
+    cmdline: scanner.exe --scan --quarantine --pass 2
+  integrity: System
+  noise: true
+- id: bruido-0003
+  ts: '2026-04-06T08:07:05Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1003
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1103
+    cmdline: scanner.exe --scan --quarantine --pass 3
+  integrity: System
+  noise: true
+- id: bruido-0004
+  ts: '2026-04-06T08:07:32Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1004
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1104
+    cmdline: scanner.exe --scan --quarantine --pass 4
+  integrity: System
+  noise: true
+- id: bruido-0005
+  ts: '2026-04-06T08:07:01Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1005
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1105
+    cmdline: scanner.exe --scan --quarantine --pass 5
+  integrity: System
+  noise: true
+- id: bruido-0006
+  ts: '2026-04-06T08:07:21Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1006
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1106
+    cmdline: scanner.exe --scan --quarantine --pass 6
+  integrity: System
+  noise: true
+- id: bruido-0007
+  ts: '2026-04-06T08:07:05Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1007
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1107
+    cmdline: scanner.exe --scan --quarantine --pass 7
+  integrity: System
+  noise: true
+- id: bruido-0008
+  ts: '2026-04-06T08:07:34Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1008
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1108
+    cmdline: scanner.exe --scan --quarantine --pass 8
+  integrity: System
+  noise: true
+- id: bruido-0009
+  ts: '2026-04-06T08:07:56Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1009
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1109
+    cmdline: scanner.exe --scan --quarantine --pass 9
+  integrity: System
+  noise: true
+- id: bruido-0010
+  ts: '2026-04-06T08:07:06Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1010
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1110
+    cmdline: scanner.exe --scan --quarantine --pass 10
+  integrity: System
+  noise: true
+- id: bruido-0011
+  ts: '2026-04-06T08:07:39Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1011
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1111
+    cmdline: scanner.exe --scan --quarantine --pass 11
+  integrity: System
+  noise: true
+- id: bruido-0012
+  ts: '2026-04-06T08:07:41Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1012
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1112
+    cmdline: scanner.exe --scan --quarantine --pass 12
+  integrity: System
+  noise: true
+- id: bruido-0013
+  ts: '2026-04-06T08:07:04Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1013
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1113
+    cmdline: scanner.exe --scan --quarantine --pass 13
+  integrity: System
+  noise: true
+- id: bruido-0014
+  ts: '2026-04-06T08:07:48Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1014
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1114
+    cmdline: scanner.exe --scan --quarantine --pass 14
+  integrity: System
+  noise: true
+- id: bruido-0015
+  ts: '2026-04-06T08:07:12Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1015
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1115
+    cmdline: scanner.exe --scan --quarantine --pass 15
+  integrity: System
+  noise: true
+- id: bruido-0016
+  ts: '2026-04-06T08:07:58Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1016
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1116
+    cmdline: scanner.exe --scan --quarantine --pass 16
+  integrity: System
+  noise: true
+- id: bruido-0017
+  ts: '2026-04-06T08:07:11Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1017
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1117
+    cmdline: scanner.exe --scan --quarantine --pass 17
+  integrity: System
+  noise: true
+- id: bruido-0018
+  ts: '2026-04-06T08:07:57Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1018
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1118
+    cmdline: scanner.exe --scan --quarantine --pass 18
+  integrity: System
+  noise: true
+- id: bruido-0019
+  ts: '2026-04-06T08:07:40Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1019
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1119
+    cmdline: scanner.exe --scan --quarantine --pass 19
+  integrity: System
+  noise: true
+- id: bruido-0020
+  ts: '2026-04-06T08:07:20Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1020
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1120
+    cmdline: scanner.exe --scan --quarantine --pass 20
+  integrity: System
+  noise: true
+- id: bruido-0021
+  ts: '2026-04-06T08:07:40Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1021
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1121
+    cmdline: scanner.exe --scan --quarantine --pass 21
+  integrity: System
+  noise: true
+- id: bruido-0022
+  ts: '2026-04-06T08:07:07Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1022
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1122
+    cmdline: scanner.exe --scan --quarantine --pass 22
+  integrity: System
+  noise: true
+- id: bruido-0023
+  ts: '2026-04-06T08:07:48Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1023
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1123
+    cmdline: scanner.exe --scan --quarantine --pass 23
+  integrity: System
+  noise: true
+- id: bruido-0024
+  ts: '2026-04-06T08:07:58Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1024
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1124
+    cmdline: scanner.exe --scan --quarantine --pass 24
+  integrity: System
+  noise: true
+- id: bruido-0025
+  ts: '2026-04-06T08:07:33Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1025
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1125
+    cmdline: scanner.exe --scan --quarantine --pass 25
+  integrity: System
+  noise: true
+- id: bruido-0026
+  ts: '2026-04-06T08:07:38Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1026
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1126
+    cmdline: scanner.exe --scan --quarantine --pass 26
+  integrity: System
+  noise: true
+- id: bruido-0027
+  ts: '2026-04-06T08:07:14Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1027
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1127
+    cmdline: scanner.exe --scan --quarantine --pass 27
+  integrity: System
+  noise: true
+- id: bruido-0028
+  ts: '2026-04-06T08:07:25Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1028
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1128
+    cmdline: scanner.exe --scan --quarantine --pass 28
+  integrity: System
+  noise: true
+- id: bruido-0029
+  ts: '2026-04-06T08:07:29Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1029
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1129
+    cmdline: scanner.exe --scan --quarantine --pass 29
+  integrity: System
+  noise: true
+- id: bruido-0030
+  ts: '2026-04-06T08:08:42Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1030
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1130
+    cmdline: scanner.exe --scan --quarantine --pass 30
+  integrity: System
+  noise: true
+- id: bruido-0031
+  ts: '2026-04-06T08:08:41Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1031
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1131
+    cmdline: scanner.exe --scan --quarantine --pass 31
+  integrity: System
+  noise: true
+- id: bruido-0032
+  ts: '2026-04-06T08:08:25Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1032
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1132
+    cmdline: scanner.exe --scan --quarantine --pass 32
+  integrity: System
+  noise: true
+- id: bruido-0033
+  ts: '2026-04-06T08:08:26Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1033
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1133
+    cmdline: scanner.exe --scan --quarantine --pass 33
+  integrity: System
+  noise: true
+- id: bruido-0034
+  ts: '2026-04-06T08:08:44Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\svc_edr
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 1034
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 1134
+    cmdline: scanner.exe --scan --quarantine --pass 34
+  integrity: System
+  noise: true
+- id: bruido-0035
+  ts: '2026-04-06T08:08:31Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1235
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1335
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0036
+  ts: '2026-04-06T08:08:21Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1236
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1336
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0037
+  ts: '2026-04-06T08:08:03Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1237
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1337
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0038
+  ts: '2026-04-06T08:08:19Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1238
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1338
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0039
+  ts: '2026-04-06T08:08:40Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1239
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1339
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0040
+  ts: '2026-04-06T08:08:58Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1240
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1340
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0041
+  ts: '2026-04-06T08:08:06Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1241
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1341
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0042
+  ts: '2026-04-06T08:08:04Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1242
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1342
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0043
+  ts: '2026-04-06T08:08:01Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1243
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1343
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0044
+  ts: '2026-04-06T08:08:47Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1244
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1344
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0045
+  ts: '2026-04-06T08:08:22Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1245
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1345
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0046
+  ts: '2026-04-06T08:08:55Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1246
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1346
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0047
+  ts: '2026-04-06T08:08:21Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1247
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1347
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0048
+  ts: '2026-04-06T08:08:04Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1248
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1348
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0049
+  ts: '2026-04-06T08:08:53Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1249
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1349
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0050
+  ts: '2026-04-06T08:08:06Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1250
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1350
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0051
+  ts: '2026-04-06T08:08:29Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1251
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1351
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0052
+  ts: '2026-04-06T08:08:42Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1252
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1352
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0053
+  ts: '2026-04-06T08:08:24Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1253
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1353
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0054
+  ts: '2026-04-06T08:08:57Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1254
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1354
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0055
+  ts: '2026-04-06T08:08:13Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1255
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1355
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0056
+  ts: '2026-04-06T08:08:47Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1256
+  process:
+    image: C:\Windows\SoftwareDistribution\Download\setupact.log
+    pid: 1356
+    cmdline: C:\Windows\SoftwareDistribution\Download\setupact.log /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0057
+  ts: '2026-04-06T08:08:04Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1257
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1357
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0058
+  ts: '2026-04-06T08:08:37Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1258
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1358
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0059
+  ts: '2026-04-06T08:08:13Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1259
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1359
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0060
+  ts: '2026-04-06T08:09:10Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1260
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1360
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0061
+  ts: '2026-04-06T08:09:15Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1261
+  process:
+    image: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe
+    pid: 1361
+    cmdline: C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0062
+  ts: '2026-04-06T08:09:08Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1262
+  process:
+    image: C:\Program Files\Google\Update\GoogleUpdate.exe
+    pid: 1362
+    cmdline: C:\Program Files\Google\Update\GoogleUpdate.exe /ua /install
+  integrity: System
+  noise: true
+- id: bruido-0063
+  ts: '2026-04-06T08:09:22Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0064
+  ts: '2026-04-06T08:09:31Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0065
+  ts: '2026-04-06T08:09:26Z'
+  type: network_connection
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0066
+  ts: '2026-04-06T08:09:55Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0067
+  ts: '2026-04-06T08:09:39Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0068
+  ts: '2026-04-06T08:09:47Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0069
+  ts: '2026-04-06T08:09:29Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0070
+  ts: '2026-04-06T08:09:46Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0071
+  ts: '2026-04-06T08:09:15Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0072
+  ts: '2026-04-06T08:09:30Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0073
+  ts: '2026-04-06T08:09:10Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0074
+  ts: '2026-04-06T08:09:18Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0075
+  ts: '2026-04-06T08:09:42Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0076
+  ts: '2026-04-06T08:09:15Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0077
+  ts: '2026-04-06T08:09:58Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0078
+  ts: '2026-04-06T08:09:11Z'
+  type: network_connection
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0079
+  ts: '2026-04-06T08:09:52Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0080
+  ts: '2026-04-06T08:09:34Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0081
+  ts: '2026-04-06T08:09:51Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0082
+  ts: '2026-04-06T08:09:11Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0083
+  ts: '2026-04-06T08:09:12Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0084
+  ts: '2026-04-06T08:09:12Z'
+  type: network_connection
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0085
+  ts: '2026-04-06T08:09:53Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0086
+  ts: '2026-04-06T08:09:13Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0087
+  ts: '2026-04-06T08:09:24Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.32
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0088
+  ts: '2026-04-06T08:09:07Z'
+  type: network_connection
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\VulnScan\agent.exe
+  dst:
+    ip: 10.0.9.31
+    port: 443
+    hostname: vulnscan.acme.local
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bruido-0089
+  ts: '2026-04-06T08:09:12Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1489
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1589
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0090
+  ts: '2026-04-06T08:10:13Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1490
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1590
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0091
+  ts: '2026-04-06T08:10:06Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1491
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1591
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0092
+  ts: '2026-04-06T08:10:36Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1492
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1592
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0093
+  ts: '2026-04-06T08:10:47Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1493
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1593
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0094
+  ts: '2026-04-06T08:10:08Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1494
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1594
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0095
+  ts: '2026-04-06T08:10:57Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1495
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1595
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0096
+  ts: '2026-04-06T08:10:19Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1496
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1596
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0097
+  ts: '2026-04-06T08:10:03Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1497
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1597
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0098
+  ts: '2026-04-06T08:10:01Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1498
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1598
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0099
+  ts: '2026-04-06T08:10:14Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1499
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1599
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0100
+  ts: '2026-04-06T08:10:55Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1500
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1600
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0101
+  ts: '2026-04-06T08:10:20Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1501
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1601
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0102
+  ts: '2026-04-06T08:10:17Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1502
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1602
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0103
+  ts: '2026-04-06T08:10:44Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1503
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1603
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0104
+  ts: '2026-04-06T08:10:04Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1504
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1604
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0105
+  ts: '2026-04-06T08:10:06Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1505
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1605
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0106
+  ts: '2026-04-06T08:10:44Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1506
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1606
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0107
+  ts: '2026-04-06T08:10:48Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1507
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1607
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0108
+  ts: '2026-04-06T08:10:57Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1508
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1608
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0109
+  ts: '2026-04-06T08:10:45Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1509
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1609
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0110
+  ts: '2026-04-06T08:10:40Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1510
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1610
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0111
+  ts: '2026-04-06T08:10:17Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1511
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1611
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0112
+  ts: '2026-04-06T08:10:35Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1512
+  process:
+    image: C:\Windows\System32\wuauclt.exe
+    pid: 1612
+    cmdline: wuauclt.exe /detectnow /updatenow
+  integrity: System
+  noise: true
+- id: bruido-0113
+  ts: '2026-04-06T08:10:15Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:53:00Z'
+  noise: true
+- id: bruido-0114
+  ts: '2026-04-06T08:10:23Z'
+  type: registry_set
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:54:00Z'
+  noise: true
+- id: bruido-0115
+  ts: '2026-04-06T08:10:46Z'
+  type: registry_set
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:55:00Z'
+  noise: true
+- id: bruido-0116
+  ts: '2026-04-06T08:10:18Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:56:00Z'
+  noise: true
+- id: bruido-0117
+  ts: '2026-04-06T08:10:25Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:57:00Z'
+  noise: true
+- id: bruido-0118
+  ts: '2026-04-06T08:10:33Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:58:00Z'
+  noise: true
+- id: bruido-0119
+  ts: '2026-04-06T08:10:40Z'
+  type: registry_set
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:59:00Z'
+  noise: true
+- id: bruido-0120
+  ts: '2026-04-06T08:11:04Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:00:00Z'
+  noise: true
+- id: bruido-0121
+  ts: '2026-04-06T08:11:36Z'
+  type: registry_set
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:01:00Z'
+  noise: true
+- id: bruido-0122
+  ts: '2026-04-06T08:11:46Z'
+  type: registry_set
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:02:00Z'
+  noise: true
+- id: bruido-0123
+  ts: '2026-04-06T08:11:31Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:03:00Z'
+  noise: true
+- id: bruido-0124
+  ts: '2026-04-06T08:11:42Z'
+  type: registry_set
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:04:00Z'
+  noise: true
+- id: bruido-0125
+  ts: '2026-04-06T08:11:03Z'
+  type: registry_set
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:05:00Z'
+  noise: true
+- id: bruido-0126
+  ts: '2026-04-06T08:11:09Z'
+  type: registry_set
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:06:00Z'
+  noise: true
+- id: bruido-0127
+  ts: '2026-04-06T08:11:18Z'
+  type: registry_set
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:07:00Z'
+  noise: true
+- id: bruido-0128
+  ts: '2026-04-06T08:11:49Z'
+  type: registry_set
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:08:00Z'
+  noise: true
+- id: bruido-0129
+  ts: '2026-04-06T08:11:42Z'
+  type: registry_set
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:09:00Z'
+  noise: true
+- id: bruido-0130
+  ts: '2026-04-06T08:11:54Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:10:00Z'
+  noise: true
+- id: bruido-0131
+  ts: '2026-04-06T08:11:47Z'
+  type: registry_set
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:11:00Z'
+  noise: true
+- id: bruido-0132
+  ts: '2026-04-06T08:11:23Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:12:00Z'
+  noise: true
+- id: bruido-0133
+  ts: '2026-04-06T08:11:19Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:13:00Z'
+  noise: true
+- id: bruido-0134
+  ts: '2026-04-06T08:11:48Z'
+  type: registry_set
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME-EDR\State
+    value: LastHeartbeat
+    data: '2026-04-06T09:14:00Z'
+  noise: true
+- id: bruido-0135
+  ts: '2026-04-06T08:11:51Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1735
+  process:
+    image: C:\Windows\System32\cleanmgr.exe
+    pid: 1835
+    cmdline: 'C:\Windows\System32\cleanmgr.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0136
+  ts: '2026-04-06T08:11:35Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1736
+  process:
+    image: C:\Windows\System32\cleanmgr.exe
+    pid: 1836
+    cmdline: 'C:\Windows\System32\cleanmgr.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0137
+  ts: '2026-04-06T08:11:37Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1737
+  process:
+    image: C:\Windows\System32\defrag.exe
+    pid: 1837
+    cmdline: 'C:\Windows\System32\defrag.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0138
+  ts: '2026-04-06T08:11:35Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1738
+  process:
+    image: C:\Windows\System32\defrag.exe
+    pid: 1838
+    cmdline: 'C:\Windows\System32\defrag.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0139
+  ts: '2026-04-06T08:11:15Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1739
+  process:
+    image: C:\Windows\System32\DiskCleanup.exe
+    pid: 1839
+    cmdline: 'C:\Windows\System32\DiskCleanup.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0140
+  ts: '2026-04-06T08:11:10Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1740
+  process:
+    image: C:\Windows\System32\defrag.exe
+    pid: 1840
+    cmdline: 'C:\Windows\System32\defrag.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0141
+  ts: '2026-04-06T08:11:38Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1741
+  process:
+    image: C:\Windows\System32\cleanmgr.exe
+    pid: 1841
+    cmdline: 'C:\Windows\System32\cleanmgr.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0142
+  ts: '2026-04-06T08:11:18Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1742
+  process:
+    image: C:\Windows\System32\cleanmgr.exe
+    pid: 1842
+    cmdline: 'C:\Windows\System32\cleanmgr.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0143
+  ts: '2026-04-06T08:11:52Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1743
+  process:
+    image: C:\Windows\System32\DiskCleanup.exe
+    pid: 1843
+    cmdline: 'C:\Windows\System32\DiskCleanup.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0144
+  ts: '2026-04-06T08:11:55Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1744
+  process:
+    image: C:\Windows\System32\DiskCleanup.exe
+    pid: 1844
+    cmdline: 'C:\Windows\System32\DiskCleanup.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0145
+  ts: '2026-04-06T08:11:07Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1745
+  process:
+    image: C:\Windows\System32\cleanmgr.exe
+    pid: 1845
+    cmdline: 'C:\Windows\System32\cleanmgr.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0146
+  ts: '2026-04-06T08:11:48Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1746
+  process:
+    image: C:\Windows\System32\cleanmgr.exe
+    pid: 1846
+    cmdline: 'C:\Windows\System32\cleanmgr.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0147
+  ts: '2026-04-06T08:11:04Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1747
+  process:
+    image: C:\Windows\System32\DiskCleanup.exe
+    pid: 1847
+    cmdline: 'C:\Windows\System32\DiskCleanup.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0148
+  ts: '2026-04-06T08:11:28Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1748
+  process:
+    image: C:\Windows\System32\DiskCleanup.exe
+    pid: 1848
+    cmdline: 'C:\Windows\System32\DiskCleanup.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0149
+  ts: '2026-04-06T08:11:51Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1749
+  process:
+    image: C:\Windows\System32\DiskCleanup.exe
+    pid: 1849
+    cmdline: 'C:\Windows\System32\DiskCleanup.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0150
+  ts: '2026-04-06T08:12:13Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1750
+  process:
+    image: C:\Windows\System32\defrag.exe
+    pid: 1850
+    cmdline: 'C:\Windows\System32\defrag.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0151
+  ts: '2026-04-06T08:12:32Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1751
+  process:
+    image: C:\Windows\System32\DiskCleanup.exe
+    pid: 1851
+    cmdline: 'C:\Windows\System32\DiskCleanup.exe C: /A /X'
+  integrity: System
+  noise: true
+- id: bruido-0152
+  ts: '2026-04-06T08:12:39Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\svchost.exe
+    pid: 1752
+  process:
+    image: C:\Windows\System32\defrag.exe
+    pid: 1852
+    cmdline: 'C:\Windows\System32\defrag.exe C: /A /X'
+  integrity: System
+  noise: true

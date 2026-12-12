@@ -1,0 +1,2151 @@
+# Corpus benigno benign-oficina — pista Sigma (spec B6 §5)
+#
+# 🔒 Lo lee el motor, no el orquestador. Contra esto se miden
+# los FALSOS POSITIVOS de los ejercicios SX-01..SX-15.
+#
+# Generado por generate_benign.py (semilla 20261212). No editar a mano.
+
+- id: bofi-0001
+  ts: '2026-04-06T08:07:09Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3001
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4001
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_1.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0002
+  ts: '2026-04-06T08:07:40Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3002
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4002
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_2.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0003
+  ts: '2026-04-06T08:07:32Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3003
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4003
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_3.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0004
+  ts: '2026-04-06T08:07:06Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3004
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4004
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_4.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0005
+  ts: '2026-04-06T08:07:52Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3005
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4005
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_5.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0006
+  ts: '2026-04-06T08:07:07Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3006
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4006
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_6.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0007
+  ts: '2026-04-06T08:07:38Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3007
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4007
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_7.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0008
+  ts: '2026-04-06T08:07:30Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3008
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4008
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_8.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0009
+  ts: '2026-04-06T08:07:48Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3009
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4009
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_9.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0010
+  ts: '2026-04-06T08:07:22Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3010
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4010
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_10.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0011
+  ts: '2026-04-06T08:07:31Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3011
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4011
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_11.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0012
+  ts: '2026-04-06T08:07:43Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3012
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4012
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_12.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0013
+  ts: '2026-04-06T08:07:18Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3013
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4013
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_13.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0014
+  ts: '2026-04-06T08:07:50Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3014
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4014
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_14.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0015
+  ts: '2026-04-06T08:07:29Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3015
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4015
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_15.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0016
+  ts: '2026-04-06T08:07:30Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3016
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4016
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_16.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0017
+  ts: '2026-04-06T08:07:44Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3017
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4017
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_17.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0018
+  ts: '2026-04-06T08:07:10Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3018
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4018
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_18.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0019
+  ts: '2026-04-06T08:07:50Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3019
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4019
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_19.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0020
+  ts: '2026-04-06T08:08:14Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3020
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4020
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_20.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0021
+  ts: '2026-04-06T08:08:38Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3021
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4021
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_21.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0022
+  ts: '2026-04-06T08:08:39Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3022
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4022
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_22.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0023
+  ts: '2026-04-06T08:08:40Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3023
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4023
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_23.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0024
+  ts: '2026-04-06T08:08:03Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3024
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 4024
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE" /n "C:\Users\docs\Informe_24.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0025
+  ts: '2026-04-06T08:08:34Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3025
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4025
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_25.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0026
+  ts: '2026-04-06T08:08:04Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+    pid: 3026
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 4026
+    cmdline: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\docs\Informe_26.docx"'
+  integrity: Medium
+  noise: true
+- id: bofi-0027
+  ts: '2026-04-06T08:08:52Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 3027
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5027
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Sync-Mailboxes.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0028
+  ts: '2026-04-06T08:08:43Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3028
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5028
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Sync-Mailboxes.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0029
+  ts: '2026-04-06T08:08:53Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3029
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5029
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Get-InventoryReport.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0030
+  ts: '2026-04-06T08:08:28Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3030
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5030
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Get-InventoryReport.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0031
+  ts: '2026-04-06T08:08:25Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3031
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5031
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\MailMergeHelper.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0032
+  ts: '2026-04-06T08:08:38Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 3032
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5032
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Sync-Mailboxes.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0033
+  ts: '2026-04-06T08:08:32Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 3033
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5033
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Get-InventoryReport.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0034
+  ts: '2026-04-06T08:08:56Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3034
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5034
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\MailMergeHelper.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0035
+  ts: '2026-04-06T08:08:09Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3035
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5035
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Get-InventoryReport.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0036
+  ts: '2026-04-06T08:08:04Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3036
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5036
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Get-InventoryReport.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0037
+  ts: '2026-04-06T08:08:49Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 3037
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5037
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Sync-Mailboxes.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0038
+  ts: '2026-04-06T08:08:46Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3038
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5038
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\MailMergeHelper.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0039
+  ts: '2026-04-06T08:08:30Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3039
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5039
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\MailMergeHelper.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0040
+  ts: '2026-04-06T08:09:47Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3040
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5040
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Get-InventoryReport.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0041
+  ts: '2026-04-06T08:09:18Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3041
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5041
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Get-InventoryReport.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0042
+  ts: '2026-04-06T08:09:11Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3042
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5042
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Sync-Mailboxes.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0043
+  ts: '2026-04-06T08:09:32Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3043
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5043
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\MailMergeHelper.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0044
+  ts: '2026-04-06T08:09:05Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3044
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5044
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Get-InventoryReport.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0045
+  ts: '2026-04-06T08:09:44Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3045
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5045
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Sync-Mailboxes.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0046
+  ts: '2026-04-06T08:09:55Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3046
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5046
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\MailMergeHelper.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0047
+  ts: '2026-04-06T08:09:30Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 3047
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5047
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Sync-Mailboxes.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0048
+  ts: '2026-04-06T08:09:39Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 3048
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5048
+    cmdline: powershell.exe -NoProfile -File C:\IT\scripts\Sync-Mailboxes.ps1
+  integrity: Medium
+  noise: true
+- id: bofi-0049
+  ts: '2026-04-06T08:09:58Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2049
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6049
+    cmdline: rundll32.exe C:\Windows\System32\mshtml.dll,PrintHTML
+  integrity: Medium
+  noise: true
+- id: bofi-0050
+  ts: '2026-04-06T08:09:26Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2050
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6050
+    cmdline: rundll32.exe C:\Windows\System32\mshtml.dll,PrintHTML
+  integrity: Medium
+  noise: true
+- id: bofi-0051
+  ts: '2026-04-06T08:09:42Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2051
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6051
+    cmdline: rundll32.exe C:\Windows\System32\mshtml.dll,PrintHTML
+  integrity: Medium
+  noise: true
+- id: bofi-0052
+  ts: '2026-04-06T08:09:25Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2052
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6052
+    cmdline: rundll32.exe C:\Windows\System32\shell32.dll,Control_RunDLL
+  integrity: Medium
+  noise: true
+- id: bofi-0053
+  ts: '2026-04-06T08:09:56Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 2053
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6053
+    cmdline: rundll32.exe \"C:\Program Files\Common Files\Microsoft Shared\OFFICE16\MSOXMLMF.DLL\",Entry
+  integrity: Medium
+  noise: true
+- id: bofi-0054
+  ts: '2026-04-06T08:09:53Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2054
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6054
+    cmdline: rundll32.exe C:\Windows\System32\mshtml.dll,PrintHTML
+  integrity: Medium
+  noise: true
+- id: bofi-0055
+  ts: '2026-04-06T08:09:42Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 2055
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6055
+    cmdline: rundll32.exe \"C:\Program Files\Common Files\Microsoft Shared\OFFICE16\MSOXMLMF.DLL\",Entry
+  integrity: Medium
+  noise: true
+- id: bofi-0056
+  ts: '2026-04-06T08:09:39Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2056
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6056
+    cmdline: rundll32.exe C:\Windows\System32\mshtml.dll,PrintHTML
+  integrity: Medium
+  noise: true
+- id: bofi-0057
+  ts: '2026-04-06T08:09:20Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 2057
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6057
+    cmdline: rundll32.exe \"C:\Program Files\Common Files\Microsoft Shared\OFFICE16\MSOXMLMF.DLL\",Entry
+  integrity: Medium
+  noise: true
+- id: bofi-0058
+  ts: '2026-04-06T08:09:29Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2058
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6058
+    cmdline: rundll32.exe C:\Windows\System32\shell32.dll,Control_RunDLL
+  integrity: Medium
+  noise: true
+- id: bofi-0059
+  ts: '2026-04-06T08:09:05Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2059
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6059
+    cmdline: rundll32.exe C:\Windows\System32\mshtml.dll,PrintHTML
+  integrity: Medium
+  noise: true
+- id: bofi-0060
+  ts: '2026-04-06T08:10:25Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 2060
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6060
+    cmdline: rundll32.exe \"C:\Program Files\Common Files\Microsoft Shared\OFFICE16\MSOXMLMF.DLL\",Entry
+  integrity: Medium
+  noise: true
+- id: bofi-0061
+  ts: '2026-04-06T08:10:28Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 2061
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6061
+    cmdline: rundll32.exe \"C:\Program Files\Common Files\Microsoft Shared\OFFICE16\MSOXMLMF.DLL\",Entry
+  integrity: Medium
+  noise: true
+- id: bofi-0062
+  ts: '2026-04-06T08:10:35Z'
+  type: process_creation
+  host: OFF-PC-14
+  user: ACME\m.torres
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2062
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6062
+    cmdline: rundll32.exe C:\Windows\System32\mshtml.dll,PrintHTML
+  integrity: Medium
+  noise: true
+- id: bofi-0063
+  ts: '2026-04-06T08:10:33Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+    pid: 2063
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6063
+    cmdline: rundll32.exe \"C:\Program Files\Common Files\Microsoft Shared\OFFICE16\MSOXMLMF.DLL\",Entry
+  integrity: Medium
+  noise: true
+- id: bofi-0064
+  ts: '2026-04-06T08:10:15Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\m.torres
+  parent:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+    pid: 2064
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6064
+    cmdline: rundll32.exe \"C:\Program Files\Common Files\Microsoft Shared\OFFICE16\MSOXMLMF.DLL\",Entry
+  integrity: Medium
+  noise: true
+- id: bofi-0065
+  ts: '2026-04-06T08:10:06Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2065
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6065
+    cmdline: rundll32.exe C:\Windows\System32\mshtml.dll,PrintHTML
+  integrity: Medium
+  noise: true
+- id: bofi-0066
+  ts: '2026-04-06T08:10:13Z'
+  type: process_creation
+  host: OFF-PC-15
+  user: ACME\m.torres
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2066
+  process:
+    image: C:\Windows\System32\rundll32.exe
+    pid: 6066
+    cmdline: rundll32.exe C:\Windows\System32\shell32.dll,Control_RunDLL
+  integrity: Medium
+  noise: true
+- id: bofi-0067
+  ts: '2026-04-06T08:10:10Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0067.tmp
+    name: WRS0067.tmp
+  noise: true
+- id: bofi-0068
+  ts: '2026-04-06T08:10:22Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0068.tmp
+    name: WRS0068.tmp
+  noise: true
+- id: bofi-0069
+  ts: '2026-04-06T08:10:44Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0069.tmp
+    name: WRS0069.tmp
+  noise: true
+- id: bofi-0070
+  ts: '2026-04-06T08:10:11Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0070.tmp
+    name: WRS0070.tmp
+  noise: true
+- id: bofi-0071
+  ts: '2026-04-06T08:10:07Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0071.tmp
+    name: MSFT0071.tmp
+  noise: true
+- id: bofi-0072
+  ts: '2026-04-06T08:10:18Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0072.tmp
+    name: MSFT0072.tmp
+  noise: true
+- id: bofi-0073
+  ts: '2026-04-06T08:10:14Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0073.tmp
+    name: WRS0073.tmp
+  noise: true
+- id: bofi-0074
+  ts: '2026-04-06T08:10:39Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0074.tmp
+    name: WRS0074.tmp
+  noise: true
+- id: bofi-0075
+  ts: '2026-04-06T08:10:59Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\~DF0075.tmp
+    name: ~DF0075.tmp
+  noise: true
+- id: bofi-0076
+  ts: '2026-04-06T08:10:54Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\~DF0076.tmp
+    name: ~DF0076.tmp
+  noise: true
+- id: bofi-0077
+  ts: '2026-04-06T08:10:38Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0077.tmp
+    name: MSFT0077.tmp
+  noise: true
+- id: bofi-0078
+  ts: '2026-04-06T08:10:57Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0078.tmp
+    name: WRS0078.tmp
+  noise: true
+- id: bofi-0079
+  ts: '2026-04-06T08:10:34Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0079.tmp
+    name: MSFT0079.tmp
+  noise: true
+- id: bofi-0080
+  ts: '2026-04-06T08:11:37Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0080.tmp
+    name: MSFT0080.tmp
+  noise: true
+- id: bofi-0081
+  ts: '2026-04-06T08:11:42Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0081.tmp
+    name: WRS0081.tmp
+  noise: true
+- id: bofi-0082
+  ts: '2026-04-06T08:11:58Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0082.tmp
+    name: WRS0082.tmp
+  noise: true
+- id: bofi-0083
+  ts: '2026-04-06T08:11:09Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\~DF0083.tmp
+    name: ~DF0083.tmp
+  noise: true
+- id: bofi-0084
+  ts: '2026-04-06T08:11:14Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\~DF0084.tmp
+    name: ~DF0084.tmp
+  noise: true
+- id: bofi-0085
+  ts: '2026-04-06T08:11:42Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0085.tmp
+    name: MSFT0085.tmp
+  noise: true
+- id: bofi-0086
+  ts: '2026-04-06T08:11:09Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0086.tmp
+    name: WRS0086.tmp
+  noise: true
+- id: bofi-0087
+  ts: '2026-04-06T08:11:23Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0087.tmp
+    name: MSFT0087.tmp
+  noise: true
+- id: bofi-0088
+  ts: '2026-04-06T08:11:36Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0088.tmp
+    name: WRS0088.tmp
+  noise: true
+- id: bofi-0089
+  ts: '2026-04-06T08:11:55Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0089.tmp
+    name: MSFT0089.tmp
+  noise: true
+- id: bofi-0090
+  ts: '2026-04-06T08:11:11Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0090.tmp
+    name: MSFT0090.tmp
+  noise: true
+- id: bofi-0091
+  ts: '2026-04-06T08:11:25Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\~DF0091.tmp
+    name: ~DF0091.tmp
+  noise: true
+- id: bofi-0092
+  ts: '2026-04-06T08:11:01Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0092.tmp
+    name: MSFT0092.tmp
+  noise: true
+- id: bofi-0093
+  ts: '2026-04-06T08:11:55Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0093.tmp
+    name: MSFT0093.tmp
+  noise: true
+- id: bofi-0094
+  ts: '2026-04-06T08:11:06Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\MSFT0094.tmp
+    name: MSFT0094.tmp
+  noise: true
+- id: bofi-0095
+  ts: '2026-04-06T08:11:53Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\WRS0095.tmp
+    name: WRS0095.tmp
+  noise: true
+- id: bofi-0096
+  ts: '2026-04-06T08:11:35Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  file:
+    path: C:\Users\docs\AppData\Local\Temp\\~DF0096.tmp
+    name: ~DF0096.tmp
+  noise: true
+- id: bofi-0097
+  ts: '2026-04-06T08:11:43Z'
+  type: network_connection
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 13.107.42.14
+    port: 443
+    hostname: outlook.office365.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0098
+  ts: '2026-04-06T08:11:44Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  dst:
+    ip: 52.96.14.17
+    port: 443
+    hostname: login.microsoftonline.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0099
+  ts: '2026-04-06T08:11:45Z'
+  type: network_connection
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 52.96.14.17
+    port: 443
+    hostname: outlook.office365.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0100
+  ts: '2026-04-06T08:12:17Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 104.18.32.47
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0101
+  ts: '2026-04-06T08:12:19Z'
+  type: network_connection
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 104.18.32.47
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0102
+  ts: '2026-04-06T08:12:00Z'
+  type: network_connection
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 104.18.32.47
+    port: 443
+    hostname: login.microsoftonline.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0103
+  ts: '2026-04-06T08:12:24Z'
+  type: network_connection
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  dst:
+    ip: 13.107.42.14
+    port: 443
+    hostname: login.microsoftonline.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0104
+  ts: '2026-04-06T08:12:14Z'
+  type: network_connection
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  dst:
+    ip: 104.18.32.47
+    port: 443
+    hostname: outlook.office365.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0105
+  ts: '2026-04-06T08:12:06Z'
+  type: network_connection
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 52.96.14.17
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0106
+  ts: '2026-04-06T08:12:40Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 52.96.14.17
+    port: 443
+    hostname: login.microsoftonline.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0107
+  ts: '2026-04-06T08:12:13Z'
+  type: network_connection
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 13.107.42.14
+    port: 443
+    hostname: login.microsoftonline.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0108
+  ts: '2026-04-06T08:12:30Z'
+  type: network_connection
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 13.107.42.14
+    port: 443
+    hostname: outlook.office365.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0109
+  ts: '2026-04-06T08:12:14Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  dst:
+    ip: 13.107.42.14
+    port: 443
+    hostname: outlook.office365.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0110
+  ts: '2026-04-06T08:12:02Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 13.107.42.14
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0111
+  ts: '2026-04-06T08:12:45Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 13.107.42.14
+    port: 443
+    hostname: login.microsoftonline.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0112
+  ts: '2026-04-06T08:12:37Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  dst:
+    ip: 13.107.42.14
+    port: 443
+    hostname: login.microsoftonline.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0113
+  ts: '2026-04-06T08:12:12Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 52.96.14.17
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0114
+  ts: '2026-04-06T08:12:00Z'
+  type: network_connection
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 52.96.14.17
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0115
+  ts: '2026-04-06T08:12:39Z'
+  type: network_connection
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 52.96.14.17
+    port: 443
+    hostname: outlook.office365.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0116
+  ts: '2026-04-06T08:12:52Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 104.18.32.47
+    port: 443
+    hostname: login.microsoftonline.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0117
+  ts: '2026-04-06T08:12:19Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 52.96.14.17
+    port: 443
+    hostname: outlook.office365.com
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0118
+  ts: '2026-04-06T08:12:06Z'
+  type: network_connection
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 104.18.32.47
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0119
+  ts: '2026-04-06T08:12:58Z'
+  type: network_connection
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  dst:
+    ip: 104.18.32.47
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0120
+  ts: '2026-04-06T08:13:16Z'
+  type: network_connection
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  dst:
+    ip: 104.18.32.47
+    port: 443
+    hostname: cdn.office.net
+  protocol: tcp
+  direction: outbound
+  noise: true
+- id: bofi-0121
+  ts: '2026-04-06T08:13:52Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    value: DefaultPath
+    data: C:\Users\docs\Documents\Doc_121.docx
+  noise: true
+- id: bofi-0122
+  ts: '2026-04-06T08:13:42Z'
+  type: registry_set
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_122.docx
+  noise: true
+- id: bofi-0123
+  ts: '2026-04-06T08:13:07Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_123.docx
+  noise: true
+- id: bofi-0124
+  ts: '2026-04-06T08:13:23Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    value: MRUList
+    data: C:\Users\docs\Documents\Doc_124.docx
+  noise: true
+- id: bofi-0125
+  ts: '2026-04-06T08:13:11Z'
+  type: registry_set
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_125.docx
+  noise: true
+- id: bofi-0126
+  ts: '2026-04-06T08:13:16Z'
+  type: registry_set
+  host: OFF-PC-15
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_126.docx
+  noise: true
+- id: bofi-0127
+  ts: '2026-04-06T08:13:22Z'
+  type: registry_set
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    value: DefaultPath
+    data: C:\Users\docs\Documents\Doc_127.docx
+  noise: true
+- id: bofi-0128
+  ts: '2026-04-06T08:13:30Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_128.docx
+  noise: true
+- id: bofi-0129
+  ts: '2026-04-06T08:13:01Z'
+  type: registry_set
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_129.docx
+  noise: true
+- id: bofi-0130
+  ts: '2026-04-06T08:13:15Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_130.docx
+  noise: true
+- id: bofi-0131
+  ts: '2026-04-06T08:13:44Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_131.docx
+  noise: true
+- id: bofi-0132
+  ts: '2026-04-06T08:13:22Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_132.docx
+  noise: true
+- id: bofi-0133
+  ts: '2026-04-06T08:13:37Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    value: MRUList
+    data: C:\Users\docs\Documents\Doc_133.docx
+  noise: true
+- id: bofi-0134
+  ts: '2026-04-06T08:13:56Z'
+  type: registry_set
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_134.docx
+  noise: true
+- id: bofi-0135
+  ts: '2026-04-06T08:13:24Z'
+  type: registry_set
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_135.docx
+  noise: true
+- id: bofi-0136
+  ts: '2026-04-06T08:13:59Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_136.docx
+  noise: true
+- id: bofi-0137
+  ts: '2026-04-06T08:13:27Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: MRUList
+    data: C:\Users\docs\Documents\Doc_137.docx
+  noise: true
+- id: bofi-0138
+  ts: '2026-04-06T08:13:09Z'
+  type: registry_set
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_138.docx
+  noise: true
+- id: bofi-0139
+  ts: '2026-04-06T08:13:30Z'
+  type: registry_set
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: DefaultPath
+    data: C:\Users\docs\Documents\Doc_139.docx
+  noise: true
+- id: bofi-0140
+  ts: '2026-04-06T08:14:10Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: DefaultPath
+    data: C:\Users\docs\Documents\Doc_140.docx
+  noise: true
+- id: bofi-0141
+  ts: '2026-04-06T08:14:10Z'
+  type: registry_set
+  host: OFF-PC-15
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: DefaultPath
+    data: C:\Users\docs\Documents\Doc_141.docx
+  noise: true
+- id: bofi-0142
+  ts: '2026-04-06T08:14:06Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: DefaultPath
+    data: C:\Users\docs\Documents\Doc_142.docx
+  noise: true
+- id: bofi-0143
+  ts: '2026-04-06T08:14:15Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: MRUList
+    data: C:\Users\docs\Documents\Doc_143.docx
+  noise: true
+- id: bofi-0144
+  ts: '2026-04-06T08:14:52Z'
+  type: registry_set
+  host: OFF-PC-15
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: DefaultPath
+    data: C:\Users\docs\Documents\Doc_144.docx
+  noise: true
+- id: bofi-0145
+  ts: '2026-04-06T08:14:42Z'
+  type: registry_set
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Word
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_145.docx
+  noise: true
+- id: bofi-0146
+  ts: '2026-04-06T08:14:55Z'
+  type: registry_set
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  registry:
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    value: LastSavePath
+    data: C:\Users\docs\Documents\Doc_146.docx
+  noise: true
+- id: bofi-0147
+  ts: '2026-04-06T08:14:00Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Acta_147.xlsx
+    name: Acta_147.xlsx
+  noise: true
+- id: bofi-0148
+  ts: '2026-04-06T08:14:07Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Informe_148.xlsx
+    name: Informe_148.xlsx
+  noise: true
+- id: bofi-0149
+  ts: '2026-04-06T08:14:12Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Presupuesto_149.xlsx
+    name: Presupuesto_149.xlsx
+  noise: true
+- id: bofi-0150
+  ts: '2026-04-06T08:14:15Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Presupuesto_150.xlsx
+    name: Presupuesto_150.xlsx
+  noise: true
+- id: bofi-0151
+  ts: '2026-04-06T08:14:03Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Informe_151.xlsx
+    name: Informe_151.xlsx
+  noise: true
+- id: bofi-0152
+  ts: '2026-04-06T08:14:48Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Factura_152.xlsx
+    name: Factura_152.xlsx
+  noise: true
+- id: bofi-0153
+  ts: '2026-04-06T08:14:10Z'
+  type: file_create
+  host: OFF-PC-14
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Presupuesto_153.xlsx
+    name: Presupuesto_153.xlsx
+  noise: true
+- id: bofi-0154
+  ts: '2026-04-06T08:14:21Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Informe_154.xlsx
+    name: Informe_154.xlsx
+  noise: true
+- id: bofi-0155
+  ts: '2026-04-06T08:14:27Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Factura_155.xlsx
+    name: Factura_155.xlsx
+  noise: true
+- id: bofi-0156
+  ts: '2026-04-06T08:14:51Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Acta_156.xlsx
+    name: Acta_156.xlsx
+  noise: true
+- id: bofi-0157
+  ts: '2026-04-06T08:14:07Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\l.ferreyra
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Acta_157.xlsx
+    name: Acta_157.xlsx
+  noise: true
+- id: bofi-0158
+  ts: '2026-04-06T08:14:08Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Factura_158.xlsx
+    name: Factura_158.xlsx
+  noise: true
+- id: bofi-0159
+  ts: '2026-04-06T08:14:26Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Informe_159.xlsx
+    name: Informe_159.xlsx
+  noise: true
+- id: bofi-0160
+  ts: '2026-04-06T08:15:51Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Factura_160.xlsx
+    name: Factura_160.xlsx
+  noise: true
+- id: bofi-0161
+  ts: '2026-04-06T08:15:59Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Factura_161.xlsx
+    name: Factura_161.xlsx
+  noise: true
+- id: bofi-0162
+  ts: '2026-04-06T08:15:06Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Factura_162.xlsx
+    name: Factura_162.xlsx
+  noise: true
+- id: bofi-0163
+  ts: '2026-04-06T08:15:16Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Presupuesto_163.xlsx
+    name: Presupuesto_163.xlsx
+  noise: true
+- id: bofi-0164
+  ts: '2026-04-06T08:15:03Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\p.gomez
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Acta_164.xlsx
+    name: Acta_164.xlsx
+  noise: true
+- id: bofi-0165
+  ts: '2026-04-06T08:15:57Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Informe_165.xlsx
+    name: Informe_165.xlsx
+  noise: true
+- id: bofi-0166
+  ts: '2026-04-06T08:15:35Z'
+  type: file_create
+  host: OFF-PC-11
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Factura_166.xlsx
+    name: Factura_166.xlsx
+  noise: true
+- id: bofi-0167
+  ts: '2026-04-06T08:15:54Z'
+  type: file_create
+  host: OFF-PC-15
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Factura_167.xlsx
+    name: Factura_167.xlsx
+  noise: true
+- id: bofi-0168
+  ts: '2026-04-06T08:15:28Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\Downloads\\Acta_168.xlsx
+    name: Acta_168.xlsx
+  noise: true

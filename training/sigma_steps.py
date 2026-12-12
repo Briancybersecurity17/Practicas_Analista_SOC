@@ -1,0 +1,163 @@
+# -*- coding: utf-8 -*-
+"""
+Pista Sigma en Entrenamiento (spec 2026-12-12-b6-deteccion-sigma §4).
+
+Carga y validación de `sigma-exercises.yaml` y de los datasets en
+formato directorio que exige `engine/sigma/measure.py`:
+
+    sigma-datasets/attacks/<atk>/events.yaml + noise.yaml
+    sigma-datasets/<benign>/events.yaml
+
+Sólo datos y validación estática: la corrección por medición vive en
+`grade_rule` (Task 2) y la de decisión en `grade_decision` (Task 3).
+
+Correr:  python training/test_sigma_steps.py
+"""
+
+import sys
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+import yaml  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+DATASETS = HERE / "sigma-datasets"
+EXERCISES = HERE / "sigma-exercises.yaml"
+
+MODES = ("write", "fix", "decision")
+ACTIONS = ("detection", "block", "hunt", "monitor")
+
+
+def load(path=None):
+    """
+    sigma-exercises.yaml validado -> {"exercises": [item, ...]}.
+    ValueError con TODOS los errores si el contenido no valida.
+    """
+    path = Path(path) if path else EXERCISES
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        raise ValueError(f"sigma-exercises.yaml ilegible: {e}")
+    doc = raw if isinstance(raw, dict) else None
+    if not isinstance(doc, dict) or not isinstance(doc.get("exercises"), list):
+        raise ValueError("sigma-exercises.yaml: falta la lista 'exercises'.")
+    errs = validate(doc)
+    if errs:
+        raise ValueError("\n".join(errs))
+    return doc
+
+
+def find(exercises, item_id):
+    """Primer ejercicio con ese id, o None."""
+    for item in exercises:
+        if isinstance(item, dict) and item.get("id") == item_id:
+            return item
+    return None
+
+
+def attack_dir(item):
+    """Dir del dataset de ataque (bajo sigma-datasets/attacks/)."""
+    return DATASETS / "attacks" / str(item.get("attack", ""))
+
+
+def benign_dir(item):
+    """Dir del corpus benigno rotado (bajo sigma-datasets/)."""
+    return DATASETS / str(item.get("benign", ""))
+
+
+def _lista_ok(path):
+    """True si el YAML existe y parsea como lista."""
+    if not path.exists():
+        return False
+    try:
+        return isinstance(yaml.safe_load(path.read_text(encoding="utf-8")),
+                          list)
+    except (OSError, yaml.YAMLError):
+        return False
+
+
+def _dataset_problems(iid, item):
+    """Chequeo de estructura de dirs (lo que measure() exige en runtime)."""
+    errs = []
+    attack, benign = item.get("attack"), item.get("benign")
+    if not isinstance(attack, str) or not attack:
+        errs.append(f"{iid}: falta 'attack'.")
+    if not isinstance(benign, str) or not benign:
+        errs.append(f"{iid}: falta 'benign'.")
+    if errs:
+        return errs
+    base = attack_dir(item)
+    for path in (base / "events.yaml", base / "noise.yaml"):
+        if not _lista_ok(path):
+            errs.append(f"{iid}: {path} no existe o no es lista.")
+    if not _lista_ok(benign_dir(item) / "events.yaml"):
+        errs.append(f"{iid}: {benign_dir(item) / 'events.yaml'} "
+                    "no existe o no es lista.")
+    return errs
+
+
+def validate(doc=None):
+    """
+    [] = doc sano; si no, un mensaje en español por problema.
+
+    Chequea: id único, mode ∈ {write, fix, decision}, key presente y
+    con forma (min_tp/max_fp enteros; o action/keywords en decision),
+    y estructura de datasets para write/fix (events.yaml + noise.yaml
+    como listas, que es lo que measure() lee en runtime).
+    """
+    if doc is None:
+        try:
+            doc = yaml.safe_load(EXERCISES.read_text(encoding="utf-8"))
+        except OSError as e:
+            return [f"sigma-exercises.yaml ilegible: {e}"]
+    if not isinstance(doc, dict):
+        return ["el doc no es un dict."]
+    items = doc.get("exercises")
+    if not isinstance(items, list):
+        return ["falta la lista 'exercises'."]
+
+    errs, vistos = [], set()
+    for item in items:
+        if not isinstance(item, dict):
+            errs.append("hay un ejercicio que no es dict.")
+            continue
+        iid = item.get("id")
+        if not isinstance(iid, str) or not iid:
+            errs.append("hay un ejercicio sin 'id'.")
+            continue
+        if iid in vistos:
+            errs.append(f"id duplicado: {iid}.")
+        vistos.add(iid)
+
+        mode = item.get("mode")
+        if mode not in MODES:
+            errs.append(f"{iid}: mode '{mode}' desconocido "
+                        f"({', '.join(MODES)}).")
+            continue
+
+        key = item.get("key")
+        if not isinstance(key, dict):
+            errs.append(f"{iid}: falta 'key'.")
+            continue
+
+        if mode == "decision":
+            if key.get("action") not in ACTIONS:
+                errs.append(f"{iid}: key.action debe ser una de "
+                            f"{', '.join(ACTIONS)}.")
+            groups = key.get("keywords")
+            if not isinstance(groups, list) or not groups:
+                errs.append(f"{iid}: key.keywords debe ser una lista "
+                            "no vacía de grupos.")
+            else:
+                for g in groups:
+                    if not isinstance(g, list) or not g:
+                        errs.append(f"{iid}: grupo de keywords vacío.")
+                        break
+        else:
+            for k in ("min_tp", "max_fp"):
+                if not isinstance(key.get(k), int):
+                    errs.append(f"{iid}: key.{k} falta o no es entero.")
+            errs.extend(_dataset_problems(iid, item))
+    return errs
