@@ -1880,6 +1880,30 @@ button.cred-remove:hover:not(:disabled) {
   background: var(--bg-input, #0a0e14);
 }
 
+/* ── Tabla de resultados de la consola (#results) ───────────────────────
+   Es la tabla del tema: `console.css` la llama "Tabla de resultados" y
+   ahí el `td { max-width: 460px; overflow-wrap: anywhere }` global está
+   pensado para campos largos. Medido el 2026-12-11 con el detector de
+   palabras partidas: el timestamp salía cortado en 10 de 10 filas
+   (`2026-03-14T08:06:42Z` en dos líneas) porque `anywhere` achicaba la
+   columna hasta 101px y el token pide ~138px. Igual que .tr-table: sin
+   cortes y con scroll horizontal — `.table-wrap` ya tiene overflow: auto
+   en los dos temas. `break-word` no alcanzaba: Chrome corta en la barra
+   invertida de las rutas aunque se pida, sólo nowrap garantiza el token
+   entero. */
+.res-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+.res-table th,
+.res-table td {
+  white-space: nowrap;
+  /* Con nowrap el max-width: 460px del tema haría desbordar el
+     contenido de la celda en vez de ensanchar la columna. */
+  max-width: none;
+}
+
 .md-list { margin: 10px 0; padding-left: 18px; }
 .md-list li {
   margin-bottom: 6px;
@@ -3033,6 +3057,10 @@ button.cred-remove:hover:not(:disabled) {
 .ac-notes-table td {
   padding: 5px 8px 5px 0;
   vertical-align: top;
+  /* Declarado a propósito: sin esto hereda el overflow-wrap: anywhere
+     global de los temas y la tabla sólo se salva hoy porque su
+     ventana es ancha (barrido 2026-12-11). */
+  overflow-wrap: break-word;
   color: var(--fg, #d6dde6);
   border-bottom: 1px solid color-mix(in srgb, var(--line, #262e3a) 60%,
                                      transparent);
@@ -5139,6 +5167,33 @@ tr.mon-detail > td::after {
 }
 .org-panel { display: none; }
 .org-panel.active { display: block; }
+
+/* Tabla de eventos de la ficha de equipo (createEventTable). No tenía
+   NI UNA regla propia: heredaba el td GLOBAL de los temas (max-width:
+   460px + overflow-wrap: anywhere) y el barrido con el detector de
+   palabras partidas (2026-12-11) daba 30 de 40 filas de "Procesos"
+   cortadas — `2026-03-14T07:11:13Z`, `powershell.exe` y
+   `\\fs01\scripts\Get-InventoryReport.ps1` a mitad de token. Mismo
+   patrón que .tr-table y .res-table: nunca cortar y dejar que el
+   contenedor haga scroll horizontal. `break-word` no alcanza: Chrome
+   permite cortar en la barra invertida de las rutas. */
+.org-ev-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+.org-ev-table th,
+.org-ev-table td {
+  white-space: nowrap;
+  /* Con nowrap, el max-width: 460px del tema desbordaría el contenido
+     de la celda en vez de ensanchar la columna. */
+  max-width: none;
+}
+/* El detalle de equipo no scrolleaba: con la tabla nowrap (935px en
+   Procesos contra 885px de panel) el contenido se salía. Es el
+   equivalente a .tr-table-wrap. */
+.org-dev-panels { overflow-x: auto; }
+
 .org-ev-row {
   font: 400 11px/1.6 var(--mono, monospace);
   color: var(--fg-dim, #8b97a6);

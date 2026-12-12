@@ -392,7 +392,10 @@ function renderTable(r) {
   }
 
   const wrap = el("div", "table-wrap");
-  const table = el("table");
+  // Clase propia: sin selector, esta tabla hereda el td GLOBAL de los
+  // temas (max-width: 460px + overflow-wrap: anywhere) y se partía el
+  // timestamp en 10 de 10 filas. Ver .res-table en shell.css.
+  const table = el("table", "res-table");
 
   const thead = el("thead");
   const htr = el("tr");
