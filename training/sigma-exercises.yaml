@@ -1090,3 +1090,167 @@ exercises:
       tags:
         - attack.command_and_control
         - attack.t1071.001
+
+  - id: SX-16
+    mode: decision
+    title: Zerologon en los controladores de dominio
+    brief: |
+      El último informe de CTI cita CVE-2020-1472 (Zerologon) en dos
+      controladores de dominio de ACME. El CVE tiene parche público
+      desde 2020; al revisar, los DC no tienen agente EDR instalado y
+      nadie sabe si ya fue explotado. Elegí el control y justificalo.
+    key:
+      action: monitor
+      keywords:
+        - - parche
+          - parchear
+          - actualizacion
+          - actualizar
+          - cve
+        - - cobertura
+          - telemetria
+          - edr
+          - inventario
+          - agente
+        - - no es una regla
+          - no hace falta regla
+          - no es deteccion
+          - se parchea
+
+  - id: SX-17
+    mode: decision
+    title: El usuario abrió un .js adjunto
+    brief: |
+      En estaciones llegan adjuntos .js/.jse que se abren con wscript
+      sin pedir permiso. En el informe de CTI, la cadena de dos meses
+      de intrusión arrancó exactamente ahí: el eslabón que se bloquea
+      vale más que detectar los veinte siguientes. Elegí el control y
+      justificalo.
+    key:
+      action: block
+      keywords:
+        - - bloquear
+          - bloqueo
+          - block
+          - impedir
+          - deshabilitar
+        - - eslabon
+          - cadena
+          - punto de entrada
+          - arranca
+          - primera
+        - - barato
+          - costo
+          - mas barato
+          - mas seguro
+
+  - id: SX-18
+    mode: decision
+    title: Credenciales en texto plano en un unattend.xml
+    brief: |
+      El informe de CTI encontró un unattend.xml con credenciales de
+      administrador en texto plano dentro de un share de despliegue.
+      Ese archivo pudo quedar en el entorno de ACME en cualquier
+      instalación anterior, con independencia de este atacante.
+      Elegí el control y justificalo.
+    key:
+      action: hunt
+      keywords:
+        - - hunt
+          - cazar
+          - buscar
+          - barrido
+          - revisar
+          - rastrear
+        - - entorno
+          - propio
+          - ya existe
+          - nuestros
+          - instalacion anterior
+        - - credencial
+          - unattend
+          - texto plano
+          - clave
+          - password
+
+  - id: SX-19
+    mode: decision
+    title: FIN-PC-07 ejecutó powershell -enc desde Word
+    brief: |
+      Alerta cruda: FIN-PC-07 ejecutó powershell.exe -enc JABzAD0A...
+      con padre WINWORD.EXE. Usuario: j.morales de Finanzas, no es
+      admin. Entorno: 2.400 endpoints donde IT usa scripts de
+      PowerShell firmados a diario. Elegí el control y justificalo.
+    key:
+      action: detection
+      keywords:
+        - - detect
+          - deteccion
+          - detectar
+          - regla
+          - alerta
+        - - no bloquear
+          - no bloques
+          - falsos positivos
+          - romperia
+          - romper
+          - produccion
+        - - cazar
+          - cazo
+          - alcance
+          - investigar
+          - profundizar
+
+  - id: SX-20
+    mode: decision
+    title: Tres conexiones a un dominio de dos días
+    brief: |
+      Un host habló tres veces en la semana con un dominio registrado
+      hace dos días. Sin más contexto: ni payload, ni proceso
+      asociado, ni nada en inteligencia de amenazas. Confidence baja,
+      precisión baja. Elegí el control y justificalo.
+    key:
+      action: monitor
+      keywords:
+        - - monitor
+          - monitorear
+          - vigilar
+          - observar
+          - enriquecer
+        - - contexto
+          - informacion
+          - poca confianza
+          - no sabes
+          - nada en inteligencia
+        - - no hay evidencia
+          - sin evidencia
+          - prematuro
+          - apresurarse
+          - todavia no
+
+  - id: SX-21
+    mode: decision
+    title: Beaconing exacto de un servicio renombrado
+    brief: |
+      SRV-DB-02 sale cada 60 segundos exactos hacia la misma IP
+      pública desde hace tres días. El proceso es un servicio
+      legítimo ejecutado con otro nombre y esa IP no está en ninguna
+      lista de la organización. Confidence alta, precisión alta: ese
+      host nunca habló con esa IP. Elegí el control y justificalo.
+    key:
+      action: detection
+      keywords:
+        - - detect
+          - deteccion
+          - detectar
+          - regla
+          - alerta
+        - - precision
+          - quirurgica
+          - especifica
+          - host nunca
+          - nunca hablo
+        - - beacon
+          - c2
+          - comando y control
+          - periodicidad
