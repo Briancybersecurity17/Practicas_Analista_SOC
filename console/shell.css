@@ -1904,6 +1904,24 @@ button.cred-remove:hover:not(:disabled) {
   max-width: none;
 }
 
+/* Las otras dos tablas de la consola, cerradas en el barrido del
+   2026-12-12: matriz de decisión (#matrix-ref) y fuentes de FP
+   (#rule-result). Ninguna tenía clase ni regla propia; medidas con el
+   detector daban 0 cortes al ancho del panel (591px) pero 1 y 6 al
+   estrechar el contenedor a 300px (`ESCALATE`, `-NoProfile`,
+   `Get-WmiObject`), o sea: se salvaban sólo por el ancho. Mismo
+   patrón que .res-table — el scroll lo da .table-wrap. */
+.mx-table th,
+.mx-table td {
+  white-space: nowrap;
+  max-width: none;
+}
+.fp-table th,
+.fp-table td {
+  white-space: nowrap;
+  max-width: none;
+}
+
 .md-list { margin: 10px 0; padding-left: 18px; }
 .md-list li {
   margin-bottom: 6px;

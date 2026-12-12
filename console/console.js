@@ -923,7 +923,10 @@ async function loadMatrix() {
   box.textContent = "";
 
   const levels = r.model.confidence.levels;
-  const table = el("table");
+  // Clase propia: sin selector, la matriz hereda el td GLOBAL de los
+  // temas y su celda corta "ESCALATE" en un panel angosto. Ver
+  // .mx-table en shell.css.
+  const table = el("table", "mx-table");
   const thead = el("thead");
   const htr = el("tr");
   htr.appendChild(el("th", null, "confidence ↓ / precisión →"));
@@ -1103,7 +1106,10 @@ async function measureRule() {
     body.appendChild(el("div", "side-h", "De dónde vienen los FP"));
     const wrap = el("div", "table-wrap");
     const kerberos = r.fp_source_kind === "kerberos";
-    const t = el("table");
+    // Clase propia: la columna "línea de comandos" trae rutas y flags
+    // largos que el anywhere global del tema parte. Ver .fp-table en
+    // shell.css.
+    const t = el("table", "fp-table");
     const th = el("tr");
     const headers = kerberos
       ? ["n", "cuenta de servicio", "IP del pedido"]
