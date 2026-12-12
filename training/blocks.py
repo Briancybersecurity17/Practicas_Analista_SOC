@@ -44,12 +44,14 @@ if str(ROOT) not in sys.path:
 import yaml  # noqa: E402
 
 import exam  # noqa: E402
+import sigma_steps  # noqa: E402
 import track  # noqa: E402
 
 # Los `kind` que un ítem puede tener. Un kind desconocido es un error de
 # carga: un bloque con un paso que nadie sabe mostrar se nota acá, no tres
 # pantallas después.
-KINDS = ("card", "exercise", "drill", "escalation", "simulation")
+KINDS = ("card", "exercise", "drill", "escalation", "simulation",
+         "rule", "decision")
 
 # Qué bloques gatean el modo análisis: LOS SEIS, cada uno con su examen
 # de cierre aprobado (spec 2026-12-10 §6).
@@ -417,6 +419,31 @@ def resolve_item(item, ctx):
             "interaction": "escalation",
         }
 
+    if kind in ("rule", "decision"):
+        # Los ejercicios Sigma viven en sigma-exercises.yaml, cargados
+        # en ctx["sigma"]. Mismo aislamiento que drill/escalation: va
+        # el título y la interacción, NUNCA la clave (key sale
+        # recién post-respuesta, spec B6 D6).
+        found = sigma_steps.find(ctx["sigma"]["exercises"], item_id)
+        if not found:
+            raise ValueError(
+                f"El ejercicio Sigma '{item_id}' no está en "
+                f"sigma-exercises.yaml")
+        if kind == "rule":
+            ok_mode = found.get("mode") in ("write", "fix")
+        else:
+            ok_mode = found.get("mode") == "decision"
+        if not ok_mode:
+            raise ValueError(
+                f"El ejercicio '{item_id}' es mode "
+                f"'{found.get('mode')}', no '{kind}'")
+        return {
+            "kind": kind,
+            "id": item_id,
+            "title": " ".join((found.get("title") or "").strip().split()),
+            "interaction": kind,
+        }
+
     found = next((s for s in ctx["simulations"]
                   if s["id"] == item_id), None)
     if not found:
@@ -439,6 +466,7 @@ def context(exercises=None):
         "drills": load_drills(),
         "escalations": load_escalations(),
         "simulations": load_simulations(),
+        "sigma": sigma_steps.load(),
     }
 
 
@@ -763,5 +791,15 @@ def validate(doc=None, ctx=None):
             problems.append(
                 f"El ejercicio {eid} no está en ningún bloque: existe pero no "
                 f"se puede llegar desde el camino")
+
+    # Mismo espejo para los ejercicios Sigma (B6): write/fix/decision
+    # que existen en sigma-exercises.yaml sin paso en el camino.
+    used_sigma = {i for (kind, i) in seen
+                  if kind in ("rule", "decision")}
+    for ex in ctx["sigma"]["exercises"]:
+        if ex["id"] not in used_sigma:
+            problems.append(
+                f"El ejercicio Sigma {ex['id']} no está en ningún bloque: "
+                f"existe pero no se puede llegar desde el camino")
 
     return problems

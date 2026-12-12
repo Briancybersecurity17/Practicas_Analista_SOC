@@ -214,6 +214,58 @@ blocks:
       - { kind: simulation, id: SIM-07 }
       - { kind: simulation, id: SIM-08 }
 
+  # ════════════════════════════════════════════════════════════════════
+  - id: B6
+    title: Detección (Sigma)
+    question: ¿Cómo escribo una regla que dure?
+    teaches: |
+      Reglas Sigma en formato neutral: logsource, detection, condition y
+      modificadores. El ciclo escribir → medir → endurecer con ejecución
+      doble (TP contra el ataque, FP contra el benigno), las fuentes
+      típicas de FP y el endurecimiento por patrón. Qué artefacto es
+      frágil y cuál aguanta, cómo se evita la evasión, y la decisión de
+      si una señal merece regla, bloqueo, caza o monitoreo.
+    note: |
+      Una regla que no se mide es una opinión con sintaxis. Cada paso
+      de este bloque se corre contra datasets reales: TP ≥ 1 y FP
+      dentro del límite del ejercicio, o no pasa.
+
+      Cuando la regla no detecta nada o arrastra 29 FP, el trabajo no
+      es escribir otra: es endurecer la que está — y volver a medir.
+      El dataset benigno es el que enseña; contra el ataque solo, toda
+      regla parece perfecta.
+    items:
+      - { kind: card,     id: C-sigma-que }
+      - { kind: rule,     id: SX-01 }
+      - { kind: rule,     id: SX-02 }
+      - { kind: card,     id: C-sigma-anatomia }
+      - { kind: rule,     id: SX-03 }
+      - { kind: rule,     id: SX-04 }
+      - { kind: card,     id: C-sigma-ciclo }
+      - { kind: rule,     id: SX-05 }
+      - { kind: rule,     id: SX-06 }
+      - { kind: card,     id: C-sigma-buena }
+      - { kind: rule,     id: SX-07 }
+      - { kind: rule,     id: SX-08 }
+      - { kind: card,     id: C-sigma-fp }
+      - { kind: rule,     id: SX-09 }
+      - { kind: rule,     id: SX-10 }
+      - { kind: card,     id: C-sigma-durabilidad }
+      - { kind: rule,     id: SX-11 }
+      - { kind: rule,     id: SX-12 }
+      - { kind: card,     id: C-sigma-evasion }
+      - { kind: rule,     id: SX-13 }
+      - { kind: rule,     id: SX-14 }
+      - { kind: card,     id: C-sigma-stack }
+      - { kind: rule,     id: SX-15 }
+      - { kind: card,     id: C-sigma-cuando }
+      - { kind: decision, id: SX-16 }
+      - { kind: decision, id: SX-17 }
+      - { kind: decision, id: SX-18 }
+      - { kind: decision, id: SX-19 }
+      - { kind: decision, id: SX-20 }
+      - { kind: decision, id: SX-21 }
+
 # ══════════════════════════════════════════════════════════════════════
 # Fichas de lectura
 #
@@ -813,3 +865,281 @@ cards:
       reiniciar, "arreglar" de una sin mirar — sobra: se siente
       productivo y no aporta nada.
     takeaway: Daño en curso frena primero; después, información antes que acción. Priorizá alcance y verificá antes de afirmar.
+
+  - id: C-sigma-que
+    title: Qué es una regla Sigma
+    body: |
+      Sigma es un formato abierto y neutral para describir una regla de
+      detección en YAML. La misma idea que ya usamos con los escenarios:
+      los eventos son neutrales y un renderer los traduce a KQL o SPL.
+
+      - **La regla es neutra, el stack no.** Escribís la lógica una
+        vez y el compilador la traduce a la sintaxis de tu SIEM
+        (Sentinel, Splunk, Elastic) sin reescribir el razonamiento.
+      - **`logsource.category` es el mismo vocabulario que nuestros
+        datos**: `process_creation` es `process_creation` en ambos
+        lados — por eso la pista se monta casi gratis sobre los
+        datasets.
+      - **No se empieza de una hoja en blanco.** SigmaHQ (repositorio
+        de la comunidad) trae reglas ya con su logsource, su detection
+        y sus falsepositives documentados: el punto de partida real es
+        adaptar una regla existente al entorno propio.
+
+      Una regla que se lleva de un trabajo a otro sin perder el
+      razonamiento detrás es una de las pocas piezas de conocimiento
+      del SOC que no queda atada a la herramienta de un empleador.
+    takeaway: "Sigma es detección en YAML neutral: el logsource es el mismo vocabulario que los datos y la traducción al stack es del compilador, no tuya."
+
+  - id: C-sigma-anatomia
+    title: Anatomía de una regla
+    body: |
+      Una regla tiene secciones obligatorias y opcionales:
+
+      - **Obligatorias**: `title` (qué detecta, en una frase),
+        `logsource` (`category` + `product`: qué telemetría necesita)
+        y `detection`, con al menos una selección de campos y una
+        `condition` que la combina (`condition: parent and child`).
+      - **Opcionales pero importantes**: `falsepositives` (qué
+        actividad legítima podría dispararla — se documenta de
+        entrada, no después de que alguien se queje) y `level`
+        (informational/low/medium/high/critical, para priorizar).
+
+      Dentro de una selección, los campos llevan **modificadores**
+      después del pipe:
+
+      | Modificador | Qué hace |
+      |---|---|
+      | `contains` | el valor aparece en cualquier parte del campo |
+      | `startswith` / `endswith` | el valor está al principio o al final |
+      | `all` | la lista entera tiene que cumplirse |
+      | `re` | expresión regular |
+
+      Nuestro compilador soporta esos cinco y las condiciones con
+      `and`, `or`, `not`, paréntesis, `1 of filtro_*` y `all of`.
+      Cualquier otro modificador **falla con un error explícito** que
+      nombra el problema — nunca se traduce en silencio a algo
+      distinto de lo que pediste.
+    takeaway: "Obligatorias: title, logsource, detection con condition. Modificadores: contains, startswith, endswith, all, re — lo demás es error explícito, no traducción silenciosa."
+
+  - id: C-sigma-ciclo
+    title: El ciclo escribir → medir → endurecer
+    body: |
+      Escribir la regla es la parte fácil. Que no genere cientos de
+      falsos positivos el lunes a la mañana es la parte que se
+      entrena, y se entrena con un ciclo de tres pasos que se repite:
+
+      1. **Escribir** la regla a partir de la técnica que querés
+         detectar — casi siempre empieza amplia, sobre el
+         comportamiento más obvio del ataque.
+      2. **Medir con ejecución doble**: contra el dataset del ataque
+         → TP; contra el corpus benigno → FP. Las dos mediciones
+         importan igual.
+      3. **Endurecer** según lo que la medición reveló: entendés la
+         CAUSA de cada FP (¿qué tiene en común esa actividad legítima
+         con el patrón?) y ajustás la condición para excluirlo sin
+         dejar de capturar el ataque.
+
+      Después se vuelve a medir — el ciclo no termina en una vuelta.
+      Endurecer de más introduce falsos negativos: si la regla dejó de
+      detectar el ataque, retrocedé un paso.
+
+      El error más común es saltarse el paso 2 o hacerlo solo contra
+      el ataque: una regla que "nunca se probó fallar" pasó la prueba
+      fácil y nadie verificó la difícil — no molestar con lo normal.
+    takeaway: Escribir es fácil; medir contra ataque Y benigno es el trabajo. Endurecer, re-medir, iterar — endurecer de más también rompe la regla.
+
+  - id: C-sigma-buena
+    title: "Buena vs mala: la relación no basta"
+    body: |
+      El ejemplo clásico del ciclo completo, con la misma intención y
+      dos resultados opuestos:
+
+      **Primer intento** — solo la relación padre-hijo:
+
+      ```yaml
+      detection:
+        parent: ParentImage|endswith: ['\WINWORD.EXE', '\EXCEL.EXE']
+        child:  Image|endswith: '\powershell.exe'
+        condition: parent and child
+      ```
+
+      Contra el escenario detecta la cadena ✅, pero contra el corpus
+      benigno de una semana: **412 FP** — scripts de IT diarios,
+      plantillas de mail merge, add-ins firmados. Con 412 FP la regla
+      no se despliega: nadie la mira al tercer día.
+
+      **Endurecida** — se agrega **intención** más allá de la
+      relación:
+
+      ```yaml
+      suspicious:
+        CommandLine|contains: ['-enc', 'EncodedCommand', '-w hidden']
+      condition: parent and child and suspicious and not 1 of filter_*
+      ```
+
+      Re-medición: 3 TP, **0 FP**. Desplegable.
+
+      La lección: la relación padre-hijo sola **describe comportamiento
+      normal de oficina**. Lo que separa al ataque es la intención en
+      la línea de comandos, y lo que separa al FP benigno es una
+      allowlist por patrón — no un valor exacto.
+    takeaway: Relación sola = 412 FP. Relación + intención + allowlist por patrón = 0 FP. El salto de "qué" a "con qué intención" es la lección central.
+
+  - id: C-sigma-fp
+    title: De dónde vienen los FP, y cómo endurecer
+    body: |
+      Casi ningún FP aparece al azar. Las categorías recurrentes:
+
+      - **Herramientas que usan atacantes y IT por igual**: PsExec,
+        WMI, PowerShell remoto. "PsExec ejecutado" sin contexto es
+        ruido cada vez que IT despliega algo.
+      - **Software propio del entorno**: backup, monitoreo y EDR que
+        leen memoria, comprimen archivos o generan tráfico periódico —
+        parecen ataque y son el trabajo normal.
+      - **Cuentas de servicio y admins de guardia**: actividad fuera
+        de horario que es su comportamiento normal documentado.
+
+      Cómo se endurece, de más robusto a más frágil:
+
+      1. **Allowlist por patrón**: `CommandLine|contains` con la ruta
+         del script conocido o el prefijo de instalación — generaliza
+         a los casos futuros iguales.
+      2. **Contexto**: parent + cmdline juntos, o el signer del
+         binario, en vez de un solo campo.
+      3. **Valor exacto** (la cuenta `X`, el host `Y`): sirve como
+         solución pragmática, pero es una **excepción frágil** —
+         documentala como tal en `falsepositives`, porque el día que
+         aparezca otro caso con el mismo motivo legítimo, vuelve el FP.
+
+      Y el trade-off nunca está resuelto de una vez: una regla amplia
+      captura más variantes y fatiga la cola; una específica hace
+      ruido poco, pero se evade más fácil.
+    takeaway: Endurecé por patrón (allowlist, parent+cmdline, signer), no por valor exacto — y documentá la excepción frágil si no queda otra.
+
+  - id: C-sigma-durabilidad
+    title: "Durabilidad: comportamiento vs artefacto"
+    body: |
+      La línea roja: **la detección debe capturar el comportamiento
+      durable**, no el artefacto reemplazable.
+
+      ```yaml
+      # ❌ Frágil — muere cuando el atacante recompila
+      Hashes|contains: 'MD5=a4f2c1...'
+
+      # ❌ Frágil — muere con un rename
+      Image|endswith: '\inv_4471.dll'
+
+      # ✅ Durable — el comportamiento es parte del TTP
+      ParentImage|endswith: '\WINWORD.EXE'
+      Image|endswith: '\rundll32.exe'
+      CommandLine|contains: ',DllRegisterServer'
+      ```
+
+      Un IOC (hash, IP, dominio) identifica una instancia PUNTUAL: el
+      atacante recompila el binario —un byte distinto cambia el hash
+      entero—, rota la infraestructura de red, y el indicador deja de
+      servir de un día para el otro.
+
+      El comportamiento describe algo más estable: cambiar el hash
+      le cuesta un byte; que un servidor web necesite lanzar una shell
+      para que el ataque funcione le cuesta rehacer la técnica.
+
+      Los IOC no son inútiles — rápidos ante una campaña activa
+      conocida y buenos para triage. Pero una estrategia que depende
+      SOLO de IOC envejece mal: cada campaña nueva exige actualizar
+      toda la lista.
+    takeaway: Hash y nombre de archivo mueren mañana; la relación padre-hijo y la intención en el cmdline duran mientras viva la técnica.
+
+  - id: C-sigma-evasion
+    title: Probá la evasión antes de confiar
+    body: |
+      Una regla que detecta la versión EXACTA del ataque con el que se
+      escribió no garantiza nada sobre las variantes — y un adversario
+      rara vez repite la misma forma si sospecha que fue detectado.
+
+      Preguntas de evasión sobre cualquier regla nueva:
+
+      - ¿Qué pasa si **cambia el nombre** del proceso o del archivo,
+        pero el comportamiento es el mismo?
+      - ¿Y si el **orden de dos pasos se invierte**, o se agrega un
+        paso intermedio inocuo entre los dos que la regla correlaciona?
+      - ¿Y si usa **otra herramienta para el mismo efecto** — otro
+        LOLBin, otro mecanismo de persistencia?
+
+      Ejemplo: una regla que exige cifrado RC4 (`0x17`) exacto en
+      Kerberoasting se evade pidiendo el ticket con AES. Una regla que
+      detecta la **ráfaga** (varias cuentas pedidas por el mismo
+      requester en poco tiempo, sin importar el cifrado) sigue
+      funcionando, porque el comportamiento de fondo no cambió.
+
+      No hace falta cubrir todas las variantes desde el día uno — sí
+      documentar cuáles NO cubre, para que quien la opere sepa sus
+      límites. El hábito que distingue a quien escribe reglas de quien
+      piensa en ingeniería: ante cada condición nueva, preguntarse
+      *"¿qué cambio mínimo del atacante rompería esto sin cambiar su
+      objetivo?"* — antes de desplegar, que es cuando esa pregunta
+      sale barata.
+    takeaway: "Antes de desplegar, probá cómo se evade tu propia regla: rename, orden, herramienta distinta. Y documentá qué variantes no cubre."
+
+  - id: C-sigma-stack
+    title: Traducción al stack
+    body: |
+      La regla es neutral; el stack no. Nuestro compilador traduce a
+      KQL y a SPL la misma lógica, con un **subconjunto soportado**
+      (riesgo #10):
+
+      - **Modificadores**: `contains`, `startswith`, `endswith`, `all`
+        y `re`. Los cinco funcionan igual en ambos stacks.
+      - **Condiciones**: nombres de bloque, `and`, `or`, `not`,
+        paréntesis, `1 of filtro_*` y `all of`.
+
+      Lo que está fuera del subconjunto **falla con un error
+      explícito**, nunca se traduce en silencio:
+
+      ```
+      Modificador no soportado: |cidr
+      El modificador |cidr no está soportado. Usá startswith sobre
+      la IP.
+      ```
+
+      El error hasta te dice la alternativa: `|cidr: '194.36.110.0/24'`
+      y `|startswith: '194.36.110.'` dicen lo mismo, y el segundo
+      corre.
+
+      Traducir no es transcribir: un modificador que tu SIEM no
+      entiende no "anda más o menos", no compila — y una regla que no
+      compila en producción es una regla que no detecta nada, en
+      silencio.
+    takeaway: "Subconjunto soportado: contains, startswith, endswith, all, re + and/or/not/1 of/all of. Lo demás es error explícito con la alternativa, jamás traducción silenciosa."
+
+  - id: C-sigma-cuando
+    title: ¿Cuándo escribir una regla?
+    body: |
+      CTI útil termina en un control medible, y hay cuatro opciones:
+
+      | Control | Cuándo aplica |
+      |---|---|
+      | **detection** | la señal es específica y defendible: escribís la regla y la medís |
+      | **block** | el eslabón es barato de cortar y el daño de no hacerlo es mayor que el costo de un falso positivo |
+      | **hunt** | el problema YA puede existir en tu entorno, independiente de este atacante: se busca y se remedia |
+      | **monitor** | no sabés todavía nada: juntá contexto antes de actuar |
+
+      Tres respuestas que no son obvias, del informe CTI-001:
+
+      - **Zerologon no es una regla.** Se parchea — hay parche desde
+        2020. El hallazgo real era que los DC no tenían EDR: el
+        control es cobertura de telemetría.
+      - **`unattend.xml` con credenciales en claro → hunt.** El
+        archivo pudo quedar en tu entorno en cualquier despliegue
+        anterior: no es cazar al atacante, es buscar el problema
+        propio.
+      - **Ejecutar un `.js` adjunto → block.** El control más barato
+        del reporte: la cadena de dos meses arranca ahí, y cortar el
+        primer eslabón vale más que detectar los veinte siguientes.
+
+      La distribución importa: en ese informe, 7 DETECTION, 3 BLOCK,
+      1 HUNT, 1 MONITOR. Si tu respuesta a todo es "escribir una
+      regla", no estás decidiendo — estás esquivando la pregunta del
+      costo de cada control.
+    takeaway: Detection, block, hunt o monitor según confianza, precisión y costo de equivocarse — no todo termina en una regla, y la distribución de tus respuestas revela tu sesgo.
+
