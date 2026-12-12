@@ -641,7 +641,7 @@ def _gate_a(prev, block_id, exams):
 
 def _final_state(exams, activos=None):
     """
-    El examen final B6, o None si no hay datos de examen.
+    El examen final, o None si no hay datos de examen.
 
     `activos` son los ids de los bloques que gatean (los no pending).
     Un bloque pending no exige examen ni gatea a nadie (spec §6): si el

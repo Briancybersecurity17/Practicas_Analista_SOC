@@ -1333,7 +1333,7 @@ function renderPath() {
   }
   for (const block of t.blocks) map.append(blockBox(block));
 
-  // El examen final B6 no es un bloque (no tiene ítems ni acordeón), pero
+  // El examen final no es un bloque (no tiene ítems ni acordeón), pero
   // es lo que abre Analizar alertas: se pinta al FINAL del mapa, como el
   // cierre del camino. Sin `final_exam` en el payload no hay nada que
   // mostrar y no se pinta nada (mismo criterio que examRow).
@@ -1542,7 +1542,7 @@ function examPortada(st) {
   const bl = final ? null
     : ((SH.path && SH.path.blocks) || []).find((b) => b.id === st.block);
   box.append(node("h3", "exam-title",
-    final ? "B6 — Examen final"
+    final ? "Examen final"
           : `Examen de ${st.block} — ${bl ? bl.title : ""}`.trim()));
 
   const mejor = (st.best === null || st.best === undefined)
@@ -1586,7 +1586,8 @@ function examTomando(st) {
   box.append(head);
 
   const tipo = preg.type === "mc" ? "opción múltiple"
-    : preg.type === "query" ? "query ejecutable" : "escritura libre";
+    : preg.type === "query" ? "query ejecutable"
+      : preg.type === "rule" ? "regla sigma" : "escritura libre";
   box.append(node("span", "exam-tag", `${preg.id} · ${tipo} · ${preg.module}`));
   box.append(node("p", "exam-q",
     preg.type === "mc" ? preg.question : preg.task));
@@ -1608,9 +1609,12 @@ function examTomando(st) {
   } else {
     const ta = document.createElement("textarea");
     ta.className = "exam-input";
-    ta.rows = preg.type === "query" ? 5 : 6;
+    ta.rows = preg.type === "query" ? 5 : preg.type === "rule" ? 12 : 6;
     ta.placeholder = preg.type === "query"
-      ? "Escribí tu query acá" : "Escribí tu respuesta acá";
+      ? "Escribí tu query acá"
+      : preg.type === "rule"
+        ? "Escribí tu regla Sigma acá (YAML: logsource, detection, condition)"
+        : "Escribí tu respuesta acá";
     ta.value = st.answers[preg.id] || "";
     ta.addEventListener("input", () => { st.answers[preg.id] = ta.value; });
     box.append(ta);
@@ -1644,7 +1648,8 @@ function examCorrigiendo(st) {
   const box = node("div", "exam-card exam-wait");
   box.append(node("h3", "exam-title", "Corrigiendo..."));
   box.append(node("p", "exam-meta",
-    "Tus queries corren contra el dataset del módulo."));
+    "Tus queries corren contra el dataset del módulo y tus reglas se "
+    + "miden dos veces, contra el incidente y contra el benigno."));
   return box;
 }
 
@@ -1743,6 +1748,19 @@ function examResultado(st) {
       fila.append(node("pre", "exam-item-code", q.your || "(sin responder)"));
       for (const p of (q.problems || [])) {
         fila.append(node("p", "exam-item-prob", `· ${p}`));
+      }
+    } else if (q.type === "rule") {
+      // La regla se MIDIO (TP/FP contra el par del banco), no se
+      // compara el texto: el pre conserva el YAML tal cual lo escribió.
+      fila.append(node("pre", "exam-item-code", q.your || "(sin responder)"));
+      if (q.tp === undefined || q.fp === undefined) {
+        // No se pudo medir (una regla que no compila): el motivo entero.
+        for (const p of (q.problems || [])) {
+          fila.append(node("p", "exam-item-prob", `· ${p}`));
+        }
+      } else {
+        fila.append(node("p", "exam-item-hits",
+          `TP ${q.tp} · FP ${q.fp} (máximo ${q.fp_limit})`));
       }
     } else {
       fila.append(node("p", "exam-item-your", q.your || "(sin responder)"));

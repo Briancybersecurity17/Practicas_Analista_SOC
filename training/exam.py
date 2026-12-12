@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Exámenes de cierre por módulo y examen final B6.
+Exámenes de cierre por módulo y examen final.
 
 docs/superpowers/specs/2026-12-10-examenes-entrenamiento-design.md §4
 (schema del banco), §6 (gates) y §10.1 (el contenido lo redacta el
-asistente; Brian tiene la última palabra).
+asistente; Brian tiene la última palabra). La cuarta forma `rule` y el
+final a 70 salen de la spec B6 2026-12-12 §6.
 
 Este archivo es sólo el subsistema estático: carga y valida el banco.
 No hay IA, no hay reloj y no se guardan respuestas (SPEC-v2 §9) — el
@@ -20,24 +21,28 @@ from pathlib import Path
 
 import yaml
 
+import sigma_steps
 import track
 
-# Los seis bloques del camino, en el orden en que se rinden, y el examen
-# final que se desbloquea con los seis aprobados.
-BLOCKS = ("B0", "B1", "B2", "B3", "B4", "B5")
+# Los siete bloques del camino, en el orden en que se rinden, y el
+# examen final que se desbloquea con los siete aprobados.
+BLOCKS = ("B0", "B1", "B2", "B3", "B4", "B5", "B6")
 FINAL = "final"
 
-# Las tres formas de pregunta del schema §4. Un tipo fuera de esta lista
-# es un error de carga del banco, no una pregunta que se ignora.
-KINDS = ("mc", "query", "text")
+# Las cuatro formas de pregunta del schema §4 (la cuarta, `rule`, es la
+# de la spec B6). Un tipo fuera de esta lista es un error de carga del
+# banco, no una pregunta que se ignora.
+KINDS = ("mc", "query", "text", "rule")
 
-# Preguntas por módulo: diez, mezcladas 4 opción múltiple + 4 query +
-# 2 escritura libre.
+# Preguntas por módulo: diez. La mezcla la declara cada bloque: la
+# estándar es 4 opción múltiple + 4 query + 2 escritura libre, y B6
+# cambia a 3 + 3 + 2 rule + 2 (spec B6 §6, D7).
 PER_MODULE = 10
-MEZCLA = {"mc": 4, "query": 4, "text": 2}
+MEZCLA_DEFAULT = {"mc": 4, "query": 4, "text": 2}
+MEZCLA = {"B6": {"mc": 3, "query": 3, "rule": 2, "text": 2}}
 
-# Umbral de aprobación. Módulo: 7 de 10. Final: 42 de 60 abren el camino,
-# 54 de 60 dan la distinción.
+# Umbral de aprobación. Módulo: 7 de 10. Final: 49 de 70 abren el
+# camino, 63 de 70 dan la distinción (los porcentajes 70/90 intactos).
 PASS_MODULE = 70
 PASS_FINAL = 70
 DISTINCTION = 90
@@ -49,7 +54,8 @@ EXPECT_KEYS = {"rows", "min_rows", "columns", "order", "first_field"}
 
 # La clave principal de cada tipo: lo que una variante DEBE traer, para que
 # el examen final no quede con un enunciado vacío.
-CLAVE_PRINCIPAL = {"mc": "question", "query": "task", "text": "task"}
+CLAVE_PRINCIPAL = {"mc": "question", "query": "task", "text": "task",
+                   "rule": "task"}
 
 BANK = Path(__file__).resolve().parent / "exam-bank.yaml"
 
@@ -91,7 +97,7 @@ def validate(bank=None):
     if not isinstance(exams, dict):
         return problemas
 
-    # Los seis módulos tienen que estar: sin uno, build() reventaría a
+    # Los siete módulos tienen que estar: sin uno, build() reventaría a
     # mitad de un examen en vez de nombrar el hueco acá (§0.1bis).
     for bloque in BLOCKS:
         if bloque not in exams:
@@ -119,8 +125,8 @@ def build(bank, block):
     """
     Las preguntas de un examen, listas para rendir.
 
-    Módulo → sus 10 bases, en el orden del banco. Final → las 60, diez
-    por módulo en orden B0..B5, **priorizando la variante** donde existe:
+    Módulo → sus 10 bases, en el orden del banco. Final → las 70, diez
+    por módulo en orden B0..B6, **priorizando la variante** donde existe:
     si no, el final sería una copia del examen de módulo.
 
     Cada pregunta sale con su `module` y SIN `variant`: la variante ya se
@@ -338,7 +344,7 @@ def summary(data):
 
 
 def _corrige(q, value, engine):
-    """Una pregunta, contra su forma: opción múltiple, query o texto."""
+    """Una pregunta, contra su forma: opción múltiple, query, texto o regla."""
     tipo = q.get("type")
     item = {
         "id": q.get("id"),
@@ -360,6 +366,8 @@ def _corrige(q, value, engine):
         item.update(_corrige_query(q, value, engine))
     elif tipo == "text":
         item.update(_corrige_texto(q, value))
+    elif tipo == "rule":
+        item.update(_corrige_rule(q, value, engine))
     else:
         # validate() lo rechaza, pero un tipo roto que llegue acá tiene
         # que salir mal y con el motivo, no aprobado en silencio.
@@ -420,15 +428,62 @@ def _corrige_texto(q, value):
     }
 
 
+def _corrige_rule(q, value, engine):
+    """
+    Corrección por MEDICIÓN: la regla del alumno contra el par de
+    datasets del banco (spec B6 §6), con la misma ejecución doble que
+    el camino de Entrenamiento (TP contra el ataque, FP contra el
+    benigno). El texto no se compara — se corre.
+
+    Nunca propaga excepción: una regla que no compila es una respuesta
+    mala, no un 500 (docstring de `grade`). Y no se persiste el texto —
+    sólo vuelve el resultado de la medición, como todo el subsistema.
+    """
+    stack = getattr(engine, "stack", "kql")
+    try:
+        r = sigma_steps.grade_rule(
+            {"attack": q.get("attack"), "benign": q.get("benign"),
+             "key": q.get("expect") or {}},
+            "" if value is None else str(value), stack)
+    except Exception as e:  # red de seguridad: ver docstring de grade()
+        return {"your": value, "model": "", "ok": False,
+                "problems": [f"no se pudo medir la regla: {e}"]}
+
+    problemas = []
+    if not r["passed"]:
+        min_tp = (q.get("expect") or {}).get("min_tp", 1)
+        problemas.append(
+            f"TP {r['tp']} (minimo {min_tp}) y FP {r['fp']} "
+            f"(maximo {r['fp_limit']})")
+    return {
+        "your": value,
+        "model": "",
+        "ok": bool(r["passed"]),
+        "tp": r["tp"],
+        "fp": r["fp"],
+        "fp_limit": r["fp_limit"],
+        "problems": problemas,
+    }
+
+
 def _valide_mezcla(bloque, preguntas):
-    """4 opción múltiple + 4 query + 2 escritura libre, sin excepciones."""
+    """
+    La mezcla que el bloque declara: 4 + 4 + 2 en B0..B5, y 3 + 3 +
+    2 rule + 2 en B6 (spec B6 §6).
+
+    Sin excepciones: diez preguntas con la proporción cambiada dejarían
+    un tipo sin representar en el examen — el conteo solo no lo ve.
+    """
+    esperada = {t: MEZCLA.get(bloque, MEZCLA_DEFAULT).get(t, 0)
+                for t in KINDS}
     mezcla = {t: sum(1 for q in preguntas
                      if isinstance(q, dict) and q.get("type") == t)
               for t in KINDS}
-    if mezcla != MEZCLA:
-        return [f"{bloque}: mezcla {mezcla['mc']} mc, {mezcla['query']} query, "
-                f"{mezcla['text']} texto; se esperan "
-                f"{MEZCLA['mc']} + {MEZCLA['query']} + {MEZCLA['text']}"]
+    if mezcla != esperada:
+        tra = ", ".join(f"{mezcla[t]} {t}" for t in KINDS)
+        pide = " + ".join(f"{esperada[t]} {t}" for t in KINDS
+                          if esperada.get(t))
+        return [f"{bloque}: mezcla {tra}; se esperan {pide}"]
     return []
 
 
@@ -448,11 +503,13 @@ def _valide_pregunta(bloque, q, vistos):
         # Sin tipo no hay cómo leer el resto, pero el problema se nombra
         # igual: "tipo" y el id, para que se encuentre con buscar.
         problemas.append(
-            f"{bloque}/{qid}: tipo {tipo!r}, se espera mc|query|text")
+            f"{bloque}/{qid}: tipo {tipo!r}, se espera mc|query|text|rule")
     elif tipo == "mc":
         problemas += _valide_mc(qid, q)
     elif tipo == "query":
         problemas += _valide_query(qid, q)
+    elif tipo == "rule":
+        problemas += _valide_rule(qid, q)
     else:
         problemas += _valide_text(qid, q)
 
@@ -508,6 +565,65 @@ def _valide_expect(qid, expect):
     if extra:
         return [f"{qid}: expect con claves que check_expectation no "
                 f"entiende: {extra}"]
+    return []
+
+
+def _valide_rule(qid, q):
+    """
+    task + par de datasets + expect de medición + su variante.
+
+    A diferencia de las demás formas, acá no se lee texto: la regla se
+    corre dos veces (contra el ataque y contra el benigno) y lo que
+    manda es el TP/FP que devuelve `measure`. Sin los dos dirs no hay
+    qué medir, sin el expect no hay umbral, y sin variante el examen
+    final mandaría exactamente la misma medición que el de módulo.
+    """
+    problemas = []
+    if not q.get("task"):
+        problemas.append(f"{qid}: una regla necesita task")
+
+    attack, benign = q.get("attack"), q.get("benign")
+    if not isinstance(attack, str) or not attack \
+            or not isinstance(benign, str) or not benign:
+        problemas.append(
+            f"{qid}: la forma rule necesita attack y benign "
+            "(dirs bajo sigma-datasets)")
+    else:
+        problemas += sigma_steps._dataset_problems(qid, q)
+
+    problemas += _valide_expect_rule(qid, q.get("expect"))
+
+    if "variant" not in q:
+        problemas.append(
+            f"{qid}: la forma rule exige variant obligatoria "
+            "(el final no puede repetir la base)")
+    return problemas
+
+
+def _valide_expect_rule(qid, expect):
+    """
+    `min_tp` y `max_fp`, enteros: son el umbral de la medición.
+
+    Las claves de las queries (rows/columnas) no aplican acá — una regla
+    no se corrige contra una tabla — y una clave inventada quedaría sin
+    efecto en silencio, que es el peor modo de fallar para el alumno.
+    """
+    if not isinstance(expect, dict) or not expect:
+        return [f"{qid}: expect vacio"]
+    extra = sorted(set(expect) - {"min_tp", "max_fp"})
+    if extra:
+        return [f"{qid}: expect de rule con claves que la medicion no "
+                f"entiende: {extra}"]
+    faltan = sorted({"min_tp", "max_fp"} - set(expect))
+    if faltan:
+        return [f"{qid}: expect de rule sin {faltan}"]
+    malos = [f"{k}={expect[k]!r}" for k, minimo in (("min_tp", 1),
+                                                    ("max_fp", 0))
+             if not isinstance(expect[k], int) or isinstance(expect[k], bool)
+             or expect[k] < minimo]
+    if malos:
+        return [f"{qid}: expect de rule {', '.join(malos)}: tienen que "
+                f"ser enteros (min_tp >= 1, max_fp >= 0)"]
     return []
 
 
@@ -575,5 +691,19 @@ def _valide_variante(qid, q, tipo):
         problemas += _valide_expect(qid, variante["expect"])
     elif tipo_variante == "text" and "keywords" in variante:
         problemas += _valide_text(qid, variante)
+    elif tipo_variante == "rule":
+        # La variante cambia el PAR de datasets (y por eso trae sus dos
+        # dirs): con el mismo par sería la misma medición y el final no
+        # probaría nada distinto. El expect lo hereda de la base — si
+        # lo declara igual, se valida igual.
+        faltan = [k for k in ("attack", "benign") if not variante.get(k)]
+        if faltan:
+            problemas.append(
+                f"{qid}: la variante rule declara task + attack + benign")
+        else:
+            problemas += sigma_steps._dataset_problems(
+                qid, {**q, **variante})
+        if "expect" in variante:
+            problemas += _valide_expect_rule(qid, variante["expect"])
 
     return problemas

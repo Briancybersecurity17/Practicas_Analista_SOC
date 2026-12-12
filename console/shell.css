@@ -6207,10 +6207,13 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
   text-transform: uppercase;
   color: var(--fg-dim, #8b97a6);
 }
+/* El enunciado puede ser multilinea (la regla rota de un fix se pega
+   entera): pre-wrap conserva la indentación del YAML sin desbordar. */
 .exam-q {
   margin: 0 0 16px;
   font: 600 15px/1.5 var(--sans, sans-serif);
   color: var(--fg, #d6dde6);
+  white-space: pre-wrap;
 }
 
 /* Opción múltiple: cada opción es una etiqueta entera (clic en cualquier

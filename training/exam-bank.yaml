@@ -1,26 +1,31 @@
 # Banco de exámenes de Entrenamiento (spec 2026-12-10 §4 y §10.1)
 #
-# Seis exámenes de cierre (B0..B5) de 10 preguntas cada uno, más el examen
-# final (B6) de 60. Contenido ESTÁTICO: sin IA, sin reloj, sin guardar
+# Siete exámenes de cierre (B0..B6) de 10 preguntas cada uno, más el
+# examen final de 70. Contenido ESTÁTICO: sin IA, sin reloj, sin guardar
 # respuestas (SPEC-v2 §9). El dataset es el toy de los ejercicios, nunca
 # datos reales de SC-001.
 #
-# Formas (schema §4 de la spec):
+# Formas (schema §4 de la spec; `rule` es de la spec B6 2026-12-12 §6):
 #   mc     question + options (>= 2) + answer (índice dentro de options)
 #   query  task + expect  (sólo rows | min_rows | columns | order | first_field)
 #   text   task + keywords (grupos de sinónimos) [+ min_hits]
+#   rule   task + attack + benign + expect {min_tp, max_fp}: se CORRE contra
+#          los datasets de sigma-datasets (medición, no lectura) y su
+#          `variant` es obligatoria, con su propio par attack/benign
 #
 # Cada pregunta trae `why`, que se muestra en la corrección. NUNCA trae
 # `scaffold`: en un examen no hay andamiaje.
 #
 # `variant` (opcional) es la versión alternativa que el EXAMEN FINAL usa en
 # lugar de la base: mismo tipo, misma clave principal, hereda `why`. Hay 3
-# por módulo (una de cada tipo): si no, el final sería una copia del examen
-# de módulo.
+# por módulo — en B0..B5 una de cada tipo, en B6 las dos reglas y una query:
+# si no, el final sería una copia del examen de módulo.
 #
-# Los expect de las 24 queries están verificados contra
+# Los expect de las 27 queries están verificados contra
 # training/toy-datasets/oficina-limpia.yaml: un expect inventado sería una
-# pregunta imposible.
+# pregunta imposible. Los pares attack/benign de las reglas son los mismos
+# de training/sigma-exercises.yaml, donde también están sus referencias
+# medidas (SX-01/02/09/10 pasan los cuatro el expect {min_tp: 1, max_fp: 0}).
 
 version: 1.0
 dataset: toy-datasets/oficina-limpia.yaml
@@ -845,3 +850,206 @@ exams:
         registro tiene que mostrar qué elegiste, qué descartaste y por qué,
         más el orden y los pares «esto antes que aquello» que lo sostienen.
         Un informe se escribe con palabras que otro entiende.
+
+  # ══════════════════════════════════════════════════════════════════
+  # B6 — Detección (Sigma): escribí la regla y medila. 3 mc + 3 query
+  # + 2 rule + 2 text (spec B6 2026-12-12 §6). Las queries siguen
+  # contra el toy; las reglas, contra sigma-datasets.
+  # ══════════════════════════════════════════════════════════════════
+  B6:
+    - id: E6-01
+      type: mc
+      question: "En una regla Sigma, ¿qué parte decide QUÉ eventos disparan la alerta?"
+      options:
+        - "title y level, que son los que ve el analista en la cola"
+        - "logsource, que filtra la tabla de la que salen los eventos"
+        - "detection y su condition, que unen las selecciones de campos"
+        - "description, que cuenta el contexto del ataque para quien lee"
+      answer: 2
+      why: >-
+        C-sigma: detection junta selecciones por campo (Image|endswith,
+        CommandLine|contains...) y la condition dice cómo combinarlas (and,
+        or). logsource sólo dice de qué tabla salen los eventos; title,
+        level y description son para quien lee la alerta, no para el motor.
+
+    - id: E6-02
+      type: mc
+      question: "Medís una regla y da TP = 3, FP = 2 con un límite max_fp = 0. ¿Qué pasó?"
+      options:
+        - "Aprobó: detectó el incidente tres veces"
+        - "No aprobó: detectó el incidente, pero arrastró actividad legítima"
+        - "No aprobó: no detectó nada, porque el TP es chico"
+        - "Aprobó, porque un TP alto siempre compensa los FP"
+      answer: 1
+      why: >-
+        C-sigma: la aprobación es doble — TP >= min_tp Y FP <= max_fp. Con
+        FP = 2 y un límite de 0 la regla se lleva por delante lo legítimo:
+        en producción, una alerta que sale siempre es una alerta que nadie
+        mira. El TP alto no compensa un FP fuera de límite.
+
+    - id: E6-03
+      type: mc
+      question: "¿Cuál de estas es una regla Sigma, lo que se compila y se mide, y no una query?"
+      options:
+        - "DeviceProcessEvents | where Image endswith \"cmd.exe\""
+        - "SELECT name FROM process WHERE name = 'cmd.exe'"
+        - "Selecciones por campo (Image|endswith) más una condition que las une"
+        - "match(Image, /cmd.exe$/)"
+      answer: 2
+      why: >-
+        C-sigma: la regla declara selecciones con la sintaxis
+        campo|modificador (endswith, contains...) y una condition que las
+        combina; no lleva pipes ni FROM, que son del lenguaje de la query.
+        La query es lo que preguntás al motor, la regla es lo que se
+        compila contra los eventos y se mide con TP y FP.
+
+    - id: E6-04
+      type: query
+      task: "Listá los eventos cuyo proceso iniciador es Outlook o Excel (OUTLOOK.EXE o EXCEL.EXE). Traé todos sus campos."
+      expect: {rows: 2}
+      why: >-
+        DeviceProcessEvents | where InitiatingProcessFileName endswith
+        "OUTLOOK.EXE" or InitiatingProcessFileName endswith "EXCEL.EXE".
+        Dos, ambos en PC-VENTAS-01: WINWORD.EXE abriendo Propuesta.docx a
+        las 9:00 (lo lanzó Outlook) y powershell.exe -File
+        Get-InventoryReport.ps1 a las 11:00 (lo lanzó Excel). El `or` es
+        lo que une los dos padres en una sola consulta.
+      variant:
+        task: "Traé el host y el proceso hijo de los eventos cuyo proceso iniciador es Outlook o Excel."
+
+    - id: E6-05
+      type: query
+      task: "Agrupá los eventos por el proceso que los inició y contá cuántos hubo en cada grupo."
+      expect: {rows: 5, columns: 2}
+      why: >-
+        DeviceProcessEvents | summarize c=count() by
+        InitiatingProcessFileName. Cinco grupos: explorer.exe con 5,
+        services.exe con 2, y EXCEL.EXE, OUTLOOK.EXE y powershell.exe con
+        uno cada uno. summarize parte la tabla en grupos y devuelve una
+        fila por grupo con su cuenta.
+
+    - id: E6-06
+      type: query
+      task: "De cada ejecución de powershell.exe, traé sólo la línea de comandos."
+      expect: {rows: 3, columns: 1}
+      why: >-
+        DeviceProcessEvents | where FileName endswith "powershell.exe" |
+        project ProcessCommandLine. Tres: el respaldo nocturno -NoProfile
+        -File Backup-Nightly.ps1, el Get-Service del usuario de IT y el
+        -File Get-InventoryReport.ps1 que lanzó Excel. project deja sólo
+        las columnas que pedís.
+
+    - id: E6-07
+      type: rule
+      task: |
+        Escribí una regla Sigma de process_creation de Windows que detecte
+        este patrón: un binario de Office (WINWORD, EXCEL o POWERPNT)
+        lanzando rundll32.exe con una DLL que apareció en una ruta
+        escribible por el usuario (Temp, Downloads). Se mide dos veces —
+        contra los eventos del incidente tiene que detectarlos, y contra
+        días de actividad normal de la oficina no puede arrastrar lo
+        legítimo: Office lanza procesos todo el día.
+      attack: atk-001-office-rundll
+      benign: benign-oficina
+      expect: {min_tp: 1, max_fp: 0}
+      why: >-
+        C-sigma: la corrección es medición, no lectura — la regla corre
+        dos veces y las dos tienen que pasar: TP >= 1 contra el incidente
+        y FP = 0 contra el uso normal. La condition une las selecciones
+        con and: si la dejás vaga, arrastra lo legítimo y el FP se pasa
+        del límite; si apretás de más, no detecta el incidente y el TP
+        queda en cero. Ninguna de las dos aprueba.
+      variant:
+        task: |
+          Escribí una regla Sigma de process_creation de Windows que
+          detecte este patrón: powershell.exe bajando y ejecutando código
+          desde un servidor web — la línea de comandos trae métodos de
+          descarga del objeto WebClient (DownloadString, DownloadFile).
+          Se mide dos veces — contra el incidente tiene que detectarlo, y
+          contra el comportamiento normal del servidor no puede arrastrar
+          los deploys de todos los días, que también usan powershell.
+        attack: atk-002-ps-download
+        benign: benign-servidor
+
+    - id: E6-08
+      type: rule
+      task: |
+        Esta regla quedó en producción y no detecta nada: 0 TP contra el
+        incidente — una tarea programada creada desde cmd.exe ejecutó un
+        binario en ProgramData — y el ruido diario tampoco la marca, así
+        que nadie se enteró. Arreglala: la regla tiene que detectar la
+        creación de la tarea en sí. Se mide contra el incidente y contra
+        una semana de ruido de endpoints.
+
+            detection:
+              parent_schtasks:
+                ParentImage|endswith: '\schtasks.exe'
+              child:
+                Image|endswith:
+                  - '\cmd.exe'
+                  - '\powershell.exe'
+              condition: parent_schtasks and child
+      attack: atk-009-schtasks-persist
+      benign: benign-ruido
+      expect: {min_tp: 1, max_fp: 0}
+      why: >-
+        C-sigma: una regla se arregla contra la medición, no contra la
+        intuición — el síntoma manda y después se mira la condición. ¿Qué
+        lado de la relación padre-hijo está mirando? ¿Qué selección falta
+        para cubrir el incidente o sobra para no arrastrar lo legítimo?
+        La corrección es doble: TP >= 1 contra el incidente y FP = 0
+        contra el ruido; si sólo se cumple una de las dos, no pasó.
+      variant:
+        task: |
+          Esta regla quedó en producción y marca todo: 29 falsos
+          positivos contra la oficina — los scripts diarios de IT que
+          Office lanza con -File y el rundll32 de los add-ins. Nadie la
+          mira al tercer día. Arreglala: conservá la detección del
+          incidente (una macro que lanzó wscript desde Excel) y bajá los
+          FP a cero. Se mide contra el incidente y contra la oficina
+          normal.
+
+              detection:
+                parent_office:
+                  ParentImage|endswith:
+                    - '\WINWORD.EXE'
+                    - '\EXCEL.EXE'
+                    - '\POWERPNT.EXE'
+                    - '\OUTLOOK.EXE'
+                bad_child:
+                  Image|endswith:
+                    - '\powershell.exe'
+                    - '\wscript.exe'
+                    - '\cscript.exe'
+                    - '\rundll32.exe'
+                condition: parent_office and bad_child
+        attack: atk-010-excel-macro
+        benign: benign-oficina
+
+    - id: E6-09
+      type: text
+      task: "Explicá por qué una regla que detecta TODO no sirve en producción: ¿qué le pasa al analista?"
+      keywords:
+        - ["ruido", "falso positivo", "falsos positivos", "falsos", "fp"]
+        - ["produccion", "producción", "analista", "turno", "cola", "alertas"]
+        - ["umbral", "limite", "límite", "max_fp", "toleranc", "corta"]
+        - ["silenc", "ignora", "no mira", "deja de mirar", "cans"]
+      why: >-
+        C-sigma: una regla con FP alto no la mira nadie — el analista la
+        silencia al tercer día y cuando llega el incidente real tampoco
+        la ve. El límite de FP es parte de la detección: la regla tiene
+        que cubrir el patrón sin arrastrar lo legítimo, o no cubre nada.
+
+    - id: E6-10
+      type: text
+      task: "Contá cómo revisás una regla que dejó de funcionar: ¿qué mirás primero y qué te dice cada cosa?"
+      keywords:
+        - ["tp", "detect", "cobertura", "dejo de detectar", "dejó de detectar"]
+        - ["fp", "ruido", "marco", "marca", "falsos"]
+        - ["dataset", "muestra", "corpus", "eventos", "medir", "medición"]
+        - ["entorno", "cambio", "cambio el proceso", "version", "versión"]
+      why: >-
+        C-sigma: primero se vuelve a MEDIR contra los datasets — TP
+        caído es cobertura perdida, FP subido es ruido nuevo — y recién
+        después se mira el entorno: qué proceso, versión o hábito cambió.
+        La medición separa el síntoma de la causa; adivinar no.
