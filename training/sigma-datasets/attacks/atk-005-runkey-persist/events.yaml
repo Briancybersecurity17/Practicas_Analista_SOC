@@ -1,0 +1,136 @@
+# Ataque atk-005: persistencia por clave Run en un servidor (spec B6 §5)
+#
+# 🔒 Dataset de la pista Sigma (B6). Contra benign-servidor se miden
+# los FP: el registro legítimo del backup es HKLM\SOFTWARE\ACME\Backup,
+# no CurrentVersion\Run.
+
+- id: ax-005-e01
+  ts: '2026-04-13T03:17:22Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 7002
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 7044
+    cmdline: powershell.exe -nop -c New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'WindowsHealth' -Value 'C:\Users\svc_web\AppData\Roaming\whost.exe' -Force
+  integrity: Medium
+- id: ax-005-e02
+  ts: '2026-04-13T03:17:25Z'
+  type: registry_set
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 7044
+  registry:
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    value: WindowsHealth
+    data: C:\Users\svc_web\AppData\Roaming\whost.exe
+- id: ax-005-e03
+  ts: '2026-04-13T03:16:58Z'
+  type: file_create
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 7002
+  file:
+    path: C:\Users\svc_web\AppData\Roaming\whost.exe
+    name: whost.exe
+  hashes:
+    sha256: 0a9e6c3f1d7b42a85e0f9c63d1b87204fa5c3e91d76b2084f5a1c6e3b9d70254
+- id: ax-005-e04
+  ts: '2026-04-13T03:18:04Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  parent:
+    image: C:\Windows\System32\userinit.exe
+    pid: 1440
+  process:
+    image: C:\Users\svc_web\AppData\Roaming\whost.exe
+    pid: 7110
+    cmdline: C:\Users\svc_web\AppData\Roaming\whost.exe
+  integrity: Medium
+- id: ax-005-e05
+  ts: '2026-04-13T03:18:39Z'
+  type: network_connection
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\Users\svc_web\AppData\Roaming\whost.exe
+    pid: 7110
+  dst:
+    ip: 185.244.25.77
+    port: 443
+    hostname: telemetry-svc-cloud.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 768
+- id: ax-005-e06
+  ts: '2026-04-13T03:19:47Z'
+  type: registry_set
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 7166
+  registry:
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    value: SecurityHealth
+    data: C:\Users\svc_web\AppData\Roaming\shost.dll
+- id: ax-005-e07
+  ts: '2026-04-13T03:20:11Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  parent:
+    image: C:\Users\svc_web\AppData\Roaming\whost.exe
+    pid: 7110
+  process:
+    image: C:\Windows\System32\schtasks.exe
+    pid: 7204
+    cmdline: schtasks.exe /create /tn "WindowsHealthCheck" /tr "C:\Users\svc_web\AppData\Roaming\whost.exe" /sc onlogon /ru SYSTEM
+  integrity: Medium
+- id: ax-005-e08
+  ts: '2026-04-13T03:20:14Z'
+  type: scheduled_task
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\Windows\System32\schtasks.exe
+    pid: 7204
+  task:
+    name: WindowsHealthCheck
+    action: C:\Users\svc_web\AppData\Roaming\whost.exe
+- id: ax-005-e09
+  ts: '2026-04-13T03:22:52Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  parent:
+    image: C:\Users\svc_web\AppData\Roaming\whost.exe
+    pid: 7110
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 7266
+    cmdline: cmd.exe /c net localgroup administrators svc_web /add
+  integrity: Medium
+- id: ax-005-e10
+  ts: '2026-04-13T03:24:30Z'
+  type: network_connection
+  host: SRV-WEB-01
+  user: ACME\svc_web
+  process:
+    image: C:\Users\svc_web\AppData\Roaming\whost.exe
+    pid: 7110
+  dst:
+    ip: 185.244.25.77
+    port: 8443
+    hostname: telemetry-svc-cloud.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 32768

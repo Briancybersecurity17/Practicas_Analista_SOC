@@ -8,7 +8,8 @@
 #        fix    (arreglar la broken_rule — el enunciado la trae)
 #        decision (¿regla o no?: action + keywords, sin dataset)
 # El benign rota por ejercicio (C+): 3 corpus, ~5 ejercicios medidos
-# por cada uno entre SX-01..SX-15.
+# por cada uno entre SX-01..SX-15 (write: 01/04/07 oficina,
+# 02/05/08 servidor, 03/06 ruido).
 
 exercises:
   - id: SX-01
@@ -83,3 +84,442 @@ exercises:
         - attack.execution
         - attack.t1204.002
         - attack.t1218.011
+
+  - id: SX-02
+    mode: write
+    title: PowerShell descarga y ejecuta código desde un servidor web
+    brief: |
+      En un servidor web aparece un powershell.exe nacido de un cmd.exe
+      a las 22:41 — fuera del ventana de deploy. El proceso pidió un
+      archivo .js a un dominio que no está en la allowlist, lo guardó
+      en ProgramData y lo lanzó con rundll32. Después habló con ese
+      dominio cada pocos minutos.
+
+      Escribí la regla Sigma (process_creation, Windows) que detecte el
+      patrón de descarga. Ojo: los deploys de este servidor usan
+      powershell todos los días — tu regla no puede arrastrarlos. Se
+      mide contra el incidente y contra el comportamiento normal del
+      servidor.
+    attack: atk-002-ps-download
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        No te enfoques en "powershell hace algo raro": el servidor ve
+        powershell legítimo todo el día. Mirá QUÉ pide la línea de
+        comandos después del flag de ejecución — ¿qué método del
+        objeto WebClient solo aparece cuando alguien baja código?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            ps:
+              Image|endswith: '\powershell.exe'
+            download:
+              CommandLine|contains:
+                - <método de descarga>
+                - <método de descarga>
+            condition: ps and download
+    reference_rule: |
+      title: PowerShell Download Cradle
+      id: 3f8b21d6-9c04-4a7e-b5d1-6e2a80c9f314
+      status: experimental
+      description: >
+        Detecta a powershell descargando y ejecuting código remoto con
+        los métodos de descarga del objeto WebClient.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel_img:
+          Image|endswith: '\powershell.exe'
+        sel_dl:
+          CommandLine|contains:
+            - 'DownloadString'
+            - 'DownloadFile'
+        condition: sel_img and sel_dl
+      falsepositives:
+        - Scripts de administración que bajan recursos (raros: usan -File)
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1059.001
+
+  - id: SX-03
+    mode: write
+    title: Volcado de credenciales desde una estación del ruido
+    brief: |
+      Un usuario de logística ejecutó un binario que nadie instaló y
+      minutos después en el disco apareció un .dmp con el tamaño de la
+      memoria del proceso de autenticación de Windows. El mismo binario
+      se movió después a otra carpeta y el volcado viajó a una IP
+      externa.
+
+      Escribí la regla Sigma que detecta este volcado de credenciales.
+      El escenario se mide contra una semana de ruido diario: escáneres
+      de vulnerabilidades, agentes de EDR y actualizadores — nada de
+      eso toca el proceso de autenticación y tu regla debe seguir
+      distinguiéndolos.
+    attack: atk-003-lsass-dump
+    benign: benign-ruido
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Dos ejes: QUÉ proceso hace el volcado (hay herramientas
+        legítimas que también lo hacen, el nombre por sí solo no basta)
+        y QUÉ pide en su línea de comandos (el objetivo del volcado).
+        Exigí los dos.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            dumper:
+              Image|endswith:
+                - <herramienta de volcado>
+            target:
+              CommandLine|contains: <proceso objetivo>
+            condition: dumper and target
+    reference_rule: |
+      title: LSASS Memory Dump Via ProcDump
+      id: 9c47e2a1-5b83-4f19-8d60-2a7f13e5c808
+      status: experimental
+      description: >
+        Detecta una herramienta de volcado apuntando al proceso de
+        autenticación de Windows — acceso a credenciales (T1003.001).
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel_img:
+          Image|endswith:
+            - '\procdump.exe'
+            - '\procdump64.exe'
+            - '\procdump64a.exe'
+        sel_lsass:
+          CommandLine|contains: 'lsass'
+        condition: sel_img and sel_lsass
+      falsepositives:
+        - Diagnósticos legítimos de soporte (con confirmación del dueño)
+      level: high
+      tags:
+        - attack.credential_access
+        - attack.t1003.001
+
+  - id: SX-04
+    mode: write
+    title: La macro de Word lanza PowerShell ofuscado
+    brief: |
+      Un adjunto de correo abrió Word en marketing y, sin que el
+      usuario escribiera nada, apareció un powershell.exe nacido de
+      WINWORD con una línea larga de base64. Ese powershell bajó un
+      ejecutable a Roaming y lo corrió.
+
+      Escribí la regla Sigma que detecte el salto de Office a
+      PowerShell ofuscado. La trampa: en esta empresa, Office lanza
+      powershell legítimo todos los días (scripts de inventario y de
+      correo con -File). Tu regla tiene que exigir la ofuscación, no
+      la relación padre-hijo sola.
+    attack: atk-004-office-encps
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Mirá el cmdline del powershell del incidente y comparalo con el
+        de los scripts diarios de IT. ¿Qué flag existe en uno y no en
+        el otro? Sin ese tercer requisito, tu regla marca a toda la
+        oficina.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            parent_office:
+              ParentImage|endswith: <binarios de Office>
+            ps:
+              Image|endswith: '\powershell.exe'
+            encoded:
+              CommandLine|contains:
+                - <flag de ofuscación>
+                - <variante del flag>
+            condition: parent_office and ps and encoded
+    reference_rule: |
+      title: Office Spawning Encoded PowerShell
+      id: 5a1e9f30-7d46-4c82-a91b-0e6c82d4f173
+      status: experimental
+      description: >
+        Detecta una aplicación de Office lanzando powershell con el
+        comando ofuscado — ejecución de código desde macro (T1204.002).
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        parent_office:
+          ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+        ps:
+          Image|endswith: '\powershell.exe'
+        enc:
+          CommandLine|contains:
+            - '-enc '
+            - '-EncodedCommand'
+        condition: parent_office and ps and enc
+      falsepositives:
+        - Administradores que empaquetan scripts en base64 desde Office
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1059.001
+
+  - id: SX-05
+    mode: write
+    title: Persistencia en un servidor vía clave Run
+    brief: |
+      Un proceso nacido de un powershell escribió en el registro del
+      usuario una entrada que sobrevive al reinicio, apuntando a un
+      ejecutable que apareció en Roaming. A las 24 horas el mismo
+      binario levantó un schtasks y pidió un dominio externo.
+
+      Escribí la regla Sigma que detecta la escritura de persistencia.
+      Este servidor se reinicia todas las noches y su registro legítimo
+      es intocable: el backup escribe su propio historial en otra clave.
+      Se mide contra el incidente y contra el registro normal del
+      servidor.
+    attack: atk-005-runkey-persist
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        La persistencia por registro vive en una clave concreta del
+        usuario: la que se ejecuta al iniciar sesión. Mirá el target
+        del evento de escritura — ¿qué parte de la ruta es la que
+        distingue a esa clave del resto del registro?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: registry_set
+            product: windows
+          detection:
+            sel:
+              TargetObject|contains: <clave de persistencia>
+            condition: sel
+    reference_rule: |
+      title: Persistence Via HKCU Run Key
+      id: e27c5b08-1f93-46ad-b7e4-9d0a35c8f216
+      status: experimental
+      description: >
+        Detecta escrituras en la clave Run del usuario — persistencia
+        al inicio de sesión (T1547.001).
+      logsource:
+        category: registry_set
+        product: windows
+      detection:
+        sel:
+          TargetObject|contains: 'CurrentVersion\Run'
+        condition: sel
+      falsepositives:
+        - Software de usuario que se registra al arrancar (revisar firma)
+      level: medium
+      tags:
+        - attack.persistence
+        - attack.t1547.001
+
+  - id: SX-06
+    mode: write
+    title: Beaconing silencioso a una IP que nadie conoce
+    brief: |
+      En una estación de marketing un proceso nacido de svchost (desde
+      Temp, no desde System32) mantiene una conversación cada pocos
+      minutos con la misma IP externa en el puerto 443, con paquetes
+      del mismo tamaño. Entre medio bajó un task y escribió una entrada
+      de Run.
+
+      Escribí la regla Sigma que detecta este beaconing. El corpus
+      benigno es una semana de ruido de endpoints: escáneres de
+      vulnerabilidades, agentes de EDR y actualizadores — todos
+      hablan, pero con la infraestructura de la empresa. Distinguí el
+      destino.
+    attack: atk-006-beacon-externa
+    benign: benign-ruido
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        No mires el proceso: mirá a QUIÉN habla. El ruido legítimo de
+        esta red sale hacia adentro (rangos 10.x). ¿Qué prefijo de IP
+        aparece en el incidente y en ningún evento normal?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: network_connection
+            product: windows
+          detection:
+            sel:
+              DestinationIp|startswith: <rango del atacante>
+            condition: sel
+    reference_rule: |
+      title: Beaconing To External Attacker IP
+      id: b83d1a6f-42e7-4b05-9c18-7f2e60d3a945
+      status: experimental
+      description: >
+        Detecta conexiones salientes hacia el rango de IP del
+        atacante — comando y control (T1071.001).
+      logsource:
+        category: network_connection
+        product: windows
+      detection:
+        sel:
+          DestinationIp|startswith: '185.244.25.'
+        condition: sel
+      falsepositives:
+        - Servicios en la nube con rangos públicos propios (allowlist)
+      level: high
+      tags:
+        - attack.command_and_control
+        - attack.t1071.001
+
+  - id: SX-07
+    mode: write
+    title: El adjunto escribe en la carpeta de inicio del usuario
+    brief: |
+      Un adjunto abrió Word en logística y, en el mismo minuto, apareció
+      un .vbs en la carpeta de inicio del usuario — la que se ejecuta
+      sola cada vez que se inicia sesión. El script se corrió a través
+      de wscript y bajó un binario; después creó un .lnk en la misma
+      carpeta.
+
+      Escribí la regla Sigma que detecta la escritura en esa carpeta.
+      La oficina normal escribe en Temp y en Descargas todo el día
+      (adjuntos, descargas de Chrome, temporales de Office): tu regla
+      tiene que apuntar a la carpeta que sobrevive al reinicio.
+    attack: atk-007-startup-persist
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        ¿Qué carpeta del perfil se ejecuta al iniciar sesión y por qué
+        es distinta de Temp? El campo TargetFilename te da la ruta
+        completa: acotá por la parte que identifica a esa carpeta,
+        no por el nombre del archivo (que el atacante renombra).
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: file_create
+            product: windows
+          detection:
+            sel:
+              TargetFilename|contains: <ruta de la carpeta de inicio>
+            condition: sel
+    reference_rule: |
+      title: File Created In User Startup Folder
+      id: 6e0b4d92-8a37-4f1c-b5d8-1c9e72a3f650
+      status: experimental
+      description: >
+        Detecta archivos creados en la carpeta de inicio del usuario —
+        persistencia automática (T1547.001).
+      logsource:
+        category: file_create
+        product: windows
+      detection:
+        sel:
+          TargetFilename|contains: 'Start Menu\Programs\Startup'
+        condition: sel
+      falsepositives:
+        - Configuradores que agregan accesos directos al inicio
+      level: high
+      tags:
+        - attack.persistence
+        - attack.t1547.001
+
+  - id: SX-08
+    mode: write
+    title: Movimiento lateral por el share de administración
+    brief: |
+      Desde un servidor web, un cmd.exe montó el share de
+      administración de otro servidor con credenciales propias, copió
+      un binario y lo ejecutó en remoto con schtasks y psexec. En el
+      servidor destino apareció un proceso hijo de PSEXESVC.exe que
+      bajó código y creó un usuario local.
+
+      Escribí la regla Sigma que detecta el uso del share de
+      administración desde la línea de comandos. Ojo: este entorno usa
+      PsExec y WMI de forma diaria para mantenimiento — la regla
+      tiene que apuntar al acto de montar el share, no a "hay
+      administración remota pasando".
+    attack: atk-008-lateral-admin
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Mirá el cmdline del primer evento de la cadena: qué recurso de
+        red monta y con qué comando. El mantenimiento diario consulta
+        servicios, no monta shares — ese es el diferencial.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel_cmd:
+              CommandLine|contains:
+                - <recurso de red sospechoso>
+                - <herramienta de administración remota>
+            sel_img:
+              Image|endswith:
+                - '\net.exe'
+                - '\cmd.exe'
+            condition: sel_cmd and sel_img
+    reference_rule: |
+      title: Lateral Movement Via Admin Share Mapping
+      id: 1c95f7e3-6b20-4d8a-a04f-8e31b6d90c72
+      status: experimental
+      description: >
+        Detecta la montada del share de administración desde la línea
+        de comandos — movimiento lateral (T1021.002).
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel_cmd:
+          CommandLine|contains:
+            - 'admin$'
+            - 'psexec'
+        sel_img:
+          Image|endswith:
+            - '\net.exe'
+            - '\cmd.exe'
+            - '\psexec.exe'
+        condition: sel_cmd and sel_img
+      falsepositives:
+        - Administradores con scripts de despliegue (revisar el origen)
+      level: high
+      tags:
+        - attack.lateral_movement
+        - attack.t1021.002
