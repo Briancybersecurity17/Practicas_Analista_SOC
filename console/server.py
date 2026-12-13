@@ -2154,6 +2154,44 @@ def _current_case_report() -> str | None:
         return None
 
 
+def _case_context(sid):
+    """Contexto de REVISIÓN (spec 2026-12-13 §3/§4): el informe que el
+    propio alumno escribió + SÓLO números de la evaluación. Nunca el texto
+    de evaluación, nunca datasets ni la clave -- este helper sólo abre
+    progress/<perfil>/.
+
+    `UnicodeDecodeError` va en los dos except porque NO es `OSError`
+    (es `ValueError`): el mismo hallazgo que la revisión del Task 1 en
+    `_reviewable_cases` -- un archivo corrupto acá degradaría a None con
+    causa nombrada, nunca a un 500."""
+    report = PROGRESS / f"informe-{sid}.md"
+    if not report.exists():
+        return None
+    try:
+        text = report.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    parts = [text]
+    ev_path = PROGRESS / f"evaluacion-{sid}.md"
+    if ev_path.exists():
+        try:
+            parsed = tracker.parse_evaluation(
+                ev_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            parsed = {}
+        if parsed.get("total") is not None:
+            dims = ", ".join(
+                f"{evaluator_narrative.DIMENSION_LABELS.get(d, d)} {s}/{w}"
+                for d, (s, w) in (parsed.get("scores") or {}).items())
+            line = (f"Nota de la evaluación (sólo números): total "
+                    f"{parsed['total']}/100 — banda "
+                    f"{parsed.get('band') or 's/informar'}")
+            if dims:
+                line += f". Por dimensión: {dims}"
+            parts.append(line + ".")
+    return "\n\n".join(parts)
+
+
 def api_teacher_ask(payload):
     question_raw = payload.get("question")
     if not isinstance(question_raw, str):
@@ -2163,8 +2201,32 @@ def api_teacher_ask(payload):
         return {"ok": False,
                 "error": f"La pregunta es demasiado larga (máximo "
                          f"{TEACHER_MAX_QUESTION_LEN} caracteres)."}
-    credentials = ai_credentials.read_all(PROGRESS)
     session = LAB.load_session()
+    # Revisión de un caso cerrado (spec 2026-12-13 §4): `review_sid` en
+    # el payload pide el contexto de UN caso ya cerrado. La validación
+    # re-escanea _reviewable_cases() en CADA request (un informe borrado
+    # deja de estar disponible al instante) y, si pasa, el contexto de
+    # REVISIÓN tiene precedencia sobre el modo post-cierre de abajo.
+    review_sid = payload.get("review_sid")
+    if review_sid is not None:
+        sid_ok = (isinstance(review_sid, str)
+                  and re.fullmatch(r"SC-\d{3}", review_sid)
+                  and any(c["sid"] == review_sid
+                          for c in _reviewable_cases()))
+        if not sid_ok:
+            return {"ok": False,
+                    "error": f"El caso {review_sid!r} no está disponible "
+                             f"para revisión."}
+        case_report = _case_context(review_sid)
+        if case_report is None:
+            return {"ok": False,
+                    "error": f"El informe de {review_sid} no existe más."}
+    else:
+        # Modo post-cierre (§13.2): el informe del alumno viaja SOLO si la
+        # sesión de ESTE caso se marcó al cerrarlo. Sin la bandera, aunque
+        # el archivo exista, el informe no entra al prompt.
+        case_report = _current_case_report() if session.get("post_close") else None
+    credentials = ai_credentials.read_all(PROGRESS)
     # La memoria ENTRE sesiones (progress/teacher-memory.json) es la
     # fuente del history: sobrevive al cierre del caso y al reinicio
     # del server. La sesión del caso sigue con su propio chat para la
@@ -2174,10 +2236,6 @@ def api_teacher_ask(payload):
     # Semilla del onboarding (spec §5/§13.1): se arma en el momento,
     # en cada pregunta — el perfil no es un documento aparte.
     seed = teacher_seed.load(PROGRESS)
-    # Modo post-cierre (§13.2): el informe del alumno viaja SOLO si la
-    # sesión de ESTE caso se marcó al cerrarlo. Sin la bandera, aunque
-    # el archivo exista, el informe no entra al prompt.
-    case_report = _current_case_report() if session.get("post_close") else None
 
     # Perfil de aprendizaje (docs/superpowers/specs/
     # 2026-11-05-perfil-aprendizaje-design.md §4): el panorama GLOBAL
