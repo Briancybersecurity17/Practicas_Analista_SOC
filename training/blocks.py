@@ -1,12 +1,13 @@
 """
-El camino de entrenamiento como seis bloques (SPEC-v2 §3.2).
+El camino de entrenamiento como siete bloques (SPEC-v2 §3.2; B6 desde
+el plan 2026-12-12).
 
 POR QUÉ ESTE MÓDULO EXISTE APARTE DE track.py
 ─────────────────────────────────────────────
 `track.py` sabe de ejercicios: cargarlos, verificar una query, revelar la
 solución. Eso no cambia.
 
-Lo que falta es el **camino**: seis tramos, cada uno con una pregunta que
+Lo que falta es el **camino**: siete tramos, cada uno con una pregunta que
 responde, y cada uno mezclando cosas de distinta naturaleza — fichas de
 lectura, ejercicios de query, drills de criterio, casos de escalado. Un bloque
 no es un nivel de dificultad; es un tramo.
@@ -53,8 +54,8 @@ import track  # noqa: E402
 KINDS = ("card", "exercise", "drill", "escalation", "simulation",
          "rule", "decision")
 
-# Qué bloques gatean el modo análisis: LOS SEIS, cada uno con su examen
-# de cierre aprobado (spec 2026-12-10 §6).
+# Qué bloques gatean el modo análisis: LOS SIETE, cada uno con su examen
+# de cierre aprobado (spec 2026-12-10 §6; B6 desde el plan 2026-12-12).
 #
 # HISTORIA DEL UMBRAL, porque el error viejo no se olvida: era (B0, B1)
 # y una auditoría pedagógica (soc-mentor, 2026-11-09) encontró que dejaba
@@ -64,14 +65,17 @@ KINDS = ("card", "exercise", "drill", "escalation", "simulation",
 # Subió a (B0..B3) ese día. El 2026-12-10 sube a los seis: con los
 # exámenes de cierre, aprobar el de B4/B5 también es umbral, y la vieja
 # justificación de "B4/B5 siguen opcionales, esa decisión se practica en
-# vivo con el ticket del caso real" ya no sostiene el candado.
+# vivo con el ticket del caso real" ya no sostiene el candado. El
+# 2026-12-12 agrega B6: detección (Sigma) es el umbral de L2, no una
+# materia optativa — un alumno que sabe escribir queries pero no escribir
+# una regla que dure no está listo para analizar alertas.
 #
 # Los pasos del camino ya no cuentan directamente para abrir el modo
 # análisis: lo que cuentan es cómo encadenan el camino. Desbloquean el
 # examen de su bloque (no se rinde un examen de un bloque incompleto) y
 # el Gate A encadena los bloques (el siguiente se abre con el anterior
 # completo y su examen aprobado).
-GATE_BLOCKS = ("B0", "B1", "B2", "B3", "B4", "B5")
+GATE_BLOCKS = ("B0", "B1", "B2", "B3", "B4", "B5", "B6")
 
 
 # ── Carga ──────────────────────────────────────────────────────────────
@@ -500,7 +504,7 @@ def all_items(doc=None):
 
 def block_map(doc, ctx, done, exams=None):
     """
-    Los seis bloques con su avance. Es lo que pinta la pantalla.
+    Los siete bloques con su avance. Es lo que pinta la pantalla.
 
     `done` es un callable `(kind, id) -> bool`: si ese ítem está hecho. Se
     pasa desde afuera porque el progreso de un ejercicio vive en
@@ -645,7 +649,7 @@ def _final_state(exams, activos=None):
 
     `activos` son los ids de los bloques que gatean (los no pending).
     Un bloque pending no exige examen ni gatea a nadie (spec §6): si el
-    final exigiera los 6 exámenes con uno pending, el Gate B quedaría
+    final exigiera los 7 exámenes con uno pending, el Gate B quedaría
     cerrado para siempre — se habilita con todos los ACTIVOS aprobados.
     """
     if exams is None:
@@ -694,7 +698,7 @@ def gate(mapped):
 
     Ya no cuenta ítems, cuenta NOTAS: el Gate A encadena el camino (para
     tomar el examen de B1 hay que haber terminado B1 entero), así que
-    "6 exámenes >= 70% implica todos los pasos hechos". Lo que falta se
+    "7 exámenes >= 70% implica todos los pasos hechos". Lo que falta se
     dice en texto legible — "examen de B2 sin aprobar (mejor 50%, falta
     70%)" — y no en ids de paso que el alumno tiene que traducir.
     """
@@ -720,7 +724,7 @@ def gate(mapped):
         missing.append(_falta("examen final", fin and fin["best"],
                               exam.PASS_FINAL))
 
-    # 6 módulos + el final. Los `pending` no gatean ni son gateados.
+    # 7 módulos + el final. Los `pending` no gatean ni son gateados.
     required = len(activos) + 1
 
     return {
