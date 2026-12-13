@@ -1,0 +1,100 @@
+# Ataque 024: wmic process call create lanza codigo (spec B6 §7 — sección Práctica Sigma)
+#
+# 🔒 Dataset de la pista Sigma. Lo lee el motor, no la consola.
+# Formato: events.yaml (cadena) + noise.yaml (ruido del escenario,
+# vacío acá). Los FP se miden contra sigma-datasets/benign-*.
+#
+# Anti-spoiler: host, usuario, artefactos e ids propios — nada de
+# datos de SC-001 ni de ningún otro escenario del camino.
+- id: ax-024-e01
+  ts: '2026-05-20T22:18:41Z'
+  type: process_creation
+  host: SRV-EXCH-01
+  user: ACME\adm.paz
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 5710
+  process:
+    image: C:\Windows\System32\wbem\wmic.exe
+    pid: 5744
+    cmdline: wmic.exe process call create "C:\ProgramData\exch\maint.exe"
+  integrity: Medium
+- id: ax-024-e02
+  ts: '2026-05-20T22:18:44Z'
+  type: process_creation
+  host: SRV-EXCH-01
+  user: ACME\adm.paz
+  parent:
+    image: C:\Windows\System32\wbem\wmiprvse.exe
+    pid: 1420
+  process:
+    image: C:\ProgramData\exch\maint.exe
+    pid: 7340
+    cmdline: C:\ProgramData\exch\maint.exe --svc
+  integrity: System
+- id: ax-024-e03
+  ts: '2026-05-20T22:18:52Z'
+  type: network_connection
+  host: SRV-EXCH-01
+  user: ACME\adm.paz
+  process:
+    image: C:\ProgramData\exch\maint.exe
+    pid: 7340
+  dst:
+    ip: 91.219.236.77
+    port: 443
+    hostname: mail-sync-live.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 2416
+- id: ax-024-e04
+  ts: '2026-05-20T22:19:30Z'
+  type: process_creation
+  host: SRV-EXCH-01
+  user: ACME\adm.paz
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 5710
+  process:
+    image: C:\Windows\System32\wbem\wmic.exe
+    pid: 5802
+    cmdline: wmic.exe process call create "powershell.exe -nop -ExecutionPolicy Bypass -File C:\ProgramData\exch\rev.ps1"
+  integrity: Medium
+- id: ax-024-e05
+  ts: '2026-05-20T22:19:36Z'
+  type: process_creation
+  host: SRV-EXCH-01
+  user: ACME\adm.paz
+  parent:
+    image: C:\Windows\System32\wbem\wmiprvse.exe
+    pid: 1420
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 7402
+    cmdline: powershell.exe -nop -ExecutionPolicy Bypass -File C:\ProgramData\exch\rev.ps1
+  integrity: System
+- id: ax-024-e06
+  ts: '2026-05-20T22:20:10Z'
+  type: file_create
+  host: SRV-EXCH-01
+  user: ACME\adm.paz
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 7402
+  file:
+    path: C:\ProgramData\exch\rev.ps1
+    name: rev.ps1
+  hashes:
+    sha256: 6e1b5d9f3a7c2048e1b5d9f3a7c2048e1b5d9f3a7c2048e1b5d9f3a7c2048e1b
+- id: ax-024-e07
+  ts: '2026-05-20T22:20:44Z'
+  type: registry_set
+  host: SRV-EXCH-01
+  user: ACME\adm.paz
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 7402
+  registry:
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    value: ExchMaint
+    data: C:\ProgramData\exch\rev.ps1

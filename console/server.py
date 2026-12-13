@@ -2762,6 +2762,9 @@ def api_academy_mixed_judge(payload):
       junior  → `choice`  (opción múltiple de los 3 tipos de lista)
       avanzado→ `line` en registros, `text` en escenario/phishing
       terminal→ `command` SIEMPRE (el modo sólo cambia la pista)
+      rules   → `grade_rule` (write/fix: ejecución doble TP/FP) o
+                `grade_decision` (decisión: acción + justificación),
+                según `item["mode"]` — Práctica Sigma, spec B6 §7
 
     Errores: 404 id desconocido · 400 payload inválido (los jueces
     lanzan ValueError con mensaje amigable: pipes, whitelist, índices
@@ -2799,6 +2802,51 @@ def api_academy_mixed_judge(payload):
                                 res["correct"])
         return {"ok": True, "correct": res["correct"],
                 "output": res["output"], "teach": res["teach"],
+                "progress": progreso,
+                "chain": mixed.chain_state(PROGRESS)}
+
+    if seccion == "rules":
+        # Práctica Sigma (spec B6 §7): el juez es el motor puro, el
+        # mismo que la CLI y la pestaña Regla. El progreso va
+        # SIEMPRE a `mixed_rules` (record con mode "rule"): el
+        # andamiaje junior/advanced sólo cambia la pista.
+        if item.get("mode") == "decision":
+            action = payload.get("action")
+            if action not in sigma_steps.ACTIONS:
+                return {"ok": False,
+                        "error": f"La acción tiene que ser una de: "
+                                 f"{', '.join(sigma_steps.ACTIONS)}.",
+                        "__status__": 400}
+            justification = payload.get("justification")
+            if justification is None:
+                justification = ""
+            try:
+                score, notes = mixed.grade_decision(item, action,
+                                                    justification)
+            except ValueError as e:
+                return {"ok": False, "error": str(e), "__status__": 400}
+            progreso = mixed.record(PROGRESS, item_id, "rule",
+                                    score >= 60)
+            return {"ok": True, "correct": score >= 60, "score": score,
+                    "notes": [list(n) for n in notes],
+                    "teach": item.get("teach") or "",
+                    "progress": progreso,
+                    "chain": mixed.chain_state(PROGRESS)}
+
+        text = payload.get("rule")
+        if not isinstance(text, str):
+            text = "" if text is None else str(text)
+        try:
+            res = mixed.grade_rule(item, text, _training_stack(payload))
+        except (SigmaError, QueryError) as e:
+            return {"ok": False, "error": str(e), "kind": "sigma",
+                    "__status__": 400}
+        progreso = mixed.record(PROGRESS, item_id, "rule", res["passed"])
+        return {"ok": True, "correct": res["passed"],
+                "tp": res["tp"], "fp": res["fp"],
+                "fp_limit": res["fp_limit"],
+                "fp_sources": res["fp_sources"],
+                "teach": item.get("teach") or "",
                 "progress": progreso,
                 "chain": mixed.chain_state(PROGRESS)}
 

@@ -39,14 +39,17 @@ from pathlib import Path
 
 import yaml
 
+import sigma_steps  # noqa: E402  (training/: jueces de Práctica Sigma)
+
 YAML_PATH = Path(__file__).resolve().parent / "mixed-exercises.yaml"
 
-SECCIONES = ["scenarios", "records", "phishing", "terminal"]
+SECCIONES = ["scenarios", "records", "phishing", "terminal", "rules"]
 
 # Cantidades mínimas de la spec: las cuatro listas a 15 (Task 1 subió
-# escenarios/records/phishing; Task 3 llevó la cadena a 15 niveles).
+# escenarios/records/phishing; Task 3 llevó la cadena a 15 niveles) y
+# la 5ª sección «Práctica Sigma» también a 15 (spec B6 §7).
 CANTIDADES = {"scenarios": 15, "records": 15, "phishing": 15,
-              "terminal": 15}
+              "terminal": 15, "rules": 15}
 
 TECNICAS = ["urgencia", "autoridad", "prueba social", "premio", "miedo",
             "personalización"]
@@ -62,16 +65,20 @@ COMANDOS = ["ls", "cd", "pwd", "cat", "grep", "find", "head", "tail",
 METACARACTERES = "|><;&`*?$\n\r"
 
 # Progreso (spec §5): `mixed` para los ejercicios de lista, la cadena
-# de terminal en su clave propia `mixed_chain`.
-MODOS = ("junior", "advanced", "terminal")
+# de terminal en su clave propia `mixed_chain` y Práctica Sigma en
+# `mixed_rules` (spec B6 §7) — el modo "rule" es el registro del
+# intento, no un andamiaje: junior/advanced viaja en el payload.
+MODOS = ("junior", "advanced", "terminal", "rule")
 CADENA = "mx-t"
 
 _OCTAL = re.compile(r"[0-7]{3,4}\Z")
 
 # Nada de esto puede salir en el catálogo público (spec §3.4).
 # `technique` también: es la respuesta del junior en phishing.
+# `key`/`reference_rule`/`attack`/`benign`: la clave y la solución
+# medida de Práctica Sigma (spec B6 §7 — las dos reglas de oro).
 FUGA = {"answer", "suspicious", "teach", "ref", "goal_check", "fs",
-        "technique"}
+        "technique", "key", "reference_rule", "attack", "benign"}
 
 # Sesiones de la terminal (FS de arranque + cwd por nivel). Sólo en
 # memoria: si se recarga a mitad de nivel, se re-empezá (spec §3.5).
@@ -200,6 +207,11 @@ def validate(doc):
                         f"{esperado!r} (cadena ordenada sin huecos, T0 "
                         f"primero).")
         errs += _val_nivel(e)
+    for e in doc["rules"]:
+        if not isinstance(e, dict):
+            errs.append("rules: hay un ejercicio que no es un dict.")
+            continue
+        errs += _val_rules(e)
     return errs
 
 
@@ -365,6 +377,55 @@ def _val_nivel(e):
     return errs
 
 
+def _val_rules(e):
+    """Forma de la 5ª sección «Práctica Sigma» (spec B6 §7).
+
+    write/fix: par de datasets sano (lo que `measure` exige en
+    runtime), `reference_rule` medida y `key` {min_tp, max_fp} con
+    enteros. decision: `key` {action, keywords} como en B6. Los tres
+    modos: teach, scaffold S1 (pista) y S2 (plantilla del modo
+    junior). La clave JAMÁS viaja en `public_view` (FUGA).
+    """
+    errs = []
+    iid = e.get("id")
+    modo = e.get("mode")
+    if modo not in ("write", "fix", "decision"):
+        errs.append(f"{iid}: mode {modo!r} fuera de "
+                    "write/fix/decision.")
+    if not (e.get("teach") or "").strip():
+        errs.append(f"{iid}: 'teach' vacío.")
+    sc = e.get("scaffold")
+    if (not isinstance(sc, dict) or not str(sc.get("S1") or "").strip()
+            or not str(sc.get("S2") or "").strip()):
+        errs.append(f"{iid}: scaffold necesita S1 y S2 no vacíos.")
+    key = e.get("key")
+    if not isinstance(key, dict):
+        errs.append(f"{iid}: falta 'key'.")
+        return errs
+    if modo in ("write", "fix"):
+        if not (e.get("reference_rule") or "").strip():
+            errs.append(f"{iid}: sin reference_rule (la solución "
+                        "medida).")
+        errs += sigma_steps._dataset_problems(iid, e)
+        if type(key.get("min_tp")) is not int or key["min_tp"] < 1:
+            errs.append(f"{iid}: key.min_tp debe ser un entero >= 1.")
+        if type(key.get("max_fp")) is not int or key["max_fp"] < 0:
+            errs.append(f"{iid}: key.max_fp debe ser un entero >= 0.")
+    elif modo == "decision":
+        if key.get("action") not in sigma_steps.ACTIONS:
+            errs.append(f"{iid}: key.action fuera de "
+                        f"{sigma_steps.ACTIONS}.")
+        grupos = key.get("keywords")
+        if (not isinstance(grupos, list) or not grupos
+                or not all(isinstance(g, list) and g
+                           and all(isinstance(w, str) and w.strip()
+                                   for w in g)
+                           for g in grupos)):
+            errs.append(f"{iid}: key.keywords debe ser una lista no "
+                        "vacía de grupos de sinónimos.")
+    return errs
+
+
 def _norm(s):
     """Minúsculas, sin acentos, espacios colapsados (grade_text)."""
     s = str(s).lower()
@@ -415,6 +476,33 @@ def grade_text(item, text):
     t = _norm(text)
     correct = all(any(_norm(w) in t for w in g) for g in grupos)
     return {"correct": correct, "teach": item.get("teach") or ""}
+
+
+# ── Práctica Sigma: grade_rule / grade_decision (spec B6 §7) ────────────
+
+def grade_rule(item, rule_text, stack="kql"):
+    """
+    Corrige una regla de write/fix con la ejecución doble del motor:
+    contra el ataque (TP) y contra el corpus benigno (FP). Devuelve
+    {passed, tp, fp, fp_limit, fp_sources} — SIEMPRE con medición,
+    nunca con la clave del ejercicio (sigma_steps.grade_rule).
+
+    SigmaError (regla que no compila) propaga: el endpoint la
+    traduce a un error de formato, igual que la pestaña Regla.
+    """
+    return sigma_steps.grade_rule(item, rule_text, stack)
+
+
+def grade_decision(item, action, justification):
+    """
+    Corrige una decisión (detection/block/hunt/monitor): acción
+    correcta vale 60, justificación con al menos ceil(grupos/2)
+    grupos vale 40 (mismo motor que B6). Devuelve (score, notes).
+
+    ValueError si la justificación tiene menos de 20 caracteres
+    (el endpoint lo traduce en 400).
+    """
+    return sigma_steps.grade_decision(item, action, justification)
 
 
 # ── Terminal: sesiones + juez grade_cmd (spec §2.4, §3.2) ──────────────
@@ -1085,7 +1173,10 @@ def record(profile_dir, item_id, mode, correct):
 
     - mode junior/advanced → `mixed[item_id][mode]` (spec §5);
     - mode terminal        → `mixed_chain.levels[item_id]` con el
-      `unlocked` derivado del prefijo resuelto.
+      `unlocked` derivado del prefijo resuelto;
+    - mode rule            → `mixed_rules[item_id]` (Práctica Sigma,
+      spec B6 §7): SIEMPRE en esta clave, sin dividir por el nivel
+      de andamiaje junior/advanced.
 
     ValueError ante mode desconocido (el endpoint lo traduce en 400).
     Sólo se escribe `academia.json`: ni `training.json` ni las claves
@@ -1107,6 +1198,13 @@ def record(profile_dir, item_id, mode, correct):
                                              "first_try": False}),
                  bool(correct))
         chain["unlocked"] = _desbloqueado(levels)
+    elif mode == "rule":
+        rules = data.setdefault("mixed_rules", {})
+        _intento(rules.setdefault(item_id, {"attempts": 0,
+                                            "solved": False,
+                                            "solved_at": None,
+                                            "first_try": False}),
+                 bool(correct))
     else:
         mix = data.setdefault("mixed", {})
         e = mix.setdefault(item_id, {}).setdefault(

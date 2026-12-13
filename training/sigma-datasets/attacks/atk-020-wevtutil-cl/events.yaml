@@ -1,0 +1,100 @@
+# Ataque 020: limpieza de los registros de seguridad (spec B6 §7 — sección Práctica Sigma)
+#
+# 🔒 Dataset de la pista Sigma. Lo lee el motor, no la consola.
+# Formato: events.yaml (cadena) + noise.yaml (ruido del escenario,
+# vacío acá). Los FP se miden contra sigma-datasets/benign-*.
+#
+# Anti-spoiler: host, usuario, artefactos e ids propios — nada de
+# datos de SC-001 ni de ningún otro escenario del camino.
+- id: ax-020-e01
+  ts: '2026-05-11T04:31:08Z'
+  type: process_creation
+  host: WS-HELP-07
+  user: ACME\adm.rios
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 3980
+  process:
+    image: C:\Windows\System32\wevtutil.exe
+    pid: 4021
+    cmdline: wevtutil.exe cl Security
+  integrity: Medium
+- id: ax-020-e02
+  ts: '2026-05-11T04:31:11Z'
+  type: process_creation
+  host: WS-HELP-07
+  user: ACME\adm.rios
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 3980
+  process:
+    image: C:\Windows\System32\wevtutil.exe
+    pid: 4044
+    cmdline: wevtutil.exe cl System
+  integrity: Medium
+- id: ax-020-e03
+  ts: '2026-05-11T04:31:15Z'
+  type: process_creation
+  host: WS-HELP-07
+  user: ACME\adm.rios
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 3980
+  process:
+    image: C:\Windows\System32\wevtutil.exe
+    pid: 4067
+    cmdline: wevtutil.exe cl "Windows PowerShell"
+  integrity: Medium
+- id: ax-020-e04
+  ts: '2026-05-11T04:31:30Z'
+  type: process_creation
+  host: WS-HELP-07
+  user: ACME\adm.rios
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 3980
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4110
+    cmdline: powershell.exe -nop -c "Clear-EventLog -LogName Security"
+  integrity: Medium
+- id: ax-020-e05
+  ts: '2026-05-11T04:32:02Z'
+  type: registry_set
+  host: WS-HELP-07
+  user: ACME\adm.rios
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 3980
+  registry:
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    value: AuditBaseObjects
+    data: '0'
+- id: ax-020-e06
+  ts: '2026-05-11T04:32:40Z'
+  type: network_connection
+  host: WS-HELP-07
+  user: ACME\adm.rios
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4110
+  dst:
+    ip: 91.219.236.55
+    port: 443
+    hostname: cdn-telemetry-live.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1316
+- id: ax-020-e07
+  ts: '2026-05-11T04:33:12Z'
+  type: process_creation
+  host: WS-HELP-07
+  user: ACME\adm.rios
+  parent:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4110
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4155
+    cmdline: cmd.exe /c ipconfig /flushdns
+  integrity: Medium

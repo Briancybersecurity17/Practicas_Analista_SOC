@@ -1,0 +1,113 @@
+# Ataque 019: borrado de sombras antes de cifrar (spec B6 §7 — sección Práctica Sigma)
+#
+# 🔒 Dataset de la pista Sigma. Lo lee el motor, no la consola.
+# Formato: events.yaml (cadena) + noise.yaml (ruido del escenario,
+# vacío acá). Los FP se miden contra sigma-datasets/benign-*.
+#
+# Anti-spoiler: host, usuario, artefactos e ids propios — nada de
+# datos de SC-001 ni de ningún otro escenario del camino.
+- id: ax-019-e01
+  ts: '2026-05-08T23:47:10Z'
+  type: process_creation
+  host: SRV-FIN-01
+  user: ACME\adm.vargas
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4410
+  process:
+    image: C:\Windows\System32\vssadmin.exe
+    pid: 4502
+    cmdline: vssadmin.exe delete shadows /all /quiet
+  integrity: Medium
+- id: ax-019-e02
+  ts: '2026-05-08T23:47:14Z'
+  type: process_creation
+  host: SRV-FIN-01
+  user: ACME\adm.vargas
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4410
+  process:
+    image: C:\Windows\System32\wbem\wmic.exe
+    pid: 4530
+    cmdline: wmic shadowcopy delete
+  integrity: Medium
+- id: ax-019-e03
+  ts: '2026-05-08T23:47:19Z'
+  type: process_creation
+  host: SRV-FIN-01
+  user: ACME\adm.vargas
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4410
+  process:
+    image: C:\Windows\System32\bcdedit.exe
+    pid: 4561
+    cmdline: bcdedit.exe /set {default} recoveryenabled No
+  integrity: Medium
+- id: ax-019-e04
+  ts: '2026-05-08T23:47:24Z'
+  type: process_creation
+  host: SRV-FIN-01
+  user: ACME\adm.vargas
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4410
+  process:
+    image: C:\Windows\System32\bcdedit.exe
+    pid: 4588
+    cmdline: bcdedit.exe /set {default} bootstatuspolicy ignoreallfailures
+  integrity: Medium
+- id: ax-019-e05
+  ts: '2026-05-08T23:47:40Z'
+  type: process_creation
+  host: SRV-FIN-01
+  user: ACME\adm.vargas
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4410
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4620
+    cmdline: powershell.exe -nop -c "Get-ChildItem -Path C:\Datos -Include *.xlsx,*.docx -Recurse | Remove-Item
+      -Force"
+  integrity: Medium
+- id: ax-019-e06
+  ts: '2026-05-08T23:48:15Z'
+  type: network_connection
+  host: SRV-FIN-01
+  user: ACME\adm.vargas
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 4620
+  dst:
+    ip: 185.244.77.10
+    port: 8080
+    hostname: pay-up-sync.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 742
+- id: ax-019-e07
+  ts: '2026-05-08T23:49:01Z'
+  type: process_creation
+  host: SRV-FIN-01
+  user: ACME\adm.vargas
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4410
+  process:
+    image: C:\Windows\System32\notepad.exe
+    pid: 4701
+    cmdline: notepad.exe C:\Datos\LEEME.txt
+  integrity: Medium
+- id: ax-019-e08
+  ts: '2026-05-08T23:49:03Z'
+  type: file_create
+  host: SRV-FIN-01
+  user: ACME\adm.vargas
+  process:
+    image: C:\Windows\System32\notepad.exe
+    pid: 4701
+  file:
+    path: C:\Datos\LEEME.txt
+    name: LEEME.txt

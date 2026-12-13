@@ -1,0 +1,99 @@
+# Ataque 022: servicio nuevo con binPath propio (spec B6 §7 — sección Práctica Sigma)
+#
+# 🔒 Dataset de la pista Sigma. Lo lee el motor, no la consola.
+# Formato: events.yaml (cadena) + noise.yaml (ruido del escenario,
+# vacío acá). Los FP se miden contra sigma-datasets/benign-*.
+#
+# Anti-spoiler: host, usuario, artefactos e ids propios — nada de
+# datos de SC-001 ni de ningún otro escenario del camino.
+- id: ax-022-e01
+  ts: '2026-05-15T03:05:44Z'
+  type: process_creation
+  host: SRV-APP-05
+  user: ACME\adm.leiva
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4810
+  process:
+    image: C:\Windows\System32\sc.exe
+    pid: 4855
+    cmdline: sc.exe create "WinSvcsUpdate" binPath= "C:\ProgramData\ws\svchost.exe" start= auto
+  integrity: Medium
+- id: ax-022-e02
+  ts: '2026-05-15T03:05:47Z'
+  type: process_creation
+  host: SRV-APP-05
+  user: ACME\adm.leiva
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4810
+  process:
+    image: C:\Windows\System32\sc.exe
+    pid: 4870
+    cmdline: sc.exe start WinSvcsUpdate
+  integrity: Medium
+- id: ax-022-e03
+  ts: '2026-05-15T03:05:52Z'
+  type: service_install
+  host: SRV-APP-05
+  user: ACME\adm.leiva
+  process:
+    image: C:\Windows\System32\sc.exe
+    pid: 4870
+  service:
+    name: WinSvcsUpdate
+    display: Windows Services Update
+    path: C:\ProgramData\ws\svchost.exe
+- id: ax-022-e04
+  ts: '2026-05-15T03:05:55Z'
+  type: process_creation
+  host: SRV-APP-05
+  user: ACME\adm.leiva
+  parent:
+    image: C:\Windows\System32\services.exe
+    pid: 900
+  process:
+    image: C:\ProgramData\ws\svchost.exe
+    pid: 6120
+    cmdline: C:\ProgramData\ws\svchost.exe -k netsvcs
+  integrity: System
+- id: ax-022-e05
+  ts: '2026-05-15T03:06:10Z'
+  type: network_connection
+  host: SRV-APP-05
+  user: ACME\adm.leiva
+  process:
+    image: C:\ProgramData\ws\svchost.exe
+    pid: 6120
+  dst:
+    ip: 91.219.236.90
+    port: 4443
+    hostname: api-sync-cloud.net
+  protocol: tcp
+  direction: outbound
+  bytes_sent: 1880
+- id: ax-022-e06
+  ts: '2026-05-15T03:07:02Z'
+  type: process_creation
+  host: SRV-APP-05
+  user: ACME\adm.leiva
+  parent:
+    image: C:\ProgramData\ws\svchost.exe
+    pid: 6120
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 6188
+    cmdline: cmd.exe /c whoami /groups & net group "Domain Admins" /domain
+  integrity: Medium
+- id: ax-022-e07
+  ts: '2026-05-15T03:07:30Z'
+  type: registry_set
+  host: SRV-APP-05
+  user: ACME\adm.leiva
+  process:
+    image: C:\ProgramData\ws\svchost.exe
+    pid: 6120
+  registry:
+    key: HKLM\SYSTEM\CurrentControlSet\Services\WinSvcsUpdate
+    value: Start
+    data: '2'
