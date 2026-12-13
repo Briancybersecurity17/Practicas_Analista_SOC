@@ -2351,6 +2351,34 @@ def api_teacher_pending_notice(_payload):
     return {"ok": True, "notice": result["answer"], "post_close": post_close}
 
 
+def _reviewable_cases():
+    """Casos finalizados: par completo informe+evaluación en PROGRESS.
+    Devuelve SÓLO números (nunca texto de informe ni de evaluación)."""
+    out = []
+    for report in sorted(PROGRESS.glob("informe-*.md")):
+        m = re.fullmatch(r"informe-(SC-\d{3})\.md", report.name)
+        if not m:
+            continue
+        sid = m.group(1)
+        ev_path = PROGRESS / f"evaluacion-{sid}.md"
+        if not ev_path.exists():
+            continue
+        try:
+            parsed = tracker.parse_evaluation(
+                ev_path.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        out.append({"sid": sid, "total": parsed.get("total"),
+                    "band": parsed.get("band")})
+    return out
+
+
+def api_teacher_reviewable(_payload):
+    """Lista de casos revisables para el selector del panel del profesor
+    (spec 2026-12-13 §4). Sólo ids y números -- jamás texto."""
+    return {"ok": True, "reviewable": _reviewable_cases()}
+
+
 def api_newsletter_list(payload):
     news = newsletter.load_news()
     news = newsletter.filter_news(
@@ -2931,6 +2959,8 @@ ROUTES = {
     "/api/progress/profile": api_progress_profile,
     "/api/teacher/pending-notice": api_teacher_pending_notice,
     "/api/teacher/seed": api_teacher_seed,
+    # Revisar casos cerrados (spec 2026-12-13 §4): sólo ids y números.
+    "/api/teacher/reviewable": api_teacher_reviewable,
     # Entrevista técnica (SPEC §14bis.3, interview-bank.yaml)
     "/api/interview/next": api_interview_next,
     "/api/interview/answer": api_interview_answer,
@@ -2983,6 +3013,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/newsletter/list",
              "/api/options/ai-status",
              "/api/progress/profile",
+             "/api/teacher/reviewable",
              "/api/interview/next", "/api/interview/history",
              "/api/interview/rubric",
              "/api/exam/history",
