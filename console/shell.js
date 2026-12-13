@@ -2536,35 +2536,44 @@ async function measureStepRule() {
   host.append(pair);
 
   if (res.fp > 0 && (res.fp_sources || []).length) {
-    host.append(node("div", "tr-side-h", "De dónde vienen los FP"));
-    const t = node("table", "fp-table");
-    const tr = node("tr");
-    for (const c of ["n", "proceso padre", "línea de comandos"]) {
-      tr.append(node("th", null, c));
-    }
-    const head = node("thead");
-    head.append(tr);
-    t.append(head);
-    const tb = node("tbody");
-    for (const s of res.fp_sources) {
-      const row = node("tr");
-      row.append(node("td", null, String(s.count)),
-                 node("td", null, s.parent || ""),
-                 node("td", null, s.cmdline || ""));
-      tb.append(row);
-    }
-    t.append(tb);
-    const wrap = node("div", "tr-table-wrap");
-    wrap.append(t);
-    host.append(wrap);
-    host.append(node("p", "tr-note",
-      "Esta lista es el mapa del hardening: cada fila te dice qué "
-      + "condición agregar para excluir lo legítimo sin perder el TP."));
+    host.append(...fpSourcesNodes(res));
   }
 
   updateJudgeBadge(q("#tr-rule-badge"), r);
   labelNext(q("#btn-tr-rule-next"));
   loadPath(true);
+}
+
+/* Tabla «De dónde vienen los FP»: compartida por la pestaña Regla y
+ * Práctica Sigma (spec B6 §7 — mismo mapa de hardening, misma fila).
+ * Devuelve los nodos para que cada llamada los agregue a SU panel. */
+function fpSourcesNodes(res) {
+  if (!(res.fp > 0 && (res.fp_sources || []).length)) return [];
+  const out = [node("div", "tr-side-h", "De dónde vienen los FP")];
+  const t = node("table", "fp-table");
+  const tr = node("tr");
+  for (const c of ["n", "proceso padre", "línea de comandos"]) {
+    tr.append(node("th", null, c));
+  }
+  const head = node("thead");
+  head.append(tr);
+  t.append(head);
+  const tb = node("tbody");
+  for (const s of res.fp_sources) {
+    const row = node("tr");
+    row.append(node("td", null, String(s.count)),
+               node("td", null, s.parent || ""),
+               node("td", null, s.cmdline || ""));
+    tb.append(row);
+  }
+  t.append(tb);
+  const wrap = node("div", "tr-table-wrap");
+  wrap.append(t);
+  out.push(wrap);
+  out.push(node("p", "tr-note",
+    "Esta lista es el mapa del hardening: cada fila te dice qué "
+    + "condición agregar para excluir lo legítimo sin perder el TP."));
+  return out;
 }
 
 /* S1 = la intención, S2 = la plantilla. No es reveal: es el escalón
@@ -5000,8 +5009,20 @@ function renderAcademiaList() {
    llega STRIPPADO (sin answer/suspicious/teach): la única verdad de
    corrección es la respuesta del juez. La terminal guarda sólo la
    historia visible — el FS vive en el servidor (§3.5). */
+
+/* `ruleText`/`decWhy` guardan lo ESCrito en Práctica Sigma y
+ * `ruleFor`/`whyFor` de QUÉ ejercicio es cada borrador: un re-render
+ * (cambio de modo junior/advanced, volver a la lista) no puede perder
+ * lo que el alumno venía escribiendo, pero el borrador tampoco puede
+ * colarse en otro ejercicio ni en la cara Avanzado como si fuera
+ * andamiaje.
+ *
+ * Se capturan en cada `input` (no al pintar: pintar capturaría la
+ * plantilla junior como si fuera texto del alumno). Los `*For`
+ * deciden al pintar si cada borrador corresponde a este ejercicio. */
 const MIXED = { kind: null, idx: 0, sel: null, judged: null, hist: [],
-                levelId: null };
+                levelId: null, ruleText: null, ruleFor: null,
+                decWhy: null, whyFor: null };
 
 function mixedEx(kind) {
   return (((SH.mixed || {}).exercises) || {})[kind] || [];
@@ -5010,10 +5031,14 @@ function mixedEx(kind) {
 /* Clave de la sección de correos del catálogo: NO se escribe como
  * literal en este archivo (regla de casa, test_shell §6 — en código
  * esa palabra cuenta como fuga; en comentarios, no). Se toma de las
- * claves REALES que devuelve el GET, así que el YAML manda. */
+ * claves REALES que devuelve el GET, así que el YAML manda.
+ *
+ * `fijas` son las secciones que sí tienen nombre propio: sin la 5ª
+ * (Práctica Sigma) en la lista, derivar por descarte devolvería esa
+ * sección si el YAML la moviera antes que la de correos. */
 function mixedMailSec() {
   const ex = ((SH.mixed || {}).exercises) || {};
-  const fijas = ["scenarios", "records", "terminal"];
+  const fijas = ["scenarios", "records", "terminal", "rules"];
   return Object.keys(ex).find(
     (k) => k !== "title" && fijas.indexOf(k) < 0) || "";
 }
@@ -5025,11 +5050,19 @@ function mixedSolved(id, modo) {
   return !!((p[id] || {})[modo] || {}).solved;
 }
 
+/* Práctica Sigma lleva SU clave `mixed_rules` (spec B6 §7): sin
+ * división junior/advanced — ese modo es andamiaje, no nivel, así que
+ * un ejercicio se resuelve una sola vez. */
+function mixedRuleSolved(id) {
+  const p = ((((SH.mixed || {}).progress) || {}).mixed_rules) || {};
+  return !!(p[id] || {}).solved;
+}
+
 function mixedName(kind, i) {
-  // La 4ª sección (la que no está en el mapa) son correos — ver
-  // mixedMailSec(): su nombre de clave no se escribe acá.
+  // Las secciones con nombre propio están en el mapa; la de correos NO
+  // (su clave no se escribe acá — ver mixedMailSec()).
   const rotulo = { scenarios: "Situación", records: "Registro",
-                   terminal: "Nivel" };
+                   terminal: "Nivel", rules: "Práctica" };
   const base = `${rotulo[kind] || "Correo"} ${i + 1}`;
   // «SITUACIÓN 1: <title>» — el rótulo en mayúsculas más el título del
   // item (lo que ya trae el catálogo). Sin title se queda el rótulo.
@@ -5049,12 +5082,18 @@ function mixedCounts() {
   c.terminal = { n: term.length,
                  done: term.filter((it) => mixedSolved(it.id, "terminal")).length,
                  unlocked: (((SH.mixed || {}).chain) || {}).unlocked || 1 };
+  // Práctica Sigma: un solo contador (sin J/A) porque el progreso vive
+  // en `mixed_rules`, sin dividir por el modo de andamiaje.
+  const rul = mixedEx("rules");
+  c.rules = { n: rul.length,
+              done: rul.filter((it) => mixedRuleSolved(it.id)).length };
   return c;
 }
 
-/* Mamushka (2026-12-05): el listado NO apila las 4 secciones (eran
- * 2817px con 60 tarjetas). Nivel 1 = 4 tarjetas-resumen con SU
- * progreso; el click abre sólo esa sección (15 tarjetas). */
+/* Mamushka (2026-12-05): el listado NO apila las secciones (eran
+ * 2817px con 60 tarjetas). Nivel 1 = tarjetas-resumen con SU
+ * progreso; el click abre sólo esa sección (15 tarjetas). La 5ª
+ * (Práctica Sigma) se sumó en el Task 12 del plan B6. */
 function mixedSecs() {
   return [{ kind: "scenarios", name: "Situaciones",
             art: "banner-situaciones" },
@@ -5063,7 +5102,12 @@ function mixedSecs() {
           { kind: mixedMailSec(), name: "Correos",
             art: "banner-correo" },
           { kind: "terminal", name: "Terminal — cadena Bandit",
-            art: "banner-terminal" }];
+            art: "banner-terminal" },
+          // Arte REUTILIZADO de la Academia mientras Brian no exporta
+          // uno propio: es la sección madre de estas prácticas (los 4
+          // banners anteriores son ilustraciones hechas a medida).
+          { kind: "rules", name: "Práctica Sigma",
+            art: "banner-aprende" }];
 }
 
 function mixedSecName(kind) {
@@ -5089,6 +5133,11 @@ function mixedSecCountHtml(kind) {
                `${c.terminal.done}/${c.terminal.n}`)
       + bar("Desbloqueados", c.terminal.unlocked, c.terminal.n,
             `${c.terminal.unlocked}`);
+  }
+  if (kind === "rules") {
+    // Un solo contador: sin nivel junior/advanced que separar.
+    const s = c.rules || { n: 0, done: 0 };
+    return bar("Resueltos", s.done, s.n, `${s.done}/${s.n}`);
   }
   const s = c[kind] || { n: 0, j: 0, a: 0 };
   return bar(name, s.j, s.n, `${s.j}/${s.n} J`)
@@ -5140,8 +5189,10 @@ function renderMixedList() {
     const meta = sec.kind === "terminal"
       ? `<p class="ac-meta">Resueltos ${s.done}/${s.n}`
         + `<br>Desbloqueados ${s.unlocked}</p>`
-      : `<p class="ac-meta">Junior ${s.j}/${s.n}`
-        + `<br>Avanzado ${s.a}/${s.n}</p>`;
+      : sec.kind === "rules"
+        ? `<p class="ac-meta">Resueltos ${s.done}/${s.n}</p>`
+        : `<p class="ac-meta">Junior ${s.j}/${s.n}`
+          + `<br>Avanzado ${s.a}/${s.n}</p>`;
     // Arte de Brian a la derecha: JPG opaco que LLENA la tarjeta
     // (cover + right center) con la izquierda disuelta en máscara,
     // igual que el banner del menú. Sin animación: no hay still que
@@ -5160,14 +5211,14 @@ function renderMixedList() {
 }
 
 /* Nivel 2 del mamushka: UNA sección con sus 15 ejercicios. Esc (o el
- * botón ←) vuelve a las 4 tarjetas del nivel 1. */
+ * botón ←) vuelve a las tarjetas del nivel 1. */
 function renderMixedSection(kind) {
   const doc = SH.mixed;
   if (!doc || !doc.ok) return;
   closeAcademiaNotes();
   const notesBtn = q("[data-ac-notes]");
   if (notesBtn) notesBtn.hidden = true;
-  ACADEMIA_EVENTS.back = renderMixedList;   // Esc: sección → 4 tarjetas
+  ACADEMIA_EVENTS.back = renderMixedList;   // Esc: sección → tarjetas
   ACADEMIA.id = null;
   ACADEMIA.unit = null;
   ACADEMIA.sel = null;
@@ -5194,7 +5245,20 @@ function renderMixedSection(kind) {
               + `${resuelto ? "✓ Resuelto" : "Disponible"}</span>`)
           + `</div></button>`;
       }).join("")
-    : mixedEx(kind).map((it, i) => {
+    : kind === "rules"
+      // Práctica Sigma: UN badge (resuelto/no) desde `mixed_rules` —
+      // no hay par junior/advanced que mostrar.
+      ? mixedEx("rules").map((it, i) => {
+          const ok = mixedRuleSolved(it.id);
+          return `<button class="ac-card" data-mx-kind="rules"`
+            + ` data-mx-idx="${i}">`
+            + `<h3>${acEsc(mixedName("rules", i))}</h3>`
+            + `<div class="ac-badges">`
+            + `<span class="ac-done${ok ? " on" : ""}">`
+            + `${ok ? "✓ Resuelto" : "Sin resolver"}</span></div>`
+            + `</button>`;
+        }).join("")
+      : mixedEx(kind).map((it, i) => {
         const j = mixedSolved(it.id, "junior");
         const v = mixedSolved(it.id, "advanced");
         return `<button class="ac-card" data-mx-kind="${kind}"`
@@ -5232,6 +5296,7 @@ function renderMixed(kind, idx) {
   setAcademiaCrumb(["Aprende a detectar ataques", "Ejercicios mixtos",
                     mixedName(kind, idx)]);
   if (kind === "terminal") renderMixedTerm(item);
+  else if (kind === "rules") renderMixedRule(item);
   else renderMixedExercise(kind, item);
 }
 
@@ -5340,13 +5405,209 @@ function renderMixedTerm(item) {
   if (input) input.focus({ preventScroll: true });
 }
 
+/* ── Práctica Sigma: la vista (spec B6 §7 · Task 12) ───────────────────
+ *
+ * Molde de la pestaña Regla (Task 9): editor monoespaciado + Medir +
+ * panel TP/FP lado a lado. El alumno que ya midió una regla ahí lee
+ * este resultado sin aprender nada nuevo.
+ *
+ * Junior precarga la plantilla S2 y muestra la pista S1 (ambas son
+ * andamiaje PÚBLICO: `public_view` las incluye — no es reveal);
+ * avanzado arranca en blanco. El veredicto entra EN EL PANEL sin
+ * re-renderizar, así que el texto escrito queda en el textarea para
+ * corregir y volver a medir. */
+
+/* El enunciado de un `fix` trae la regla rota indentada (bloque de
+ * código markdown) y mdBlock no los soporta: pintarla en proporcional
+ * la vuelve ilegible. Se separa el bloque (4+ espacios) como <pre> con
+ * la MISMA clase de la pestaña Regla, y el resto va como marcado. */
+function mxBriefHtml(text) {
+  const ls = String(text == null ? "" : text).split("\n");
+  const ind = (s) => /^\s{4,}\S/.test(s);
+  const out = [];
+  let i = 0;
+  while (i < ls.length) {
+    if (ind(ls[i])) {
+      const blk = [];
+      while (i < ls.length && (ind(ls[i]) || !ls[i].trim())) {
+        if (!ls[i].trim()) {
+          // Un blanco sólo continúa el bloque si lo que viene sigue
+          // indentado; si no, cerró el código y sigue la prosa.
+          let j = i;
+          while (j < ls.length && !ls[j].trim()) j++;
+          if (j >= ls.length || !ind(ls[j])) break;
+          blk.push("");
+          i++;
+          continue;
+        }
+        blk.push(ls[i].replace(/^\s{4}/, ""));
+        i++;
+      }
+      out.push(`<pre class="tr-code">`
+        + `${acEsc(blk.join("\n").replace(/\s+$/, ""))}</pre>`);
+      continue;
+    }
+    const para = [];
+    while (i < ls.length && !ind(ls[i])) { para.push(ls[i]); i++; }
+    const html = mdBlock(para.join("\n"));
+    if (html) out.push(html);
+  }
+  return out.join("");
+}
+
+function renderMixedRule(item) {
+  const mode = academiaMode();
+  const junior = mode === "junior";
+  const scaffold = item.scaffold || {};
+  const plantilla = junior && scaffold.S2
+    ? String(scaffold.S2.template || "") : "";
+  // El borrador sólo se usa si es DE ESTE ejercicio (`ruleFor`/
+  // `whyFor`): sin esa guardia, lo escrito en uno aparecería en el
+  // siguiente, y la plantilla junior —capturada como borrador—
+  // viajaría a Avanzado, que tiene que arrancar en blanco. Lo
+  // escrito se guarda en cada `input`, no acá.
+  const borrador = (txt, forId) => (forId === item.id && txt != null
+    ? txt : plantilla);
+  const esDecision = item.mode === "decision";
+  const parts = [];
+
+  parts.push('<p class="ac-sec">Enunciado</p>');
+  parts.push(`<div class="ac-teach">${mxBriefHtml(item.brief)}</div>`);
+
+  if (esDecision) {
+    // Las cuatro a la vista (molde del drill): un <select> escondería
+    // las alternativas.
+    parts.push('<p class="ac-sec">¿Qué control aplicás?</p>');
+    parts.push('<div class="opt-choices" id="mx-rule-act" '
+      + 'role="radiogroup" aria-label="Acción"></div>');
+    parts.push('<p class="ac-sec">Justificación <span class="tr-req" '
+      + 'id="mx-rule-req">mínimo 20 caracteres</span></p>');
+    parts.push(`<textarea class="mx-rule mx-rule-why" id="mx-dec-why" `
+      + `rows="4" spellcheck="false" `
+      + `placeholder="Por qué ese control y no otro?">`
+      + `${acEsc(borrador(MIXED.decWhy, MIXED.whyFor))}</textarea>`);
+  } else {
+    parts.push('<p class="ac-sec">Tu regla</p>');
+    parts.push(`<textarea class="mx-rule" id="mx-rule-text" rows="14" `
+      + `spellcheck="false" autocomplete="off" `
+      + `placeholder="title: ...">`
+      + `${acEsc(borrador(MIXED.ruleText, MIXED.ruleFor))}</textarea>`);
+  }
+
+  parts.push('<div class="ac-actions"><button class="small" '
+    + 'data-mx-judge>'
+    + (esDecision ? "Responder" : "Medir (ejecución doble)")
+    + '</button></div>');
+
+  if (junior && scaffold.S1) {
+    parts.push(`<details class="mx-hint"><summary>Pista</summary>`
+      + `<div>${mdBlock(String(scaffold.S1))}</div></details>`);
+  }
+
+  parts.push('<div class="mx-fb" id="mx-rule-fb"></div>');
+  parts.push('<div class="ac-actions"><button class="small ghost" '
+    + `data-mx-sec-back>← ${acEsc(mixedSecName(MIXED.kind))}</button></div>`);
+
+  q("#academia-body").innerHTML = parts.join("");
+
+  if (esDecision) pickRow(q("#mx-rule-act"), DECISION_ACTIONS);
+  if (MIXED.judged) mxRuleFeedback(q("#mx-rule-fb"), item, MIXED.judged);
+}
+
+/* Veredicto de Práctica Sigma: el MISMO panel TP/FP de la pestaña
+ * Regla y las mismas notas que la decisión del camino — el lenguaje
+ * visual ya lo conoce. `notes` llega como arreglo [area, ok/mal, texto]
+ * (el server la serializa como lista, no como objeto). */
+function mxRuleFeedback(host, item, j) {
+  if (!host) return;
+  host.replaceChildren();
+  if (!j) return;
+
+  if (item.mode === "decision") {
+    host.append(verdict(j.correct,
+      `${j.score}/100 — ` + (j.correct
+        ? "aprobado este intento."
+        : "por debajo del umbral (60/100).")));
+    const notas = j.notes || [];
+    if (notas.length) {
+      const list = node("div", "tr-notes");
+      for (const n of notas) {
+        const row = node("div", "tr-note-row");
+        row.dataset.verdict = n[1] === "ok" ? "ok" : "wrong";
+        row.append(node("span", "tr-note-area", n[0] || ""));
+        row.append(node("div", "tr-note-text", n[2] || ""));
+        list.append(row);
+      }
+      host.append(list);
+    }
+  } else {
+    host.append(verdict(j.correct, j.correct
+      ? `${j.tp} TP · ${j.fp} FP — cumple el límite de ${j.fp_limit}.`
+      : j.tp === 0
+        ? "0 TP: la regla no detecta el ataque."
+        : `${j.tp} TP, pero ${j.fp} FP superan el límite de `
+          + `${j.fp_limit}.`));
+    const pair = node("div", "tr-tpfp");
+    for (const [label, value, hint, cls] of [
+      ["Verdaderos positivos", j.tp, "dataset del ataque",
+       j.tp > 0 ? "good" : "bad"],
+      ["Falsos positivos", j.fp, `corpus benigno · límite ${j.fp_limit}`,
+       j.fp <= j.fp_limit ? "good" : "bad"],
+    ]) {
+      const card = node("div", "tr-tpfp-card " + cls);
+      card.append(node("div", "tr-tpfp-n", String(value)),
+                  node("div", "tr-tpfp-label", label),
+                  node("div", "tr-tpfp-hint", hint));
+      pair.append(card);
+    }
+    host.append(pair);
+    host.append(...fpSourcesNodes(j));
+  }
+
+  if (j.teach) {
+    const t = node("div", "ac-teach");
+    t.innerHTML = mdBlock(j.teach);
+    host.append(t);
+  }
+}
+
 async function judgeMixed() {
   const kind = MIXED.kind;
   const item = mixedEx(kind)[MIXED.idx];
   if (!item) return;
   const mode = academiaMode();
   const payload = { id: item.id, mode };
-  if (mode === "junior") {
+  if (kind === "rules") {
+    // Práctica Sigma (spec B6 §7): el juez pide `rule` (write/fix) o
+    // `action`+`justification` (decisión) — mandar `text` sería 400.
+    payload.kind = "rules";
+    if (item.mode === "decision") {
+      const act = q("#mx-rule-act");
+      const elegida = (act && act.dataset.value) || "";
+      if (!elegida) {
+        window.SOCConsole.toast("Elegí una acción primero", true);
+        return;
+      }
+      const why = ((q("#mx-dec-why") || {}).value || "").trim();
+      if (why.length < 20) {
+        // El mínimo se dice ANTES de que el server lo rechace, nombrando
+        // la causa: una respuesta de una palabra no es justificación.
+        window.SOCConsole.toast(
+          `La justificación necesita 20 caracteres mínimo (van `
+          + `${why.length}).`, true);
+        return;
+      }
+      payload.action = elegida;
+      payload.justification = why;
+    } else {
+      const texto = ((q("#mx-rule-text") || {}).value || "").trim();
+      if (!texto) {
+        window.SOCConsole.toast("Escribí la regla antes de medirla.", true);
+        return;
+      }
+      payload.rule = texto;
+    }
+  } else if (mode === "junior") {
     const checked = q('input[name="mx-jun"]:checked');
     if (!checked) {
       window.SOCConsole.toast("Elegí una opción primero", true);
@@ -5362,11 +5623,41 @@ async function judgeMixed() {
     if (!texto) return;                      // vacío: no dispara el POST
     payload.text = texto;
   }
+  // Doble click en Medir = dos intentos registrados: el botón se
+  // bloquea mientras el server mide (sólo en Práctica Sigma — en las
+  // demás secciones la vista se re-renderiza y el botón es nuevo).
+  const btn = kind === "rules" ? q("#academia-body [data-mx-judge]") : null;
+  const btnTxt = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = item.mode === "decision" ? "Corrigiendo…"
+      : "Midiendo…";
+  }
+
   const r = await api("/api/academy/mixed/judge", payload);
+
+  if (btn) { btn.disabled = false; btn.textContent = btnTxt; }
+
   if (!r || !r.ok) {
     window.SOCConsole.toast((r && r.error) || "No se pudo corregir", true);
     return;
   }
+
+  if (kind === "rules") {
+    // Sin re-render: el veredicto entra en el panel y el texto escrito
+    // queda en el textarea para corregir y volver a medir.
+    MIXED.judged = { correct: !!r.correct, teach: r.teach || "",
+                     score: r.score, notes: r.notes || [],
+                     tp: r.tp, fp: r.fp, fp_limit: r.fp_limit,
+                     fp_sources: r.fp_sources || [] };
+    if (SH.mixed) {
+      SH.mixed.progress = r.progress;
+      SH.mixed.chain = r.chain;
+    }
+    mxRuleFeedback(q("#mx-rule-fb"), item, MIXED.judged);
+    return;
+  }
+
   MIXED.judged = { correct: !!r.correct, teach: r.teach || "" };
   if (SH.mixed) {
     SH.mixed.progress = r.progress;
@@ -5775,6 +6066,11 @@ function wireAcademia() {
       }
       MIXED.sel = null;
       MIXED.judged = null;
+      // El borrador de Práctica Sigma NO se limpia acá: los `*For`
+      // (en renderMixedRule) deciden si el texto es de ESTE ejercicio,
+      // así que volver a la lista y reabrir el mismo lo conserva,
+      // mientras que abrir otro arranca con su plantilla/borrador
+      // propio.
       renderMixed(kind, idx);
       return;
     }
@@ -5807,6 +6103,36 @@ function wireAcademia() {
     const t = ev.target;
     if (!t || t.id !== "mx-term-in") return;
     if (ev.key === "Enter") { ev.preventDefault(); mixedTermRun(); }
+  });
+
+  // Práctica Sigma: el borrador se guarda en cada `input` (así
+  // sobrevive a volver a la lista o cambiar de modo, y la plantilla
+  // junior no se cuela como si fuera texto del alumno) y el contador
+  // de la justificación corre en vivo con el MISMO umbral de 20
+  // caracteres que rechaza el server. Delegado porque los textarea se
+  // repintan en cada render.
+  q("#academia-body").addEventListener("input", (ev) => {
+    const t = ev.target;
+    if (!t) return;
+    if (t.id === "mx-rule-text" || t.id === "mx-dec-why") {
+      const item = mixedEx(MIXED.kind)[MIXED.idx];
+      if (!item) return;
+      if (t.id === "mx-rule-text") {
+        MIXED.ruleFor = item.id;
+        MIXED.ruleText = t.value;
+      } else {
+        MIXED.whyFor = item.id;
+        MIXED.decWhy = t.value;
+      }
+    }
+    if (t.id !== "mx-dec-why") return;
+    const n = t.value.trim().length;
+    const req = q("#mx-rule-req");
+    if (!req) return;
+    req.textContent = n >= 20
+      ? `${n} caracteres — alcanza`
+      : `${n}/20 caracteres mínimo`;
+    req.dataset.ok = n >= 20 ? "true" : "false";
   });
 
   // Toggle de modo: persiste en localStorage y cambia la cara de la
