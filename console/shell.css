@@ -3774,6 +3774,62 @@ button.cred-remove:hover:not(:disabled) {
   resize: vertical;
 }
 
+/* Selector "Revisar:" + banner REVISANDO (spec 2026-12-13 §4): fila
+   compacta entre el header y los mensajes. El chip lleva la paleta de
+   .ref-head (accent + chaflán) y SU regla [hidden] — el display propio
+   le ganaría al hidden del user-agent y el chip quedaría siempre
+   visible (misma trampa que .tr-expect/.tl-form, §9). El texto vive en
+   --fg-dim, nunca en --fg-faint (barrido de contraste 2026-11-12). */
+.teacher-review {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--line, #262e3a);
+  font: 400 12px/1.4 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+}
+.teacher-review label {
+  font: 500 10.5px/1 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-dim, #8b97a6);
+}
+.teacher-review select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 8px;
+  font: 400 12px/1.3 var(--mono, monospace);
+  color: var(--fg, #e6edf3);
+  background: var(--bg-input, #1b222c);
+  border: 1px solid var(--line, #262e3a);
+  border-radius: var(--r-sm, 3px);
+}
+.teacher-review-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 5px 8px 5px 11px;
+  font: 700 10.5px/1.3 var(--mono, monospace);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent),
+    color-mix(in srgb, var(--accent, #4da3ff) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent, #4da3ff) 55%, transparent);
+  clip-path: var(--chamfer-sm, none);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #4da3ff) 25%, transparent);
+}
+.teacher-review-banner[hidden] { display: none !important; }
+.teacher-review-banner b { color: var(--fg, #e6edf3); }
+#btn-review-clear { line-height: 1; }
+#btn-review-clear:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 2px;
+}
+
 .ref-intro {
   margin-bottom: 20px;
   padding-bottom: 16px;

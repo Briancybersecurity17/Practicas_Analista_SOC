@@ -1596,6 +1596,17 @@
       <span class="teacher-hint">Esc para cerrar</span>
       <button class="small ghost" id="btn-teacher-close" aria-label="Cerrar profesor">✕</button>
     </header>
+    <div class="teacher-review">
+      <label for="teacher-review-select">Revisar:</label>
+      <select id="teacher-review-select">
+        <option value="">— chat normal —</option>
+      </select>
+      <span class="teacher-review-banner" id="teacher-review-banner" hidden>
+        REVISANDO: <b id="teacher-review-sid"></b>
+        <button class="small ghost" id="btn-review-clear"
+                aria-label="Volver al chat normal">✕</button>
+      </span>
+    </div>
     <div class="teacher-messages" id="teacher-messages"></div>
     <form class="teacher-form" id="teacher-form">
       <label class="sr-only" for="teacher-input">Tu pregunta</label>

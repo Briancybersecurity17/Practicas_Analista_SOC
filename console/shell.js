@@ -3284,7 +3284,21 @@ function refOpen() { return !q("#ref-overlay").hidden; }
    wireReference/closeReference/refOpen (docs/superpowers/plans/
    2026-11-04-profesor-ia-chat-en-vivo-slice1.md, Task 5). */
 
-const TEACHER = { sending: false, back: null, noticePending: false };
+const TEACHER = { sending: false, back: null, noticePending: false,
+                  reviewSid: null, reviewListLoaded: false };
+
+/* Estado de revisión (spec 2026-12-13 §4/§5): `reviewSid` es el caso
+   elegido en el selector "Revisar:" — null = chat normal. La selección
+   es estado de UI, se pierde al cerrar el panel: cerrar y el ✕ del
+   banner corren el mismo reset (`focusInput` distingue al segundo,
+   que devuelve el cursor al input). */
+function resetTeacherReview(focusInput) {
+  q("#teacher-review-select").value = "";
+  TEACHER.reviewSid = null;
+  q("#teacher-review-banner").hidden = true;
+  q("#teacher-review-sid").textContent = "";
+  if (focusInput) q("#teacher-input").focus({ preventScroll: true });
+}
 
 async function openTeacherChat() {
   TEACHER.back = document.activeElement;
@@ -3333,10 +3347,38 @@ async function openTeacherChat() {
       }
     });
   }
+
+  // Selector "Revisar:" (spec 2026-12-13 §4): lista de casos ya
+  // evaluados, pedida una sola vez y SIN await -- mismo patrón perezoso
+  // del aviso de arriba, el panel no espera por ella. Si el endpoint
+  // falla, el selector se queda sólo con «chat normal» y el chat sigue
+  // funcionando (Review Focus 5): un fallo acá no rompe el panel.
+  if (!TEACHER.reviewListLoaded) {
+    api("/api/teacher/reviewable", {}).then((r) => {
+      if (!r.ok) return;
+      TEACHER.reviewListLoaded = true;
+      const sel = q("#teacher-review-select");
+      for (const c of (r.reviewable || [])) {
+        // Sólo ids y números (el server jamás manda texto de informe):
+        // `total == null` se muestra como «sin nota».
+        const opt = document.createElement("option");
+        const nota = c.total == null ? "sin nota" : `nota ${c.total}`;
+        opt.value = c.sid;
+        opt.textContent = c.band ? `${c.sid} · ${nota} · ${c.band}`
+                                 : `${c.sid} · ${nota}`;
+        // Siempre DESPUÉS de la opción «— chat normal —»: es la
+        // primera del select y no se vuelve a tocar.
+        sel.append(opt);
+      }
+    });
+  }
 }
 
 function closeTeacherChat() {
   q("#teacher-overlay").hidden = true;
+  // Spec §5: la selección de revisión es estado de UI — se pierde al
+  // cerrar (mismo reset que el ✕ del banner, sin foco extra).
+  resetTeacherReview(false);
   if (TEACHER.back && TEACHER.back.focus) TEACHER.back.focus({ preventScroll: true });
   TEACHER.back = null;
 }
@@ -3380,8 +3422,12 @@ async function sendTeacherQuestion() {
   const pending = appendTeacherBubble("teacher-msg-pending", "Pensando…");
   // Preferencia por área `teacher` (sub-proyecto A): null = auto, el
   // orden gratuito de siempre. El server la valida con sanitize_ai_pref.
-  const r = await api("/api/teacher/ask",
-                      { question, ai_pref: aiPref("teacher") });
+  // Revisión de un caso cerrado (spec 2026-12-13 §4): con un caso
+  // elegido en el selector, la pregunta lleva `review_sid` y el server
+  // le da al profesor el contexto de ESE caso (precede a post_close).
+  const payload = { question, ai_pref: aiPref("teacher") };
+  if (TEACHER.reviewSid) payload.review_sid = TEACHER.reviewSid;
+  const r = await api("/api/teacher/ask", payload);
   pending.remove();
   TEACHER.sending = false;
   q("#btn-teacher-send").disabled = false;
@@ -3407,6 +3453,17 @@ function wireTeacherChat() {
   q("#teacher-form").addEventListener("submit", (ev) => {
     ev.preventDefault();
     sendTeacherQuestion();
+  });
+  // Selector "Revisar:" (spec 2026-12-13 §4): elegir un caso levanta el
+  // banner REVISANDO: <sid>; el ✕ vuelve al chat normal (reset
+  // completo con foco en el input — el mismo que cierra el panel).
+  q("#teacher-review-select").addEventListener("change", (ev) => {
+    TEACHER.reviewSid = ev.target.value || null;
+    q("#teacher-review-banner").hidden = !TEACHER.reviewSid;
+    q("#teacher-review-sid").textContent = TEACHER.reviewSid || "";
+  });
+  q("#btn-review-clear").addEventListener("click", () => {
+    resetTeacherReview(true);
   });
   document.addEventListener("keydown", (ev) => {
     if (teacherOpen() && ev.key === "Escape") {
