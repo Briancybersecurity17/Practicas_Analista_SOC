@@ -2366,7 +2366,7 @@ def _reviewable_cases():
         try:
             parsed = tracker.parse_evaluation(
                 ev_path.read_text(encoding="utf-8"))
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             continue
         out.append({"sid": sid, "total": parsed.get("total"),
                     "band": parsed.get("band")})
