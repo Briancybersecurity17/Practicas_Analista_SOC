@@ -33,16 +33,6 @@ async function api(path, payload) {
     : { method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload) };
-  // Modo admin TEMPORARIO (Opciones → "soc-admin"): con el header
-  // X-Soc-Admin el server salta el gate del modo análisis. Misma clave
-  // que lee shell.js adminOn() — encenderlo en Opciones alcanza, sin
-  // tocar nada más.
-  try {
-    if (localStorage.getItem("soc-admin") === "1") {
-      opts.headers = Object.assign({}, opts.headers,
-                                   { "X-Soc-Admin": "1" });
-    }
-  } catch (e) { /* sin localStorage no hay modo admin */ }
   try {
     const res = await fetch(path, opts);
     return await res.json();

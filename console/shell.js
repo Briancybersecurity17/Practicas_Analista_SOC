@@ -235,9 +235,8 @@ async function go(name) {
   if (name === "exam" && !SH.exam) name = "training";
 
   // Gate del modo análisis (umbral de L2): con el gate cerrado no se
-  // entra — el candado del menú y la acción dicen lo mismo. adminOn()
-  // lo salta (modo revisión temporal, Opciones → "soc-admin").
-  if (name === "monitoring" && !adminOn()) {
+  // entra — el candado del menú y la acción dicen lo mismo.
+  if (name === "monitoring") {
     if (!SH.path) await loadPath(true);
     const g = (SH.path || {}).gate;
     if (g && !g.open) {
@@ -597,18 +596,13 @@ function clipTitle(text) {
   return text.length > 40 ? text.slice(0, 39) + "…" : text;
 }
 
-/* ── Gate de "Analizar alertas" + modo admin (2026-11-23) ──────────────
+/* ── Gate de "Analizar alertas" (2026-11-23) ──────────────────────────
  * El candado bloquea de verdad: con el gate cerrado, go("monitoring")
  * no cambia de pantalla y el toast dice qué falta — mismo texto que el
  * meta del menú (gateLacks recibe el payload COMPLETO para que
  * §7veintiseis siga pineando el literal `${t.gate.…}`). El modo admin
- * TEMPORARIO (Opciones → "soc-admin") salta el guard del cliente y
- * hace que console.js mande X-Soc-Admin al server: es para REVISAR el
- * módulo con el candado puesto, no un atajo del alumno. */
-function adminOn() {
-  try { return localStorage.getItem("soc-admin") === "1"; }
-  catch (e) { return false; }
-}
+ * TEMPORARIO que existía para revisar el módulo con el candado puesto
+ * se quitó el 2026-12-13: el repo no ofrece un bypass de los gates. */
 
 function gateLacks(t) {
   // El gate ya no cuenta PASOS: cuenta EXÁMENES (spec 2026-12-10 §6).
@@ -734,12 +728,6 @@ async function refreshMenu() {
     delete item.dataset.locked;
     delete aMeta.dataset.locked;
     aMeta.textContent = "SC-001 · macro a C2 · listo para investigar";
-  } else if (adminOn()) {
-    // Modo admin (Opciones): el candado no aplica, pero la verdad del
-    // conteo sí — y se dice que el modo está encendido, a la vista.
-    delete item.dataset.locked;
-    delete aMeta.dataset.locked;
-    aMeta.textContent = gateLacks(t) + " · modo admin";
   } else {
     item.dataset.locked = "1";
     aMeta.dataset.locked = "1";
@@ -865,15 +853,6 @@ function renderOptions() {
      ["S1", "S1 · intención"], ["S0", "S0 · sin ayuda"]],
     SH.scaffold,
     (v) => { SH.scaffold = v; savePref("soc-scaffold", v); });
-
-  // Modo admin TEMPORARIO (gate de Analizar alertas): pedido de Brian
-  // el 2026-11-23 para revisar el módulo con el candado cerrado. La
-  // misma clave "soc-admin" lee el guard de go() y el header que
-  // manda console.js al server.
-  choiceRow(q("#opt-admin"),
-    [["off", "No"], ["on", "Sí · salta el gate"]],
-    adminOn() ? "on" : "off",
-    (v) => { savePref("soc-admin", v === "on" ? "1" : "0"); });
 
   const note = q("#opt-note");
   note.textContent = window.SOCConsole.currentSkin() === "hud"
@@ -1374,8 +1353,7 @@ function blockBox(block) {
 
   // Gate A (spec 2026-12-10 §6): un bloque encadenado viaja con candado
   // y con el MOTIVO — el alumno tiene que poder leer qué falta, no
-  // adivinarlo. `adminOn()` lo salta, igual que hace el menú: es el
-  // mismo modo revisión, no un atajo del alumno.
+  // adivinarlo.
   if (block.locked) {
     head.setAttribute("data-locked", "1");
     head.append(node("span", "tr-block-lock", "🔒"));
@@ -1384,7 +1362,7 @@ function blockBox(block) {
   // expandible más allá del cursor.
   head.append(node("span", "tr-block-chev"));
   head.addEventListener("click", () => {
-    if (block.locked && !adminOn()) {
+    if (block.locked) {
       window.SOCConsole.toast(block.reason || "Bloque encadenado", true);
       return;
     }

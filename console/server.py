@@ -637,20 +637,18 @@ def api_playbook_advance(payload):
 # El candado del menú "Analizar alertas" bloquea de VERDAD desde
 # 2026-11-23 (pedido de Brian: antes era sólo opacidad en CSS — ni el
 # cliente ni el server rechazaban nada). Con el gate cerrado (B0–B3
-# incompletos) los endpoints del módulo responden el `why` del gate,
-# salvo con el header X-Soc-Admin: 1 — el MODO ADMIN TEMPORARIO
-# (Opciones → localStorage "soc-admin") pedido para revisar el módulo
-# con el candado puesto. Fail-open: si el gate no se puede computar no
-# se bloquea; el módulo tiene sus propios errores.
+# incompletos) los endpoints del módulo responden el `why` del gate.
+# Fail-open: si el gate no se puede computar no se bloquea; el módulo
+# tiene sus propios errores. El modo admin que existía para saltárselo
+# (header X-Soc-Admin) se quitó el 2026-12-13: el repo no ofrece un
+# bypass de los gates.
 ANALYSIS_GATED = ("/api/monitoring/alerts", "/api/monitoring/create-ticket",
                   "/api/playbook/get", "/api/playbook/advance")
 
 
-def _analysis_gate_error(path, headers):
+def _analysis_gate_error(path):
     """None = puede pasar; dict = respuesta JSON del rechazo."""
     if path not in ANALYSIS_GATED:
-        return None
-    if (headers.get("X-Soc-Admin") or "") == "1":
         return None
     try:
         doc, ctx = _pathway()
@@ -3239,7 +3237,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
 
         if path in ROUTES:
-            gate_err = _analysis_gate_error(path, self.headers)
+            gate_err = _analysis_gate_error(path)
             if gate_err is not None:
                 return self._json(200, gate_err)
             if path in READ_ONLY:
@@ -3288,7 +3286,7 @@ class Handler(BaseHTTPRequestHandler):
         if handler is None:
             return self._json(404, {"ok": False, "error": "No existe."})
 
-        gate_err = _analysis_gate_error(path, self.headers)
+        gate_err = _analysis_gate_error(path)
         if gate_err is not None:
             return self._json(200, gate_err)
 
