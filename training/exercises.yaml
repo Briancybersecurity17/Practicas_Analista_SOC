@@ -51,9 +51,9 @@ T0:
   - id: T0-3
     question: Querés saber qué programa abrió otro programa. ¿Qué campo mirás?
     options:
-      kql: [InitiatingProcessFileName, FileName, DeviceName]
-      spl: [ParentImage, Image, host]
-    answer: 0
+      kql: [FileName, DeviceName, InitiatingProcessFileName]
+      spl: [Image, host, ParentImage]
+    answer: 2
     summary: campo padre-hijo de un proceso
     teaches: |
       La relación padre-hijo es el corazón de la detección en endpoint.

@@ -184,16 +184,16 @@ exercises:
       persistencia sigue activa en la máquina ahora. ¿Qué pedís?
     options:
       kql:
-        - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
         - "Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe"
         - Esperar a que Sysmon genere el evento retroactivamente
         - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
+        - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
       spl:
-        - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
         - "Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe"
         - Esperar a que Sysmon genere el evento retroactivamente
         - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
-    answer: 0
+        - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
+    answer: 3
     summary: elegir el tipo de evidencia
     teaches: |
       No toda pregunta se responde con el mismo tipo de evidencia — éste
