@@ -2219,8 +2219,13 @@ def api_teacher_ask(payload):
                              f"para revisión."}
         case_report = _case_context(review_sid)
         if case_report is None:
+            # Trampa #7: el informe puede no existir O existir sin poder
+            # leerse (no-UTF-8) -- el mensaje nombra la causa real.
+            _rp = PROGRESS / f"informe-{review_sid}.md"
+            _why = ("no se pudo leer (contenido ilegible)"
+                    if _rp.exists() else "no existe más")
             return {"ok": False,
-                    "error": f"El informe de {review_sid} no existe más."}
+                    "error": f"El informe de {review_sid} {_why}."}
     else:
         # Modo post-cierre (§13.2): el informe del alumno viaja SOLO si la
         # sesión de ESTE caso se marcó al cerrarlo. Sin la bandera, aunque
