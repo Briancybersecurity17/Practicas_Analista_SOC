@@ -1432,8 +1432,12 @@ export function initBuilding(opts) {
   canvas.setAttribute("aria-label", "Edificio 3D interactivo");
   stage.appendChild(canvas);
 
+  // Táctil (Android): GPU móvil. Menos píxeles (1.5) y bloom más flojo (.35);
+  // en escritorio siguen 2 y .6. mobile.js pone is-touch en <head>, antes de
+  // que este módulo se importe.
+  const isTouch = document.documentElement.classList.contains("is-touch");
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
   renderer.setSize(stage.clientWidth, stage.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -1478,7 +1482,7 @@ export function initBuilding(opts) {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(
-    new THREE.Vector2(stage.clientWidth, stage.clientHeight), .6, .45, .85));
+    new THREE.Vector2(stage.clientWidth, stage.clientHeight), isTouch ? .35 : .6, .45, .85));
   composer.addPass(new OutputPass());
 
   building = new THREE.Group();
