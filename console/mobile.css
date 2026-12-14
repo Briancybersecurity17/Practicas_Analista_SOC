@@ -949,3 +949,223 @@ html.is-touch.is-writing #academia-overlay { scroll-padding-bottom: 52px; }
 /* Sobre el banner de la Academia («Notas», ✕) un botón sin fondo se pierde en
    el arte: fondo de panel propio. */
 html.is-touch .ac-sheet .ref-head > button { background: var(--bg-panel, #141a22); }
+
+/* ── Barrido en horizontal: Organización (Task 12b) ───────────────────────
+   Endpoint Security (edificio 3D), Log Management, Threat Intel y Comunicación
+   Interna. Medido en 640×360, 800×360, 915×412 y 1280×800. */
+
+/* Cabecera: en pantallas bajas el ◂ Menú y las cuatro pestañas comparten fila
+   (el título «Organización ACME» se calla: las pestañas ya dicen dónde se está
+   y a 360px de alto la fila de arriba se comía el 29% de la pantalla). En
+   pantallas altas (tablet) el título se queda y las pestañas van debajo. */
+html.is-touch #screen-org .sub-head { gap: 10px; padding: 4px 12px; margin-bottom: 0; border-bottom: 0; }
+html.is-touch #screen-org .sub-head h2.org-crumb { font-size: 18px; }
+html.is-touch #screen-org .org-nav { gap: 6px; padding: 4px 12px; }
+html.is-touch #screen-org .org-nav-item {
+  flex: 1 1 auto;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+html.is-touch #screen-org .org-body { padding: 0 12px 12px; }
+html.is-touch #screen-org .org-section { padding-top: 8px; }
+@media (max-height: 480px) {
+  html.is-touch #screen-org .org-wrap {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  html.is-touch #screen-org .sub-head { grid-column: 1; grid-row: 1; padding-right: 4px; }
+  html.is-touch #screen-org .sub-head h2.org-crumb { display: none; }
+  html.is-touch #screen-org .org-nav {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    padding-left: 0;
+    overflow-x: auto;
+    border-bottom: 0;
+  }
+  html.is-touch #screen-org .org-nav-item { padding: 4px 6px; font-size: 10px; letter-spacing: 0; }
+  html.is-touch #screen-org .org-body { grid-column: 1 / -1; grid-row: 2; min-height: 0; border-top: 1px solid var(--line, #262e3a); }
+}
+/* Alto que se llevan la cabecera y las pestañas; lo usan los paneles que se
+   acotan a la pantalla (detalle del correo). */
+html.is-touch { --org-chrome: 112px; }
+@media (max-height: 480px) {
+  html.is-touch { --org-chrome: 62px; }
+}
+
+/* Campos de una línea de Organización (Log Management, Threat Intel, filtros del
+   correo y búsqueda de Newsletter): 44px de alto. */
+html.is-touch #screen-org input:not([type="checkbox"]):not([type="radio"]),
+html.is-touch #screen-org select {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+/* Endpoint Security: el edificio ocupa el ancho útil y el alto que dejan la
+   cabecera y las pestañas (hasta ~1120px de ancho no cabe el grid de 770px +
+   300px; en 1280px de ancho sigue como en escritorio). El inventario
+   (departamentos / equipos del piso) pasa a un cajón que se abre con el botón
+   «Inventario»; mobile.js crea los botones y cierra el cajón con Atrás. */
+html.is-touch .org-3d-tools,
+html.is-touch .org-detail-back { display: none; }
+@media (max-width: 1120px), (max-height: 480px) {
+  html.is-touch #org-edr:not([hidden]):has(> #org-edr-3d:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+  }
+  html.is-touch #org-edr > #org-edr-3d {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+  }
+  html.is-touch .org-3d-stage { flex: 1 1 auto; min-width: 0; min-height: 160px; }
+  html.is-touch .org-3d-tools {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 6;
+    display: flex;
+    gap: 6px;
+  }
+  html.is-touch .org-3d-tools button {
+    background: var(--bg-panel, #0d1117);
+    border: 1px solid var(--accent-dim, #2a4866);
+    color: var(--fg, #d6dde6);
+  }
+  html.is-touch #org-edr-3d[data-panel-open] .org-3d-tools [data-org-overview] { display: none; }
+  html.is-touch #org-edr-3d:not([data-in-dept]) .org-3d-tools [data-org-overview] { display: none; }
+  html.is-touch .org-3d-panel {
+    display: none;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 5;
+    width: min(300px, 78%);
+    max-height: none;
+    padding-top: 56px;
+    background: var(--bg-panel, #0d1117);
+    backdrop-filter: none;
+    overscroll-behavior: contain;
+    clip-path: none;
+  }
+  html.is-touch #org-edr-3d[data-panel-open] > .org-3d-panel { display: flex; }
+  /* Telón: un toque fuera del cajón lo cierra (llega al propio #org-edr-3d). */
+  html.is-touch #org-edr-3d[data-panel-open]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: rgba(0, 0, 0, .6);
+  }
+}
+/* Ficha de un equipo: en táctil reemplaza al edificio (no queda debajo, fuera de
+   la pantalla) y trae su propio «◂ Edificio». En escritorio el edificio se queda
+   arriba y la ficha va debajo, como siempre. */
+html.is-touch #org-edr > #org-edr-3d[hidden] { display: none; }
+html.is-touch #org-edr { position: relative; }
+html.is-touch #org-edr:has(> #org-edr-detail:not([hidden])) > .org-detail-back {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  top: 8px;
+  right: 0;
+  z-index: 2;
+  background: var(--bg-panel, #0d1117);
+}
+html.is-touch #org-edr-detail .org-dev-head { min-height: 44px; padding-right: 120px; flex-wrap: wrap; }
+/* Las filas de las tablas de la ficha se abren al tocarlas: la fila es el
+   objetivo, no la flechita de 10px. */
+html.is-touch tr.org-ev-main:has(.org-ev-toggle) td { height: 44px; }
+html.is-touch .org-dev-panels { overscroll-behavior-x: contain; }
+
+/* Log Management: fuente + «+ agregar filtro» en una fila, el filtro debajo; la
+   vista previa de la consulta y «Buscar» comparten fila. La × del filtro mide
+   44px de ancho. */
+html.is-touch #org-logmgmt:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+html.is-touch #org-logmgmt > .lm-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "src add" "flt flt";
+  align-items: end;
+  gap: 8px 10px;
+  width: 100%;
+  margin-bottom: 0;
+}
+html.is-touch #org-logmgmt .lm-field { grid-area: src; }
+html.is-touch #org-logmgmt #lm-add-filter { grid-area: add; align-self: end; }
+html.is-touch #org-logmgmt .lm-filters { grid-area: flt; }
+html.is-touch .lm-filter-row { grid-template-columns: minmax(0, 1fr) minmax(64px, 110px) minmax(0, 2fr) 44px; }
+html.is-touch .lm-filter-row > button { min-width: 44px; padding-left: 0; padding-right: 0; }
+html.is-touch #org-logmgmt > .lm-preview { flex: 1 1 200px; min-width: 0; margin: 0; display: flex; align-items: center; }
+html.is-touch #org-logmgmt > #lm-run { flex: none; }
+html.is-touch #org-logmgmt > .lm-results { width: 100%; margin-top: 0; }
+
+/* Threat Intel: el campo ya no pide 260px de mínimo (en 640px de ancho dejaba a
+   «Buscar» en otra fila). */
+html.is-touch .ti-field { min-width: 0; }
+html.is-touch .ti-controls { flex-wrap: nowrap; }
+
+/* Comunicación Interna: las pestañas de la sección y los filtros del correo
+   comparten el alto de la pantalla con la lista; menos aire entre ellos. El
+   correo abierto se queda a la vista mientras se scrollea la lista. */
+html.is-touch .comms-nav { padding: 0 0 6px; margin-bottom: 6px; }
+html.is-touch .comms-nav-item { padding: 4px 12px; }
+html.is-touch .email-controls { gap: 8px; margin-bottom: 8px; align-items: flex-end; }
+html.is-touch .email-field { min-width: 120px; }
+html.is-touch .email-list { min-width: 200px; }
+html.is-touch .email-row-subject,
+html.is-touch .email-row-meta { overflow-wrap: anywhere; }
+html.is-touch .email-detail {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  min-width: 0;
+  max-height: calc(var(--vh, 100vh) - var(--org-chrome, 112px) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.is-touch .news-controls { gap: 8px; margin-bottom: 8px; }
+html.is-touch .news-field { min-width: 120px; }
+html.is-touch .news-chip { padding: 4px 10px; }
+
+/* Organización en modo escritura (filtros de Log Management, indicador de
+   Threat Intel, filtros del correo y búsqueda de Newsletter): sin cabecera ni
+   pestañas; del formulario queda el campo en edición y su botón («Buscar»), y los
+   resultados esperan. El correo y Newsletter siguen filtrando la lista a la vista. */
+html.is-touch.is-writing #screen-org.screen {
+  bottom: auto;
+  height: var(--vvh, 100%);
+}
+html.is-touch.is-writing #screen-org .sub-head,
+html.is-touch.is-writing #screen-org .org-nav,
+html.is-touch.is-writing #screen-org .comms-nav,
+html.is-touch.is-writing #screen-org .ti-field > span,
+html.is-touch.is-writing #screen-org .ti-result,
+html.is-touch.is-writing #screen-org .lm-field,
+html.is-touch.is-writing #screen-org .lm-filter-row:not(:focus-within),
+html.is-touch.is-writing #screen-org #lm-add-filter,
+html.is-touch.is-writing #screen-org .lm-results,
+html.is-touch.is-writing #screen-org .email-field > span,
+html.is-touch.is-writing #screen-org #email-restore,
+html.is-touch.is-writing #screen-org .email-detail,
+html.is-touch.is-writing #screen-org .news-field > span,
+html.is-touch.is-writing #screen-org .news-chips {
+  display: none;
+}
+html.is-touch.is-writing #screen-org .org-body { padding: 4px 12px; border-top: 0; }
+html.is-touch.is-writing #screen-org .org-section { padding-top: 0; }
+html.is-touch.is-writing #screen-org .ti-controls,
+html.is-touch.is-writing #screen-org .email-controls,
+html.is-touch.is-writing #screen-org .news-controls { margin-bottom: 6px; }
+html.is-touch.is-writing #screen-org .lm-controls { margin-bottom: 0; }
+html.is-touch.is-writing #screen-org .email-list { max-width: none; }

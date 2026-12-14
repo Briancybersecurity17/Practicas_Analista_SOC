@@ -14,6 +14,8 @@
    - modo escritura (Tasks 8-12): clase `is-writing` mientras el foco está en un
      campo de texto largo y variable `--vvh` = alto visible sobre el teclado
      virtual (mobile.css oculta lo que sobra y deja el botón de acción a mano);
+   - Organización: botones del inventario del edificio 3D (cajón «Inventario»,
+     «↩ Vista general», «◂ Edificio» de la ficha); Atrás cierra el cajón primero;
    - registra el service worker (escritorio no registra nada).
    En escritorio con mouse el script no cambia nada: ni clases ni listeners.
 
@@ -145,7 +147,9 @@
                    ".iv-answer", ".exam-input", "#mon-case-detail textarea",
                    "#verdict-reason", "#d-cost",
                    "#tr-d-cost", "#tr-dec-why",
-                   "#mx-term-in", "#mx-answer", "#mx-dec-why", "#mx-rule-text"];
+                   "#mx-term-in", "#mx-answer", "#mx-dec-why", "#mx-rule-text",
+                   "#ti-input", "input.lm-filter-value", "#email-filter-sender",
+                   "#email-filter-recipient", "#news-search"];
   const isWriting = (el) => !!(el && el.matches && WRITING.some((s) => el.matches(s)));
   const vv = window.visualViewport;
   let hold = null;  // botón tocado al salir de un campo: el modo sigue hasta su click
@@ -243,8 +247,10 @@
     const dialogOpen = () => !!document.querySelector(DIALOGS);
     // Capas que Atrás cierra antes que nada, sin preguntar por texto sin
     // guardar: el selector de columna del pivoteo (se crea en console.js sin
-    // role=dialog) y la cola de alertas desplegable de #app.
-    const layerOpen = () => dialogOpen() || !!document.querySelector("#pivot-picker, #app[data-side-open]");
+    // role=dialog), la cola de alertas desplegable de #app y el inventario
+    // desplegable del edificio 3D de Organización.
+    const layerOpen = () => dialogOpen() ||
+      !!document.querySelector("#pivot-picker, #app[data-side-open], #org-edr-3d[data-panel-open]");
 
     /* Recarga (F5) o pestaña restaurada PARADA sobre una guarda: esa entrada
        quedó de la carga anterior y la de abajo pertenece a un documento ya
@@ -440,6 +446,83 @@
       document.addEventListener("focusin", (ev) => { if (isWriting(ev.target)) setSide(false); }, true);
       new MutationObserver(() => { if (app.hidden) setSide(false); })
         .observe(app, { attributes: true, attributeFilter: ["hidden"] });
+    }
+
+    /* Organización → Endpoint Security: el inventario (departamentos, o los
+       equipos del piso abierto) es una columna de 300px que junto al edificio no
+       cabe. mobile.css lo vuelve un cajón sobre el edificio; acá se crean los
+       botones («Inventario», «↩ Vista general» cuando hay un piso abierto) y
+       «◂ Edificio» de la ficha de un equipo. No se toca org-building.js: el
+       botón «Vista general» del cajón y el Esc de la ficha son los que ya
+       existen (se los toca con un click / un Escape sintético). Atrás cierra
+       primero el cajón; tocar un departamento, un equipo o «Vista general» del
+       cajón también lo cierra. */
+    const edr3d = document.querySelector("#org-edr-3d");
+    const orgPanel = document.querySelector("#org-3d-panel");
+    const edr = document.querySelector("#org-edr");
+    const edrDetail = document.querySelector("#org-edr-detail");
+    if (edr3d && orgPanel) {
+      const tools = document.createElement("div");
+      tools.className = "org-3d-tools";
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.id = "btn-org-panel-toggle";
+      toggle.className = "small";
+      toggle.textContent = "Inventario";
+      toggle.setAttribute("aria-controls", "org-3d-panel");
+      toggle.setAttribute("aria-expanded", "false");
+      const overview = document.createElement("button");
+      overview.type = "button";
+      overview.id = "btn-org-overview";
+      overview.className = "small";
+      overview.dataset.orgOverview = "1";
+      overview.textContent = "↩ Vista general";
+      tools.append(toggle, overview);
+      edr3d.insertBefore(tools, edr3d.firstChild);
+
+      const setPanel = (open) => {
+        edr3d.toggleAttribute("data-panel-open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.textContent = open ? "✕ Cerrar" : "Inventario";
+      };
+      toggle.addEventListener("click", () => setPanel(!edr3d.hasAttribute("data-panel-open")));
+      overview.addEventListener("click", () => {
+        const b = orgPanel.querySelector("[data-overview]");
+        if (b) b.click();
+      });
+      // El telón oscuro es el ::before de #org-edr-3d: un toque ahí llega a #org-edr-3d.
+      edr3d.addEventListener("click", (ev) => { if (ev.target === edr3d) setPanel(false); });
+      orgPanel.addEventListener("click", (ev) => {
+        if (ev.target.closest("[data-dept], [data-hostname], [data-overview]")) setTimeout(() => setPanel(false), 0);
+      });
+      // «↩ Vista general» solo tiene sentido con un piso abierto: el panel lo
+      // dibuja (data-overview) únicamente entonces.
+      const syncInDept = () => edr3d.toggleAttribute("data-in-dept", !!orgPanel.querySelector("[data-overview]"));
+      new MutationObserver(syncInDept).observe(orgPanel, { childList: true });
+      syncInDept();
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Escape" || dialogOpen() || !edr3d.hasAttribute("data-panel-open")) return;
+        setPanel(false);
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }, true);
+      // Cajón abierto y la sección se oculta (otra pestaña, otra pantalla, ficha
+      // de un equipo): Atrás no puede quedar cerrando un cajón que no se ve.
+      new MutationObserver(() => {
+        if (edr3d.hasAttribute("data-panel-open") && !edr3d.getClientRects().length) setPanel(false);
+      }).observe(document.querySelector("#screen-org") || document.body, {
+        attributes: true, subtree: true, attributeFilter: ["hidden"],
+      });
+    }
+    if (edr && edrDetail) {
+      const back = document.createElement("button");
+      back.type = "button";
+      back.id = "btn-org-detail-back";
+      back.className = "small ghost org-detail-back";
+      back.textContent = "◂ Edificio";
+      back.setAttribute("aria-label", "Volver al edificio");
+      back.addEventListener("click", pressEscape);
+      edr.insertBefore(back, edrDetail);
     }
 
     /* Incident Details: al terminar el playbook aparece la caja de cierre
