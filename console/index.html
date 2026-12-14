@@ -224,6 +224,20 @@
           construye solo, no hay nada que configurar acá.</p>
         <div id="progress-profile"></div>
       </section>
+
+      <section class="opt opt-wide" id="opt-transfer">
+        <h3>Progreso entre dispositivos</h3>
+        <p class="opt-why">Llevá tu progreso de la PC al celular o al
+          revés. Las API keys no viajan: se cargan de nuevo en cada
+          dispositivo.</p>
+        <div class="opt-choices opt-transfer-row">
+          <button type="button" class="opt-btn" id="opt-progress-export">Exportar progreso</button>
+          <button type="button" class="opt-btn" id="opt-progress-import">Importar progreso…</button>
+          <input type="file" id="opt-progress-file" accept=".zip" hidden>
+        </div>
+        <p class="opt-progress-status" id="opt-progress-status"
+           aria-live="polite"></p>
+      </section>
     </div>
     <p class="opt-note" id="opt-note"></p>
   </div>

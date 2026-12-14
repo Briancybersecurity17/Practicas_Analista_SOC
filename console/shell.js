@@ -1030,6 +1030,172 @@ function wireAICredentials() {
   });
 }
 
+/* ── Progreso entre dispositivos (versión móvil, 2026-12-14) ────────────
+ * Exportar baja un .zip con el progreso; Importar lo reemplaza tras un
+ * diálogo que dice qué se va a pisar. Las API keys no viajan (lo
+ * garantiza el server, acá solo se avisa).
+ *
+ * Los mensajes del server pueden traer nombres de archivo elegidos por
+ * quien armó el zip (`<`, `>`): TODO texto que viene del server va con
+ * textContent, jamás por innerHTML. hudConfirm ya hace lo mismo con su
+ * `message` (textContent), así que el cuerpo del diálogo es texto plano. */
+
+function setProgressStatus(text, isError) {
+  const el = q("#opt-progress-status");
+  if (!el) return;
+  el.textContent = text || "";
+  if (isError) el.dataset.state = "error";
+  else if (text) el.dataset.state = "ok";
+  else delete el.dataset.state;
+}
+
+function setProgressBusy(busy) {
+  for (const id of ["#opt-progress-export", "#opt-progress-import"]) {
+    const b = q(id);
+    if (b) b.disabled = !!busy;
+  }
+}
+
+/* `readAsDataURL` devuelve "data:<mime>;base64,<datos>": el server espera
+ * solo los datos, en base64 plano y sin saltos de línea (b64decode con
+ * validate=True). */
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(fr.error || new Error("lectura fallida"));
+    fr.onload = () => {
+      const url = String(fr.result || "");
+      resolve(url.slice(url.indexOf(",") + 1));
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function b64ToBlob(b64, mime) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+async function exportProgress() {
+  setProgressBusy(true);
+  setProgressStatus("Preparando el archivo…");
+  try {
+    const r = await api("/api/progress/export", {});
+    if (!r.ok) {
+      setProgressStatus(r.error || "No se pudo exportar el progreso.", true);
+      return;
+    }
+    const url = URL.createObjectURL(b64ToBlob(r.zip_b64, "application/zip"));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = r.filename;
+    a.hidden = true;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    setProgressStatus(`Progreso exportado: ${r.filename}.`);
+  } catch (e) {
+    setProgressStatus(`No se pudo exportar el progreso: ${e.message}`, true);
+  } finally {
+    setProgressBusy(false);
+  }
+}
+
+let progressTransferBusy = false;
+
+async function importProgress(file) {
+  // Un solo import a la vez: los botones se deshabilitan, pero un
+  // `change` del input puede llegar igual (arrastre, automatización).
+  if (progressTransferBusy) return;
+  progressTransferBusy = true;
+  setProgressBusy(true);
+  setProgressStatus("Leyendo el archivo…");
+  try {
+    const zip_b64 = await readFileAsBase64(file);
+
+    const info = await api("/api/progress/inspect", { zip_b64 });
+    if (!info.ok) {
+      setProgressStatus(info.error || "El archivo no es un respaldo válido.",
+                        true);
+      return;
+    }
+
+    // El server anida el resumen en `summary` y manda `cases` como la
+    // LISTA de ids de caso (no un conteo): se cuenta acá.
+    const sum = info.summary || info;
+    const nCases = Array.isArray(sum.cases) ? sum.cases.length
+      : (Number(sum.cases) || 0);
+    const nExams = Number(sum.exams_passed) || 0;
+    let message = `Vas a reemplazar tu progreso de este dispositivo por el `
+      + `del archivo (${sum.created_at}, ${sum.platform}): `
+      + `${nCases} casos, ${nExams} exámenes de módulo `
+      + `aprobados. Tu progreso actual se guarda en una copia de respaldo.`;
+    if (!nCases && !nExams) {
+      // Espacio y no "\n": .hud-confirm-msg colapsa los saltos de línea.
+      message += " Ojo: el archivo no trae casos ni exámenes aprobados.";
+    }
+    const ok = await hudConfirm({
+      eyebrow: "Confirmar acción",
+      title: "Importar progreso",
+      subtitle: "Reemplaza el progreso de este dispositivo",
+      message,
+      confirmLabel: "Importar",
+      cancelLabel: "Cancelar",
+    });
+    if (!ok) {
+      setProgressStatus("Importación cancelada. No se cambió nada.");
+      return;
+    }
+
+    setProgressStatus("Importando…");
+    const r = await api("/api/progress/import", { zip_b64, confirm: true });
+    if (!r.ok) {
+      setProgressStatus(r.error || "No se pudo importar el progreso.", true);
+      return;
+    }
+
+    // Lo que el shell cachea del progreso viejo: sin esto el mapa de
+    // Entrenamiento, la Academia y un examen a medias mostrarían el
+    // estado anterior al reemplazo.
+    SH.path = null;
+    SH.academia = null;
+    SH.openBlock = null;
+    SH.step = null;
+    SH.exercise = null;
+    SH.judge = null;
+    SH.exam = null;
+    await loadPath(true);
+    renderOptions();
+    // renderOptions no toca el estado de la sección: se escribe después.
+    setProgressStatus(`Progreso importado. Copia de respaldo: ${r.backup}.`);
+  } catch (e) {
+    setProgressStatus(`No se pudo importar el progreso: ${e.message}`, true);
+  } finally {
+    progressTransferBusy = false;
+    setProgressBusy(false);
+  }
+}
+
+function wireProgressTransfer() {
+  const exp = q("#opt-progress-export");
+  const imp = q("#opt-progress-import");
+  const file = q("#opt-progress-file");
+  if (!exp || !imp || !file) return;
+  exp.addEventListener("click", exportProgress);
+  imp.addEventListener("click", () => file.click());
+  file.addEventListener("change", async () => {
+    const f = file.files && file.files[0];
+    // Se limpia ya, no al final: elegir el MISMO archivo dos veces tiene
+    // que volver a disparar `change`.
+    file.value = "";
+    if (!f) return;
+    await importProgress(f);
+  });
+}
+
 /* Quitar una API key guardada (pedido de Brian, 2026-12-09). El borrado
  * del lado servidor YA existía: /api/options/ai-save con `key: ""` hace
  * `ai_credentials.save_key` → `data.pop(provider)` (verificado en la
@@ -8364,6 +8530,7 @@ async function bootShell() {
   wireLogMgmt();
   wireThreatIntel();
   wireAICredentials();
+  wireProgressTransfer();
   wireEmailSecurity();
   wireComms();
   wireNewsletter();
