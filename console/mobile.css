@@ -514,3 +514,197 @@ html.is-touch.is-writing #mon-case-detail .mon-case-close > button.primary {
   }
   html.is-touch .playbook-opt { padding: 6px 10px; }
 }
+
+/* ── Barrido en horizontal: Investigación (#app) (Task 11) ────────────────
+   Medido en 640×360, 800×360, 915×412 y 1280×800. El layout de escritorio
+   (columna de 268px + principal) y el apilado de hud.css bajo 900px
+   (barra + cola de 190px + principal) dejaban al principal con ~20px de alto
+   en 360px. Acá la barra superior se compacta y la cola de alertas pasa a un
+   panel desplegable que abre el botón «Cola» (lo crea mobile.js). */
+
+/* Barra superior y pestañas: compactas en todo táctil. */
+html.is-touch #app > .top { padding: 4px 10px; gap: 8px; min-width: 0; }
+html.is-touch #app > .top .brand { flex: none; white-space: nowrap; }
+html.is-touch #app .chips {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html.is-touch #app .chips::-webkit-scrollbar { display: none; }
+html.is-touch #app .chip { flex: none; }
+html.is-touch #app .top-right { flex: none; gap: 4px; }
+html.is-touch #app > .top button { min-width: 44px; }
+html.is-touch #app .tabs { gap: 4px; margin-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
+html.is-touch #app .tabs::-webkit-scrollbar { display: none; }
+html.is-touch #app .tab { padding: 4px 14px; flex: none; }
+html.is-touch #app .block-h { padding-top: 4px; padding-bottom: 4px; }
+
+/* Campos de una línea y selects: 44px de alto. */
+/* La cola y los activos pueden ser más largos que el alto: scrollea la columna
+   (en escritorio la placa recorta lo que no entra). */
+html.is-touch #app > .side { overflow-y: auto; overscroll-behavior: contain; }
+
+html.is-touch #app select,
+html.is-touch #app input:not([type="checkbox"]):not([type="radio"]) {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+/* Veredicto, checklist y filas del historial: la etiqueta/fila entera es el
+   objetivo, no la casilla de 13px. */
+html.is-touch #app .verdict-opt,
+html.is-touch #app .check-item,
+html.is-touch #app .hist-row {
+  display: flex;
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+}
+/* hud.css no define .verdict-*: sin esto el radio y su texto quedan en línea
+   (y con la altura del texto). Mismo aspecto que console.css. */
+html.is-touch #app .verdict-row { display: grid; gap: 6px; margin: 6px 0 8px; }
+html.is-touch #app .verdict-opt {
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--bg-input, #0d1117);
+  border: 1px solid var(--line, #262e3a);
+  font-size: 12.5px;
+}
+html.is-touch #app .verdict-opt:has(input:checked) { border-color: var(--accent, #4da3ff); }
+html.is-touch #app #verdict-reason { min-height: 60px; font-size: 12.5px; margin-bottom: 8px; }
+html.is-touch #app .verdict-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+html.is-touch #app .verdict-opt input,
+html.is-touch #app .check-item input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+}
+/* Fuentes del escenario: el enlace es un objetivo táctil, no una línea de 14px. */
+html.is-touch #app .src-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* «Ctrl+Enter» no existe sin teclado: Medir/Ejecutar ya son botones. */
+html.is-touch #btn-rule-measure ~ .hint-text { display: none; }
+
+/* Valores pivoteables de los resultados: tocar una celda es el gesto de la
+   investigación; con padding de escritorio la celda mide ~22px. */
+html.is-touch #app td.pivotable { padding-top: 9px; padding-bottom: 9px; }
+
+/* Investigar: lo que se usa más va primero. Con 244px de alto visibles, un
+   timeline largo empujaba el editor y Ejecutar fuera de la pantalla. */
+html.is-touch #app .panel[data-panel="invest"][data-active="true"] {
+  display: flex;
+  flex-direction: column;
+}
+html.is-touch #app .panel[data-panel="invest"] > .block { flex: none; }
+html.is-touch #app .panel[data-panel="invest"] > .block:has(#query) { order: 1; }
+html.is-touch #app .panel[data-panel="invest"] > .block:has(#results) { order: 2; }
+html.is-touch #app .panel[data-panel="invest"] > .block:has(#timeline) { order: 3; }
+html.is-touch #app .panel[data-panel="invest"] > .block:has(#history) { order: 4; }
+html.is-touch #app .panel[data-panel="invest"] > .block:has(#sources-avail) { order: 5; }
+/* Tabla de resultados: el alto máximo (46vh = 165px en 360px) dejaba ver 4
+   filas. Se acota al alto de pantalla menos el cromo (barra + pestañas +
+   cabecera del bloque), así con la tabla arriba del panel ocupa lo visible y
+   el encabezado sigue pegado (sticky) mientras se scrollean las filas. */
+html.is-touch #app .table-wrap {
+  max-height: max(120px, calc(var(--vh, 100vh) - 170px));
+}
+
+/* Cola y activos: panel desplegable (variante angosta). */
+html.is-touch #app .side-toggle,
+html.is-touch #app .side-close { display: none; }
+@media (max-width: 1000px), (max-height: 480px) {
+  html.is-touch #app.screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "top" "main";
+    gap: 6px;
+    padding: 6px;
+  }
+  html.is-touch #app .side-toggle { display: inline-flex; align-items: center; }
+  html.is-touch #app > .side {
+    display: none;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    width: min(320px, 82vw);
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html.is-touch #app[data-side-open] > .side { display: flex; }
+  html.is-touch #app[data-side-open]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgba(0, 0, 0, .6);
+  }
+  html.is-touch #app .side-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    min-width: 44px;
+    margin: 4px 6px 0 0;
+  }
+}
+
+/* Investigación en modo escritura: veredicto del ticket (#verdict-reason) y
+   costo del error de la matriz (#d-cost). Del bloque en edición queda el
+   campo, TP/FP en una fila (en el ticket) y el botón de acción pegado abajo del
+   área visible (sticky): con ~150px sobre el teclado no entra todo a la vez, y
+   lo que sobra scrollea por detrás. Los selects de la matriz siguen con su
+   valor; solo se ocultan mientras se escribe. */
+html.is-touch.is-writing #app .block:has(#verdict-reason) > .block-h,
+html.is-touch.is-writing #app #drill-form-block > .block-h,
+html.is-touch.is-writing #app #ticket-progress > .prose,
+html.is-touch.is-writing #app #verdict-meta,
+html.is-touch.is-writing #app label[for="d-cost"],
+html.is-touch.is-writing #app #drill-form .tl-form > div:not(.editor-bar):not(:has(#d-cost)) {
+  display: none;
+}
+html.is-touch.is-writing #app #verdict-reason,
+html.is-touch.is-writing #app #d-cost {
+  height: 56px;
+  min-height: 56px;
+  margin-bottom: 4px;
+}
+html.is-touch.is-writing #app .verdict-row {
+  grid-template-columns: 1fr 1fr;
+  margin: 0 0 4px;
+}
+html.is-touch.is-writing #app .verdict-opt { padding: 2px 8px; font-size: 11.5px; }
+html.is-touch.is-writing #app .verdict-actions,
+html.is-touch.is-writing #app #drill-form .editor-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 0;
+  padding: 2px 0;
+  background: var(--bg-panel, var(--bg, #0d1117));
+}
+/* El navegador, al enfocar un campo, lo trae a la vista sin contar la barra
+   sticky: scroll-padding deja el campo entero por encima de ella. */
+html.is-touch.is-writing #app .panel { scroll-padding-bottom: 52px; }
+
+/* Selector de columna del pivoteo: con 10+ columnas de 44px se pasaba de los
+   360px de alto (arriba, fuera de pantalla). Se acota y scrollea. */
+html.is-touch .pivot-picker {
+  box-sizing: border-box;
+  bottom: 8px;
+  width: min(560px, calc(100vw - 16px));
+  max-width: none;
+  max-height: calc(var(--vh, 100vh) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 12px;
+}
+html.is-touch .pivot-picker-sub { margin: 2px 0 6px; }
+html.is-touch .pivot-picker-list { gap: 4px; margin-bottom: 6px; }

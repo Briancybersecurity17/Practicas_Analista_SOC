@@ -81,7 +81,8 @@
      acción (Ejecutar / Guardar / Enviar) arriba del teclado. `--vvh` es el
      alto que el teclado deja libre (visualViewport; innerHeight si no hay). */
   const WRITING = ["#query", "#tr-query", "#rule", "#tr-rule-text", "#report", "#teacher-input",
-                   ".iv-answer", ".exam-input", "#mon-case-detail textarea"];
+                   ".iv-answer", ".exam-input", "#mon-case-detail textarea",
+                   "#verdict-reason", "#d-cost"];
   const isWriting = (el) => !!(el && el.matches && WRITING.some((s) => el.matches(s)));
   const vv = window.visualViewport;
   let hold = null;  // botón tocado al salir de un campo: el modo sigue hasta su click
@@ -177,6 +178,10 @@
 
     const hasGuard = () => !!(history.state && history.state.soc === "guard");
     const dialogOpen = () => !!document.querySelector(DIALOGS);
+    // Capas que Atrás cierra antes que nada, sin preguntar por texto sin
+    // guardar: el selector de columna del pivoteo (se crea en console.js sin
+    // role=dialog) y la cola de alertas desplegable de #app.
+    const layerOpen = () => dialogOpen() || !!document.querySelector("#pivot-picker, #app[data-side-open]");
 
     /* Recarga (F5) o pestaña restaurada PARADA sobre una guarda: esa entrada
        quedó de la carga anterior y la de abajo pertenece a un documento ya
@@ -290,7 +295,7 @@
 
     async function onBack() {
       // Con un diálogo abierto Atrás solo lo cierra: no se pregunta nada.
-      if (!dialogOpen() && unsavedField()) {
+      if (!layerOpen() && unsavedField()) {
         const ta = unsavedField();
         if (document.activeElement === ta) ta.blur();  // sin teclado detrás del diálogo
         // Mientras el diálogo está abierto Atrás sigue atrapado en la app.
@@ -319,6 +324,60 @@
       attributes: true, subtree: true, attributeFilter: ["hidden", "data-screen"],
     });
     sync();
+
+    /* Investigación (#app): la cola de alertas y los activos viven en una
+       columna que en pantallas angostas no cabe junto al principal. mobile.css
+       la vuelve un panel desplegable; el botón «Cola» (y el ✕ del panel) se
+       crean acá para que el escritorio no los tenga. Atrás/Esc cierra el panel
+       antes que nada, y tocar una alerta o un activo lo cierra. */
+    const app = document.querySelector("#app");
+    const side = app && app.querySelector(":scope > .side");
+    const topRight = app && app.querySelector(".top-right");
+    if (side && topRight) {
+      side.id = side.id || "app-side";
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.id = "btn-side-toggle";
+      toggle.className = "small ghost side-toggle";
+      toggle.textContent = "Cola";
+      toggle.setAttribute("aria-controls", side.id);
+      toggle.setAttribute("aria-expanded", "false");
+      topRight.insertBefore(toggle, topRight.firstChild);
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "small ghost side-close";
+      close.textContent = "✕";
+      close.setAttribute("aria-label", "Cerrar la cola de alertas");
+      side.insertBefore(close, side.firstChild);
+
+      const setSide = (open) => {
+        app.toggleAttribute("data-side-open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+      };
+      toggle.addEventListener("click", () => setSide(!app.hasAttribute("data-side-open")));
+      close.addEventListener("click", () => setSide(false));
+      // El telón oscuro es el ::before de #app: un toque ahí llega a #app.
+      app.addEventListener("click", (ev) => { if (ev.target === app) setSide(false); });
+      side.addEventListener("click", (ev) => {
+        if (ev.target.closest(".alert-card, .asset")) setTimeout(() => setSide(false), 0);
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Escape" || dialogOpen()) return;
+        // Primero lo de más arriba: el selector de columna (z-index 60) y
+        // después la cola (50). Sin esto el Esc seguiría hasta el menú.
+        const picker = document.querySelector("#pivot-picker");
+        if (picker) picker.remove();
+        else if (app.hasAttribute("data-side-open")) setSide(false);
+        else return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }, true);
+      // Al empezar a escribir la cola se cierra (mobile.css oculta #app > .side
+      // en escritura, pero el telón y el atributo no deben quedar colgados).
+      document.addEventListener("focusin", (ev) => { if (isWriting(ev.target)) setSide(false); }, true);
+      new MutationObserver(() => { if (app.hidden) setSide(false); })
+        .observe(app, { attributes: true, attributeFilter: ["hidden"] });
+    }
 
     /* Incident Details: al terminar el playbook aparece la caja de cierre
        (TP/FP, justificación, «Cerrar caso») debajo de los datos de la alerta.
