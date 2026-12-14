@@ -67,12 +67,42 @@
   document.addEventListener("DOMContentLoaded", () => {
     const GUARD = { soc: "guard" };
     const DIALOGS = '[role="dialog"]:not([hidden])';
-    const WATCHED = ["#report", "#rule"];  // texto largo que Atrás no puede tirar
+    // Texto que Atrás no puede tirar: informe, regla Sigma y justificación del
+    // veredicto del ticket.
+    const WATCHED = ["#report", "#rule", "#verdict-reason"];
     let busy = 0;          // popstate en curso: el observer no reconcilia
     let silentPops = 0;    // history.back() propios: su popstate no es del usuario
 
     const hasGuard = () => !!(history.state && history.state.soc === "guard");
     const dialogOpen = () => !!document.querySelector(DIALOGS);
+
+    /* Recarga (F5) o pestaña restaurada PARADA sobre una guarda: esa entrada
+       quedó de la carga anterior y la de abajo pertenece a un documento ya
+       descartado. Hacer history.back() desde ahí sería una navegación completa
+       (segunda carga de la app, estado perdido). Se la vuelve una entrada común
+       con replaceState ANTES del primer sync: no se navega, y sync() empuja una
+       guarda nueva (de este documento) cuando la pantalla restaurada la pida. */
+    if (hasGuard()) history.replaceState(null, "");
+
+    /* Chrome salta, al volver, las entradas que la página empuja sin gesto del
+       usuario: una guarda sin activación dejaría a Atrás salir de la app. Se
+       espera al primer toque/tecla para empujarla. */
+    const activated = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+    let waitingGesture = false;
+    const GESTURES = ["pointerup", "touchend", "click", "keydown"];
+    function onGesture() {
+      setTimeout(() => {
+        if (!activated()) return;
+        GESTURES.forEach((t) => document.removeEventListener(t, onGesture, true));
+        waitingGesture = false;
+        sync();
+      }, 0);
+    }
+    function waitForGesture() {
+      if (waitingGesture) return;
+      waitingGesture = true;
+      GESTURES.forEach((t) => document.addEventListener(t, onGesture, true));
+    }
 
     /* Con la pantalla en splash Esc no hace nada: una guarda ahí dejaría a
        Atrás inerte, sin poder salir de la app. El menú raíz tampoco la lleva. */
@@ -87,6 +117,7 @@
       if (busy || silentPops) return;
       const need = needsGuard(), has = hasGuard();
       if (need && !has) {
+        if (!activated()) { waitForGesture(); return; }
         history.pushState(GUARD, "");
       } else if (!need && has) {
         silentPops++;
