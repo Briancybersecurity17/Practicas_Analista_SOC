@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consola SOC — servidor apagado</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050212;
+    color: #d6e4f0;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px;
+  }
+  main {
+    width: 100%; max-width: 640px;
+    background: #0d0620;
+    border: 1px solid #0b7fb5;
+    border-radius: 8px;
+    padding: 20px 24px;
+  }
+  h1 { margin: 0 0 8px; font-size: 20px; color: #1fc8ff; letter-spacing: .02em; }
+  p { margin: 8px 0; }
+  ol { margin: 8px 0 14px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    display: block; margin: 6px 0;
+    background: #040f1f; color: #1fc8ff;
+    border: 1px solid #0a2e44; border-radius: 4px;
+    padding: 8px 10px;
+    font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace;
+    overflow-x: auto; white-space: pre;
+  }
+  button {
+    min-height: 48px; padding: 0 24px;
+    background: #0a2e44; color: #1fc8ff;
+    border: 1px solid #1fc8ff; border-radius: 6px;
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button:active { background: #0b7fb5; color: #050212; }
+</style>
+</head>
+<body>
+<main>
+  <h1>El servidor de la consola no está corriendo</h1>
+  <p>La app está instalada, pero no encuentra el servidor local. Arrancalo así:</p>
+  <ol>
+    <li>Abrí <strong>Termux</strong> y corré:
+      <code>bash ~/Practicas_Analista_SOC/scripts/android/start-soc.sh</code>
+    </li>
+    <li>O tocá el widget <strong>start-soc</strong> de la pantalla de inicio.</li>
+    <li>Cuando Termux diga que el server está listo, volvé acá y tocá Reintentar.</li>
+  </ol>
+  <button type="button" onclick="location.reload()">Reintentar</button>
+</main>
+</body>
+</html>

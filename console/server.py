@@ -3336,7 +3336,19 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # Tarjeta "Campos del lab" (catálogo derivado de
           # schema/mappings, boceto aprobado 2026-11-13) — SVG propio,
           # no imagen de Brian.
-          "/img/ref-fields.svg": "img/ref-fields.svg"}
+          "/img/ref-fields.svg": "img/ref-fields.svg",
+          # PWA en Android (plan version-movil Task 6): manifest, service
+          # worker (en la raíz para que su scope sea "/"), página offline
+          # e íconos. El SW nunca toca /api/* (ver sw.js).
+          "/manifest.webmanifest": "manifest.webmanifest",
+          "/sw.js": "sw.js", "/offline.html": "offline.html",
+          "/img/pwa-192.png": "img/pwa-192.png",
+          "/img/pwa-512.png": "img/pwa-512.png",
+          "/img/pwa-maskable-512.png": "img/pwa-maskable-512.png"}
+
+# mimetypes no conoce .webmanifest en todas las plataformas (en Windows
+# depende del registro): sin este tipo Chrome no lo toma como manifest.
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 # ◆ Academia — assets del personaje (plan Task 5): el GIF animado y su
 # PNG hermano (prefers-reduced-motion) viven en training/academy/img/
