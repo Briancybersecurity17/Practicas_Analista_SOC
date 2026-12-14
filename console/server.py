@@ -50,6 +50,7 @@ Solo stdlib: sin Flask, sin npm, sin build. Escucha únicamente en loopback.
 
 import base64
 import binascii
+import ipaddress
 import json
 import mimetypes
 import os
@@ -2215,11 +2216,46 @@ def api_progress_export(_payload):
             "zip_b64": base64.b64encode(data).decode("ascii")}
 
 
+_SCENARIO_ID_RE = re.compile(r"SC-\d{3}")
+
+
+def _bundle_scenario_error(data):
+    """None si el `current-scenario.json` del zip (si trae uno) es del
+    mismo formato que lee `current_scenario.read` y apunta a un caso que
+    existe en esta versión; si no, el mensaje. Sólo lista nombres de
+    carpeta de scenarios/ (nunca abre un archivo del caso). Un zip que no
+    valida se deja pasar: lo rechaza progress_bundle con su propio error."""
+    try:
+        raw = progress_bundle._validate(data)["files"].get(
+            current_scenario.POINTER_NAME)
+    except progress_bundle.BundleError:
+        return None
+    if raw is None:
+        return None
+    try:
+        pointer = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        pointer = None
+    if not isinstance(pointer, dict):
+        return "El respaldo trae un puntero de caso con formato inválido."
+    sid = pointer.get("scenario")
+    if sid is None:
+        return None            # "sin caso": read() devuelve None y Lab usa SC-001
+    if not isinstance(sid, str) or _SCENARIO_ID_RE.fullmatch(sid) is None:
+        return "El respaldo trae un puntero de caso con formato inválido."
+    if not any(SCENARIOS_DIR.glob(f"{sid}-*")):
+        return "El respaldo apunta a un caso que no existe en esta versión."
+    return None
+
+
 def api_progress_inspect(payload):
     """Resumen de un .zip sin escribir nada (la pantalla de confirmación)."""
     data, err = _zip_from_payload(payload)
     if err is not None:
         return err
+    err = _bundle_scenario_error(data)
+    if err is not None:
+        return {"ok": False, "error": err}
     try:
         return {"ok": True, "summary": progress_bundle.inspect_bundle(data)}
     except progress_bundle.BundleError as e:
@@ -2235,6 +2271,9 @@ def api_progress_import(payload):
     data, err = _zip_from_payload(payload)
     if err is not None:
         return err
+    err = _bundle_scenario_error(data)
+    if err is not None:
+        return {"ok": False, "error": err}
     try:
         result = progress_bundle.apply_bundle(
             PROGRESS, data, PROGRESS.parent / "backups")
@@ -3311,6 +3350,59 @@ for _p in sorted(ACADEMY_IMG.glob("*")):
             f"../training/academy/img/{_p.name}"
 
 
+# ── Guard de Host/Origin (CSRF y DNS rebinding) ──────────────────────
+# El server no tiene login: lo protege estar en loopback. Pero una página
+# cualquiera que el usuario visite puede (a) mandar un POST "simple"
+# (text/plain) a http://127.0.0.1:8099/api/... sin preflight, y (b) con DNS
+# rebinding hacer que su dominio resuelva a 127.0.0.1 y leer las respuestas.
+# Ambos se cortan mirando las cabeceras que el navegador no deja falsear.
+
+def _host_name(host):
+    """Hostname de un header Host (sin puerto, en minúsculas), o None."""
+    host = host.strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        return host[1:end] if end > 0 else None
+    if host.count(":") == 1:
+        host = host.split(":")[0]
+    return host or None
+
+
+def _host_allowed(host):
+    name = _host_name(host)
+    if name is None:
+        return False
+    if name == "localhost" or name.endswith(".localhost"):
+        return True
+    try:
+        ipaddress.ip_address(name)   # un literal IP no se puede rebindear
+        return True
+    except ValueError:
+        return False
+
+
+def _request_allowed(headers, post):
+    """None si el request puede seguir; si no, el mensaje del 403.
+
+    Host: `localhost`, `*.localhost` o un literal IP (IPv4 / [v6]); un
+    dominio se rechaza (rebinding necesita uno). Sin Host se permite
+    (HTTP/1.0, tests). Sólo en POST: si viene Origin, su host:puerto tiene
+    que ser el del Host; y `Sec-Fetch-Site: cross-site` se rechaza. Sin
+    Origin se permite (fetch same-origin de motores viejos, curl, tests).
+    """
+    host = headers.get("Host")
+    if host is not None and not _host_allowed(host):
+        return "Host no permitido."
+    if post:
+        origin = headers.get("Origin")
+        if origin is not None:
+            if host is None or urlparse(origin).netloc.lower() != host.strip().lower():
+                return "Origen no permitido."
+        if (headers.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
+            return "Origen no permitido."
+    return None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "SOCSim/1.0"
 
@@ -3354,7 +3446,17 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         self._send(code, dumps(obj), "application/json; charset=utf-8")
 
+    def _blocked(self, post):
+        """403 si el Host/Origin no es de la consola (ver _request_allowed)."""
+        err = _request_allowed(self.headers, post)
+        if err is None:
+            return False
+        self._json(403, {"ok": False, "error": err})
+        return True
+
     def do_GET(self):
+        if self._blocked(False):
+            return
         path = urlparse(self.path).path
 
         if path in ROUTES:
@@ -3402,6 +3504,9 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError) as e:
             return self._json(400, {"ok": False,
                                     "error": f"Body ilegible: {e}"})
+
+        if self._blocked(True):
+            return
 
         handler = ROUTES.get(path)
         if handler is None:
