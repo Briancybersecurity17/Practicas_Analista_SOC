@@ -50,6 +50,11 @@
 const api = (path, payload) => window.SOCConsole.api(path, payload);
 const q = (sel) => document.querySelector(sel);
 const qq = (sel) => Array.from(document.querySelectorAll(sel));
+/* En táctil, enfocar un campo de texto abre el teclado y tapa lo que hay que
+   leer: ahí el foco automático no se pone (lo decide el toque). */
+const focusText = (el, opts) => {
+  if (!document.documentElement.classList.contains("is-touch")) el.focus(opts);
+};
 
 function node(tag, cls, text) {
   const n = document.createElement(tag);
@@ -431,7 +436,7 @@ async function runOnboarding() {
   await new Promise((resolve) => {
     overlay.querySelector("#ob-btn-intro").addEventListener("click", () => {
       obShow("preguntas");
-      q("#ob-name").focus();
+      focusText(q("#ob-name"));
     });
 
     // Las 5 respuestas son obligatorias: el botón se habilita recién
@@ -3469,7 +3474,7 @@ function resetTeacherReview(focusInput) {
   TEACHER.reviewSid = null;
   q("#teacher-review-banner").hidden = true;
   q("#teacher-review-sid").textContent = "";
-  if (focusInput) q("#teacher-input").focus({ preventScroll: true });
+  if (focusInput) focusText(q("#teacher-input"), { preventScroll: true });
 }
 
 async function openTeacherChat() {
@@ -3492,7 +3497,7 @@ async function openTeacherChat() {
     renderTeacherMessages(r.session ? (r.session.teacher_chat || []) : []);
   }
   q("#teacher-overlay").hidden = false;
-  q("#teacher-input").focus({ preventScroll: true });
+  focusText(q("#teacher-input"), { preventScroll: true });
 
   // Aviso proactivo post-cierre (docs/superpowers/specs/
   // 2026-11-05-perfil-aprendizaje-design.md §4) -- se entrega UNA sola
@@ -5631,7 +5636,7 @@ function renderMixedTerm(item) {
   const out = q(".ac-term-out");
   if (out) out.textContent = MIXED.hist.join("\n");
   const input = q("#mx-term-in");
-  if (input) input.focus({ preventScroll: true });
+  if (input) focusText(input, { preventScroll: true });
 }
 
 /* ── Práctica Sigma: la vista (spec B6 §7 · Task 12) ───────────────────

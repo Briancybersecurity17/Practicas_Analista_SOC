@@ -187,6 +187,20 @@ html.is-touch.is-writing #tr-rule-text {
   height: calc(var(--vvh, 100vh) - 76px);
   min-height: 56px;
 }
+/* La nota de la barra («El veredicto sale de la medición») caía a una segunda
+   fila de 44px y la barra pegada pasaba de 52px: en escritura se calla. */
+html.is-touch.is-writing #screen-training .tr-scaffold-tag { display: none; }
+/* Drill (costo del error) y decisión (justificación): de la forma queda el
+   campo; las filas de opciones (ya elegidas) esperan al desenfocar. */
+html.is-touch.is-writing #tr-drill .tr-field:not(:has(#tr-d-cost)),
+html.is-touch.is-writing #tr-decision .tr-field:not(:has(#tr-dec-why)) {
+  display: none;
+}
+html.is-touch.is-writing #tr-d-cost,
+html.is-touch.is-writing #tr-dec-why {
+  height: 56px;
+  min-height: 56px;
+}
 html.is-touch.is-writing #screen-training .tr-actions {
   position: sticky;
   bottom: 0;
@@ -216,8 +230,10 @@ html.is-touch.is-writing .teacher-sheet {
 html.is-touch.is-writing .teacher-review {
   display: none;
 }
+/* Con ~150px de alto el título y el ✕ se llevaban 48px de los mensajes: la
+   cabecera sale mientras se escribe (vuelve al desenfocar; Atrás también cierra). */
 html.is-touch.is-writing .teacher-head {
-  padding: 2px 14px;
+  display: none;
 }
 html.is-touch.is-writing .teacher-messages {
   flex: 1 1 auto;
@@ -708,3 +724,228 @@ html.is-touch .pivot-picker {
 }
 html.is-touch .pivot-picker-sub { margin: 2px 0 6px; }
 html.is-touch .pivot-picker-list { gap: 4px; margin-bottom: 6px; }
+
+/* ── Barrido en horizontal: Entrenamiento, Academia, Referencias, Onboarding,
+   Profesor (Task 12a). Medido en 640×360, 800×360, 915×412 y 1280×800 con
+   SOCMobile.auditLayout() (ya con la revisión de recortes y de capas fuera del
+   alto) y screenshots. */
+
+/* Entrenamiento: la cabecera de escritorio (título de 24px, márgenes de 22px y
+   40px abajo) se comía un tercio de la pantalla. Una sola fila compacta; el
+   contador de pasos solo cabe desde 760px (el mapa ya cuenta por bloque). */
+html.is-touch .tr-wrap { padding: 8px 16px; }
+html.is-touch #screen-training .sub-head { gap: 8px; padding-bottom: 6px; margin-bottom: 8px; }
+html.is-touch .sub-head h2.tr-crumb { font-size: 18px; }
+html.is-touch .tr-progress { font-size: 11px; }
+@media (max-width: 759px) {
+  html.is-touch .tr-progress { display: none; }
+  html.is-touch #btn-tr-resume-top { margin-left: auto; }
+}
+/* Regla Sigma: 14 filas (309px) eran más que la pantalla; al enfocar el campo
+   el modo escritura le da el alto del teclado. */
+html.is-touch #tr-rule-text { height: 132px; min-height: 0; }
+html.is-touch #tr-query { height: 112px; min-height: 0; }
+
+/* Hojas de Referencias y Academia (.ref-overlay): menos aire arriba y abajo,
+   cabecera pegada y compacta (el banner de la Academia ocupaba 140px), título
+   que se achica en vez de empujar el ✕ fuera de la pantalla. */
+html.is-touch .ref-sheet { margin: 6px 0; }
+html.is-touch .ref-head { gap: 8px; padding: 6px 12px; }
+html.is-touch .ac-sheet .ref-head { min-height: 56px; }
+html.is-touch .ref-head h2.ref-crumb {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+  padding: 6px 10px;
+}
+html.is-touch .ref-head > button,
+html.is-touch .ref-head > .ac-mode { flex: none; }
+html.is-touch .ref-body { padding: 10px 12px 14px; }
+/* Junior/Avanzado: la etiqueta entera (44px) es el objetivo, no la píldora de 19px. */
+html.is-touch .ac-mode { padding: 0; gap: 0; }
+html.is-touch .ac-mode .ac-pill span {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 12px;
+}
+html.is-touch .ac-notes { top: 68px; }
+/* Sin esto la columna implícita del overlay crece hasta el ancho mínimo de la
+   cabecera (688px en la ficha de la Academia) y la hoja se sale de la pantalla:
+   la columna se acota al ancho visible. Vale también para el Profesor. */
+html.is-touch .ref-overlay,
+html.is-touch .teacher-overlay { grid-template-columns: minmax(0, 1fr); }
+/* Opciones de la práctica (radios): la etiqueta entera es el objetivo. */
+html.is-touch .ac-opts label { min-height: 44px; box-sizing: border-box; align-items: center; }
+html.is-touch .ac-opts input { width: 20px; height: 20px; flex: none; }
+
+/* Migas de la cabecera: con 2-3 tramos (Academia ▸ Ejercicios ▸ Nivel 1) cada
+   uno quedaba en 3 letras y «…». En táctil se muestra solo el tramo actual; el
+   camino de vuelta son los botones «←» del cuerpo. Con un solo tramo (la raíz)
+   se queda el título. */
+html.is-touch .ref-head h2.ref-crumb > .ref-crumb-root:not(:only-child),
+html.is-touch .ref-head h2.ref-crumb > .ref-crumb-sep { display: none; }
+/* ✕ de las hojas y de la ventana de Notas: 44px de ancho además de alto. */
+html.is-touch .ref-head > button,
+html.is-touch .ac-notes-head button,
+html.is-touch .ac-notes-foot button { min-width: 44px; }
+html.is-touch .ac-notes-foot button { min-height: 44px; }
+html.is-touch .ac-notes-body { max-height: calc(var(--vh, 100vh) - 190px); }
+
+/* Terminal de niveles de la Academia: la línea de comando mide 44px. */
+html.is-touch .ac-term-in { min-height: 44px; box-sizing: border-box; }
+html.is-touch .ac-answer { min-height: 44px; box-sizing: border-box; }
+html.is-touch #mx-rule-text { height: 132px; min-height: 0; }
+html.is-touch #mx-dec-why { min-height: 0; }
+html.is-touch .ac-term-line { align-items: center; }
+
+/* Academia en modo escritura (terminal de niveles, respuesta corta, justificación
+   y regla de la práctica Sigma): sin cabecera ni enunciado, queda el campo y su
+   botón (Ejecutar / Verificar / Responder / Medir) a la vista sobre el teclado.
+   El enunciado se vuelve a leer al desenfocar. En la terminal el historial de
+   comandos se acota y scrollea. */
+html.is-touch.is-writing #academia-overlay {
+  bottom: auto;
+  height: var(--vvh, 100%);
+}
+html.is-touch.is-writing #academia-overlay .ref-sheet { margin: 0; }
+html.is-touch.is-writing #academia-overlay .ref-head,
+html.is-touch.is-writing #academia-body .ac-sec,
+html.is-touch.is-writing #academia-body .ac-teach,
+html.is-touch.is-writing #academia-body .ac-jun-invite,
+html.is-touch.is-writing #academia-body .ac-cmds,
+html.is-touch.is-writing #academia-body .mx-hint,
+html.is-touch.is-writing #academia-body .mx-fb,
+html.is-touch.is-writing #academia-body .ac-verdict,
+html.is-touch.is-writing #academia-body #mx-rule-act,
+html.is-touch.is-writing #academia-body .ac-actions:has([data-mx-sec-back]) {
+  display: none;
+}
+html.is-touch.is-writing #academia-overlay .ref-body { padding: 4px 8px; }
+html.is-touch.is-writing #academia-body .ac-term { margin: 0 0 4px; padding: 6px 10px; }
+html.is-touch.is-writing #academia-body .ac-term-out {
+  max-height: calc(var(--vvh, 100vh) - 128px);
+  overflow-y: auto;
+  margin-bottom: 4px;
+}
+html.is-touch.is-writing #mx-rule-text { height: calc(var(--vvh, 100vh) - 76px); min-height: 56px; }
+html.is-touch.is-writing #mx-dec-why { height: calc(var(--vvh, 100vh) - 76px); min-height: 56px; }
+html.is-touch.is-writing #academia-body .ac-answer { margin-bottom: 4px; }
+html.is-touch.is-writing #academia-body .ac-actions:has([data-mx-judge], [data-mx-run]) {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 2px 0;
+  background: var(--bg-panel, var(--bg, #0d1117));
+}
+
+/* Referencias: el carrusel de nivel 1 medía 336px de stage + 300px por tarjeta;
+   en 360px de alto la tarjeta central quedaba cortada. En pantallas bajas se
+   achica todo para que el carrusel entre junto a la cabecera. */
+@media (max-height: 480px) {
+  html.is-touch .ref-carousel { gap: 8px; margin: 0 auto 8px; }
+  html.is-touch .ref-carousel-stage { height: 234px; }
+  html.is-touch .ref-carousel-card { width: 292px; height: 222px; padding: 12px 12px 10px; gap: 4px; }
+  html.is-touch .ref-carousel-img { width: 72px; height: 72px; }
+  html.is-touch .ref-carousel-card.is-center .ref-carousel-img { width: 88px; height: 88px; }
+  html.is-touch .ref-carousel-card.is-center .ref-carousel-label { font-size: 15px; }
+  html.is-touch .ref-carousel-desc { max-width: 264px; font-size: 11px; line-height: 1.4; }
+  html.is-touch .ref-go { width: 30px; height: 30px; font-size: 15px; }
+}
+html.is-touch .ref-carousel-arrow { flex: 0 0 44px; width: 44px; height: 44px; }
+
+/* Onboarding del profesor: la fila de escritorio mide 757px (card + piso del
+   retrato) y el overlay no scrollea. En pantallas bajas se quita el retrato y la
+   punta, la card ocupa el ancho y las cinco preguntas van en dos columnas; el
+   overlay scrollea si igual no entra (con el teclado abierto). No hay botón de
+   cerrar ni de saltar (el onboarding es obligatorio): Atrás queda inerte, igual
+   que Esc. */
+html.is-touch #onboarding-overlay { overflow-y: auto; overscroll-behavior: contain; }
+html.is-touch #onboarding-overlay .ob-row { margin: auto; }
+html.is-touch .ob-step input,
+html.is-touch .ob-step select { min-height: 44px; box-sizing: border-box; }
+@media (max-height: 480px) {
+  html.is-touch #onboarding-overlay { padding: 8px 12px; align-items: start; }
+  html.is-touch .ob-row { width: min(680px, 100%); min-height: 0; padding-bottom: 0; }
+  html.is-touch .ob-portrait,
+  html.is-touch .ob-tail { display: none; }
+  html.is-touch .ob-bubble { flex: 1 1 auto; min-width: 0; }
+  html.is-touch .ob-kicker { margin: 8px 0 6px; padding: 0 20px 6px; }
+  html.is-touch .ob-step { padding: 0 20px 10px; }
+  html.is-touch .ob-step h2 { font-size: 20px; margin-bottom: 4px; }
+  html.is-touch .ob-step p { margin-bottom: 10px; font-size: 14px; line-height: 1.5; }
+  html.is-touch .ob-step label { margin: 4px 0 3px; }
+  html.is-touch .ob-step .primary { margin-top: 8px; }
+  html.is-touch .ob-step[data-ob-step="preguntas"]:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  html.is-touch .ob-step[data-ob-step="preguntas"] > h2 { grid-column: 1 / -1; }
+  html.is-touch .ob-step label[for="ob-name"] { grid-area: 2 / 1; }
+  html.is-touch #ob-name { grid-area: 3 / 1; }
+  html.is-touch .ob-step label[for="ob-exp"] { grid-area: 2 / 2; }
+  html.is-touch #ob-exp { grid-area: 3 / 2; }
+  html.is-touch .ob-step label[for="ob-siem"] { grid-area: 4 / 1; }
+  html.is-touch #ob-siem { grid-area: 5 / 1; }
+  html.is-touch .ob-step label[for="ob-fear"] { grid-area: 4 / 2; }
+  html.is-touch #ob-fear { grid-area: 5 / 2; }
+  html.is-touch .ob-step label[for="ob-goal"] { grid-area: 6 / 1; }
+  html.is-touch #ob-goal { grid-area: 7 / 1; }
+  html.is-touch .ob-step[data-ob-step="preguntas"] > .ob-actions { grid-area: 6 / 2 / 8 / 3; align-self: end; margin-top: 0; }
+}
+
+/* Profesor de IA: la hoja se acota al alto visible; la cabecera y el formulario
+   quedan fijos y solo scrollea la conversación (antes scrolleaba el overlay
+   entero y el campo caía fuera de la pantalla). */
+html.is-touch .teacher-overlay { padding: 0 12px; }
+html.is-touch .teacher-sheet {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 6px 0;
+  max-height: calc(var(--vh, 100vh) - 12px);
+}
+html.is-touch .teacher-head { flex: none; padding: 6px 14px; }
+html.is-touch .teacher-head > button { min-width: 44px; }
+html.is-touch .teacher-review { flex: none; }
+html.is-touch #teacher-review-select { min-height: 44px; box-sizing: border-box; }
+html.is-touch .teacher-messages {
+  flex: 1 1 auto;
+  min-height: 72px;
+  max-height: none;
+  padding: 10px 14px;
+  overscroll-behavior: contain;
+}
+html.is-touch .teacher-form { flex: none; padding: 8px 14px; }
+html.is-touch #btn-teacher-send { min-width: 76px; }
+/* Botones ✕ de las hojas y del Profesor: sin borde eran un «×» suelto de 11px
+   dentro de un cuadro invisible de 44px. Se les da cuerpo y se alinean a la
+   derecha (el aviso de Esc, que los empujaba, no existe en táctil). */
+html.is-touch #btn-ref-close,
+html.is-touch #btn-academia-close,
+html.is-touch #btn-teacher-close {
+  border: 1px solid var(--line, #262e3a);
+  font-size: 18px;
+  line-height: 1;
+}
+html.is-touch .teacher-head > button { margin-left: auto; }
+
+/* Enlaces de Referencias («fuente: …», «Más información»): el enlace es un
+   objetivo táctil de 44px, no una línea de 17px. */
+html.is-touch .ref-more-l,
+html.is-touch .ref-src {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Al enfocar un campo el navegador lo trae a la vista sin contar la barra de
+   acción pegada (sticky): scroll-padding deja el campo entero por encima de ella
+   (el scroller es .tr-body en Entrenamiento y el overlay en la Academia). */
+html.is-touch.is-writing #screen-training .tr-body,
+html.is-touch.is-writing #academia-overlay { scroll-padding-bottom: 52px; }
+/* Sobre el banner de la Academia («Notas», ✕) un botón sin fondo se pierde en
+   el arte: fondo de panel propio. */
+html.is-touch .ac-sheet .ref-head > button { background: var(--bg-panel, #141a22); }
