@@ -353,3 +353,154 @@ html.is-touch.is-writing .iv-actions,
 html.is-touch.is-writing .exam-nav {
   margin-top: 4px;
 }
+
+/* ── Barrido en horizontal: Monitoring, Incident Details, Playbook, hud-confirm
+   (Task 10). Medido en 640×360, 800×360, 915×412 y 1280×800. */
+
+/* Monitoring: cabecera y pestañas compactas. A 360px de alto el título de
+   24px, sus márgenes y las pestañas se comían un tercio de la pantalla; con
+   ≥760px de ancho el título y las pestañas comparten fila. */
+html.is-touch #screen-monitoring .sub-head,
+html.is-touch #screen-case .sub-head {
+  gap: 10px;
+  padding: 6px 12px;
+  margin-bottom: 0;
+}
+html.is-touch #screen-monitoring .sub-head h2.mon-crumb,
+html.is-touch #screen-case .sub-head h2.mon-crumb { font-size: 18px; }
+html.is-touch #screen-monitoring .mon-nav {
+  gap: 6px;
+  padding: 4px 12px;
+}
+html.is-touch #screen-monitoring .mon-nav-item { padding: 4px 10px; }
+@media (min-width: 760px) {
+  html.is-touch #screen-monitoring .mon-wrap {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  html.is-touch #screen-monitoring .sub-head { grid-column: 1; grid-row: 1; border-bottom: 0; }
+  html.is-touch #screen-monitoring .mon-nav { grid-column: 2; grid-row: 1; }
+  html.is-touch #screen-monitoring .mon-body { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
+}
+
+/* Tabla: menos aire para que Severity + Rule + Type + Action entren en 640px
+   sin scroll horizontal. La regla puede achicarse (no más min-width de 260px)
+   y los dos botones de Action se acomodan en una o dos líneas. */
+html.is-touch #screen-monitoring .mon-body { padding: 8px 10px; }
+html.is-touch .mon-table th,
+html.is-touch .mon-table td { padding-left: 6px; padding-right: 6px; }
+html.is-touch .mon-cell-rule { min-width: 0; }
+html.is-touch .mon-type { white-space: normal; font-size: 10px; }
+html.is-touch .mon-act button { margin: 2px 6px 2px 0; }
+html.is-touch .mon-act button:last-child { margin-right: 0; }
+
+/* Filtros: el objetivo es la caja entera (44px), no 24px. */
+html.is-touch .mon-f,
+html.is-touch .mon-f-clear {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+html.is-touch .mon-f { padding: 4px 8px; font-size: 12px; }
+html.is-touch .mon-f-rule { min-width: 0; }
+html.is-touch .mon-f-sev { min-width: 88px; }
+html.is-touch .mon-f-type { min-width: 72px; }
+html.is-touch select.mon-f { padding-left: 4px; padding-right: 2px; font-size: 11px; }
+html.is-touch .mon-flt td { padding-top: 4px; padding-bottom: 4px; }
+
+/* Detalle expandido y popover de historia: nunca más altos que la pantalla. */
+html.is-touch .mon-dt { padding: 10px 10px 12px 22px; }
+html.is-touch .mon-dt-grid { grid-template-columns: 96px minmax(0, 1fr); gap: 4px 10px; }
+html.is-touch .mon-story {
+  max-height: calc(var(--vh, 100vh) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.is-touch button.mon-story-x { min-width: 44px; }
+
+/* Incident Details: el contenido scrollea y Start Playbook queda siempre a la
+   vista abajo (antes la pantalla entera scrolleaba y el botón caía fuera). */
+html.is-touch #screen-case .mon-case-detail {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 14px;
+  overscroll-behavior: contain;
+}
+html.is-touch .mon-case-row { grid-template-columns: 112px minmax(0, 1fr); padding: 6px 0; }
+html.is-touch .mon-case-v { overflow-wrap: anywhere; }
+html.is-touch #screen-case .mon-case-actions {
+  flex: none;
+  padding: 6px 14px;
+  border-top: 1px solid var(--line, #262e3a);
+}
+
+/* Playbook: la ✕ comparte fila con la pregunta (no una fila propia de 44px),
+   la hoja se acota al alto visible y scrollea si hay muchas opciones. */
+html.is-touch .playbook-overlay { padding: 8px 12px; }
+html.is-touch .playbook-sheet {
+  box-sizing: border-box;
+  max-height: calc(var(--vh, 100vh) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  column-gap: 8px;
+  align-content: start;
+}
+html.is-touch .playbook-head { grid-column: 2; grid-row: 1; margin: 0; }
+html.is-touch .playbook-q { grid-column: 1; grid-row: 1; margin: 0 0 10px; align-self: center; }
+html.is-touch .playbook-opts { grid-column: 1 / -1; grid-row: 2; margin-bottom: 8px; }
+html.is-touch .playbook-nav { grid-column: 1 / -1; grid-row: 3; }
+html.is-touch .playbook-opt { min-height: 44px; }
+html.is-touch #btn-playbook-close { min-width: 44px; }
+
+/* hud-confirm: placa acotada al alto visible; si el contenido no entra, el
+   interior scrollea (los botones nunca quedan fuera). */
+html.is-touch .hud-confirm-overlay { padding: 8px 12px; }
+html.is-touch .hud-confirm-inner {
+  box-sizing: border-box;
+  max-height: calc(var(--vh, 100vh) - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.is-touch .hud-confirm-foot button { min-height: 44px; min-width: 96px; }
+@media (max-height: 480px) {
+  html.is-touch .hud-confirm-inner { padding: 10px 14px; }
+  html.is-touch .hud-confirm-head { margin-bottom: 6px; }
+  html.is-touch .hud-confirm-sub { margin-bottom: 8px; }
+  html.is-touch .hud-confirm-msg { margin-bottom: 8px; padding: 6px 10px; }
+  html.is-touch .hud-confirm-grid { margin-bottom: 8px; }
+}
+
+/* Incident Details en modo escritura (la justificación del cierre de una
+   alerta simple, #mon-case-detail textarea): sin cabecera, sin los datos de la
+   alerta ni Start Playbook; quedan TP/FP, el campo y «Cerrar caso» justo
+   debajo, a la vista sobre el teclado. */
+html.is-touch.is-writing #screen-case.screen {
+  bottom: auto;
+  height: var(--vvh, 100%);
+}
+html.is-touch.is-writing #screen-case .sub-head,
+html.is-touch.is-writing #screen-case .mon-case-row,
+html.is-touch.is-writing #screen-case .mon-case-close-h,
+html.is-touch.is-writing #screen-case .mon-case-actions {
+  display: none;
+}
+html.is-touch.is-writing #screen-case .mon-case-close { margin-top: 0; gap: 6px; }
+html.is-touch.is-writing #mon-case-detail textarea {
+  height: 64px;
+  min-height: 56px;
+}
+
+/* Playbook con 7 opciones (tipo de ataque): en 360px de alto una sola
+   columna se pasaba de la hoja; en dos columnas entra entera con Atrás. */
+@media (max-height: 480px) {
+  html.is-touch .playbook-opts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+  html.is-touch .playbook-opt { padding: 6px 10px; }
+}

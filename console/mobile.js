@@ -40,7 +40,13 @@
     for (const el of document.querySelectorAll("button, a[href], input, select, textarea, [role=button]")) {
       if (!el.offsetParent || el.closest("[hidden]")) continue;
       if (el.tagName === "A" && el.closest("p, li")) continue;
-      const hit = /^(checkbox|radio)$/.test(el.type) && el.closest("label") || el;
+      let hit = el;
+      if (/^(checkbox|radio)$/.test(el.type)) {
+        // La etiqueta asociada (for=/envolvente) es el objetivo; si agrupa más
+        // de una casilla/radio, ninguna se acierta por la etiqueta: se mide el input.
+        const lab = (el.labels && el.labels[0]) || el.closest("label");
+        if (lab && lab.querySelectorAll('input[type="checkbox"], input[type="radio"]').length <= 1) hit = lab;
+      }
       const r = hit.getBoundingClientRect(), tag = el.id || el.className || el.textContent.trim().slice(0, 24);
       if (r.right > vw + 1 || r.left < -1) out.push(`fuera: ${tag}`);
       if (r.height < 44 && el.type !== "hidden") out.push(`chico ${Math.round(r.height)}px: ${tag}`);
@@ -75,7 +81,7 @@
      acción (Ejecutar / Guardar / Enviar) arriba del teclado. `--vvh` es el
      alto que el teclado deja libre (visualViewport; innerHeight si no hay). */
   const WRITING = ["#query", "#tr-query", "#rule", "#tr-rule-text", "#report", "#teacher-input",
-                   ".iv-answer", ".exam-input"];
+                   ".iv-answer", ".exam-input", "#mon-case-detail textarea"];
   const isWriting = (el) => !!(el && el.matches && WRITING.some((s) => el.matches(s)));
   const vv = window.visualViewport;
   let hold = null;  // botón tocado al salir de un campo: el modo sigue hasta su click
@@ -313,5 +319,16 @@
       attributes: true, subtree: true, attributeFilter: ["hidden", "data-screen"],
     });
     sync();
+
+    /* Incident Details: al terminar el playbook aparece la caja de cierre
+       (TP/FP, justificación, «Cerrar caso») debajo de los datos de la alerta.
+       En 360px de alto queda fuera de la vista: se la trae a la pantalla. */
+    const caseHost = document.querySelector("#mon-case-detail");
+    if (caseHost) {
+      new MutationObserver(() => {
+        const box = caseHost.querySelector(".mon-case-close");
+        if (box) box.scrollIntoView({ block: "nearest" });
+      }).observe(caseHost, { childList: true });
+    }
   });
 })();
