@@ -103,3 +103,132 @@ html.is-touch.is-portrait #rotate-notice::before {
   line-height: 1;
   color: var(--accent, #4da3ff);
 }
+
+/* ── Modo escritura (Task 8) ──────────────────────────────────────────────
+   mobile.js pone `is-writing` en <html> mientras el foco está en #query,
+   #tr-query, #rule, #tr-rule-text, #report o #teacher-input, y publica
+   `--vvh`: el alto que el teclado virtual deja libre (con el teclado abierto
+   en horizontal son ~150px). Para esos 6 campos queda el campo y su botón de
+   acción (Ejecutar / Guardar / Medir / Enviar) por encima del teclado; los
+   resultados y los paneles laterales vuelven al desenfocar. Sin animaciones:
+   el cambio es instantáneo, no hay nada que apagar en reduced-motion. */
+
+/* Las pantallas son position:fixed; inset:0 (alto del layout viewport): se
+   acotan al alto visible sobre el teclado. */
+html.is-touch.is-writing #app.screen,
+html.is-touch.is-writing #screen-training.screen {
+  bottom: auto;
+  height: var(--vvh, 100%);
+}
+
+/* #app: sin barra superior, sin cola de alertas, sin pestañas. */
+html.is-touch.is-writing #app.screen {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  grid-template-areas: "main";
+  gap: 0;
+  padding: 0;
+}
+html.is-touch.is-writing #app > .top,
+html.is-touch.is-writing #app > .side,
+html.is-touch.is-writing #app .tabs {
+  display: none;
+}
+/* Todo bloque del panel activo que no contiene el foco (resultados,
+   historial, fuentes, resultado de la regla, checklist): fuera. El bloque del
+   editor sigue, y con él su botón (Ejecutar, Medir, Guardar). */
+html.is-touch.is-writing #app .panel > :not(:focus-within) {
+  display: none;
+}
+html.is-touch.is-writing #app .panel {
+  padding: 6px;
+}
+html.is-touch.is-writing #app .panel > .block {
+  margin-bottom: 0;
+}
+/* Del bloque en edición, solo lo que sirve para escribir. */
+html.is-touch.is-writing #app .block:has(> .block-b > #query) > .block-h,
+html.is-touch.is-writing #app .block:has(> .block-b > #rule) > .block-h,
+html.is-touch.is-writing #app #hints-shown,
+html.is-touch.is-writing #app .editor-bar .hint-text,
+html.is-touch.is-writing #app .block-b > .prose,
+html.is-touch.is-writing #app #btn-report-publish,
+html.is-touch.is-writing #app #report-meta {
+  display: none;
+}
+html.is-touch.is-writing #app #query,
+html.is-touch.is-writing #app #rule,
+html.is-touch.is-writing #app #report {
+  height: calc(var(--vvh, 100vh) - 92px);
+  min-height: 56px;
+}
+
+/* Entrenamiento (camino): fuera el encabezado y el mapa; los resultados
+   (feedback) y la navegación esperan. El enunciado se queda: se lee
+   scrolleando. La barra de acciones queda pegada abajo, sobre el teclado. */
+html.is-touch.is-writing #screen-training .sub-head,
+html.is-touch.is-writing #screen-training .tr-map,
+html.is-touch.is-writing #screen-training .tr-card-h,
+html.is-touch.is-writing #screen-training .tr-query-h,
+html.is-touch.is-writing #screen-training .tr-asks,
+html.is-touch.is-writing #screen-training .tr-feedback,
+html.is-touch.is-writing #screen-training .tr-nav {
+  display: none;
+}
+html.is-touch.is-writing #screen-training .tr-wrap {
+  padding: 6px 10px;
+}
+html.is-touch.is-writing #screen-training .tr-body {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+html.is-touch.is-writing #tr-query,
+html.is-touch.is-writing #tr-rule-text {
+  height: calc(var(--vvh, 100vh) - 76px);
+  min-height: 56px;
+}
+html.is-touch.is-writing #screen-training .tr-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 6px;
+  padding: 4px 0;
+  background: var(--bg-panel, var(--bg, #0d1117));
+}
+
+/* Profesor: el chat se queda (es el contexto de lo que se pregunta); se va
+   el selector "Revisar", y el formulario queda al pie del alto visible. */
+html.is-touch.is-writing .teacher-overlay {
+  display: block;
+  bottom: auto;
+  height: var(--vvh, 100%);
+  padding: 0;
+  overflow: hidden;
+}
+html.is-touch.is-writing .teacher-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+html.is-touch.is-writing .teacher-review {
+  display: none;
+}
+html.is-touch.is-writing .teacher-head {
+  padding: 2px 14px;
+}
+html.is-touch.is-writing .teacher-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  padding: 8px 14px;
+}
+html.is-touch.is-writing .teacher-form {
+  flex: none;
+  padding: 6px 14px;
+}
+html.is-touch.is-writing #teacher-input {
+  height: 52px;
+}

@@ -11,6 +11,9 @@
      está fuera del menú raíz (o hay un diálogo abierto); `popstate` despacha un
      keydown Escape sintético y reusa el Esc jerárquico que ya existe;
    - antes de tirar texto sin guardar (#report, #rule) pide hud-confirm;
+   - modo escritura (Task 8): clase `is-writing` mientras el foco está en un
+     campo de texto largo y variable `--vvh` = alto visible sobre el teclado
+     virtual (mobile.css oculta lo que sobra y deja el botón de acción a mano);
    - registra el service worker (escritorio no registra nada).
    En escritorio con mouse el script no cambia nada: ni clases ni listeners.
 
@@ -61,6 +64,77 @@
     addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => { /* sin SW la app anda igual */ });
     });
+  }
+
+  /* ── Modo escritura: teclado virtual ──────────────────────────────────
+     Con el teclado abierto en horizontal quedan ~150px de alto: no hay lugar
+     para resultados ni paneles. Mientras el foco está en uno de estos campos,
+     <html> lleva `is-writing` y mobile.css deja solo el campo y su botón de
+     acción (Ejecutar / Guardar / Enviar) arriba del teclado. `--vvh` es el
+     alto que el teclado deja libre (visualViewport; innerHeight si no hay). */
+  const WRITING = ["#query", "#tr-query", "#rule", "#tr-rule-text", "#report", "#teacher-input"];
+  const isWriting = (el) => !!(el && el.matches && WRITING.some((s) => el.matches(s)));
+  const vv = window.visualViewport;
+  let hold = null;  // botón tocado al salir de un campo: el modo sigue hasta su click
+
+  function syncVvh() {
+    if (hold) return;  // el botón no puede moverse bajo el dedo antes de su click
+    de.style.setProperty("--vvh", Math.floor(vv ? vv.height : innerHeight) + "px");
+  }
+  syncVvh();
+  if (vv) vv.addEventListener("resize", syncVvh);
+  addEventListener("resize", syncVvh);
+
+  function leaveWriting() {
+    if (hold) { hold.off(); hold = null; }
+    de.classList.remove("is-writing");
+    syncVvh();
+  }
+
+  /* Tocar Ejecutar/Guardar/Enviar desenfoca el campo ANTES del click. Si el
+     layout volviera ahí, el botón se movería y el click se perdería: el modo
+     espera al click del botón (o a que pierda el foco, o 1.5 s por si nunca
+     llega) y recién entonces restaura. El listener va en el propio botón, así
+     corre después del handler que ya tiene y antes de que cambie el layout. */
+  function holdFor(btn) {
+    if (hold) hold.off();
+    const end = () => setTimeout(() => {
+      if (hold && hold.btn === btn && !isWriting(document.activeElement)) leaveWriting();
+    }, 0);
+    const timer = setTimeout(end, 1500);
+    const off = () => {
+      clearTimeout(timer);
+      btn.removeEventListener("click", end);
+      btn.removeEventListener("blur", end);
+    };
+    btn.addEventListener("click", end);
+    btn.addEventListener("blur", end);
+    hold = { btn, off };
+  }
+
+  document.addEventListener("focusin", (ev) => {
+    if (!isWriting(ev.target)) return;
+    if (hold) { hold.off(); hold = null; }
+    syncVvh();
+    de.classList.add("is-writing");
+  }, true);
+
+  document.addEventListener("focusout", (ev) => {
+    if (!isWriting(ev.target)) return;
+    const next = ev.relatedTarget;
+    if (isWriting(next)) return;  // de un campo de escritura a otro
+    if (next && next.closest && next.closest("button, [role=button]")) { holdFor(next.closest("button, [role=button]")); return; }
+    // Sin destino claro (toque en vacío, Atrás, ventana que pierde el foco): se
+    // mira dónde quedó el foco recién cuando el navegador terminó de moverlo.
+    setTimeout(() => { if (!isWriting(document.activeElement)) leaveWriting(); }, 0);
+  }, true);
+
+  // Un campo que se oculta con el foco puesto (cambio de pantalla) no dispara
+  // focusout en todos los navegadores: el observer de abajo lo reconcilia.
+  function reconcileWriting() {
+    if (!de.classList.contains("is-writing") || hold) return;
+    const a = document.activeElement;
+    if (!isWriting(a) || !a.getClientRects().length) leaveWriting();
   }
 
   /* ── Todo lo que necesita <body> ───────────────────────────────────────── */
@@ -212,7 +286,7 @@
     new MutationObserver(() => {
       if (queued) return;
       queued = true;
-      setTimeout(() => { queued = false; sync(); }, 0);
+      setTimeout(() => { queued = false; sync(); reconcileWriting(); }, 0);
     }).observe(document.body, {
       attributes: true, subtree: true, attributeFilter: ["hidden", "data-screen"],
     });
