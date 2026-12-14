@@ -77,9 +77,22 @@
   const vv = window.visualViewport;
   let hold = null;  // botón tocado al salir de un campo: el modo sigue hasta su click
 
+  /* Atrás del sistema con el teclado abierto solo cierra el IME: no hay
+     popstate y el campo conserva el foco, con el modo escritura pegado. Se
+     detecta por TRANSICIÓN: si el alto visible crece más de KBD_CLOSED_PX
+     sobre el mínimo visto desde que se entró al modo, el teclado se cerró y se
+     desenfoca el campo. Con teclado físico el alto nunca baja (ni crece): ahí
+     el modo sigue. */
+  const KBD_CLOSED_PX = 100;
+  let minVvh = Infinity;  // alto visible mínimo desde que se entró al modo
+
   function syncVvh() {
     if (hold) return;  // el botón no puede moverse bajo el dedo antes de su click
-    de.style.setProperty("--vvh", Math.floor(vv ? vv.height : innerHeight) + "px");
+    const h = Math.floor(vv ? vv.height : innerHeight);
+    de.style.setProperty("--vvh", h + "px");
+    if (!de.classList.contains("is-writing")) return;
+    minVvh = Math.min(minVvh, h);
+    if (h - minVvh > KBD_CLOSED_PX && isWriting(document.activeElement)) document.activeElement.blur();
   }
   syncVvh();
   if (vv) vv.addEventListener("resize", syncVvh);
@@ -88,6 +101,7 @@
   function leaveWriting() {
     if (hold) { hold.off(); hold = null; }
     de.classList.remove("is-writing");
+    minVvh = Infinity;
     syncVvh();
   }
 
@@ -116,6 +130,7 @@
     if (!isWriting(ev.target)) return;
     if (hold) { hold.off(); hold = null; }
     syncVvh();
+    if (!de.classList.contains("is-writing")) minVvh = Math.floor(vv ? vv.height : innerHeight);
     de.classList.add("is-writing");
   }, true);
 
