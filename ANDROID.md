@@ -4,7 +4,8 @@ La consola corre **en tu teléfono o tablet**: Termux ejecuta el servidor
 Python y Chrome muestra la interfaz. Sin internet para jugar, sin cuentas,
 sin servidor externo — igual que en la PC.
 
-Necesitás: Android 8+, ~500 MB libres y Chrome.
+Necesitás: Android 7 o más (es el mínimo que pide Termux, según su
+[README](https://github.com/termux/termux-app)) y Chrome.
 
 ## 1. Instalar Termux
 
@@ -40,6 +41,10 @@ Cuando veas `http://127.0.0.1:8099`, abrí **Chrome** y andá a
 Para cortarla: `Ctrl+C` (en Termux, el botón `CTRL` de la fila de teclas
 extra y después `C`).
 
+Si corrés la consola a mano (sin el widget del paso 7), corré antes
+`termux-wake-lock` para que Android no duerma el proceso con la pantalla
+apagada. Más detalle en el paso 8.
+
 ## 5. Instalar como app
 
 En Chrome, menú `⋮` → **Instalar app** (o "Agregar a la pantalla de
@@ -61,21 +66,166 @@ toca: no está en el repo.
 
 1. Instalá **Termux:Widget** (también desde F-Droid) y agregá el widget a
    la pantalla de inicio.
-2. Copiá el script de arranque:
+2. Enlazá el script de arranque (un enlace simbólico, no una copia: así
+   cada `git pull` del paso 6 también lo actualiza):
 
    ```bash
    mkdir -p ~/.shortcuts
-   cp ~/Practicas_Analista_SOC/scripts/android/start-soc.sh ~/.shortcuts/
-   chmod +x ~/.shortcuts/start-soc.sh
+   ln -sf ~/Practicas_Analista_SOC/scripts/android/start-soc.sh ~/.shortcuts/start-soc.sh
+   chmod +x ~/Practicas_Analista_SOC/scripts/android/start-soc.sh
    ```
 
 3. Tocá el atajo `start-soc.sh` en el widget: toma el *wake lock*, levanta
    el servidor si no está corriendo y abre Chrome en `localhost:8099`. El
    log queda en `~/soc-server.log`.
 
-## 8. Batería
+## 8. Que Android no cierre el server
 
-*(Se completa en la Task 2.)*
+Android mata procesos en segundo plano para ahorrar batería, y Termux es de
+los primeros afectados. Si Chrome deja de conectar a `localhost:8099`, o
+Termux muestra `[Process completed (signal 9)]`, el sistema cerró el
+servidor. Se previene en capas; hacé **las capas A y B siempre** y la C
+según la marca de tu teléfono.
+
+> Los nombres de menú cambian según la marca y la versión de Android. Donde
+> las fuentes no coinciden o no dan una ruta exacta, lo decimos: en ese caso
+> buscá el nombre de la opción con la lupa de Ajustes.
+
+### Capa A: wake lock (todos los teléfonos)
+
+`termux-wake-lock` le pide a Termux que mantenga la CPU despierta
+([código del comando](https://github.com/termux/termux-tools/blob/master/scripts/termux-wake-lock.in);
+[ejemplo de uso en Termux:Boot](https://github.com/termux/termux-boot)).
+El script `start-soc.sh` del paso 7 ya lo corre solo; para soltarlo, corré
+`termux-wake-unlock`.
+
+Ojo: el wake lock **solo no alcanza**. Hay reportes de procesos de Termux
+cerrados en Android 15 aun con wake lock, batería en "Sin restricciones" y
+la app fijada en recientes
+([termux-app #5150](https://github.com/termux/termux-app/issues/5150),
+caso de un Motorola; ese reporte quedó cerrado sin explicación del
+mantenedor). Por eso las capas B y C.
+
+### Capa B: "phantom process killer" (Android 12 o más)
+
+Desde Android 12, el sistema mata procesos hijos de una app cuando hay más
+de 32, o cuando gastan mucha CPU con la app en segundo plano; en Termux se
+ve como `[Process completed (signal 9)]`
+([termux-app #2366](https://github.com/termux/termux-app/issues/2366)). Si
+tu Android es 11 o menor, salteá esta capa.
+
+- **Android 14 o más (sin computadora):** activá las opciones de
+  desarrollador (Ajustes → Acerca del teléfono → tocá 7 veces **Número de
+  compilación**), y en Ajustes → Sistema → Opciones de desarrollador, en la
+  sección *Apps*, activá **"Disable child process restrictions"** (en
+  español suele figurar como "Desactivar restricciones de procesos
+  secundarios"; el nombre exacto cambia según la marca: buscá "child
+  process"). Si más tarde desactivás las opciones de desarrollador, esta
+  opción se apaga sola
+  ([guía de Termux de agnostic-apollo](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md),
+  [Andronix](https://docs.andronix.app/android-12/andronix-on-android-12-and-beyond)).
+- **Android 12L y 13 (requiere `adb`):** este comando desactiva el
+  killer completo
+  ([agnostic-apollo](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md)):
+
+  ```bash
+  adb shell "settings put global settings_enable_monitor_phantom_procs false"
+  ```
+
+- **Android 12 (a secas, requiere `adb`):** no existe ese ajuste; solo se
+  puede subir el límite de 32 procesos (los procesos que gastan mucha CPU
+  pueden seguir muriendo)
+  ([agnostic-apollo](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md)):
+
+  ```bash
+  adb shell "/system/bin/device_config put activity_manager max_phantom_processes 2147483647"
+  ```
+
+  Si el valor vuelve a 32 después de un tiempo o de reiniciar, Google Play
+  Services lo está pisando; la misma fuente y Andronix agregan un tercer
+  comando para ese caso (`device_config set_sync_disabled_for_tests
+  persistent`) y advierten que desactivar la sincronización de config
+  tiene contrapartidas
+  ([Andronix](https://docs.andronix.app/android-12/andronix-on-android-12-and-beyond)).
+
+Cómo correr `adb`: desde una PC con USB y la depuración USB activada, o
+desde el propio teléfono con *Depuración inalámbrica* y `pkg install
+android-tools` en Termux (`adb pair` y `adb connect`)
+([Andronix](https://docs.andronix.app/android-12/andronix-on-android-12-and-beyond)).
+Andronix aclara que no probó estos comandos él mismo: vienen de la
+documentación de Termux. Si algo falla, no sigas inventando: mirá el hilo
+[termux-app #2366](https://github.com/termux/termux-app/issues/2366).
+
+### Capa C: ahorro de batería según la marca
+
+Todas las rutas de abajo vienen de [dontkillmyapp.com](https://dontkillmyapp.com)
+(la web no tiene fecha de última actualización) y pueden variar según tu
+versión de Android o capa del fabricante. Hacé esto con **Termux** como la
+app elegida. Además, en cualquier marca, podés **fijar Termux en la lista de
+apps recientes** (candado) para que "limpiar todo" no lo cierre.
+
+**Xiaomi / Redmi / POCO (MIUI y HyperOS)**
+([dontkillmyapp.com/xiaomi](https://dontkillmyapp.com/xiaomi); esa página
+no menciona HyperOS, así que en HyperOS buscá las mismas opciones por
+nombre):
+
+- *Inicio automático:* en MIUI 14, Ajustes → Apps → Termux → Permisos de la
+  app → **Inicio automático en segundo plano**; en versiones más viejas,
+  app **Seguridad** → Permisos → Inicio automático → activá Termux.
+- *Batería:* app **Seguridad** → Batería → Ahorro de batería de apps →
+  Termux → **Sin restricciones**.
+- *Recientes:* en la vista de apps recientes, arrastrá la tarjeta de Termux
+  hacia abajo hasta que aparezca el candado (en algunos modelos, pulsación
+  larga sobre la tarjeta → candado).
+
+**Samsung (One UI)**
+([dontkillmyapp.com/samsung](https://dontkillmyapp.com/samsung)):
+
+- Revisá las listas de apps en suspensión: en Android 11 están en Ajustes →
+  Batería → **Límites de uso en segundo plano**; en Android 9/10 (según la
+  versión del menú), en Device care → Batería → *Apps en suspensión* /
+  *Apps que no se pondrán en suspensión*. Termux **no** tiene que estar en
+  *Apps en suspensión* ni en *Apps en suspensión profunda*, y conviene
+  agregarlo a la lista de apps que **nunca** se suspenden (la página solo
+  describe esa lista con texto en Android 9/10; para Android 13 en adelante
+  solo muestra capturas, así que si tu menú no coincide, buscá
+  "suspensión" en Ajustes).
+- Desactivá **"Poner en suspensión las apps sin uso"** (en versiones más
+  viejas, "Desactivar automáticamente apps sin uso"); si no, Samsung puede
+  volver a dormir Termux a los pocos días aunque lo hayas despertado.
+- Además, en Android 11: Ajustes → Apps → Termux → Batería →
+  **Optimización de batería** → Todas las apps → Termux → **No optimizar**.
+  En Android 13 la página no da pasos de texto; buscá la misma opción por
+  app.
+- Samsung puede volver a meter apps en esas listas después de una
+  actualización del sistema: si el server empieza a morir de nuevo, revisá.
+
+**Motorola**
+([dontkillmyapp.com/motorola](https://dontkillmyapp.com/motorola)):
+
+- Ajustes → Apps → Termux → **Uso de batería de la app** → permití el uso
+  en segundo plano y elegí **Sin restricciones**.
+- Ajustes → Batería → **Batería adaptable**: la página la señala como
+  agresiva con apps "poco usadas"; probá desactivarla.
+- Ajustes → Batería → **Mejorar batería mientras está inactivo**: la
+  página dice que puede cerrar apps aun apagada; su única solución es
+  quitar el paquete `com.motorola.batterycare` con `adb`, un paso
+  avanzado que acá no cubrimos.
+- Ajustes → Apps → Termux → Avanzado → Batería → *Restricción de segundo
+  plano*: si dice que está restringida, tocá y elegí **Quitar**.
+
+**Otras marcas (Oppo, Vivo, realme, OnePlus, Huawei, Honor, Google
+Pixel, etc.)**: buscá tu marca en [dontkillmyapp.com](https://dontkillmyapp.com),
+que tiene una página por fabricante, y aplicá lo mismo: batería de Termux
+en "Sin restricciones", inicio automático permitido y Termux fuera de
+cualquier lista de apps "en suspensión".
+
+### Cómo saber si funcionó
+
+Con la consola abierta, pasá a otra app unos minutos (con la pantalla
+apagada incluida), volvé a Chrome y recargá `localhost:8099`. Si responde,
+quedó. Si no responde, mirá `~/soc-server.log` y abrí Termux: si ves
+`signal 9`, repasá la capa B.
 
 ## Recomendado, no obligatorio: teclado Bluetooth
 
