@@ -265,8 +265,10 @@ def _read_capped(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> byte
     try:
         with zf.open(info) as f:
             return f.read(limit + 1)
-    except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError,
-            RuntimeError, OSError):
+    except Exception:
+        # BadZipFile, zlib.error, LZMAError, ValueError ("negative seek"),
+        # NotImplementedError...: cualquier entrada que no se pueda leer
+        # es un archivo dañado, nunca una excepción cruda hacia HTTP.
         raise BundleError(
             f"La entrada {_show(info.filename)} está dañada o usa un "
             "formato de compresión no soportado.")
@@ -274,12 +276,24 @@ def _read_capped(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> byte
 
 def _validate(zip_bytes) -> dict:
     """La validación única. Devuelve {"manifest": dict, "files": {nombre:
-    bytes}} o levanta BundleError. No escribe nada."""
+    bytes}} o levanta BundleError (y SOLO BundleError: un zip malformado
+    nunca escapa como otra excepción). No escribe nada."""
+    try:
+        return _validate_zip(zip_bytes)
+    except BundleError:
+        raise
+    except Exception:
+        raise BundleError("El archivo está dañado y no se puede leer como zip.")
+
+
+def _validate_zip(zip_bytes) -> dict:
     if not isinstance(zip_bytes, (bytes, bytearray)):
         raise BundleError("El archivo no se recibió como datos binarios.")
     try:
         zf = zipfile.ZipFile(io.BytesIO(bytes(zip_bytes)))
-    except (zipfile.BadZipFile, EOFError, OSError):
+    except Exception:
+        # BadZipFile, NotImplementedError ("zip file version X"),
+        # UnicodeDecodeError en nombres, EOFError, OSError...
         raise BundleError("El archivo no es un zip válido.")
 
     with zf:
@@ -291,6 +305,15 @@ def _validate(zip_bytes) -> dict:
                 raise BundleError(
                     f"La entrada {_show(info.filename)} aparece repetida.")
             seen.add(key)
+
+        # Solo los métodos que produce build_bundle: lzma/bzip2 (y los que
+        # zipfile no sabe leer) se rechazan sin intentar descomprimir.
+        for info in infos:
+            if info.compress_type not in (zipfile.ZIP_STORED,
+                                          zipfile.ZIP_DEFLATED):
+                raise BundleError(
+                    f"La entrada {_show(info.filename)} usa un método de "
+                    "compresión no soportado.")
 
         # 2. manifiesto y versión
         manifest_info = next((i for i in infos if i.filename == MANIFEST), None)
