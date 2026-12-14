@@ -91,6 +91,9 @@ docs/
 agents/
 memory/
 progress/
+progress/backups/
+# Respaldos de progreso exportados (console/progress_bundle.py)
+soc-progreso-*.zip
 portfolio/
 try_teacher_providers.py
 console/_http_harness.py
