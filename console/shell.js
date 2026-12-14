@@ -1040,6 +1040,11 @@ function wireAICredentials() {
  * textContent, jamás por innerHTML. hudConfirm ya hace lo mismo con su
  * `message` (textContent), así que el cuerpo del diálogo es texto plano. */
 
+const PLATFORM_LABELS = {
+  windows: "PC (Windows)",
+  android: "celular (Android)",
+};
+
 function setProgressStatus(text, isError) {
   const el = q("#opt-progress-status");
   if (!el) return;
@@ -1105,6 +1110,8 @@ async function exportProgress() {
 }
 
 let progressTransferBusy = false;
+let progressReloading = false;
+const IMPORT_MSG_KEY = "soc-import-msg";
 
 async function importProgress(file) {
   // Un solo import a la vez: los botones se deshabilitan, pero un
@@ -1129,9 +1136,13 @@ async function importProgress(file) {
     const nCases = Array.isArray(sum.cases) ? sum.cases.length
       : (Number(sum.cases) || 0);
     const nExams = Number(sum.exams_passed) || 0;
+    const when = new Date(sum.created_at);
+    const whenText = Number.isNaN(when.getTime())
+      ? String(sum.created_at) : when.toLocaleString("es");
+    const platText = PLATFORM_LABELS[sum.platform] || String(sum.platform);
     let message = `Vas a reemplazar tu progreso de este dispositivo por el `
-      + `del archivo (${sum.created_at}, ${sum.platform}): `
-      + `${nCases} casos, ${nExams} exámenes de módulo `
+      + `del archivo (${whenText}, ${platText}): `
+      + `${nCases} ${nCases === 1 ? "caso" : "casos"}, ${nExams} exámenes de módulo `
       + `aprobados. Tu progreso actual se guarda en una copia de respaldo.`;
     if (!nCases && !nExams) {
       // Espacio y no "\n": .hud-confirm-msg colapsa los saltos de línea.
@@ -1157,26 +1168,43 @@ async function importProgress(file) {
       return;
     }
 
-    // Lo que el shell cachea del progreso viejo: sin esto el mapa de
-    // Entrenamiento, la Academia y un examen a medias mostrarían el
-    // estado anterior al reemplazo.
-    SH.path = null;
-    SH.academia = null;
-    SH.openBlock = null;
-    SH.step = null;
-    SH.exercise = null;
-    SH.judge = null;
-    SH.exam = null;
-    await loadPath(true);
-    renderOptions();
-    // renderOptions no toca el estado de la sección: se escribe después.
-    setProgressStatus(`Progreso importado. Copia de respaldo: ${r.backup}.`);
+    // Desde acá el server ya respondió ok:true: NINGÚN camino puede
+    // reportar un fallo (el progreso YA se reemplazó). Se recarga la
+    // página entera: console.js arranca una sola vez y cachea su estado
+    // y su DOM, así que un informe abierto en el modo análisis podría
+    // pisar con su texto viejo el informe recién importado al guardar.
+    // El mensaje sobrevive al reload vía sessionStorage (ver
+    // showImportMessage, que lo lee en bootShell).
+    progressReloading = true;
+    try {
+      sessionStorage.setItem(IMPORT_MSG_KEY,
+        `Progreso importado. Copia de respaldo: ${r.backup}.`);
+    } catch (e) { /* sin sessionStorage: igual se recarga */ }
+    location.reload();
+    return;
   } catch (e) {
     setProgressStatus(`No se pudo importar el progreso: ${e.message}`, true);
   } finally {
-    progressTransferBusy = false;
-    setProgressBusy(false);
+    // Con el reload en curso los botones quedan bloqueados.
+    if (!progressReloading) {
+      progressTransferBusy = false;
+      setProgressBusy(false);
+    }
   }
+}
+
+/* Mensaje de un import exitoso: se guarda antes del reload y se muestra
+ * al arrancar. Texto del propio cliente (el nombre del backup lo genera
+ * el server con fecha), va con textContent igual. */
+function showImportMessage() {
+  let msg = null;
+  try {
+    msg = sessionStorage.getItem(IMPORT_MSG_KEY);
+    sessionStorage.removeItem(IMPORT_MSG_KEY);
+  } catch (e) { return; }
+  if (!msg) return;
+  setProgressStatus(msg);
+  window.SOCConsole.toast(msg);
 }
 
 function wireProgressTransfer() {
@@ -8551,6 +8579,9 @@ async function bootShell() {
   // Onboarding (spec §5/§13.1): la PRIMERA vez que se abre la consola,
   // las 3 pantallas van antes del splash y antes de restaurar la
   // ubicación guardada — el alumno nuevo empieza por acá.
+  // El mensaje de un import va ANTES del onboarding: este se espera con
+  // `await` y, si el overlay está abierto, lo de abajo no corre.
+  showImportMessage();
   await runOnboarding();
 
   restoreNav();

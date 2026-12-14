@@ -1032,7 +1032,7 @@ button.cred-remove:hover:not(:disabled) {
 .opt-progress-status:empty { display: none; }
 .opt-progress-status[data-state="ok"] { color: var(--ok, #3fb950); }
 .opt-progress-status[data-state="error"] {
-  color: var(--danger, #ff6b6b);
+  color: var(--crit, #ff6b6b);
 }
 .opt-progress-status[data-state="error"]::before {
   content: "Error: ";
