@@ -23,6 +23,13 @@ No es un curso ni un quiz. Es un simulador con consecuencias.
 
 ---
 
+## En Android
+
+La consola también corre en un teléfono o tablet (Termux + Chrome, sin
+internet): guía paso a paso en [ANDROID.md](ANDROID.md).
+
+---
+
 ## Estado
 
 **El simulador ya se juega.** Hay 6 escenarios completos e investigables

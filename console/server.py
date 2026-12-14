@@ -121,7 +121,21 @@ from progress_track import Progress as TrainingProgress  # noqa: E402
 from publish import publish_case  # noqa: E402
 
 SCENARIOS_DIR = ROOT / "scenarios"
-PROGRESS = ROOT / "progress" / "brian"
+
+
+def progress_dir(env):
+    """Dónde vive el progreso del analista.
+
+    SOC_PROGRESS_ROOT (mismo override que ya usa close.py) lo redirige a
+    otra carpeta — un test, una prueba manual o Termux sin tocar el
+    progreso real. Vacía cuenta como no seteada.
+    """
+    root = env.get("SOC_PROGRESS_ROOT")
+    return (Path(root) if root else ROOT / "progress") / "brian"
+
+
+# Sigue siendo una variable de módulo: las suites la monkeypatchean.
+PROGRESS = progress_dir(os.environ)
 # `None` = el default de publish_case (portfolio/<perfil>/). El test lo
 # redirige a un sandbox para no escribir en el portfolio real del analista.
 PORTFOLIO_DIR = None
@@ -129,7 +143,29 @@ PORTFOLIO_DIR = None
 # Campos de la clave de corrección. Nunca deben salir por HTTP.
 ANSWER_KEY_FIELDS = ("attck", "noise", "chain_step")
 
-HOST, PORT = "127.0.0.1", 8099
+DEFAULT_HOST, DEFAULT_PORT = "127.0.0.1", 8099
+
+
+def parse_args(argv):
+    """Flags del arranque -> (host, port, warning).
+
+    `warning` es None en loopback; si no, el aviso de que la consola no
+    tiene login y cualquiera de la red puede entrar (--host 0.0.0.0).
+    """
+    import argparse
+    ap = argparse.ArgumentParser(
+        prog="server.py", description="Consola SOC (servidor local).")
+    ap.add_argument("--host", default=DEFAULT_HOST,
+                    help="interfaz donde escuchar (default %(default)s; "
+                         "0.0.0.0 expone la consola a tu red, sin login)")
+    ap.add_argument("--port", type=int, default=DEFAULT_PORT,
+                    help="puerto (default %(default)s)")
+    args = ap.parse_args(argv)
+    warning = None
+    if args.host != "127.0.0.1":
+        warning = (f"  ⚠  Escuchando en {args.host}: sin login, "
+                   f"cualquiera de tu red puede entrar.")
+    return args.host, args.port, warning
 
 
 def jsonable(obj):
@@ -3315,6 +3351,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    host, port, warning = parse_args(sys.argv[1:])
     stack = LAB.config["stack"]
 
     # Precalentar: que la primera query del analista no pague el renderizado.
@@ -3332,7 +3369,9 @@ def main():
     print("  reales en una empresa ficticia (ACME) y entrevistas técnicas.")
     print("  Los eventos viven en este proceso: el navegador sólo recibe")
     print("  las filas de las queries que escribís (§15.3).\n")
-    print(f"  →  http://{HOST}:{PORT}\n")
+    if warning:
+        print(warning + "\n")
+    print(f"  →  http://{host}:{port}\n")
     print("  Ctrl+C para cortar.\n")
 
     # El primer load de la consola dispara un burst de ~15 estáticos
@@ -3342,7 +3381,7 @@ def main():
     # revienta y la pantalla de Organización no abre. Cola 128: se
     # serializan (más lento) pero no se rechazan.
     HTTPServer.request_queue_size = 128
-    server = HTTPServer((HOST, PORT), Handler)
+    server = HTTPServer((host, port), Handler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
