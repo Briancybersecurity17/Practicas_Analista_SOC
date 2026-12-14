@@ -1,5 +1,8 @@
 /* Service worker de la consola SOC (PWA en Android, plan version-movil Task 6).
 
+   Si editás offline.html, subí CACHE (soc-v1 → soc-v2) para que los teléfonos
+   tomen la versión nueva.
+
    Reglas que no se rompen:
    - NUNCA intercepta /api/*: una respuesta vieja de la API (estado del caso,
      alertas, progreso) es peor que un error. El corte va primero en fetch.

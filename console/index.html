@@ -6,13 +6,22 @@
 <title>Consola SOC</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#050212">
+<!-- Capa móvil: va ACÁ, sin defer, para poner html.is-touch antes del primer
+     pintado (sin salto de layout). Solo toca <html>; lo demás espera a
+     DOMContentLoaded. En escritorio con mouse no hace nada. -->
+<script src="mobile.js"></script>
 <!-- Dos temas. `hud.css` (Operator HUD) es el default; `console.css` es el
      sobrio, para quien prefiera leer 45 minutos sin neón. El selector del
      topbar intercambia el href y lo recuerda en localStorage. -->
 <link rel="stylesheet" href="hud.css" id="theme-css">
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="mobile.css">
 </head>
 <body data-screen="splash">
+
+<!-- Aviso de pantalla vertical (solo se ve bajo html.is-touch.is-portrait,
+     ver mobile.css). Nace hidden: en escritorio nunca aparece. -->
+<div id="rotate-notice" hidden role="alert">Girá el celular: la consola se usa en horizontal.</div>
 
 <!-- ══ SPLASH ═══════════════════════════════════════════════════════════
      Primera pantalla. Cualquier tecla entra al menú. El "press any key"

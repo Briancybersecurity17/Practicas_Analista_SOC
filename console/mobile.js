@@ -1,0 +1,190 @@
+/* Capa móvil base de la consola (plan version-movil, Task 7).
+
+   Se carga en <head>, SIN defer, para poner `html.is-touch` antes del primer
+   pintado. Por eso a nivel de script solo toca <html>; todo lo demás espera a
+   DOMContentLoaded (document.body todavía no existe).
+
+   Qué hace, y solo si el dispositivo es táctil:
+   - clase `is-touch` (pointer: coarse, o ?touch=1 para probar en el escritorio)
+     y `is-portrait` (aviso "Girá el celular");
+   - Atrás de Android = Esc: un estado `{soc: "guard"}` en history mientras se
+     está fuera del menú raíz (o hay un diálogo abierto); `popstate` despacha un
+     keydown Escape sintético y reusa el Esc jerárquico que ya existe;
+   - antes de tirar texto sin guardar (#report, #rule) pide hud-confirm;
+   - registra el service worker (escritorio no registra nada).
+   En escritorio con mouse el script no cambia nada: ni clases ni listeners.
+
+   Único global: window.SOCMobile. El resto vive en esta IIFE (trampa #2). */
+(() => {
+  "use strict";
+
+  const isTouch =
+    (window.matchMedia && matchMedia("(pointer: coarse)").matches) ||
+    /[?&]touch=1(?:&|$)/.test(location.search);
+
+  const de = document.documentElement;
+  if (isTouch) de.classList.add("is-touch");
+
+  /* ── Auditoría de layout (herramienta de verificación, no de usuario) ──
+     Devuelve los problemas del layout ACTUAL: overflow horizontal del
+     documento, controles visibles fuera del viewport y controles visibles de
+     menos de 44px de alto (salvo un <a> dentro de un párrafo/ítem). */
+  function auditLayout() {
+    const vw = innerWidth, out = [];
+    const root = document.documentElement;
+    if (root.scrollWidth > vw + 1) out.push(`overflow-x ${root.scrollWidth}>${vw}`);
+    for (const el of document.querySelectorAll("button, a[href], input, select, textarea, [role=button]")) {
+      if (!el.offsetParent || el.closest("[hidden]")) continue;
+      if (el.tagName === "A" && el.closest("p, li")) continue;
+      const r = el.getBoundingClientRect(), tag = el.id || el.className || el.textContent.trim().slice(0, 24);
+      if (r.right > vw + 1 || r.left < -1) out.push(`fuera: ${tag}`);
+      if (r.height < 44 && el.type !== "hidden") out.push(`chico ${Math.round(r.height)}px: ${tag}`);
+    }
+    return out;
+  }
+
+  window.SOCMobile = { isTouch, auditLayout };
+
+  if (!isTouch) return;
+
+  /* ── Vertical: aviso a pantalla completa (lo muestra mobile.css) ──────── */
+  const portrait = matchMedia("(orientation: portrait)");
+  const syncPortrait = () => de.classList.toggle("is-portrait", portrait.matches);
+  syncPortrait();
+  if (portrait.addEventListener) portrait.addEventListener("change", syncPortrait);
+  else if (portrait.addListener) portrait.addListener(syncPortrait);
+
+  /* ── Service worker: solo en táctil. Nunca se recarga la página en
+     controllerchange: dispara en cada actualización del SW y borraría un
+     informe a medio escribir. ──────────────────────────────────────────── */
+  if (isTouch && "serviceWorker" in navigator) {
+    addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => { /* sin SW la app anda igual */ });
+    });
+  }
+
+  /* ── Todo lo que necesita <body> ───────────────────────────────────────── */
+  document.addEventListener("DOMContentLoaded", () => {
+    const GUARD = { soc: "guard" };
+    const DIALOGS = '[role="dialog"]:not([hidden])';
+    const WATCHED = ["#report", "#rule"];  // texto largo que Atrás no puede tirar
+    let busy = 0;          // popstate en curso: el observer no reconcilia
+    let silentPops = 0;    // history.back() propios: su popstate no es del usuario
+
+    const hasGuard = () => !!(history.state && history.state.soc === "guard");
+    const dialogOpen = () => !!document.querySelector(DIALOGS);
+
+    /* Con la pantalla en splash Esc no hace nada: una guarda ahí dejaría a
+       Atrás inerte, sin poder salir de la app. El menú raíz tampoco la lleva. */
+    function needsGuard() {
+      const s = document.body.dataset.screen;
+      return (!!s && s !== "menu" && s !== "splash") || dialogOpen();
+    }
+
+    /* Reconcilia el historial con lo que corresponde: una sola entrada guarda
+       arriba mientras haga falta; si ya no, se la saca (back silencioso). */
+    function sync() {
+      if (busy || silentPops) return;
+      const need = needsGuard(), has = hasGuard();
+      if (need && !has) {
+        history.pushState(GUARD, "");
+      } else if (!need && has) {
+        silentPops++;
+        history.back();
+        setTimeout(() => { silentPops = 0; }, 1000);  // por si no había a dónde volver
+      }
+    }
+
+    /* El mismo Escape que el teclado. Un campo de texto enfocado frena al Esc
+       global ("no cancelar mientras se escribe"), pero con el teclado virtual
+       el dedo ya decidió salir: se lo desenfoca antes. El evento sale desde el
+       elemento activo para que también lo vean los listeners de elementos
+       internos (el selector de pivoteo de console.js). */
+    function pressEscape() {
+      let target = document.activeElement;
+      if (target && /^(TEXTAREA|INPUT)$/.test(target.tagName) && !target.closest('[role="dialog"]')) {
+        target.blur();
+        target = document.activeElement;
+      }
+      (target || document).dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    }
+
+    /* ¿Hay texto que Atrás tiraría? Sucio = el usuario escribió en el campo y
+       su valor difiere de lo guardado (`data-saved`, que pone console.js al
+       cargar/guardar el informe) o, sin esa marca, de lo que tenía al enfocarlo. */
+    const fieldState = new WeakMap();
+    const stateOf = (ta) => {
+      let st = fieldState.get(ta);
+      if (!st) { st = { dirty: false, base: ta.value }; fieldState.set(ta, st); }
+      return st;
+    };
+    const watched = (el) => el && el.matches && WATCHED.some((s) => el.matches(s));
+    document.addEventListener("focusin", (ev) => {
+      if (!watched(ev.target)) return;
+      const st = stateOf(ev.target);
+      if (!st.dirty) st.base = ev.target.value;
+    }, true);
+    document.addEventListener("input", (ev) => {
+      if (watched(ev.target)) stateOf(ev.target).dirty = true;
+    }, true);
+
+    function unsavedField() {
+      for (const sel of WATCHED) {
+        const ta = document.querySelector(sel);
+        if (!ta || ta.closest("[hidden]")) continue;  // de otra pantalla
+        const st = stateOf(ta);
+        const ref = ta.dataset.saved !== undefined ? ta.dataset.saved : st.base;
+        if (st.dirty && ta.value !== ref) return ta;
+      }
+      return null;
+    }
+
+    async function confirmLeave() {
+      const msg = "Tenés texto sin guardar. ¿Salir igual?";
+      const shell = window.SOCShell;
+      if (shell && typeof shell.hudConfirm === "function") {
+        return shell.hudConfirm({
+          eyebrow: "Texto sin guardar",
+          title: "Salir de esta pantalla",
+          message: msg,
+          confirmLabel: "Salir",
+          cancelLabel: "Quedarme",
+        });
+      }
+      return window.confirm(msg);
+    }
+
+    async function onBack() {
+      // Con un diálogo abierto Atrás solo lo cierra: no se pregunta nada.
+      if (!dialogOpen() && unsavedField()) {
+        const ta = unsavedField();
+        if (document.activeElement === ta) ta.blur();  // sin teclado detrás del diálogo
+        // Mientras el diálogo está abierto Atrás sigue atrapado en la app.
+        if (!hasGuard()) history.pushState(GUARD, "");
+        if (!(await confirmLeave())) return;           // se queda: la guarda sigue
+      }
+      pressEscape();
+    }
+
+    addEventListener("popstate", async () => {
+      if (silentPops) { silentPops--; setTimeout(sync, 0); return; }
+      if (hasGuard()) return;  // llegamos a la guarda "hacia adelante": no es un Atrás
+      busy++;
+      try { await onBack(); }
+      finally { busy--; sync(); }
+    });
+
+    // Navegación por botones/teclas/restauración: el historial se reconcilia
+    // cuando cambia la pantalla o se muestra/oculta algún diálogo.
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      setTimeout(() => { queued = false; sync(); }, 0);
+    }).observe(document.body, {
+      attributes: true, subtree: true, attributeFilter: ["hidden", "data-screen"],
+    });
+    sync();
+  });
+})();

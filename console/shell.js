@@ -8592,6 +8592,10 @@ async function bootShell() {
   runSplashBoot();
 }
 
+/* mobile.js (capa táctil) necesita el mismo diálogo para confirmar antes de
+ * que Atrás de Android tire un texto sin guardar. Solo se expone esa función. */
+window.SOCShell = { hudConfirm };
+
 bootShell();
 
 })();

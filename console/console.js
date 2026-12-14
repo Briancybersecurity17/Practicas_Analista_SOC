@@ -652,6 +652,9 @@ async function loadReport() {
   const r = await api("/api/report/load");
   if (r.ok) {
     $("#report").value = r.text;
+    // Marca "lo que hay en disco": mobile.js la usa para saber si Atrás de
+    // Android tiraría texto sin guardar.
+    $("#report").dataset.saved = r.text;
     $("#report-meta").textContent = r.source;
   } else {
     $("#report-meta").textContent = r.error;
@@ -659,8 +662,10 @@ async function loadReport() {
 }
 
 async function saveReport() {
-  const r = await api("/api/report/save", { text: $("#report").value });
+  const sent = $("#report").value;
+  const r = await api("/api/report/save", { text: sent });
   if (r.ok) {
+    $("#report").dataset.saved = sent;
     toast(`Informe guardado en ${r.path} (${r.chars} caracteres)`);
     $("#report-meta").textContent = r.path;
   } else {

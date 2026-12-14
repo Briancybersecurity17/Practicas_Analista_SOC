@@ -3342,6 +3342,8 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # e íconos. El SW nunca toca /api/* (ver sw.js).
           "/manifest.webmanifest": "manifest.webmanifest",
           "/sw.js": "sw.js", "/offline.html": "offline.html",
+          # Capa móvil base (Task 7): todo cuelga de html.is-touch.
+          "/mobile.js": "mobile.js", "/mobile.css": "mobile.css",
           "/img/pwa-192.png": "img/pwa-192.png",
           "/img/pwa-512.png": "img/pwa-512.png",
           "/img/pwa-maskable-512.png": "img/pwa-maskable-512.png"}

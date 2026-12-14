@@ -1,0 +1,105 @@
+/* Capa móvil base (plan version-movil, Task 7).
+
+   REGLA DE ORO: todo selector de este archivo empieza con `html.is-touch`
+   (test_mobile.py lo verifica, también dentro de @media). `is-touch` solo lo
+   pone mobile.js con (pointer: coarse) o ?touch=1, así que en escritorio con
+   mouse ninguna regla de acá aplica.
+
+   Usa solo variables que hud.css y console.css definen con el mismo nombre
+   (--bg, --fg, --accent, ...), siempre con fallback; las del HUD (--display)
+   caen al equivalente sobrio. Las pantallas se acomodan una por una en las
+   Tasks 8-12; esto es solo la base. */
+
+/* Alto real: la barra de Chrome en Android cambia el 100vh. Las pantallas
+   usan var(--vh) donde antes ponían 100vh. */
+html.is-touch { --vh: 100vh; }
+@supports (height: 100dvh) {
+  html.is-touch { --vh: 100dvh; }
+}
+
+/* Objetivo táctil mínimo: 44px de alto. */
+html.is-touch button,
+html.is-touch [role="button"] {
+  min-height: 44px;
+}
+
+/* ── :active donde shell.css/hud.css solo tienen :hover ───────────────────
+   En el dedo no hay hover: sin esto, tocar un botón o una fila no muestra
+   nada hasta que llega la respuesta. Mismo aspecto que el hover. */
+html.is-touch button:active:not(:disabled) {
+  color: var(--accent, #4da3ff);
+  border-color: var(--accent-dim, #2a4866);
+}
+html.is-touch .menu-item:active,
+html.is-touch .opt:active,
+html.is-touch .opt-btn:active,
+html.is-touch .tr-item:active,
+html.is-touch .tr-choice:active,
+html.is-touch .tr-trig:active,
+html.is-touch .tr-exam-btn:active:not(:disabled),
+html.is-touch .exam-opt:active,
+html.is-touch .ac-card:active,
+html.is-touch .ref-card:active,
+html.is-touch .ref-tab:active,
+html.is-touch .ref-carousel-card:active,
+html.is-touch .org-nav-item:active,
+html.is-touch .mon-nav-item:active,
+html.is-touch .iv-nav-item:active,
+html.is-touch .org-host-row:active,
+html.is-touch .playbook-opt:active,
+html.is-touch .alert-card:active,
+html.is-touch .asset:active {
+  background: var(--bg-hover, #222b36);
+  border-color: var(--accent, #4da3ff);
+}
+html.is-touch .mon-table tbody tr.mon-row[data-severity]:active {
+  background: linear-gradient(90deg,
+    rgba(var(--tint),.42) 0%, rgba(var(--tint),.27) 24%,
+    rgba(var(--tint),.13) 46%, rgba(var(--tint),0) 74%),
+    color-mix(in srgb, var(--accent, #4da3ff) 6%, transparent);
+}
+
+/* ── Sin teclado físico: los hints de Esc/flechas sobran ──────────────────
+   Atrás de Android hace de Esc (mobile.js) y cada pantalla tiene su botón
+   visible. Se ocultan los que hablan de teclas. */
+html.is-touch .opt-hint,
+html.is-touch .org-hint,
+html.is-touch .iv-hint,
+html.is-touch .mon-hint,
+html.is-touch .tr-hint,
+html.is-touch .exam-hint,
+html.is-touch .ref-hint,
+html.is-touch .teacher-hint,
+html.is-touch .hud-confirm-hint,
+html.is-touch .hud-confirm-kbd,
+html.is-touch .menu-foot,
+html.is-touch .ref-carousel-kbd {
+  display: none !important;
+}
+
+/* ── Vertical: la consola se usa en horizontal ────────────────────────────
+   El elemento nace `hidden` en index.html; acá, y solo en táctil vertical,
+   se muestra a pantalla completa por encima de todo. */
+html.is-touch.is-portrait #rotate-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: center;
+  background: var(--bg, #050212);
+  color: var(--fg, #d6dde6);
+  font: 700 18px/1.4 var(--display, var(--mono, monospace));
+  letter-spacing: .04em;
+}
+html.is-touch.is-portrait #rotate-notice::before {
+  content: "\21BB";
+  font-size: 48px;
+  line-height: 1;
+  color: var(--accent, #4da3ff);
+}
