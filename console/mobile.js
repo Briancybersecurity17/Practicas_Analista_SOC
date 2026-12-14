@@ -11,7 +11,7 @@
      está fuera del menú raíz (o hay un diálogo abierto); `popstate` despacha un
      keydown Escape sintético y reusa el Esc jerárquico que ya existe;
    - antes de tirar texto sin guardar (#report, #rule) pide hud-confirm;
-   - modo escritura (Tasks 8-9): clase `is-writing` mientras el foco está en un
+   - modo escritura (Tasks 8-12): clase `is-writing` mientras el foco está en un
      campo de texto largo y variable `--vvh` = alto visible sobre el teclado
      virtual (mobile.css oculta lo que sobra y deja el botón de acción a mano);
    - registra el service worker (escritorio no registra nada).
@@ -34,12 +34,13 @@
      menos de 44px de alto (salvo un <a> dentro de un párrafo/ítem). Una casilla
      o un radio se mide por su <label> envolvente: ese es el objetivo táctil. */
   function auditLayout() {
-    const vw = innerWidth, out = [];
+    const vw = innerWidth, vh = innerHeight, out = [];
     const root = document.documentElement;
     if (root.scrollWidth > vw + 1) out.push(`overflow-x ${root.scrollWidth}>${vw}`);
     for (const el of document.querySelectorAll("button, a[href], input, select, textarea, [role=button]")) {
       if (!el.offsetParent || el.closest("[hidden]")) continue;
       if (el.tagName === "A" && el.closest("p, li")) continue;
+      if (getComputedStyle(el).pointerEvents === "none") continue;  // no recibe toques
       let hit = el;
       if (/^(checkbox|radio)$/.test(el.type)) {
         // La etiqueta asociada (for=/envolvente) es el objetivo; si agrupa más
@@ -48,10 +49,70 @@
         if (lab && lab.querySelectorAll('input[type="checkbox"], input[type="radio"]').length <= 1) hit = lab;
       }
       const r = hit.getBoundingClientRect(), tag = el.id || el.className || el.textContent.trim().slice(0, 24);
-      if (r.right > vw + 1 || r.left < -1) out.push(`fuera: ${tag}`);
+      // Una opción de lista/carrusel muestra un subconjunto a propósito (las
+      // vecinas se asoman por los lados): solo se le pide el tamaño.
+      const subset = el.getAttribute("role") === "option";
+      if (!subset && (r.right > vw + 1 || r.left < -1)) out.push(`fuera: ${tag}`);
       if (r.height < 44 && el.type !== "hidden") out.push(`chico ${Math.round(r.height)}px: ${tag}`);
+      const bad = subset ? null : unreachable(el, vh);
+      if (bad) out.push(`${bad}: ${tag}`);
     }
     return out;
+  }
+
+  /* ¿Se puede llegar al control con el dedo? Camina por los contenedores que
+     lo encierran (siguiendo el bloque contenedor: un absolute no lo recorta el
+     overflow de un ancestro estático). Un contenedor que scrollea lo trae a la
+     vista; uno con overflow:hidden/clip lo recorta para siempre ("recortado"). Al
+     final, un control fuera del alto del viewport que ningún contenedor ni el
+     documento pueden scrollear ("fuera-y": capas fijas o absolutas que se salen
+     por arriba o por abajo). Devuelve null si es alcanzable. */
+  const VISIBLE_MIN = 0.75;
+  const CLIP_TOL = 4;  // px: un corrimiento decorativo (selección del menú, glow) no es un recorte
+  function unreachable(el, vh) {
+    const r0 = el.getBoundingClientRect();
+    let top = r0.top, bottom = r0.bottom, left = r0.left, right = r0.right;
+    let node = el, fixed = false;
+    for (;;) {
+      const cs = getComputedStyle(node);
+      if (cs.position === "fixed") { fixed = true; break; }
+      let p = node.parentElement;
+      const isRoot = (n) => !n || n.tagName === "BODY" || n.tagName === "HTML";
+      if (cs.position === "absolute") {
+        while (!isRoot(p) && getComputedStyle(p).position === "static" && getComputedStyle(p).transform === "none") p = p.parentElement;
+      }
+      if (isRoot(p)) break;
+      const pc = getComputedStyle(p);
+      const pr = p.getBoundingClientRect();
+      const clipY = pc.overflowY !== "visible", clipX = pc.overflowX !== "visible";
+      if (clipY || clipX) {
+        const scrollY = /^(auto|scroll)$/.test(pc.overflowY) && p.scrollHeight > p.clientHeight + 1;
+        const scrollX = /^(auto|scroll)$/.test(pc.overflowX) && p.scrollWidth > p.clientWidth + 1;
+        const outY = top < pr.top - CLIP_TOL || bottom > pr.bottom + CLIP_TOL;
+        const outX = left < pr.left - CLIP_TOL || right > pr.right + CLIP_TOL;
+        // Recortado = se pierde más de un cuarto del control (lo que asoma de un
+        // vecino de carrusel o un borde a medio pixel no cuenta).
+        const seen = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)) / ((a1 - a0) || 1);
+        if (clipY && outY && !scrollY && seen(top, bottom, pr.top, pr.bottom) < VISIBLE_MIN) return "recortado";
+        if (clipX && outX && !scrollX && seen(left, right, pr.left, pr.right) < VISIBLE_MIN) return "recortado";
+        // Scrolleable: al scrollear queda dentro de su caja (si es más alto que
+        // la caja, se ve el tramo que cabe); se sigue con esa posición.
+        if (clipY && outY) {
+          const h = bottom - top;
+          top = Math.max(pr.top, Math.min(top, pr.bottom - h));
+          bottom = Math.min(top + h, pr.bottom);
+        }
+        if (clipX && outX) {
+          const w = right - left;
+          left = Math.max(pr.left, Math.min(left, pr.right - w));
+          right = Math.min(left + w, pr.right);
+        }
+      }
+      node = p;
+    }
+    if (top >= -1 && bottom <= vh + 1) return null;
+    if (!fixed && document.documentElement.scrollHeight > vh + 1) return null;  // lo trae el scroll del documento
+    return "fuera-y";
   }
 
   window.SOCMobile = { isTouch, auditLayout };
@@ -82,7 +143,9 @@
      alto que el teclado deja libre (visualViewport; innerHeight si no hay). */
   const WRITING = ["#query", "#tr-query", "#rule", "#tr-rule-text", "#report", "#teacher-input",
                    ".iv-answer", ".exam-input", "#mon-case-detail textarea",
-                   "#verdict-reason", "#d-cost"];
+                   "#verdict-reason", "#d-cost",
+                   "#tr-d-cost", "#tr-dec-why",
+                   "#mx-term-in", "#mx-answer", "#mx-dec-why", "#mx-rule-text"];
   const isWriting = (el) => !!(el && el.matches && WRITING.some((s) => el.matches(s)));
   const vv = window.visualViewport;
   let hold = null;  // botón tocado al salir de un campo: el modo sigue hasta su click
