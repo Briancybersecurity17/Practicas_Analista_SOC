@@ -489,9 +489,19 @@ html.is-touch.is-writing #screen-case .mon-case-actions {
   display: none;
 }
 html.is-touch.is-writing #screen-case .mon-case-close { margin-top: 0; gap: 6px; }
+html.is-touch.is-writing #screen-case .mon-case-detail { padding: 4px 14px 0; }
 html.is-touch.is-writing #mon-case-detail textarea {
-  height: 64px;
+  height: 56px;
   min-height: 56px;
+}
+/* Con ~150px visibles (teclado en horizontal) TP/FP + campo + botón suman más
+   que el alto: «Cerrar caso» queda pegado abajo del área visible y lo demás
+   scrollea por detrás (mismo criterio que .tr-actions). */
+html.is-touch.is-writing #mon-case-detail .mon-case-close > button.primary {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-shadow: 0 -6px 0 var(--bg, #050212);
 }
 
 /* Playbook con 7 opciones (tipo de ataque): en 360px de alto una sola
