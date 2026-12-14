@@ -1,12 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Arranca la consola SOC en Termux y abre el navegador.
 #
-# Pensado para Termux:Widget: enlazá este archivo en ~/.shortcuts/ y tocalo
-# desde el widget de la pantalla de inicio (ver ANDROID.md).
+# Pensado para Termux:Widget: en ~/.shortcuts/ va un atajo chico que llama a
+# este archivo (Termux:Widget no muestra enlaces simbólicos que apunten fuera
+# de ~/.shortcuts), y se toca desde el widget de la pantalla de inicio
+# (ver ANDROID.md, paso 7).
 #
 #   mkdir -p ~/.shortcuts
-#   ln -sf ~/Practicas_Analista_SOC/scripts/android/start-soc.sh ~/.shortcuts/start-soc.sh
-#   chmod +x ~/Practicas_Analista_SOC/scripts/android/start-soc.sh
+#   printf '#!/data/data/com.termux/files/usr/bin/bash\nexec bash "$HOME/Practicas_Analista_SOC/scripts/android/start-soc.sh"\n' > ~/.shortcuts/start-soc.sh
+#   chmod +x ~/.shortcuts/start-soc.sh
 
 PORT=8099
 REPO="$HOME/Practicas_Analista_SOC"

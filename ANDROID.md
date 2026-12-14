@@ -66,14 +66,22 @@ toca: no está en el repo.
 
 1. Instalá **Termux:Widget** (también desde F-Droid) y agregá el widget a
    la pantalla de inicio.
-2. Enlazá el script de arranque (un enlace simbólico, no una copia: así
-   cada `git pull` del paso 6 también lo actualiza):
+2. Creá un atajo chico que llame al script del repo. Tiene que ser un
+   archivo real dentro de `~/.shortcuts/`: Termux:Widget no muestra los
+   archivos cuya ruta real queda fuera de `~/.shortcuts` o `~/.termux`, así
+   que un enlace simbólico al repo no aparecería
+   ([README de Termux:Widget](https://github.com/termux/termux-widget)).
+   Como el atajo solo llama al script del repo, cada `git pull` del paso 6
+   también lo actualiza:
 
    ```bash
    mkdir -p ~/.shortcuts
-   ln -sf ~/Practicas_Analista_SOC/scripts/android/start-soc.sh ~/.shortcuts/start-soc.sh
-   chmod +x ~/Practicas_Analista_SOC/scripts/android/start-soc.sh
+   printf '#!/data/data/com.termux/files/usr/bin/bash\nexec bash "$HOME/Practicas_Analista_SOC/scripts/android/start-soc.sh"\n' > ~/.shortcuts/start-soc.sh
+   chmod +x ~/.shortcuts/start-soc.sh
    ```
+
+   Si el widget ya estaba en la pantalla de inicio, tocá su botón de
+   refrescar para que aparezca el atajo nuevo (mismo README).
 
 3. Tocá el atajo `start-soc.sh` en el widget: toma el *wake lock*, levanta
    el servidor si no está corriendo y abre Chrome en `localhost:8099`. El
@@ -114,13 +122,20 @@ ve como `[Process completed (signal 9)]`
 ([termux-app #2366](https://github.com/termux/termux-app/issues/2366)). Si
 tu Android es 11 o menor, salteá esta capa.
 
-- **Android 14 o más (sin computadora):** activá las opciones de
-  desarrollador (Ajustes → Acerca del teléfono → tocá 7 veces **Número de
-  compilación**), y en Ajustes → Sistema → Opciones de desarrollador, en la
-  sección *Apps*, activá **"Disable child process restrictions"** (en
-  español suele figurar como "Desactivar restricciones de procesos
-  secundarios"; el nombre exacto cambia según la marca: buscá "child
-  process"). Si más tarde desactivás las opciones de desarrollador, esta
+- **Android 14 o más (sin computadora):** primero activá las **opciones de
+  desarrollador**: tocá 7 veces **Número de compilación** hasta que
+  aparezca un aviso de que ya sos desarrollador (en inglés, `You are now a
+  developer!`). Dónde está ese "Número de compilación" cambia según la
+  marca (por ejemplo, en un Samsung está dentro de "Información de
+  software"; en un Pixel, en "Acerca del teléfono"): usá la lupa de
+  Ajustes y buscá "Número de compilación"
+  ([Android Developers](https://developer.android.com/studio/debug/dev-options)).
+  Después, en Opciones de desarrollador (la pantalla puede estar en otro
+  lugar o con otro nombre según el teléfono, según la misma página),
+  activá **"Disable child process restrictions"**, que la guía ubica en la
+  sección *Apps* (en español suele figurar como "Desactivar restricciones
+  de procesos secundarios"; buscá "child process" o "procesos" con la
+  lupa). Si más tarde desactivás las opciones de desarrollador, esta
   opción se apaga sola
   ([guía de Termux de agnostic-apollo](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md),
   [Andronix](https://docs.andronix.app/android-12/andronix-on-android-12-and-beyond)).
