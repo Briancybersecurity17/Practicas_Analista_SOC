@@ -11,7 +11,7 @@
      está fuera del menú raíz (o hay un diálogo abierto); `popstate` despacha un
      keydown Escape sintético y reusa el Esc jerárquico que ya existe;
    - antes de tirar texto sin guardar (#report, #rule) pide hud-confirm;
-   - modo escritura (Task 8): clase `is-writing` mientras el foco está en un
+   - modo escritura (Tasks 8-9): clase `is-writing` mientras el foco está en un
      campo de texto largo y variable `--vvh` = alto visible sobre el teclado
      virtual (mobile.css oculta lo que sobra y deja el botón de acción a mano);
    - registra el service worker (escritorio no registra nada).
@@ -31,7 +31,8 @@
   /* ── Auditoría de layout (herramienta de verificación, no de usuario) ──
      Devuelve los problemas del layout ACTUAL: overflow horizontal del
      documento, controles visibles fuera del viewport y controles visibles de
-     menos de 44px de alto (salvo un <a> dentro de un párrafo/ítem). */
+     menos de 44px de alto (salvo un <a> dentro de un párrafo/ítem). Una casilla
+     o un radio se mide por su <label> envolvente: ese es el objetivo táctil. */
   function auditLayout() {
     const vw = innerWidth, out = [];
     const root = document.documentElement;
@@ -39,7 +40,8 @@
     for (const el of document.querySelectorAll("button, a[href], input, select, textarea, [role=button]")) {
       if (!el.offsetParent || el.closest("[hidden]")) continue;
       if (el.tagName === "A" && el.closest("p, li")) continue;
-      const r = el.getBoundingClientRect(), tag = el.id || el.className || el.textContent.trim().slice(0, 24);
+      const hit = /^(checkbox|radio)$/.test(el.type) && el.closest("label") || el;
+      const r = hit.getBoundingClientRect(), tag = el.id || el.className || el.textContent.trim().slice(0, 24);
       if (r.right > vw + 1 || r.left < -1) out.push(`fuera: ${tag}`);
       if (r.height < 44 && el.type !== "hidden") out.push(`chico ${Math.round(r.height)}px: ${tag}`);
     }
@@ -72,7 +74,8 @@
      <html> lleva `is-writing` y mobile.css deja solo el campo y su botón de
      acción (Ejecutar / Guardar / Enviar) arriba del teclado. `--vvh` es el
      alto que el teclado deja libre (visualViewport; innerHeight si no hay). */
-  const WRITING = ["#query", "#tr-query", "#rule", "#tr-rule-text", "#report", "#teacher-input"];
+  const WRITING = ["#query", "#tr-query", "#rule", "#tr-rule-text", "#report", "#teacher-input",
+                   ".iv-answer", ".exam-input"];
   const isWriting = (el) => !!(el && el.matches && WRITING.some((s) => el.matches(s)));
   const vv = window.visualViewport;
   let hold = null;  // botón tocado al salir de un campo: el modo sigue hasta su click
@@ -154,6 +157,10 @@
 
   /* ── Todo lo que necesita <body> ───────────────────────────────────────── */
   document.addEventListener("DOMContentLoaded", () => {
+    // Splash: «un tap entra» (el click del splash ya entra; solo cambia el texto).
+    const press = document.querySelector("#splash-press span");
+    if (press) press.textContent = "Tocá para continuar";
+
     const GUARD = { soc: "guard" };
     const DIALOGS = '[role="dialog"]:not([hidden])';
     // Texto que Atrás no puede tirar: informe, regla Sigma y justificación del

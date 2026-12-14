@@ -232,3 +232,124 @@ html.is-touch.is-writing .teacher-form {
 html.is-touch.is-writing #teacher-input {
   height: 52px;
 }
+
+/* ── Barrido en horizontal: Splash, Menú, Opciones, Entrevista, Examen ────
+   (Task 9). Medido en 640×360, 800×360 y 915×412 con SOCMobile.auditLayout()
+   más screenshots; los arreglos son estructurales, no valores mágicos por
+   pantalla. */
+
+/* Selects y campos de una línea de estas pantallas: 44px de alto. */
+html.is-touch #screen-options input:not([type="checkbox"]):not([type="radio"]),
+html.is-touch #screen-options select,
+html.is-touch #screen-interview select {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+/* Casilla y radio: el objetivo es la etiqueta entera (no el cuadradito de
+   13px). auditLayout() ya mide la <label> envolvente. */
+html.is-touch .iv-ai,
+html.is-touch .exam-opt {
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+}
+html.is-touch .iv-ai-check,
+html.is-touch .exam-opt input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+html.is-touch .iv-keyhint { display: none; }
+
+/* Cabecera compacta de las subpantallas: a 360px de alto el título de 24px y
+   sus márgenes se comían un tercio de la pantalla. */
+html.is-touch .sub-wrap { padding: 8px 16px 10px; }
+html.is-touch .sub-head { gap: 10px; padding-bottom: 6px; margin-bottom: 10px; }
+html.is-touch .sub-head h2.opt-crumb,
+html.is-touch .sub-head h2.iv-crumb,
+html.is-touch .sub-head h2.exam-crumb { font-size: 18px; }
+html.is-touch .iv-nav { margin-bottom: 10px; }
+
+/* Splash: el título y los márgenes de escritorio dejaban la línea «tocá para
+   continuar» fuera de la pantalla en 360px de alto. */
+@media (max-height: 480px) {
+  html.is-touch .splash-inner { padding: 8px 24px; }
+  html.is-touch .splash-kicker { margin-bottom: 6px; }
+  html.is-touch .splash-boot { margin: 0 auto 8px; line-height: 1.5; }
+  html.is-touch .splash-title { font-size: clamp(40px, 11vh, 64px); }
+  html.is-touch .splash-sub { margin-top: 6px; }
+  html.is-touch .splash-rule { margin: 12px auto; }
+}
+
+/* Menú: cada fila a un alto fijo y chico (sin la descripción, que queda en la
+   pantalla de cada modo), para ver 3-4 modos sin scrollear. El min-height de
+   44px de los botones, sumado a un grid de altura acotada, achicaba las filas
+   a 44px y recortaba el título: filas a su contenido (max-content). */
+html.is-touch .menu-wrap { max-height: var(--vh, 100vh); padding: 0 16px 8px; }
+html.is-touch .menu-head { padding-top: 8px; padding-bottom: 6px; }
+html.is-touch .menu-head .brand { font-size: 18px; }
+html.is-touch .menu-list { grid-auto-rows: max-content; gap: 8px; padding-top: 10px; }
+html.is-touch .menu-item {
+  grid-template-columns: 30px 1fr 150px;
+  gap: 10px;
+  padding: 8px 0 8px 12px;
+}
+html.is-touch .menu-item-d { display: none; }
+html.is-touch .menu-item-k { font-size: 16px; }
+html.is-touch .menu-item-t { font-size: 14px; }
+html.is-touch .menu-item-art {
+  aspect-ratio: auto;
+  height: 64px;
+  margin: -8px 0;
+}
+
+/* Opciones: claves del profesor en dos líneas (etiqueta, campo y botones;
+   debajo el estado) en lugar de las 6 columnas de escritorio, que superan los
+   640px de ancho. */
+html.is-touch .cred-list { grid-template-columns: minmax(0, 1fr); }
+html.is-touch .cred-row {
+  grid-template-columns: 104px minmax(0, 1fr) 96px 96px;
+  gap: 6px 10px;
+}
+html.is-touch .cred-save { grid-column: 3; grid-row: 1; padding-left: 6px; padding-right: 6px; }
+html.is-touch .cred-remove { grid-column: 4; grid-row: 1; padding-left: 6px; padding-right: 6px; }
+html.is-touch .cred-status { grid-column: 2 / -1; grid-row: 2; }
+html.is-touch .aipref-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+
+/* Modo escritura (respuesta de la Entrevista y del Examen, mismo criterio que
+   Task 8): sin cabecera ni pestañas, el enunciado se queda y se scrollea, el
+   campo es corto y su botón (Enviar / Atrás-Siguiente) queda justo debajo,
+   a la vista sobre el teclado. */
+html.is-touch.is-writing #screen-interview.screen,
+html.is-touch.is-writing #screen-exam.screen {
+  bottom: auto;
+  height: var(--vvh, 100%);
+}
+html.is-touch.is-writing #screen-interview .sub-head,
+html.is-touch.is-writing #screen-interview .iv-nav,
+html.is-touch.is-writing #screen-interview .iv-card-head,
+html.is-touch.is-writing #screen-interview .iv-rule,
+html.is-touch.is-writing #screen-exam .sub-head,
+html.is-touch.is-writing #screen-exam .exam-title,
+html.is-touch.is-writing #screen-exam .exam-count,
+html.is-touch.is-writing #screen-exam .exam-tag {
+  display: none;
+}
+html.is-touch.is-writing #screen-interview .sub-wrap,
+html.is-touch.is-writing #screen-exam .sub-wrap {
+  padding: 4px 12px;
+}
+html.is-touch.is-writing #screen-interview .iv-card,
+html.is-touch.is-writing #screen-exam .exam-card {
+  padding: 6px 10px;
+}
+html.is-touch.is-writing .iv-answer,
+html.is-touch.is-writing .exam-input {
+  height: 64px;
+  min-height: 56px;
+  margin-bottom: 6px;
+}
+html.is-touch.is-writing .iv-actions,
+html.is-touch.is-writing .exam-nav {
+  margin-top: 4px;
+}

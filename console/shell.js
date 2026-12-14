@@ -8210,7 +8210,8 @@ function ivRenderQuestion(mode) {
     clock.textContent =
       `${ivClock((Date.now() - run.t0) / 1000)} · ref ~${qn.time_hint}s`;
   }, 1000);
-  ta.focus({ preventScroll: true });
+  // Táctil: el foco abriría el teclado antes de poder leer la pregunta.
+  if (!document.documentElement.classList.contains("is-touch")) ta.focus({ preventScroll: true });
   card.scrollIntoView({ block: "nearest" });
 }
 
