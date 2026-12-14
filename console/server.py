@@ -48,6 +48,8 @@ cumple su propósito.
 Solo stdlib: sin Flask, sin npm, sin build. Escucha únicamente en loopback.
 """
 
+import base64
+import binascii
 import json
 import mimetypes
 import os
@@ -77,6 +79,7 @@ import yaml  # noqa: E402
 import yaml_load  # noqa: E402
 
 import ai_credentials  # noqa: E402
+import progress_bundle  # noqa: E402  (console/: exportar/importar el progreso)
 import learning_profile  # noqa: E402
 import teacher_seed  # noqa: E402
 import teacher  # noqa: E402
@@ -2164,6 +2167,82 @@ def api_options_ai_save(payload):
     return {"ok": True, "providers": ai_credentials.status(PROGRESS)}
 
 
+# ── Respaldo del progreso: exportar / importar un .zip (versión móvil) ──
+# Tope del base64 que se acepta ANTES de decodificar: 28 MiB de base64 son
+# ~21 MB de zip, justo sobre MAX_TOTAL_BYTES (20 MB) de progress_bundle.
+MAX_IMPORT_B64 = 28 * 1024 * 1024
+
+
+def _platform_label(platform=None, env=None, prefix=None):
+    """Plataforma que se anota en el manifest del respaldo. Termux reporta
+    `linux`: se distingue por TERMUX_VERSION o por el prefix de Python."""
+    platform = sys.platform if platform is None else platform
+    env = os.environ if env is None else env
+    prefix = sys.prefix if prefix is None else prefix
+    if platform.startswith("linux") and (
+            "TERMUX_VERSION" in env or "com.termux" in prefix):
+        return "android"
+    if platform == "win32":
+        return "windows"
+    return platform
+
+
+def _zip_from_payload(payload):
+    """(bytes, None) o (None, respuesta de error). Un `zip_b64` demasiado
+    largo es 413 y NO se decodifica; uno ilegible es ok: false."""
+    raw = payload.get("zip_b64")
+    if not isinstance(raw, str) or not raw:
+        return None, {"ok": False, "error": "Falta el archivo (zip_b64)."}
+    if len(raw) > MAX_IMPORT_B64:
+        return None, {"ok": False, "error": "El archivo es demasiado grande.",
+                      "__status__": 413}
+    try:
+        return base64.b64decode(raw, validate=True), None
+    except (binascii.Error, ValueError):
+        return None, {"ok": False,
+                      "error": "El archivo no se pudo leer (base64 inválido)."}
+
+
+def api_progress_export(_payload):
+    """Arma el .zip con el progreso actual (nunca las API keys). No escribe
+    nada: va en READ_ONLY."""
+    try:
+        filename, data = progress_bundle.build_bundle(
+            PROGRESS, _platform_label())
+    except progress_bundle.BundleError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "filename": filename,
+            "zip_b64": base64.b64encode(data).decode("ascii")}
+
+
+def api_progress_inspect(payload):
+    """Resumen de un .zip sin escribir nada (la pantalla de confirmación)."""
+    data, err = _zip_from_payload(payload)
+    if err is not None:
+        return err
+    try:
+        return {"ok": True, "summary": progress_bundle.inspect_bundle(data)}
+    except progress_bundle.BundleError as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_progress_import(payload):
+    """Reemplaza el progreso por el del .zip (con backup previo). Exige
+    `confirm: true` literal: un import es destructivo. El escenario activo
+    se lee del disco en cada request, así que no hay caché que limpiar."""
+    if payload.get("confirm") is not True:
+        return {"ok": False, "error": "Falta confirmar."}
+    data, err = _zip_from_payload(payload)
+    if err is not None:
+        return err
+    try:
+        result = progress_bundle.apply_bundle(
+            PROGRESS, data, PROGRESS.parent / "backups")
+    except progress_bundle.BundleError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, **result}
+
+
 # ── Profesor de IA -- chat EN VIVO (Slice 1, spec §12) ────────────────
 TEACHER_MAX_QUESTION_LEN = 2000
 
@@ -3049,6 +3128,11 @@ ROUTES = {
     # v2.6 (profesor de IA) — Opciones / credenciales de proveedores
     "/api/options/ai-status": api_options_ai_status,
     "/api/options/ai-save": api_options_ai_save,
+    # Versión móvil — respaldo del progreso. Sólo /export va en READ_ONLY;
+    # ninguno está gateado (Opciones es libre).
+    "/api/progress/export": api_progress_export,
+    "/api/progress/inspect": api_progress_inspect,
+    "/api/progress/import": api_progress_import,
     # Profesor de IA -- chat EN VIVO (Slice 1, spec §12)
     "/api/teacher/ask": api_teacher_ask,
     # Perfil de aprendizaje (docs/superpowers/specs/
@@ -3110,6 +3194,7 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
              "/api/newsletter/list",
              "/api/options/ai-status",
              "/api/progress/profile",
+             "/api/progress/export",
              "/api/teacher/reviewable",
              "/api/interview/next", "/api/interview/history",
              "/api/interview/rubric",
