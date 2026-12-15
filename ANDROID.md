@@ -92,8 +92,8 @@ toca: no está en el repo.
 Android mata procesos en segundo plano para ahorrar batería, y Termux es de
 los primeros afectados. Si Chrome deja de conectar a `localhost:8099`, o
 Termux muestra `[Process completed (signal 9)]`, el sistema cerró el
-servidor. Se previene en capas; hacé **las capas A y B siempre** y la C
-según la marca de tu teléfono.
+servidor. Se previene en capas: la **A siempre**, la **B solo si tu Android
+es 12 o más**, y la **C** según la marca de tu teléfono.
 
 > Los nombres de menú cambian según la marca y la versión de Android. Donde
 > las fuentes no coinciden o no dan una ruta exacta, lo decimos: en ese caso
@@ -104,8 +104,9 @@ según la marca de tu teléfono.
 `termux-wake-lock` le pide a Termux que mantenga la CPU despierta
 ([código del comando](https://github.com/termux/termux-tools/blob/master/scripts/termux-wake-lock.in);
 [ejemplo de uso en Termux:Boot](https://github.com/termux/termux-boot)).
-El script `start-soc.sh` del paso 7 ya lo corre solo; para soltarlo, corré
-`termux-wake-unlock`.
+Viene en el paquete `termux-tools`, que es esencial y ya está instalado con
+Termux: no hay nada que instalar. El script `start-soc.sh` del paso 7 ya lo
+corre solo; para soltarlo, corré `termux-wake-unlock`.
 
 Ojo: el wake lock **solo no alcanza**. Hay reportes de procesos de Termux
 cerrados en Android 15 aun con wake lock, batería en "Sin restricciones" y
@@ -130,15 +131,18 @@ tu Android es 11 o menor, salteá esta capa.
   software"; en un Pixel, en "Acerca del teléfono"): usá la lupa de
   Ajustes y buscá "Número de compilación"
   ([Android Developers](https://developer.android.com/studio/debug/dev-options)).
-  Después, en Opciones de desarrollador (la pantalla puede estar en otro
-  lugar o con otro nombre según el teléfono, según la misma página),
-  activá **"Disable child process restrictions"**, que la guía ubica en la
-  sección *Apps* (en español suele figurar como "Desactivar restricciones
-  de procesos secundarios"; buscá "child process" o "procesos" con la
-  lupa). Si más tarde desactivás las opciones de desarrollador, esta
-  opción se apaga sola
-  ([guía de Termux de agnostic-apollo](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md),
-  [Andronix](https://docs.andronix.app/android-12/andronix-on-android-12-and-beyond)).
+  Después andá a Ajustes → Sistema → **Opciones de desarrollador** y
+  activá **"Disable child process restrictions"**. En Android "puro" (como
+  el de un Pixel) está bajando hasta el apartado *Apps* de esa misma
+  pantalla de Opciones de desarrollador; en Samsung, Xiaomi y otras marcas
+  puede llamarse distinto o estar en otro lugar. En español suele figurar
+  como "Desactivar restricciones de procesos secundarios": buscá "child
+  process" o "procesos" con la lupa de Ajustes. Si más tarde desactivás las
+  opciones de desarrollador, esta opción se apaga sola
+  ([guía de Termux de agnostic-apollo](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md):
+  Ajustes → Sistema → Opciones de desarrollador;
+  [Andronix](https://docs.andronix.app/android-12/andronix-on-android-12-and-beyond):
+  el apartado *Apps*, y avisa de que otras marcas lo nombran distinto).
 - **Android 12L y 13 (requiere `adb`):** este comando desactiva el
   killer completo
   ([agnostic-apollo](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md)):
@@ -201,10 +205,10 @@ nombre):
   versión del menú), en Device care → Batería → *Apps en suspensión* /
   *Apps que no se pondrán en suspensión*. Termux **no** tiene que estar en
   *Apps en suspensión* ni en *Apps en suspensión profunda*, y conviene
-  agregarlo a la lista de apps que **nunca** se suspenden (la página solo
-  describe esa lista con texto en Android 9/10; para Android 13 en adelante
-  solo muestra capturas, así que si tu menú no coincide, buscá
-  "suspensión" en Ajustes).
+  agregarlo a la lista de apps que **nunca** se suspenden, si tu teléfono
+  la tiene (la página la nombra para Android 11 a 13, pero solo la describe
+  con texto en Android 9/10; para Android 13 en adelante solo muestra
+  capturas, así que si tu menú no coincide, buscá "suspensión" en Ajustes).
 - Desactivá **"Poner en suspensión las apps sin uso"** (en versiones más
   viejas, "Desactivar automáticamente apps sin uso"); si no, Samsung puede
   volver a dormir Termux a los pocos días aunque lo hayas despertado.
@@ -242,6 +246,43 @@ apagada incluida), volvé a Chrome y recargá `localhost:8099`. Si responde,
 quedó. Si no responde, mirá `~/soc-server.log` y abrí Termux: si ves
 `signal 9`, repasá la capa B.
 
+## Pasar tu progreso entre la PC y el teléfono
+
+El progreso de cada dispositivo es independiente. Para llevarlo de uno a
+otro: **Opciones → Progreso entre dispositivos**.
+
+1. En el dispositivo de origen, tocá **Exportar progreso**: baja un archivo
+   `soc-progreso-AAAA-MM-DD.zip` (en Android, a la carpeta de descargas de
+   Chrome). Las API keys no viajan: se cargan de nuevo en cada dispositivo.
+2. Pasá el zip al otro dispositivo (cable USB, nube, como prefieras).
+3. En el destino, tocá **Importar progreso…** y elegí el zip. La consola
+   muestra qué trae (fecha, casos, exámenes aprobados) y pide confirmar.
+
+Ojo: importar **reemplaza** el progreso del dispositivo, no lo mezcla. Si el
+zip trae un caso que tu versión no tiene, la consola avisa: actualizá con
+`git pull` (paso 6) y probá de nuevo.
+
+**Deshacer una importación.** Antes de reemplazar nada, la consola guarda tu
+progreso anterior como un zip en `progress/backups/` (por ejemplo
+`progress/backups/20261214-211640.zip`), y el mensaje de "Progreso
+importado" te dice el nombre. Para volver atrás, importá ese mismo zip con
+**Importar progreso…**. En Termux esa carpeta es
+`~/Practicas_Analista_SOC/progress/backups/`. Para elegirla desde Chrome:
+
+- En el selector de archivos de Android buscá **Termux** entre los
+  almacenamientos (Termux se registra como proveedor de documentos, con tu
+  carpeta de inicio como raíz) y navegá a `Practicas_Analista_SOC` →
+  `progress` → `backups`
+  ([código de Termux](https://github.com/termux/termux-app/blob/master/app/src/main/java/com/termux/filepicker/TermuxDocumentsProvider.java)).
+  Si tu selector no lo muestra, usá la otra vía:
+- Una sola vez, `termux-setup-storage` (da permiso y crea `~/storage`;
+  [wiki de Termux](https://wiki.termux.com/wiki/Termux-setup-storage)). Después
+  copiá el respaldo a Descargas y elegilo desde ahí:
+
+  ```bash
+  cp ~/Practicas_Analista_SOC/progress/backups/20261214-211640.zip ~/storage/downloads/
+  ```
+
 ## Recomendado, no obligatorio: teclado Bluetooth
 
 Las queries KQL/SPL son texto largo con símbolos (`| where ... == "..."`).
@@ -259,3 +300,7 @@ investigación un teclado Bluetooth cansa mucho menos.
 - **Verlo desde otro dispositivo de tu red** (opcional):
   `python console/server.py --host 0.0.0.0`. La consola **no tiene login**:
   cualquiera en esa red puede entrar. Usalo solo en una red de confianza.
+  Desde el otro dispositivo abrila **por la IP** del equipo que corre el
+  server (por ejemplo `http://192.168.1.20:8099`): por un nombre de equipo
+  (`http://mi-pc.local:8099`) el server responde 403 "Host no permitido",
+  porque solo acepta `localhost` y direcciones IP.
