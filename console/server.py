@@ -2244,7 +2244,8 @@ def _bundle_scenario_error(data):
     if not isinstance(sid, str) or _SCENARIO_ID_RE.fullmatch(sid) is None:
         return "El respaldo trae un puntero de caso con formato inválido."
     if not any(SCENARIOS_DIR.glob(f"{sid}-*")):
-        return "El respaldo apunta a un caso que no existe en esta versión."
+        return ("El respaldo apunta a un caso que no existe en esta versión: "
+                "actualizá con git pull.")
     return None
 
 

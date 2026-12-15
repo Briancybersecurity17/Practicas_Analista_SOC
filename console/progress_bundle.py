@@ -21,7 +21,10 @@ antes de escribir un solo byte (un rechazo deja `progress_dir` idéntico):
      la cabecera, que puede mentir) no pasan de MAX_FILE_BYTES;
   5. el total no pasa de MAX_TOTAL_BYTES (se corta apenas se excede, no
      después de inflar todo: defensa contra zip bomb);
-  6. cada `.json` parsea; cada `.md` decodifica como UTF-8.
+  6. cada `.json` parsea (sin NaN/Infinity, que Python acepta y JSON no) y
+     tiene la forma de raíz que la app espera: un objeto, salvo
+     teacher-suspicious.json, que es una lista; cada `.md` decodifica
+     como UTF-8.
 
 `ai-credentials.json` (API keys) NUNCA entra a un export ni se pisa en un
 import: está en NEVER y fuera de ALLOWED, así que ni el borrado previo ni
@@ -97,6 +100,10 @@ ALLOWED = (
     "academia.json",
 )
 NEVER = ("ai-credentials.json",)
+# Los .json de ALLOWED tienen un objeto en la raíz, salvo estos, que son lista
+# (engine/teacher.py:_log_suspicious). Un valor de otra forma (`NaN`, `[]`,
+# `"x"`) parsea pero rompe a quien lo lee después con un 500.
+_LIST_ROOT = ("teacher-suspicious.json",)
 
 MAX_FILES = 500
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -113,6 +120,11 @@ _CASE_RE = re.compile(r"session-(SC-\d{3})\.json")
 # duplicado a propósito para que este módulo siga siendo puro (sin yaml).
 _EXAM_BLOCKS = ("B0", "B1", "B2", "B3", "B4", "B5", "B6")
 _EXAM_PASS = 70
+
+
+def _reject_constant(token):
+    # json.loads acepta NaN/Infinity/-Infinity (no son JSON): se rechazan.
+    raise ValueError(f"constante no válida: {token}")
 
 
 class BundleError(ValueError):
@@ -384,10 +396,16 @@ def _validate_zip(zip_bytes) -> dict:
                     f"El contenido pesa más de {MAX_TOTAL_BYTES // (1024 * 1024)} MB.")
             if name.endswith(".json"):
                 try:
-                    json.loads(data.decode("utf-8"))
+                    parsed = json.loads(data.decode("utf-8"),
+                                        parse_constant=_reject_constant)
                 except (ValueError, RecursionError):
                     raise BundleError(
                         f"La entrada {_show(name)} no es JSON válido.")
+                want = list if name in _LIST_ROOT else dict
+                if not isinstance(parsed, want):
+                    raise BundleError(
+                        f"La entrada {_show(name)} no tiene la forma esperada "
+                        f"(debería ser {'una lista' if want is list else 'un objeto'} JSON).")
             else:
                 try:
                     data.decode("utf-8")
