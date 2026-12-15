@@ -12,3 +12,7 @@ entradas:
       - "Podés pasar tu progreso entre la PC y el celular: exportás en uno e importás en el otro."
       - "Las Referencias y las fichas se leen mejor, sin que el texto se salga de la pantalla."
       - "La app te avisa cuando hay una versión nueva y te deja actualizar con un toque."
+  - version: 2
+    fecha: "2026-12-15"
+    notas:
+      - "Actualización de prueba: si estás leyendo esto, la app se actualizó sola desde el repo y volvió a arrancar."
