@@ -298,10 +298,12 @@
     }
 
     /* Con la pantalla en splash Esc no hace nada: una guarda ahí dejaría a
-       Atrás inerte, sin poder salir de la app. El menú raíz tampoco la lleva. */
+       Atrás inerte, sin poder salir de la app. El menú sí la lleva: su Esc
+       vuelve al splash ("ESC PARA VOLVER"), y Atrás hace lo mismo (playtest
+       de Brian, 2026-12-14); desde el splash, Atrás sale. */
     function needsGuard() {
       const s = document.body.dataset.screen;
-      return (!!s && s !== "menu" && s !== "splash") || dialogOpen();
+      return (!!s && s !== "splash") || dialogOpen();
     }
 
     /* Reconcilia el historial con lo que corresponde: una sola entrada guarda
