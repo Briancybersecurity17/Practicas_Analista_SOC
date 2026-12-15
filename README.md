@@ -51,6 +51,10 @@ mano a todos por igual.
 La consola también corre en un teléfono o tablet (Termux + Chrome, sin
 internet): guía paso a paso en [ANDROID.md](ANDROID.md).
 
+**Actualizar:** al abrir la app, si hay una versión nueva te lo avisa y la
+actualizás con un toque en «Actualizar», sin abrir la terminal (con
+`git pull` en la carpeta del proyecto también funciona).
+
 ---
 
 ## Estado

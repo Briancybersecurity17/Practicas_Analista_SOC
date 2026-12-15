@@ -91,7 +91,6 @@ docs/
 agents/
 memory/
 progress/
-progress/backups/
 # Respaldos de progreso exportados (console/progress_bundle.py)
 soc-progreso-*.zip
 portfolio/

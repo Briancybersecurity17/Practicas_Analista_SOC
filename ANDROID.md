@@ -67,12 +67,20 @@ del paso 7).
 
 ## 6. Actualizar
 
+**La app te avisa cuando hay una versión nueva.** Al abrirla aparece
+«Hay una actualización»: tocá **Actualizar**. La app baja los cambios, se
+reinicia sola y después te muestra las Novedades. Si no vuelve a abrirse
+sola, tocá el atajo `start-soc.sh` del widget (paso 7). Sin internet la app
+funciona igual: solo avisa que no pudo comprobar si hay versión nueva.
+
+Alternativa, desde la terminal de Termux:
+
 ```bash
 cd ~/Practicas_Analista_SOC
 git pull
 ```
 
-Reiniciá la consola después de actualizar. Tu progreso (`progress/`) no se
+y reiniciá la consola. En los dos casos tu progreso (`progress/`) no se
 toca: no está en el repo.
 
 ## 7. Arrancar con un toque (widget de Termux)
@@ -88,8 +96,8 @@ toca: no está en el repo.
    archivos cuya ruta real queda fuera de `~/.shortcuts` o `~/.termux`, así
    que un enlace simbólico al repo no aparecería
    ([README de Termux:Widget](https://github.com/termux/termux-widget)).
-   Como el atajo solo llama al script del repo, cada `git pull` del paso 6
-   también lo actualiza:
+   Como el atajo solo llama al script del repo, cada actualización del paso 6
+   (desde la app o con `git pull`) también lo actualiza:
 
    ```bash
    mkdir -p ~/.shortcuts
@@ -276,8 +284,8 @@ otro: **Opciones → Progreso entre dispositivos**.
    muestra qué trae (fecha, casos, exámenes aprobados) y pide confirmar.
 
 Ojo: importar **reemplaza** el progreso del dispositivo, no lo mezcla. Si el
-zip trae un caso que tu versión no tiene, la consola avisa: actualizá con
-`git pull` (paso 6) y probá de nuevo.
+zip trae un caso que tu versión no tiene, la consola avisa: actualizá la
+app (paso 6: te lo ofrece al abrirla, o con `git pull`) y probá de nuevo.
 
 **Deshacer una importación.** Antes de reemplazar nada, la consola guarda tu
 progreso anterior como un zip en `progress/backups/` (por ejemplo

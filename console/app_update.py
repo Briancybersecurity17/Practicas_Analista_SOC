@@ -32,7 +32,8 @@ NOVEDADES = "novedades.yaml"
 # Texto para el usuario (sin jerga, sin nombres de casos).
 WHY_BLOQUEADO = (
     "Cambiaste archivos de la app. Si actualizás, se reemplazan por la "
-    "versión oficial y tus cambios se pierden. Tu progreso no se toca."
+    "versión oficial, pero tus cambios quedan guardados aparte: no se "
+    "pierden. Tu progreso no se toca."
 )
 MAX_CHANGED = 10                 # rutas que `status` lista; el resto se cuenta
 WHY_STASH = ("No se pudieron guardar tus cambios antes de actualizar. "
