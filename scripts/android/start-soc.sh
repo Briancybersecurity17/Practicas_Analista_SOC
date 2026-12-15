@@ -1,7 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Arranca la consola SOC en Termux y abre el navegador.
 #
-# Pensado para Termux:Widget: en ~/.shortcuts/ va un atajo chico que llama a
+# Pensado para el widget de Termux (integrado en Termux de Google Play;
+# en F-Droid, la app Termux:Widget): en ~/.shortcuts/ va un atajo chico que llama a
 # este archivo (Termux:Widget no muestra enlaces simbólicos que apunten fuera
 # de ~/.shortcuts), y se toca desde el widget de la pantalla de inicio
 # (ver ANDROID.md, paso 7).

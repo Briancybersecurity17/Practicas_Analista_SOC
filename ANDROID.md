@@ -4,13 +4,26 @@ La consola corre **en tu teléfono o tablet**: Termux ejecuta el servidor
 Python y Chrome muestra la interfaz. Sin internet para jugar, sin cuentas,
 sin servidor externo — igual que en la PC.
 
-Necesitás: Android 7 o más (es el mínimo que pide Termux, según su
-[README](https://github.com/termux/termux-app)) y Chrome.
+Necesitás Chrome y Android 11 o más (Termux de Google Play), o Android 7
+o más si instalás Termux desde F-Droid (paso 1).
 
 ## 1. Instalar Termux
 
-Instalá **Termux desde F-Droid** (https://f-droid.org/packages/com.termux/),
-no desde Google Play: la versión de Play está abandonada y `pkg` no funciona.
+**Lo más simple: Termux desde Google Play.** Desde octubre de 2024 la
+versión de Play se mantiene de nuevo y trae el widget del paso 7 integrado,
+sin otra app ([termux-play-store](https://github.com/termux-play-store)).
+Pide Android 11 o más.
+
+**Alternativa: Termux desde F-Droid** (https://f-droid.org/packages/com.termux/),
+para Android 7 a 10 o si preferís F-Droid. En ese caso el widget del paso 7
+es una app aparte, **Termux:Widget**, también de F-Droid.
+
+> No mezcles tiendas: Termux y sus complementos tienen que venir del mismo
+> lugar. Si Termux es de Play y Termux:Widget de F-Droid, el widget avisa
+> que «$PREFIX directory is not accessible» y no funciona. Para cambiar de
+> tienda hay que desinstalar todo, y eso borra lo que hay en Termux:
+> exportá tu progreso antes (sección «Pasar tu progreso entre la PC y el
+> teléfono»).
 
 ## 2. Instalar Python y git
 
@@ -62,12 +75,16 @@ git pull
 Reiniciá la consola después de actualizar. Tu progreso (`progress/`) no se
 toca: no está en el repo.
 
-## 7. Arrancar con un toque (Termux:Widget)
+## 7. Arrancar con un toque (widget de Termux)
 
-1. Instalá **Termux:Widget** (también desde F-Droid) y agregá el widget a
-   la pantalla de inicio.
+1. Agregá el widget a la pantalla de inicio: mantené apretado un espacio
+   vacío → **Widgets** → **Termux**.
+   - Termux de **Google Play**: el widget ya viene en la app, no hay nada
+     que instalar.
+   - Termux de **F-Droid**: instalá antes **Termux:Widget**, también desde
+     F-Droid.
 2. Creá un atajo chico que llame al script del repo. Tiene que ser un
-   archivo real dentro de `~/.shortcuts/`: Termux:Widget no muestra los
+   archivo real dentro de `~/.shortcuts/`: el widget no muestra los
    archivos cuya ruta real queda fuera de `~/.shortcuts` o `~/.termux`, así
    que un enlace simbólico al repo no aparecería
    ([README de Termux:Widget](https://github.com/termux/termux-widget)).
