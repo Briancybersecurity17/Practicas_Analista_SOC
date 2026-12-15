@@ -6,7 +6,8 @@
 
    Qué hace, y solo si el dispositivo es táctil:
    - clase `is-touch` (pointer: coarse, o ?touch=1 para probar en el escritorio)
-     y `is-portrait` (aviso "Girá el celular");
+     y `is-portrait`; con `needs-landscape` (vertical en una pantalla que pide
+     ancho) se muestra el aviso "Girá el celular";
    - Atrás de Android = Esc: una entrada `{soc: "guard", n}` en history por cada
      nivel abierto (menú 1, pantalla 2, +1 con una capa), cada una empujada en
      el toque que abrió ese nivel; `popstate` despacha un keydown Escape
@@ -139,12 +140,51 @@
 
   if (!isTouch) return;
 
-  /* ── Vertical: aviso a pantalla completa (lo muestra mobile.css) ──────── */
+  /* ── Vertical: cada pantalla decide si se usa o pide girar ────────────
+     `is-portrait` = el celular está de pie. `needs-landscape` = de pie Y la
+     pantalla/estado actual necesita ancho: solo entonces mobile.css muestra el
+     aviso «Girá el celular». Lista blanca: una pantalla nueva pide girar hasta
+     que alguien la revise en vertical. */
+  const PORTRAIT_SCREENS = ["splash", "menu", "options", "exam", "interview", "training"];
+  // Capas que tapan la pantalla de abajo: con una abierta vale vertical aunque
+  // la pantalla de abajo no (incluye hud-confirm, que sale sobre cualquiera).
+  const PORTRAIT_LAYERS = "#teacher-overlay, #onboarding-overlay, #ref-overlay, #academia-overlay, #hud-confirm-overlay";
   const portrait = matchMedia("(orientation: portrait)");
-  const syncPortrait = () => de.classList.toggle("is-portrait", portrait.matches);
+  // <body> todavía no existe (este script va en <head>): el observer arranca con la página.
+  document.addEventListener("DOMContentLoaded", watchLandscape);
+
+  function portraitOk() {
+    const body = document.body;
+    if (!body) return true;  // el script corre en <head>: todavía no hay nada que decidir
+    for (const el of document.querySelectorAll(PORTRAIT_LAYERS)) if (!el.hidden) return true;
+    const s = body.dataset.screen || "splash";
+    if (!PORTRAIT_SCREENS.includes(s)) return false;
+    // Entrenamiento: la lista del camino sí; con un paso abierto (#tr-empty
+    // oculto) se despliega al lado del mapa y pide ancho.
+    if (s === "training") { const e = document.querySelector("#tr-empty"); return !!e && !e.hidden; }
+    return true;
+  }
+  const syncLandscape = () =>
+    de.classList.toggle("needs-landscape", portrait.matches && !portraitOk());
+
+  const syncPortrait = () => {
+    de.classList.toggle("is-portrait", portrait.matches);
+    syncLandscape();
+  };
   syncPortrait();
   if (portrait.addEventListener) portrait.addEventListener("change", syncPortrait);
   else if (portrait.addListener) portrait.addListener(syncPortrait);
+
+  /* Observer propio (no el de la guarda de Atrás, que reconcilia con
+     setTimeout): corre como microtarea, antes del próximo pintado, y así al
+     cambiar de pantalla en vertical no se ve un cuadro de la pantalla nueva
+     antes de que aparezca el aviso. */
+  function watchLandscape() {
+    new MutationObserver(syncLandscape).observe(document.body, {
+      attributes: true, subtree: true, attributeFilter: ["hidden", "data-screen"],
+    });
+    syncLandscape();
+  }
 
   /* ── Service worker: solo en táctil. Nunca se recarga la página en
      controllerchange: dispara en cada actualización del SW y borraría un
@@ -167,7 +207,8 @@
                    "#tr-d-cost", "#tr-dec-why",
                    "#mx-term-in", "#mx-answer", "#mx-dec-why", "#mx-rule-text",
                    "#ti-input", "input.lm-filter-value", "#email-filter-sender",
-                   "#email-filter-recipient", "#news-search"];
+                   "#email-filter-recipient", "#news-search",
+                   "#ob-name", "#ob-fear", "#ob-goal"];
   const isWriting = (el) => !!(el && el.matches && WRITING.some((s) => el.matches(s)));
   const vv = window.visualViewport;
   let hold = null;  // botón tocado al salir de un campo: el modo sigue hasta su click

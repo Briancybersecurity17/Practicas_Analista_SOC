@@ -19,9 +19,10 @@
 </head>
 <body data-screen="splash">
 
-<!-- Aviso de pantalla vertical (solo se ve bajo html.is-touch.is-portrait,
-     ver mobile.css). Nace hidden: en escritorio nunca aparece. -->
-<div id="rotate-notice" hidden role="alert">Girá el celular: la consola se usa en horizontal.</div>
+<!-- Aviso de pantalla vertical (solo se ve bajo html.is-touch.is-portrait.
+     needs-landscape: mobile.js decide por pantalla cuáles piden girar, ver
+     mobile.css). Nace hidden: en escritorio nunca aparece. -->
+<div id="rotate-notice" hidden role="alert">Girá el celular: esta pantalla se usa en horizontal.</div>
 
 <!-- ══ SPLASH ═══════════════════════════════════════════════════════════
      Primera pantalla. Cualquier tecla entra al menú. El "press any key"

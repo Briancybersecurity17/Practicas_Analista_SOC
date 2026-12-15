@@ -77,10 +77,12 @@ html.is-touch .ref-carousel-kbd {
   display: none !important;
 }
 
-/* ── Vertical: la consola se usa en horizontal ────────────────────────────
-   El elemento nace `hidden` en index.html; acá, y solo en táctil vertical,
-   se muestra a pantalla completa por encima de todo. */
-html.is-touch.is-portrait #rotate-notice {
+/* ── Vertical: las pantallas que necesitan ancho piden girar ───────────────
+   El elemento nace `hidden` en index.html; acá se muestra a pantalla completa
+   por encima de todo, pero solo en táctil vertical Y cuando mobile.js marca la
+   pantalla actual como `needs-landscape` (las demás se diseñan más abajo, en el
+   bloque «Vertical»). */
+html.is-touch.is-portrait.needs-landscape #rotate-notice {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -97,7 +99,7 @@ html.is-touch.is-portrait #rotate-notice {
   font: 700 18px/1.4 var(--display, var(--mono, monospace));
   letter-spacing: .04em;
 }
-html.is-touch.is-portrait #rotate-notice::before {
+html.is-touch.is-portrait.needs-landscape #rotate-notice::before {
   content: "\21BB";
   font-size: 48px;
   line-height: 1;
@@ -1169,3 +1171,91 @@ html.is-touch.is-writing #screen-org .email-controls,
 html.is-touch.is-writing #screen-org .news-controls { margin-bottom: 6px; }
 html.is-touch.is-writing #screen-org .lm-controls { margin-bottom: 0; }
 html.is-touch.is-writing #screen-org .email-list { max-width: none; }
+
+/* ══ Vertical por pantalla (Task 14) ═══════════════════════════════════════
+   mobile.js pone `needs-landscape` en <html> cuando el celular está de pie y la
+   pantalla (o el estado) actual necesita ancho: ahí se ve el aviso «Girá el
+   celular» y nada de lo de abajo importa. Permitidas en vertical: splash, menú,
+   Opciones, Examen, Entrevista, Entrenamiento (la lista, sin paso abierto) y las
+   capas Profesor, onboarding, Referencias, Academia y hud-confirm.
+
+   Todo cuelga de `html.is-touch.is-portrait`: ni el escritorio ni el horizontal
+   leen una sola de estas reglas. Medido en 360×800, 412×915 y 800×1280 con
+   SOCMobile.auditLayout() más screenshots. */
+
+/* Menú: el ítem tenía una columna de arte de 150px y un texto que no se
+   achicaba (minmax(auto, 1fr)): a 360px el ítem medía 360 dentro de una lista
+   de 299 y el arte se recortaba en el borde. Ahora el texto es el que cede. */
+html.is-touch.is-portrait .menu-wrap { width: min(760px, 100%); padding: 0 12px 8px; }
+html.is-touch.is-portrait .menu-item { grid-template-columns: 26px minmax(0, 1fr) 150px; gap: 8px; }
+@media (max-width: 399px) {
+  html.is-touch.is-portrait .menu-item { grid-template-columns: 26px minmax(0, 1fr) 96px; }
+}
+
+/* Opciones, claves del profesor: etiqueta y campo ocupan la fila entera; abajo
+   el estado y los botones. Las 4 columnas de horizontal (104+96+96 + campo)
+   no caben en 360px. */
+html.is-touch.is-portrait .cred-row { grid-template-columns: minmax(0, 1fr) 88px 88px; }
+html.is-touch.is-portrait .cred-label { grid-column: 1 / -1; grid-row: 1; }
+html.is-touch.is-portrait .cred-row > input { grid-column: 1 / -1; grid-row: 2; }
+html.is-touch.is-portrait .cred-status { grid-column: 1; grid-row: 3; }
+html.is-touch.is-portrait .cred-save { grid-column: 2; grid-row: 3; }
+html.is-touch.is-portrait .cred-remove { grid-column: 3; grid-row: 3; }
+
+/* Entrenamiento (la lista del camino): el título del paso se cortaba con «…»
+   a las tres palabras. Va en una segunda línea y se parte si hace falta. */
+html.is-touch.is-portrait .tr-item { grid-template-columns: 16px 84px 54px minmax(0, 1fr); }
+html.is-touch.is-portrait .tr-item .tr-item-sum { grid-column: 2 / -1; white-space: normal; }
+
+/* Examen: con una opción de varias líneas el círculo se achicaba. */
+html.is-touch.is-portrait .exam-opt input { flex: none; }
+
+/* Cabecera de la ficha de la Academia a 360px: Junior/Avanzado + «Notas - X» +
+   ✕ medían 372px y el ✕ quedaba fuera de la pantalla. */
+@media (max-width: 399px) {
+  html.is-touch.is-portrait .ac-sheet .ref-head { gap: 6px; padding: 6px 8px; }
+  html.is-touch.is-portrait .ac-mode .ac-pill span { padding: 0 9px; }
+  html.is-touch.is-portrait .ac-sheet .ref-head > button { padding-left: 8px; padding-right: 8px; }
+}
+
+/* ── Modo escritura en vertical ───────────────────────────────────────────
+   Las reglas de Task 8-12 de `is-writing` valen igual de pie (Examen,
+   Entrevista, Profesor, Academia, Entrenamiento). Lo único propio de vertical
+   es el onboarding: de pie la card mide ~550px y con el teclado (~430-480px
+   libres) no entra. La fila se acota al alto visible, el overlay scrollea y el
+   botón «Continuar» queda pegado abajo; sin retrato ni punta. */
+html.is-touch.is-writing.is-portrait #onboarding-overlay {
+  bottom: auto;
+  height: var(--vvh, 100%);
+  align-items: start;
+  padding: 6px 10px;
+}
+html.is-touch.is-writing.is-portrait #onboarding-overlay .ob-row {
+  min-height: 0;
+  padding-bottom: 0;
+  margin: 0 auto;
+}
+html.is-touch.is-writing.is-portrait .ob-portrait,
+html.is-touch.is-writing.is-portrait .ob-tail,
+html.is-touch.is-writing.is-portrait .ob-kicker,
+html.is-touch.is-writing.is-portrait .ob-step h2 {
+  display: none;
+}
+html.is-touch.is-writing.is-portrait .ob-step { padding-top: 8px; padding-bottom: 0; }
+html.is-touch.is-writing.is-portrait .ob-step label { margin: 6px 0 2px; }
+html.is-touch.is-writing.is-portrait .ob-step .ob-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 6px;
+  padding: 4px 0 8px;
+  background: var(--bg-panel, var(--bg, #0d1117));
+}
+
+/* Respuesta de Entrevista y Examen: de pie sobra alto sobre el teclado, así
+   que el campo muestra unas líneas más que en horizontal (64px). El botón
+   sigue pegado debajo. */
+html.is-touch.is-writing.is-portrait .iv-answer,
+html.is-touch.is-writing.is-portrait .exam-input {
+  height: 112px;
+}
