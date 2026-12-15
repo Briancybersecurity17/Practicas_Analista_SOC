@@ -30,3 +30,7 @@ entradas:
     notas:
       - "La app abre sin esperar, aunque la conexión sea mala: la búsqueda de actualizaciones corre por detrás."
       - "El aviso de actualización ya no se acepta con un toque o un Enter accidental: arranca en «Más tarde»."
+  - version: 6
+    fecha: "2026-12-15"
+    notas:
+      - "El aviso de actualización explica mejor qué pasa: la app se reinicia sola en unos segundos y tu progreso no se toca."

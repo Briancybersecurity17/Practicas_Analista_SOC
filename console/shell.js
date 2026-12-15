@@ -7413,7 +7413,7 @@ async function updateSequence(res) {
       eyebrow: "Actualización",
       title: "Hay una actualización",
       subtitle: res.remote_version ? `Versión ${res.version} → ${res.remote_version}` : "",
-      message: "Se bajan los cambios. Tu progreso no se toca.",
+      message: "Hay una versión nueva con estas mejoras. Si actualizás, la app se reinicia sola en unos segundos. Tu progreso no se toca.",
       items,
       confirmLabel: "Actualizar",
       cancelLabel: "Más tarde",
@@ -7577,7 +7577,7 @@ function pollRestart(target, bootId, opts) {
 
 async function runUpdate(res, discardLocal) {
   setUpdating({ title: "Actualizando…",
-    message: "Bajando los cambios. No cierres la app: se recarga sola.",
+    message: "Instalando la versión nueva. No cierres la app: en unos segundos se reinicia sola.",
     closable: false });
   openUpdating();
   const r = await api("/api/update/apply", discardLocal ? { discard_local: true } : {});
