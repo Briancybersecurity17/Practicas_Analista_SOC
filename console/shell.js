@@ -84,7 +84,8 @@ function mdLite(text) {
     .join("");
 }
 
-/* Markdown de bloque: lo mismo que `mdLite` más tablas y listas.
+/* Markdown de bloque: lo mismo que `mdLite` más tablas, listas y bloques de
+ * código con triple backtick.
  *
  * POR QUÉ HAY DOS. `mdLite` cubre los textos cortos de los ejercicios —
  * `teaches`, `explain`— donde todo es un párrafo. El cuerpo de una ficha y el
@@ -95,7 +96,16 @@ function mdLite(text) {
  * MISMA DISCIPLINA DE ESCAPADO, y no es negociable: se escapan `&`, `<` y `>`
  * del texto de entrada ANTES de generar una sola etiqueta. Todo lo que este
  * archivo mete en el DOM como HTML lo genera él; del texto de entrada no
- * sobrevive ningún marcado. Invertir ese orden lo vuelve un XSS. */
+ * sobrevive ningún marcado. Invertir ese orden lo vuelve un XSS. Eso incluye
+ * el interior de un fence: sale ya escapado y sin `inline()`.
+ *
+ * SALTOS DE RENGLÓN. El texto fuente vive en block scalars de YAML con
+ * renglones de ~70 caracteres: un salto simple dentro de un párrafo es
+ * formato del archivo, no del contenido (markdown estándar: soft wrap), y
+ * convertirlo en `<br>` partía las frases a mitad en una columna angosta.
+ * Se unen con un espacio. La única excepción es el renglón que es SOLO un
+ * código inline (`` `| where x` ``): esos son las líneas de una query, una
+ * por renglón, y se conservan. */
 function mdBlock(text) {
   const esc = (text || "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -114,10 +124,35 @@ function mdBlock(text) {
   const out = [];
   let i = 0;
 
+  const isFence = (l) => /^\s*```/.test(l);
+  const isBullet = (l) => /^\s*[-*]\s+/.test(l);
+  const isOrdered = (l) => /^\s*\d+[.)]\s+/.test(l);
+  // Renglón que es SOLO un código inline: línea de query, no prosa.
+  const isCodeLine = (l) => /^\s*`[^`]+`\s*$/.test(l);
+  const startsBlock = (l) => isBullet(l) || isOrdered(l) || isFence(l)
+    || l.trim().startsWith("|");
+
   while (i < lines.length) {
     const line = lines[i];
 
     if (!line.trim()) { i++; continue; }
+
+    // Bloque de código: de un fence al siguiente. Sin cerrar, el resto del
+    // texto es el bloque (no se pierde nada). El contenido ya está escapado
+    // y no pasa por `inline()`: `**` y `` ` `` quedan literales.
+    if (isFence(line)) {
+      const indent = line.match(/^\s*/)[0].length;
+      const code = [];
+      i++;
+      while (i < lines.length && !isFence(lines[i])) {
+        code.push(lines[i].replace(new RegExp("^\\s{0," + indent + "}"), ""));
+        i++;
+      }
+      i++; // el fence de cierre (o el fin del texto)
+      out.push("<pre class=\"md-pre\"><code>" + code.join("\n")
+        + "</code></pre>");
+      continue;
+    }
 
     // Tabla: una fila de pipes seguida de la fila de separación.
     if (line.trim().startsWith("|") && isRule(lines[i + 1] || "")) {
@@ -137,32 +172,47 @@ function mdBlock(text) {
       continue;
     }
 
-    // Lista: `- ` o `* `, con continuación indentada en la línea siguiente.
-    if (/^\s*[-*]\s+/.test(line)) {
+    // Lista: `- `/`* ` (viñetas) o `1.`/`1)` (numerada), con continuación
+    // indentada en las líneas siguientes.
+    if (isBullet(line) || isOrdered(line)) {
+      const ordered = isOrdered(line);
+      const isItem = ordered ? isOrdered : isBullet;
+      const itemRe = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*]\s+/;
       const items = [];
-      while (i < lines.length && (/^\s*[-*]\s+/.test(lines[i])
+      while (i < lines.length && (isItem(lines[i])
                                   || (items.length && /^\s{2,}\S/.test(lines[i])))) {
-        if (/^\s*[-*]\s+/.test(lines[i])) {
-          items.push(lines[i].replace(/^\s*[-*]\s+/, ""));
+        if (isItem(lines[i])) {
+          items.push(lines[i].replace(itemRe, ""));
         } else {
           items[items.length - 1] += " " + lines[i].trim();
         }
         i++;
       }
-      out.push("<ul class=\"md-list\">"
+      const tag = ordered ? "ol" : "ul";
+      out.push("<" + tag + " class=\"md-list\">"
         + items.map((t) => "<li>" + inline(t) + "</li>").join("")
-        + "</ul>");
+        + "</" + tag + ">");
       continue;
     }
 
-    // Párrafo: hasta la próxima línea en blanco o el próximo bloque.
-    const para = [];
-    while (i < lines.length && lines[i].trim()
-           && !/^\s*[-*]\s+/.test(lines[i])
-           && !lines[i].trim().startsWith("|")) {
-      para.push(lines[i]); i++;
+    // Párrafo: hasta la próxima línea en blanco o el próximo bloque. Los
+    // renglones se unen con un espacio (soft wrap); el `<br>` queda sólo
+    // junto a un renglón que es código inline.
+    // La primera línea se consume siempre: una fila de pipes sin separación
+    // no es tabla ni lista, y sin esto el bucle no avanzaría.
+    const para = [line.trim()];
+    i++;
+    while (i < lines.length && lines[i].trim() && !startsBlock(lines[i])) {
+      para.push(lines[i].trim()); i++;
     }
-    if (para.length) out.push("<p>" + inline(para.join("<br>")) + "</p>");
+    if (para.length) {
+      let txt = para[0];
+      for (let k = 1; k < para.length; k++) {
+        txt += (isCodeLine(para[k - 1]) || isCodeLine(para[k]) ? "<br>" : " ")
+          + para[k];
+      }
+      out.push("<p>" + inline(txt) + "</p>");
+    }
   }
 
   return out.join("");

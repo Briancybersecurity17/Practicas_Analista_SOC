@@ -1960,6 +1960,38 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
   background: var(--bg-input, #0a0e14);
 }
 
+/* Bloque de código (``` en el texto fuente). Mismo lenguaje que
+   `pre.compiled` de los temas: mono chico, fondo de input, regla de acento a
+   la izquierda. Se PARTE en vez de salirse (`pre-wrap` + `anywhere`): una
+   línea de log de 120 caracteres en una columna de 300px es lectura, no un
+   scroll horizontal. Es regla de escritorio también. Los `code` inline de
+   cada contenedor (`.ref-ev-d code`, `.md-list code`...) también alcanzan al
+   `<code>` de adentro; el reset va con `pre.md-pre code` para ganarles a
+   todos sin depender del orden en la hoja. */
+.md-pre {
+  margin: 10px 0;
+  padding: 9px 12px;
+  font: 400 11.5px/1.6 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0a0e14);
+  border: 1px solid var(--line, #262e3a);
+  border-left: 2px solid var(--accent-dim, var(--accent, #4da3ff));
+  border-radius: var(--r-sm, 3px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+pre.md-pre code {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
 /* ── Paso tipo FICHA ─────────────────────────────────────────────────────
    Es lectura de 30 segundos. La tipografía del cuerpo es la de prosa, no la
    de datos: acá no hay nada que escanear, hay algo que entender una vez. */
