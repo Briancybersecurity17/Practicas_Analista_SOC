@@ -55,8 +55,10 @@ import json
 import mimetypes
 import os
 import re
+import secrets
 import sys
 import threading
+import time
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -2372,10 +2374,58 @@ def _schedule_restart():
     t.start()
 
 
+# `git fetch` puede tardar (WiFi sin internet, datos débiles) y este server
+# atiende una request a la vez: corre en un hilo de fondo y `status` responde
+# siempre rápido, con `checking: true` mientras el hilo no terminó.
+FETCH_TIMEOUT = 60.0      # el fetch corre fuera del camino de las requests
+CHECK_FRESH_SECS = 30.0   # cuánto vale el resultado de un chequeo ya hecho
+_CHECK = {"thread": None, "result": None, "done_at": 0.0}
+_CHECK_LOCK = threading.Lock()
+
+
+def _check_worker():
+    try:
+        res = dict(_updater().status(REPO, fetch=True, timeout=FETCH_TIMEOUT))
+    except Exception:  # noqa: BLE001  (el actualizador no lanza; un doble sí)
+        res = {"state": "no_aplica", "version": app_update.local_version(REPO),
+               "remote_version": None, "notes": [], "changed": [],
+               "changed_more": 0, "why": app_update.WHY_NO_APLICA}
+    with _CHECK_LOCK:
+        _CHECK["result"] = res
+        _CHECK["done_at"] = time.monotonic()
+
+
+def _check_is_running():
+    t = _CHECK["thread"]
+    return t is not None and t.is_alive()
+
+
 def api_update_status(payload):
     """Estado de la actualización + lo que el overlay «Novedades» necesita.
-    `fetch: false` evita ir a la red (el sondeo posterior al reinicio)."""
-    st = dict(_updater().status(REPO, fetch=payload.get("fetch") is not False))
+    Nunca espera a la red: la primera llamada con fetch arranca el chequeo en
+    un hilo y devuelve el estado local con `checking: true`; el cliente vuelve
+    a preguntar hasta que `checking` sea false. `fetch: false` no va a la red
+    (el sondeo posterior al reinicio, o una apertura ya consultada).
+    Nunca hay dos fetch a la vez."""
+    want_net = payload.get("fetch") is not False
+    st = dict(_updater().status(REPO, fetch=False))
+    checking = False
+    with _CHECK_LOCK:
+        if _check_is_running():
+            checking = True
+        elif want_net and st.get("state") != "no_aplica":
+            fresh = (_CHECK["result"] is not None
+                     and time.monotonic() - _CHECK["done_at"] < CHECK_FRESH_SECS)
+            if fresh:
+                st = dict(_CHECK["result"])
+            else:
+                _CHECK["result"] = None
+                t = threading.Thread(target=_check_worker, daemon=True,
+                                     name="soc-update-check")
+                _CHECK["thread"] = t
+                t.start()
+                checking = True
+    st["checking"] = checking
     seen = _seen_version()
     st["seen"] = seen
     st["pending_notes"] = app_update.notes_since(REPO, seen)
@@ -2402,6 +2452,8 @@ def api_update_apply(payload):
         # (se guardan aparte con git stash); "true", 1 o ausente = False.
         result = dict(_updater().apply(
             REPO, discard_local=payload.get("discard_local") is True))
+        with _CHECK_LOCK:
+            _CHECK["result"] = None      # el estado cambió: no servir el viejo
         mode = _restart_mode()
         result["restart"] = mode
         if result.get("ok") and mode == "auto":

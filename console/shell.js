@@ -7324,6 +7324,8 @@ const UPD = {
 };
 const UPD_CHECKED = "soc-update-checked";
 const UPD_POLL_MAX_MS = 60000;
+const UPD_CHECK_EVERY_MS = 2500;   // re-pregunta mientras el server chequea la red
+const UPD_CHECK_MAX_TRIES = 40;    // ~100 s: más que el timeout del fetch (60 s)
 const UPD_CMD = "python console/server.py";
 
 function updateStart() {
@@ -7334,9 +7336,7 @@ function updateStart() {
   } catch (e) { /* navegación privada: se consulta igual, una vez por carga */ }
   // Con la apertura ya consultada (F5), solo se leen las notas pendientes del
   // disco: sin red y sin volver a ofrecer lo que el usuario dejó para «Más tarde».
-  api("/api/update/status", checked ? { fetch: false } : {}).then((res) => {
-    if (!res || typeof res.state !== "string") return;
-    if (checked) res = { ...res, state: "al_dia" };
+  const deliver = (res) => {
     UPD.result = res;
     if (res.state === "sin_conexion") {
       const note = q("#menu-update-note");
@@ -7344,7 +7344,31 @@ function updateStart() {
       note.hidden = false;
     }
     updateTick();
-  });
+  };
+  // El server chequea la red en segundo plano: mientras `checking` sea true
+  // responde con el estado local y se vuelve a preguntar cada pocos segundos
+  // (con tope: si nunca termina, queda en silencio). Las notas pendientes ya
+  // se pueden mostrar sin esperar a la red.
+  const ask = (tries, notesShown) => {
+    api("/api/update/status", checked ? { fetch: false } : {}).then((res) => {
+      if (!res || typeof res.state !== "string") return;
+      if (checked) res = { ...res, state: "al_dia" };
+      if (res.checking) {
+        res = { ...res, state: "al_dia" };
+        if (tries < UPD_CHECK_MAX_TRIES) {
+          if (!notesShown && res.pending_notes && res.pending_notes.length) {
+            deliver(res);
+            notesShown = true;
+          }
+          setTimeout(() => ask(tries + 1, notesShown), UPD_CHECK_EVERY_MS);
+          return;
+        }
+      }
+      if (notesShown) res = { ...res, pending_notes: [] };
+      deliver(res);
+    });
+  };
+  ask(0, false);
 }
 
 function updateLayerOpen() {
@@ -7368,7 +7392,7 @@ function updateTick() {
   }
   UPD.result = null;
   UPD.running = true;
-  updateSequence(res).finally(() => { UPD.running = false; });
+  updateSequence(res).finally(() => { UPD.running = false; updateTick(); });
 }
 
 async function updateSequence(res) {
