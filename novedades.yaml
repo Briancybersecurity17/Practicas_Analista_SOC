@@ -1,0 +1,14 @@
+# Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
+# Cada entrega suma una entrada con `version` mayor que la anterior.
+# Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
+entradas:
+  - version: 1
+    fecha: "2026-12-15"
+    notas:
+      - "Ya podés jugar desde el celular: instalás Termux, abrís la app y listo."
+      - "En el celular, la pantalla en vertical se aprovecha donde se puede."
+      - "Nuevos Gráficos de la organización para ver quién es quién en la empresa."
+      - "Los carruseles ahora se mueven con el dedo."
+      - "Podés pasar tu progreso entre la PC y el celular: exportás en uno e importás en el otro."
+      - "Las Referencias y las fichas se leen mejor, sin que el texto se salga de la pantalla."
+      - "La app te avisa cuando hay una versión nueva y te deja actualizar con un toque."
