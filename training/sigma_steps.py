@@ -74,15 +74,29 @@ def benign_dir(item):
     return DATASETS / str(item.get("benign", ""))
 
 
+# Resultado de `_lista_ok` por (ruta, mtime, tamaño). Validar Práctica
+# Sigma parsea ~36 datasets enteros solo para ver que sean listas: sin
+# esto, cada apertura de «Ejercicios mixtos» (y cada corrección) tardaba
+# 4 s en la PC y bastante más en el celular. Si el archivo cambia, cambia
+# su mtime o su tamaño y se vuelve a parsear.
+_LISTA_OK_CACHE = {}
+
+
 def _lista_ok(path):
     """True si el YAML existe y parsea como lista."""
-    if not path.exists():
-        return False
     try:
-        return isinstance(yaml.safe_load(path.read_text(encoding="utf-8")),
-                          list)
-    except (OSError, yaml.YAMLError):
+        st = path.stat()
+    except OSError:
         return False
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _LISTA_OK_CACHE:
+        try:
+            ok = isinstance(
+                yaml.safe_load(path.read_text(encoding="utf-8")), list)
+        except (OSError, yaml.YAMLError):
+            ok = False
+        _LISTA_OK_CACHE[key] = ok
+    return _LISTA_OK_CACHE[key]
 
 
 def _dataset_problems(iid, item):
