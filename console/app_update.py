@@ -41,6 +41,10 @@ def _env():
     env = dict(os.environ)
     env["GIT_TERMINAL_PROMPT"] = "0"      # nunca pide usuario ni clave
     env["GCM_INTERACTIVE"] = "never"
+    env["GIT_OPTIONAL_LOCKS"] = "0"       # `git status` no reescribe el índice
+    # Un remoto ssh nunca pregunta por clave ni por la huella del host: falla.
+    # Si el usuario ya fijó su GIT_SSH_COMMAND, se respeta.
+    env.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
     return env
 
 
@@ -51,7 +55,8 @@ def _git(repo, args, timeout, capture=True):
     Con capture=False la salida va a DEVNULL: así, si vence el timeout, no
     queda esperando una tubería que un proceso hijo de git (ssh, un helper)
     siga teniendo abierta."""
-    kwargs = dict(cwd=str(repo), env=_env(), timeout=timeout)
+    kwargs = dict(cwd=str(repo), env=_env(), timeout=timeout,
+                  stdin=subprocess.DEVNULL)       # nada que pueda esperar tecla
     if capture:
         kwargs.update(capture_output=True, text=True,
                       encoding="utf-8", errors="replace")
@@ -193,8 +198,15 @@ def apply(repo, timeout=30.0):
         rc, _ = _git(repo, ["merge", "--ff-only", "@{u}"], timeout,
                      capture=False)
     except subprocess.TimeoutExpired:
-        return {"ok": False, "state": "disponible", "version": st["version"],
-                "error": "La actualización tardó demasiado. No se aplicó."}
+        # Vencer no es fallar: git pudo haber terminado el avance justo
+        # después. No se afirma nada; se mide el estado real.
+        after = status(repo, fetch=False)
+        done = after["state"] == "al_dia"
+        return {"ok": done, "state": after["state"],
+                "version": after["version"],
+                "error": None if done else (
+                    "La actualización tardó más de lo esperado. "
+                    "Volvé a abrir la app para ver cómo quedó.")}
     except Exception:
         return {"ok": False, "state": "no_aplica", "version": st["version"],
                 "error": "No se pudo ejecutar git."}
