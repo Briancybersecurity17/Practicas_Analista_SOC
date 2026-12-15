@@ -318,16 +318,13 @@ cards:
       conteo causa — y tiene su propio ejercicio al final del bloque.
 
       Y tres tablas más que vas a ver en los ejercicios de Kerberos y M365,
-      del bloque 1 en adelante:
+      del bloque 1 en adelante. Estas viven en Sentinel, no en Defender:
 
-      | Qué pasó | KQL (Defender) | SPL (Splunk) |
+      | Qué pasó | KQL (Sentinel / Log Analytics) | SPL (Splunk) |
       |---|---|---|
       | Se pidió un ticket de Kerberos (4768/4769) | `SecurityEvent` | `XmlWinEventLog:Security` |
       | Alguien inició sesión en Entra ID | `AADNonInteractiveUserSignInLogs` | `azure:monitor:aad` |
       | Se hizo una operación de buzón (Exchange) | `OfficeActivity` | `o365:management:activity` |
-
-      Las columnas de todas —en KQL y en SPL— están en ◆ Referencias →
-      Campos del lab.
 
       Una aclaración sobre la columna de Splunk: acá cada tipo tiene su
       sourcetype porque el nombre dice qué contiene, que es cómodo para
@@ -595,8 +592,10 @@ cards:
 
       `index=endpoint earliest="2026-03-10T09:00:00" latest="2026-03-10T10:00:00"`
 
-      - Los dos extremos van **incluidos**: `..` cierra los dos lados
-        del rango.
+      - **KQL**: los dos extremos van incluidos (`..` cierra los dos
+        lados del rango). **SPL**: `earliest` está incluido y `latest`
+        no: un evento que ocurrió justo a la hora de `latest` queda
+        afuera.
       - En KQL el rango va **después del `where`**; en SPL va en la
         primera línea, junto al resto de los filtros — igual que los
         wildcards.
@@ -747,6 +746,10 @@ cards:
       - **Leer el resultado**: cada fila es una combinación de ambos
         lados. Si una columna repetía nombre, el motor la renombra
         para que no colisione.
+      - **Ojo con el default**: en un KQL real, un `join` sin `kind=`
+        se queda con UNA sola fila de la izquierda por cada valor de
+        la clave (`innerunique`). Si necesitás todas las combinaciones,
+        escribí `kind=inner`.
 
       Cuando la identidad importa, uní por contenido y no por nombre:
       el nombre lo cambia un atacante, el hash no.
@@ -958,8 +961,12 @@ cards:
 
       ```yaml
       detection:
-        parent: ParentImage|endswith: ['\WINWORD.EXE', '\EXCEL.EXE']
-        child:  Image|endswith: '\powershell.exe'
+        parent:
+          ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+        child:
+          Image|endswith: '\powershell.exe'
         condition: parent and child
       ```
 
@@ -969,12 +976,17 @@ cards:
       no se despliega: nadie la mira al tercer día.
 
       **Endurecida** — se agrega **intención** más allá de la
-      relación:
+      relación (fragmento: se suma al bloque `detection` anterior,
+      junto a `parent` y `child`; los `filter_*` son las exclusiones de
+      lo legítimo, escritas igual que cualquier otra selección):
 
       ```yaml
-      suspicious:
-        CommandLine|contains: ['-enc', 'EncodedCommand', '-w hidden']
-      condition: parent and child and suspicious and not 1 of filter_*
+        suspicious:
+          CommandLine|contains:
+            - '-enc'
+            - 'EncodedCommand'
+            - '-w hidden'
+        condition: parent and child and suspicious and not 1 of filter_*
       ```
 
       Re-medición: 3 TP, **0 FP**. Desplegable.
@@ -1085,8 +1097,7 @@ cards:
     title: Traducción al stack
     body: |
       La regla es neutral; el stack no. Nuestro compilador traduce a
-      KQL y a SPL la misma lógica, con un **subconjunto soportado**
-      (riesgo #10):
+      KQL y a SPL la misma lógica, con un **subconjunto soportado**:
 
       - **Modificadores**: `contains`, `startswith`, `endswith`, `all`
         y `re`. Los cinco funcionan igual en ambos stacks.
@@ -1097,14 +1108,16 @@ cards:
       explícito**, nunca se traduce en silencio:
 
       ```
-      Modificador no soportado: |cidr
-      El modificador |cidr no está soportado. Usá startswith sobre
-      la IP.
+      Modificador no soportado: |windash
+         El modificador |windash no está soportado.
+         Soportados: all, contains, endswith, re, startswith
       ```
 
-      El error hasta te dice la alternativa: `|cidr: '194.36.110.0/24'`
-      y `|startswith: '194.36.110.'` dicen lo mismo, y el segundo
-      corre.
+      El error te dice qué sí existe. Ejemplo: en Sigma real,
+      `CommandLine|contains|windash: '-nop'` también matchea `/nop`
+      (el guion y la barra se aceptan como equivalentes en Windows).
+      Acá no compila: la salida es escribir las dos variantes con un
+      modificador soportado, `CommandLine|contains: ['-nop', '/nop']`.
 
       Traducir no es transcribir: un modificador que tu SIEM no
       entiende no "anda más o menos", no compila — y una regla que no
@@ -1124,22 +1137,25 @@ cards:
       | **hunt** | el problema YA puede existir en tu entorno, independiente de este atacante: se busca y se remedia |
       | **monitor** | no sabés todavía nada: juntá contexto antes de actuar |
 
-      Tres respuestas que no son obvias, del informe CTI-001:
+      Cuatro casos inventados, uno por control, para ver el criterio:
 
-      - **Zerologon no es una regla.** Se parchea — hay parche desde
-        2020. El hallazgo real era que los DC no tenían EDR: el
-        control es cobertura de telemetría.
-      - **`unattend.xml` con credenciales en claro → hunt.** El
-        archivo pudo quedar en tu entorno en cualquier despliegue
-        anterior: no es cazar al atacante, es buscar el problema
-        propio.
-      - **Ejecutar un `.js` adjunto → block.** El control más barato
-        del reporte: la cadena de dos meses arranca ahí, y cortar el
-        primer eslabón vale más que detectar los veinte siguientes.
+      - **Un servidor de pruebas con RDP publicado a Internet →
+        block.** Cerrar el puerto es barato y reversible; esperar a
+        detectar el intento de intrusión es más caro que cualquier
+        falso positivo.
+      - **`vssadmin delete shadows /all` ejecutado por una cuenta de
+        usuario → detection.** Casi ningún proceso legítimo borra todas
+        las copias de seguridad de Windows: la señal es específica, se
+        escribe la regla y se mide.
+      - **Cuentas de servicio con la contraseña sin cambiar desde hace
+        ocho años → hunt.** No depende de ningún atacante: el problema
+        ya puede estar en tu entorno, así que se lista y se remedia.
+      - **Una IP desconocida pidió una vez la página de login → monitor.**
+        Un solo hecho aislado y sin contexto: juntá información antes
+        de gastar una regla o un bloqueo.
 
-      La distribución importa: en ese informe, 7 DETECTION, 3 BLOCK,
-      1 HUNT, 1 MONITOR. Si tu respuesta a todo es "escribir una
-      regla", no estás decidiendo — estás esquivando la pregunta del
-      costo de cada control.
+      Si tu respuesta a todo es "escribir una regla", no estás
+      decidiendo: estás esquivando la pregunta del costo de cada
+      control.
     takeaway: Detection, block, hunt o monitor según confianza, precisión y costo de equivocarse — no todo termina en una regla, y la distribución de tus respuestas revela tu sesgo.
 

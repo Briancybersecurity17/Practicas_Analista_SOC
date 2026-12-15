@@ -113,7 +113,7 @@ mixed_exercises:
         question: "¿Qué es lo más probable que haya pasado?"
         options:
           - "Le robaron la contraseña y el segundo factor en un atraco virtual"
-          - "Un proxy delantero robó la sesión en el momento del login y la reutiliza"
+          - "Un proxy inverso (reverse proxy) del atacante se interpuso en el login, robó la sesión y la reutiliza"
           - "Su equipo tiene el reloj desincronizado, lo que duplica la sesión"
           - "El app de códigos genera duplicados por un error del fabricante"
         answer: 1
@@ -121,7 +121,7 @@ mixed_exercises:
         question: "¿Cómo roban la sesión si ella completó todo bien?"
         answer:
           - ["sesi", "token", "cookie"]
-          - ["proxy", "delantero", "robaron", "login"]
+          - ["proxy", "inverso", "reverse", "delantero", "robaron", "login"]
       teach: |
         Ella hizo todo bien: contraseña y código correctos. El engaño no
         ataca la credencial, se pone en el medio del login: el empleado
@@ -568,9 +568,11 @@ mixed_exercises:
         palabras que pertenecen a la consulta interna de la base —
         «UNION SELECT», nombres de tabla, comentarios. Lo que debería ser
         sólo texto de búsqueda se volvió instrucción. El «200» en la
-        respuesta es la mala noticia: la explotación salió bien. El
-        patrón a repetir en el filtro es simple — signos de SQL en
-        parámetros GET siempre van a revisión.
+        respuesta dice que el servidor contestó, no que la explotación
+        salió bien: un 200 también puede ser una página de error.
+        Para confirmarlo hay que mirar el tamaño y el contenido de la
+        respuesta. El patrón a repetir en el filtro es simple — signos
+        de SQL en parámetros GET siempre van a revisión.
     - id: mx-r5
       title: "Peticiones de descarga de un sitio"
       ref: lfi
@@ -591,12 +593,14 @@ mixed_exercises:
           - "La de 11:24: los .docx nunca deberían estar en la raíz"
           - "La de 11:20: cualquier PDF servido desde /archivos es externo al sitio"
           - "La de 11:23: descargar la guía dos veces denota automatización"
-          - "La de 11:21: pide un archivo del sistema con puntos de fuga codificados en la URL"
+          - "La de 11:21: pide un archivo del sistema con secuencias «..» codificadas en la URL para subir de directorio"
         answer: 3
       teach: |
-        El parámetro «archivo» trae %2f codificados — puntos y barras
-        escapados para que el navegador no los muestre, pero que el
-        servidor interpreta como «subo directorios». El destino, además,
+        El parámetro «archivo» trae «..%2f» repetido: «..» significa
+        «subí un directorio» y %2f es la barra «/» codificada. Se
+        codifica para pasar filtros que solo buscan «../» en texto
+        plano; el servidor la decodifica e interpreta «subo
+        directorios». El destino, además,
         no es un documento del sitio: es un archivo de configuración del
         sistema. Esa combinación (salir del directorio pedido + archivo
         que nadie debía ver) es exactamente lo que hace a una descarga
@@ -630,8 +634,9 @@ mixed_exercises:
         existir código ejecutable), la petición es un POST que devuelve
         apenas 312 bytes (comando corto, respuesta corta) y el cliente es
         curl, no un navegador. Todo lo demás del bloque son binarios
-        legítimos con GET. Ese es el mínimo vital de una concha: subida
-        de archivo + ejecución + cliente automatizado.
+        legítimos con GET. Ese es el mínimo de una web shell (un archivo
+        que el atacante sube al servidor y usa como puerta de comandos
+        remota): subida de archivo + ejecución + cliente automatizado.
     - id: mx-r7
       title: "Permisos de firewall de madrugada"
       ref: bruteforce
@@ -650,19 +655,29 @@ mixed_exercises:
       junior:
         question: "¿Qué evento del firewall escala a investigación?"
         options:
-          - "El de 03:14: 842 paquetes de una IP externa contra el mismo puerto en un minuto"
+          - "El de 03:14: 842 paquetes de una IP externa contra el puerto 22 de un servidor interno"
           - "El de 03:11: el tráfico de SMB entre dos servidores internos es anómalo"
           - "El de 03:17: nadie debería conectarse por RDP en horario laboral"
           - "El de 03:16: una IP externa con 51 paquetes viola la política de salida"
         answer: 0
       teach: |
-        Todas las líneas son tráfico normal excepto una, y la dice todo
-        sin requerir contexto: 842 paquetes hacia UN puerto en un minuto
-        desde una IP externa que en ningún otro renglón aparece. Ese
-        volumen contra tcp/22 es un intento de contraseña a ciegas — la
-        fuerza bruta, vista desde el firewall. El RDP en horario laboral
-        y el SMB interno son ruido legítimo; el delta de volumen contra
-        un servicio de acceso es la métrica que nunca falla.
+        De las líneas visibles, la más fuerte es la de 03:14: 842
+        paquetes de una IP externa contra tcp/22 (SSH, el acceso remoto
+        a un servidor), cuando el resto del log mueve entre 4 y 88
+        paquetes por línea. Ese volumen contra un servicio de acceso es
+        compatible con un intento de contraseñas a ciegas: la fuerza
+        bruta, vista desde el firewall.
+
+        Dos matices. El firewall la marcó «block»: la frenó, así que el
+        siguiente paso es mirar en el servidor de destino si hubo algún
+        login SSH exitoso desde esa IP. Y no es la única línea que
+        merece una pregunta: el SMB (03:11) y el RDP (03:17) entre
+        servidores internos de madrugada piden confirmar que había una
+        ventana de mantenimiento. Pero una línea de tráfico interno sola
+        no alcanza para escalar; el volumen anómalo hacia el puerto 22
+        sí es un indicio por sí mismo. Indicio fuerte, no prueba: un
+        escaneo de vulnerabilidades autorizado también genera mucho
+        volumen.
 
     - id: mx-r8
       title: "El respaldo nocturno de una estación"
@@ -839,7 +854,7 @@ mixed_exercises:
           - "La de 10:02:38: wscript.exe puede corresponder a un componente del sistema"
           - "La de 10:02:44: powershell bajando un archivo desde una URL corta es la descarga"
           - "La de 10:31:40: excel.exe en horario laboral es rutina"
-        answer: 0
+        answer: 2
       teach: |
         Miraste la cadena completa: documento → contenido habilitado →
         script → descarga → ejecución. La línea que confirma el bajón
@@ -1804,9 +1819,10 @@ mixed_exercises:
     - id: mx-t8
       title: "La clave que no se lee a simple vista"
       goal: |
-        Guardaste la clave del nivel en base64, que es como se esconden
-        los secretos cuando no querés que se lean a simple vista. Está
-        en `clave.b64`: decodificala y mostrá el valor real.
+        Guardaste la clave del nivel codificada en base64, una forma de
+        escribir bytes como texto que no se lee a simple vista (pero que
+        NO protege nada). Está en `clave.b64`: decodificala y mostrá el
+        valor real.
       commands:
         - base64 -d clave.b64
         - cat clave.b64
@@ -1827,9 +1843,11 @@ mixed_exercises:
       goal_check: {file: /home/analista/clave.b64, contains: "TURNO-6308"}
       teach: |
         Miré el archivo con `cat` y vi una tira de letras y números que
-        no decía nada: eso es base64, un cifrado de transporte y no de
-        seguridad. `base64 -d` lo devuelve a texto y enseguida apareció
-        la clave real del nivel.
+        no decía nada: eso es base64. Base64 no es cifrado, es una
+        codificación: cualquiera la revierte sin clave, y sirve para
+        transportar bytes como texto, no para ocultar secretos. `base64
+        -d` lo devuelve a texto y enseguida apareció la clave real del
+        nivel.
 
     - id: mx-t9
       title: "Contar la línea repetida del registro"

@@ -891,7 +891,7 @@ exams:
       type: mc
       question: "¿Cuál de estas es una regla Sigma, lo que se compila y se mide, y no una query?"
       options:
-        - "DeviceProcessEvents | where Image endswith \"cmd.exe\""
+        - "DeviceProcessEvents | where FileName endswith \"cmd.exe\""
         - "SELECT name FROM process WHERE name = 'cmd.exe'"
         - "Selecciones por campo (Image|endswith) más una condition que las une"
         - "match(Image, /cmd.exe$/)"

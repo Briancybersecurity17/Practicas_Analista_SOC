@@ -489,9 +489,9 @@ T1:
           index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
           | table _time, TargetUserName
         explain: |
-          Este es el error exacto que tenía `ALERT-09` antes de corregirse
-          (D-B1 del diseño de SC-003): confundir quién PIDE el ticket con
-          la cuenta DUEÑA del servicio. `ServiceName` es la víctima
+          Error típico: confundir quién PIDE el ticket
+          (`TargetUserName`) con la cuenta DUEÑA del servicio
+          (`ServiceName`). `ServiceName` es la cuenta de servicio
           (`svc_toy1`), `TargetUserName`/`requester` es quien pidió. Si
           invertís los campos, "quién pidió" te da siempre la misma
           cuenta de servicio, nunca a las personas que la pidieron.
@@ -681,7 +681,7 @@ T1:
           La API de auditoría de M365 entrega `Parameters` como una
           lista de pares Name/Value por regla (remitente, carpeta,
           condición...). En SPL, Splunk la extrae en un campo MULTIVALOR
-          real (`Parameters{}.Value`, Task 4 del motor): `contains`
+          real (`Parameters{}.Value`): `contains`
           matchea si CUALQUIER elemento de la lista lo tiene, sin
           importar la posición — en este dataset, el dominio externo es
           el SEGUNDO valor, no el primero. En KQL, `Parameters` queda
@@ -760,6 +760,19 @@ T2:
 
           Tenelo presente: un join mal leído infla los conteos y te hace
           reportar "hubo 40 eventos" cuando hubo 8.
+
+          **Ojo: el join de un SIEM real tiene defaults que acá no ves.**
+          · KQL: si no ponés `kind=`, Kusto usa `innerunique`, que antes
+            de unir se queda con UNA sola fila de la izquierda por cada
+            valor de la clave. Para pedir "todas las combinaciones"
+            escribí `kind=inner` (T2-7 y T2-10 lo hacen).
+          · SPL: el `join` de Splunk trae por defecto `max=1`: une cada
+            fila de la izquierda con UNA sola coincidencia de la
+            subbúsqueda. Para obtener todas hay que escribir `max=0`.
+            Este simulador no usa `max` y devuelve todas las
+            coincidencias, así que en un Splunk real el ejemplo de arriba
+            daría 1 fila, no 2 (fuente: documentación del comando `join`
+            de Splunk).
 
           Lo que habilita: "¿qué cuentas iniciaron sesión en los tres hosts
           comprometidos?" no se responde con una sola tabla. Y esa pregunta
@@ -1155,7 +1168,7 @@ T2:
           | where EventID == 4769
           | where ServiceName == "svc_toy1"
           | summarize Tickets = count() by TargetUserName, TicketEncryptionType_CF
-          | join (SecurityEvent | where EventID == 4768 | project TargetUserName) on TargetUserName
+          | join kind=inner (SecurityEvent | where EventID == 4768 | project TargetUserName) on TargetUserName
           | project TargetUserName, TicketEncryptionType_CF, Tickets
         spl: |
           index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName="svc_toy1"
@@ -1177,6 +1190,12 @@ T2:
           ese cuadro: sólo entra quien abrió sesión en estos datos, y la
           query queda en tres columnas — quién, cifrado, cuántos.
 
+          Fijate que el join lleva `kind=inner`: sin `kind`, Kusto usa
+          `innerunique` y se queda con UNA sola fila de la izquierda por
+          cada `TargetUserName`, así que a.lopez perdería una de sus dos
+          filas (AES o RC4) y el cuadro saldría mal. Es la misma trampa
+          que explica T2-10.
+
           Y acá está lo que el join te deja FUERA: x.curioso pidió un
           RC4 de svc_toy1 y no aparece, porque en estos datos no está su
           TGT. Ausencia de dato no es ausencia de sesión — el 4768 puede
@@ -1188,7 +1207,7 @@ T2:
           | where EventID == 4769
           | where ServiceName == "svc_toy1"
           | ______ Tickets = count() by TargetUserName, TicketEncryptionType_CF
-          | ______ (SecurityEvent | where EventID == 4768 | project TargetUserName) on ______
+          | ______ kind=inner (SecurityEvent | where EventID == 4768 | project TargetUserName) on ______
           | ______ TargetUserName, TicketEncryptionType_CF, Tickets
         spl: |
           index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName="svc_toy1"
@@ -1225,8 +1244,9 @@ T2:
         explain: |
           Cada persona de este dataset pidió una sola cuenta de servicio
           por ventana de 5 minutos — salvo una, que pidió TRES cuentas
-          distintas en menos de un minuto. Ese es exactamente el patrón
-          que dispara `ALERT-09` en SC-003: no es que una persona haya
+          distintas en menos de un minuto. Ese patrón (muchas cuentas de
+          servicio distintas en pocos minutos) es la señal de
+          Kerberoasting: no es que una persona haya
           pedido un ticket (eso es normal, todos los días), es que pidió
           MUCHOS, de cuentas DISTINTAS, en MUY poco tiempo. `dcount` +
           `bin` es como se mide esto en una query real — nunca a ojo.
@@ -1315,7 +1335,7 @@ T2:
           `$left.Campo == $right.Campo`. SPL real no tiene esa sintaxis
           — `join` siempre junta por el MISMO nombre de campo en los dos
           lados — así que primero hay que `rename` uno de los dos para
-          que coincidan (Task 4 del motor).
+          que coincidan.
 
           El resultado da 2 filas, no 1: la cuenta comprometida tuvo 2
           inicios de sesión exitosos (uno por cada IP atacante), y los

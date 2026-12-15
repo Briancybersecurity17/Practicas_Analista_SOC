@@ -488,9 +488,7 @@ exercises:
             product: windows
           detection:
             sel_cmd:
-              CommandLine|contains:
-                - <recurso de red sospechoso>
-                - <herramienta de administración remota>
+              CommandLine|contains: <recurso de red sospechoso>
             sel_img:
               Image|endswith:
                 - '\net.exe'
@@ -508,14 +506,11 @@ exercises:
         product: windows
       detection:
         sel_cmd:
-          CommandLine|contains:
-            - 'admin$'
-            - 'psexec'
+          CommandLine|contains: 'admin$'
         sel_img:
           Image|endswith:
             - '\net.exe'
             - '\cmd.exe'
-            - '\psexec.exe'
         condition: sel_cmd and sel_img
       falsepositives:
         - Administradores con scripts de despliegue (revisar el origen)
@@ -722,9 +717,11 @@ exercises:
               Hashes|contains: 'c41e7b9026fa3d58...'
             condition: sel
 
-      Síntoma medido: **no sirve** — el hash pertenece a un evento de
-      archivo, no al de ejecución (la regla ni corre en el evento que
-      querés vigilar), y aunque corriera, el atacante recompila el
+      Síntoma medido: **no sirve** — en este laboratorio los eventos de
+      ejecución de procesos no traen el hash (sí lo traen los eventos de
+      archivo; en un Sysmon o un Defender reales el evento de proceso
+      también suele traerlo, así que esto es una limitación del
+      simulador), y aunque lo trajeran, el atacante recompila el
       binario y el hash cambia mañana. Arreglala: la regla tiene que
       mirar el COMPORTAMIENTO, no el artefacto.
     attack: atk-011-hash-exfil
@@ -1093,11 +1090,12 @@ exercises:
 
   - id: SX-16
     mode: decision
-    title: Zerologon en los controladores de dominio
+    title: EternalBlue en dos servidores de archivos
     brief: |
-      El último informe de CTI cita CVE-2020-1472 (Zerologon) en dos
-      controladores de dominio de ACME. El CVE tiene parche público
-      desde 2020; al revisar, los DC no tienen agente EDR instalado y
+      En una distribuidora ficticia (Mercado Austral), el último informe
+      de CTI cita CVE-2017-0144 (EternalBlue, una falla de SMBv1) en dos
+      servidores de archivos. El CVE tiene parche público desde 2017;
+      al revisar, esos servidores no tienen agente EDR instalado y
       nadie sabe si ya fue explotado. Elegí el control y justificalo.
     key:
       action: monitor
@@ -1175,10 +1173,10 @@ exercises:
 
   - id: SX-19
     mode: decision
-    title: FIN-PC-07 ejecutó powershell -enc desde Word
+    title: EST-MKT-31 ejecutó powershell -enc desde Word
     brief: |
-      Alerta cruda: FIN-PC-07 ejecutó powershell.exe -enc JABzAD0A...
-      con padre WINWORD.EXE. Usuario: j.morales de Finanzas, no es
+      Alerta cruda: EST-MKT-31 ejecutó powershell.exe -enc JABzAD0A...
+      con padre WINWORD.EXE. Usuario: l.paredes de Marketing, no es
       admin. Entorno: 2.400 endpoints donde IT usa scripts de
       PowerShell firmados a diario. Elegí el control y justificalo.
     key:
