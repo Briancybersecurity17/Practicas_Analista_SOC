@@ -162,6 +162,9 @@
       </button>
     </nav>
 
+    <!-- Sin red al buscar actualizaciones: una línea discreta, no un modal. -->
+    <p class="menu-update-note" id="menu-update-note" hidden></p>
+
     <p class="menu-foot">
       ↑↓ para moverte · Enter para entrar · Esc para volver
     </p>
@@ -689,10 +692,51 @@
       <p class="hud-confirm-sub" id="hud-confirm-sub"></p>
       <p class="hud-confirm-msg" id="hud-confirm-msg"></p>
       <div class="hud-confirm-grid" id="hud-confirm-grid"></div>
+      <ul class="hud-confirm-list" id="hud-confirm-list" hidden></ul>
       <div class="hud-confirm-foot">
         <span class="hud-confirm-kbd"><b>Enter</b> confirma · <b>Esc</b> cancela</span>
         <button class="ghost" id="hud-confirm-cancel" type="button">Cancelar</button>
         <button class="primary" id="hud-confirm-ok" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ACTUALIZAR DESDE LA APP (spec 2026-12-15). Las dos capas calcan la placa
+     de hud-confirm (mismas clases: heredan el tema y las reglas táctiles).
+     «Novedades» = notas de parche; Esc o «Entendido» la dan por vista.
+     «Actualizando…» bloquea la UI mientras el server se reinicia: Esc y
+     Atrás no la cierran; recién al terminar (o fallar) aparece su botón. -->
+<div class="hud-confirm-overlay upd-overlay" id="novedades-overlay" hidden
+     role="dialog" aria-modal="true" aria-labelledby="novedades-title">
+  <div class="hud-confirm-sheet">
+    <div class="hud-confirm-inner">
+      <div class="hud-confirm-head">
+        <span class="hud-confirm-eyebrow">Notas de parche</span>
+        <span class="hud-confirm-hint">Esc para cerrar</span>
+      </div>
+      <h3 class="hud-confirm-title" id="novedades-title">Novedades</h3>
+      <div class="upd-notes" id="novedades-list"></div>
+      <div class="hud-confirm-foot">
+        <button class="primary" id="novedades-ok" type="button">Entendido</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="hud-confirm-overlay upd-overlay" id="updating-overlay" hidden
+     role="dialog" aria-modal="true" aria-labelledby="updating-title"
+     aria-describedby="updating-msg">
+  <div class="hud-confirm-sheet" id="updating-sheet" tabindex="-1">
+    <div class="hud-confirm-inner">
+      <div class="hud-confirm-head">
+        <span class="hud-confirm-eyebrow">Actualización</span>
+        <span class="upd-timer" id="updating-timer"></span>
+      </div>
+      <h3 class="hud-confirm-title" id="updating-title">Actualizando…</h3>
+      <p class="upd-msg" id="updating-msg"></p>
+      <div class="hud-confirm-foot" id="updating-foot" hidden>
+        <button class="primary" id="updating-close" type="button">Cerrar</button>
       </div>
     </div>
   </div>

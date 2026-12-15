@@ -341,6 +341,7 @@ async function go(name) {
   if (name === "splash") replaySplashBoot();
 
   if (name === "menu") selectMenu(SH.sel);
+  updateTick();
 }
 
 /* ── Ubicación: recordar dónde quedó (F8) ──────────────────────────────── */
@@ -7222,8 +7223,16 @@ function hudConfirm(opts) {
   }
   grid.hidden = !grid.childElementCount;
 
+  // `items`: viñetas de texto plano (las notas de una actualización).
+  const list = q("#hud-confirm-list");
+  list.replaceChildren();
+  for (const it of (opts.items || [])) list.append(node("li", "", it));
+  list.hidden = !list.childElementCount;
+
   q("#hud-confirm-ok").textContent = opts.confirmLabel || "Confirmar";
   q("#hud-confirm-cancel").textContent = opts.cancelLabel || "Cancelar";
+  // `single`: un aviso sin alternativa (sólo el botón primario).
+  q("#hud-confirm-cancel").hidden = !!opts.single;
 
   HCONF.prevFocus = document.activeElement;
   HCONF.open = true;
@@ -7271,11 +7280,279 @@ function wireHudConfirm() {
       const cancel = q("#hud-confirm-cancel");
       const ok = q("#hud-confirm-ok");
       const at = document.activeElement;
+      if (cancel.hidden) { ev.preventDefault(); ok.focus(); return; }
       if (ev.shiftKey && at === cancel) { ev.preventDefault(); ok.focus(); }
       else if (!ev.shiftKey && at === ok) { ev.preventDefault(); cancel.focus(); }
       else if (at !== cancel && at !== ok) { ev.preventDefault(); cancel.focus(); }
+      return;
     }
+    // Enter / flechas no llegan a lo de abajo (el menú y el splash escuchan
+    // el documento en burbuja: un Enter sobre «Actualizar» entraba además
+    // al ítem del menú). Sin preventDefault: el botón sigue recibiendo su clic.
+    ev.stopPropagation();
   }, true);
+}
+
+/* ── Actualizar desde la app (spec 2026-12-15) ───────────────────────────
+ * Una consulta por apertura (`sessionStorage` soc-update-checked) a
+ * /api/update/status. El resultado se MUESTRA solo en el splash o el menú:
+ * nunca a mitad de un examen, un caso o una entrevista; si llega en otra
+ * pantalla, espera al próximo `go()` que caiga en una de las dos.
+ *
+ *   1. «Novedades» (notas de parche pendientes) — antes que cualquier aviso.
+ *   2. `disponible` -> «Hay una actualización» (Actualizar / Más tarde);
+ *      `bloqueado` -> aviso con el motivo; `sin_conexion` -> una línea
+ *      discreta en el menú; `al_dia` / `no_aplica` -> nada.
+ *
+ * «Actualizar» abre la capa «Actualizando…» (bloquea la UI, Esc/Atrás no la
+ * cierran). Con reinicio automático se sondea /api/update/status (sin red)
+ * una vez por segundo, hasta 60 s, y recién cuando el server contesta con
+ * la versión nueva se recarga: nunca una recarga a ciegas (el service worker
+ * serviría offline.html). */
+const UPD = {
+  result: null,        // respuesta de /api/update/status, hasta que se consume
+  running: false,      // mostrando Novedades / aviso / actualizando
+  retry: null,
+};
+const UPD_CHECKED = "soc-update-checked";
+const UPD_POLL_MAX_MS = 60000;
+const UPD_CMD = "python console/server.py";
+
+function updateStart() {
+  let checked = false;
+  try {
+    checked = !!sessionStorage.getItem(UPD_CHECKED);
+    sessionStorage.setItem(UPD_CHECKED, "1");
+  } catch (e) { /* navegación privada: se consulta igual, una vez por carga */ }
+  // Con la apertura ya consultada (F5), solo se leen las notas pendientes del
+  // disco: sin red y sin volver a ofrecer lo que el usuario dejó para «Más tarde».
+  api("/api/update/status", checked ? { fetch: false } : {}).then((res) => {
+    if (!res || typeof res.state !== "string") return;
+    if (checked) res = { ...res, state: "al_dia" };
+    UPD.result = res;
+    if (res.state === "sin_conexion") {
+      const note = q("#menu-update-note");
+      note.textContent = "No se pudo comprobar si hay actualizaciones";
+      note.hidden = false;
+    }
+    updateTick();
+  });
+}
+
+function updateLayerOpen() {
+  return !!document.querySelector('[role="dialog"]:not([hidden])');
+}
+
+function updateTick() {
+  const res = UPD.result;
+  if (!res || UPD.running) return;
+  const wants = (res.pending_notes && res.pending_notes.length)
+    || res.state === "disponible" || res.state === "bloqueado";
+  if (!wants) { UPD.result = null; return; }
+  const screen = document.body.dataset.screen;
+  if (screen !== "splash" && screen !== "menu") return;   // espera al próximo go()
+  if (updateLayerOpen()) {
+    // Onboarding, chat del profesor, otro diálogo: sin evento al cerrarse,
+    // se reintenta (acotado: termina cuando el resultado se consume).
+    clearTimeout(UPD.retry);
+    UPD.retry = setTimeout(updateTick, 1500);
+    return;
+  }
+  UPD.result = null;
+  UPD.running = true;
+  updateSequence(res).finally(() => { UPD.running = false; });
+}
+
+async function updateSequence(res) {
+  if (res.pending_notes && res.pending_notes.length) {
+    await showNovedades(res.pending_notes);
+  }
+  if (res.state === "disponible") {
+    const notes = [];
+    for (const e of (res.notes || [])) for (const n of (e.notas || [])) notes.push(n);
+    const items = notes.slice(0, 5);
+    if (notes.length > 5) items.push(`…y ${notes.length - 5} más`);
+    const ok = await hudConfirm({
+      eyebrow: "Actualización",
+      title: "Hay una actualización",
+      subtitle: res.remote_version ? `Versión ${res.version} → ${res.remote_version}` : "",
+      message: "Se bajan los cambios. Tu progreso no se toca.",
+      items,
+      confirmLabel: "Actualizar",
+      cancelLabel: "Más tarde",
+    });
+    if (ok) await runUpdate(res);
+  } else if (res.state === "bloqueado") {
+    await hudConfirm({
+      eyebrow: "Actualización",
+      title: "Hay una actualización",
+      subtitle: res.why || "",
+      confirmLabel: "Entendido",
+      single: true,
+    });
+  }
+}
+
+/* Novedades: una sección por versión (la más nueva arriba). `Entendido` o Esc
+ * la dan por vista: se marca la mayor versión y no vuelve a aparecer. */
+function showNovedades(entries) {
+  const overlay = q("#novedades-overlay");
+  const host = q("#novedades-list");
+  host.replaceChildren();
+  const sorted = [...entries].sort((a, b) => b.version - a.version);
+  for (const e of sorted) {
+    const sec = node("section", "upd-ver");
+    sec.append(node("h4", "upd-ver-h",
+      `Versión ${e.version}` + (e.fecha ? ` · ${e.fecha}` : "")));
+    const ul = node("ul", "upd-ver-list");
+    for (const n of (e.notas || [])) ul.append(node("li", "", n));
+    sec.append(ul);
+    host.append(sec);
+  }
+  const maxVersion = Math.max(...entries.map((e) => e.version));
+  const prev = document.activeElement;
+  overlay.hidden = false;
+  host.scrollTop = 0;
+  // preventScroll: en una pantalla baja el botón queda abajo y enfocarlo
+  // scrolleaba la placa, dejando el título y la primera nota fuera de vista.
+  q("#novedades-ok").focus({ preventScroll: true });
+  return new Promise((resolve) => {
+    const finish = () => {
+      overlay.hidden = true;
+      document.removeEventListener("keydown", onKey, true);
+      q("#novedades-ok").removeEventListener("click", finish);
+      api("/api/update/seen", { version: maxVersion });
+      if (prev && prev.isConnected && typeof prev.focus === "function") prev.focus();
+      resolve();
+    };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault(); ev.stopImmediatePropagation(); finish(); return;
+      }
+      if (ev.key === "Tab") {      // un solo botón: el Tab no sale de la capa
+        ev.preventDefault(); q("#novedades-ok").focus(); return;
+      }
+      ev.stopPropagation();        // ver hudConfirm: nada llega al menú/splash
+    };
+    document.addEventListener("keydown", onKey, true);
+    q("#novedades-ok").addEventListener("click", finish);
+  });
+}
+
+/* «Actualizando…»: capa que bloquea. Mientras `closable` es false ni Esc ni
+ * Atrás (mobile.js manda un Esc) hacen nada. */
+const UPDING = { closable: false, onClose: null };
+
+function setUpdating(opts) {
+  q("#updating-title").textContent = opts.title;
+  q("#updating-msg").textContent = opts.message;
+  q("#updating-timer").textContent = opts.timer || "";
+  UPDING.closable = !!opts.closable;
+  const foot = q("#updating-foot");
+  foot.hidden = !opts.closable;
+  if (opts.closable) q("#updating-close").textContent = opts.closeLabel || "Cerrar";
+}
+
+function openUpdating() {
+  const overlay = q("#updating-overlay");
+  overlay.hidden = false;
+  const focusTarget = UPDING.closable ? q("#updating-close") : q("#updating-sheet");
+  focusTarget.focus();
+}
+
+function closeUpdating() {
+  if (!UPDING.closable) return;
+  q("#updating-overlay").hidden = true;
+  if (UPDING.onClose) UPDING.onClose();
+}
+
+function wireUpdating() {
+  q("#updating-close").addEventListener("click", closeUpdating);
+  // EN CAPTURA (como hudConfirm): el Esc del menú escucha en burbuja.
+  document.addEventListener("keydown", (ev) => {
+    if (q("#updating-overlay").hidden) return;
+    if (ev.key === "Escape") {
+      ev.preventDefault(); ev.stopImmediatePropagation(); closeUpdating(); return;
+    }
+    if (ev.key === "Tab") {
+      ev.preventDefault();
+      (UPDING.closable ? q("#updating-close") : q("#updating-sheet")).focus();
+      return;
+    }
+    ev.stopPropagation();
+  }, true);
+}
+
+/* Sondeo del reinicio. `target` = versión que dice el upstream (puede ser
+ * null si sus notas no se pudieron leer: entonces vale "el server cayó y
+ * volvió"). Resuelve "ok" o "timeout". */
+function pollRestart(target) {
+  const t0 = Date.now();
+  let sawDown = false;
+  return new Promise((resolve) => {
+    const step = async () => {
+      const elapsed = Date.now() - t0;
+      if (elapsed >= UPD_POLL_MAX_MS) { resolve("timeout"); return; }
+      q("#updating-timer").textContent = `${Math.floor(elapsed / 1000)} s`;
+      let r = null;
+      const ctrl = new AbortController();
+      const abort = setTimeout(() => ctrl.abort(), 2500);
+      try {
+        const res = await fetch("/api/update/status", {
+          method: "POST", signal: ctrl.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fetch: false }),
+        });
+        r = await res.json();
+      } catch (e) {
+        sawDown = true;           // el server está reiniciando
+      }
+      clearTimeout(abort);
+      if (r && typeof r.version === "number") {
+        const done = target != null ? r.version >= target : sawDown;
+        if (done) { resolve("ok"); return; }
+      }
+      setTimeout(step, 1000);
+    };
+    step();
+  });
+}
+
+async function runUpdate(res) {
+  setUpdating({ title: "Actualizando…",
+    message: "Bajando los cambios. No cierres la app: se recarga sola.",
+    closable: false });
+  openUpdating();
+  const r = await api("/api/update/apply", {});
+  // "No se pudo hablar con el servidor" = cortó la conexión justo al
+  // reiniciarse: puede haber actualizado igual, se sondea.
+  const lost = !r.ok && /^No se pudo hablar/.test(r.error || "");
+  if (!r.ok && !r.busy && !lost) {
+    setUpdating({ title: "No se pudo actualizar",
+      message: r.error || "La actualización falló. No se tocó nada.",
+      closable: true });
+    openUpdating();
+    return;
+  }
+  if (r.ok && r.restart === "manual") {
+    setUpdating({ title: "Actualizado",
+      message: "Actualizado. Cerrá el server (Ctrl+C) y volvé a abrirlo.",
+      closable: true, closeLabel: "Entendido" });
+    openUpdating();
+    return;
+  }
+  const outcome = await pollRestart(res.remote_version);
+  if (outcome === "ok") {
+    // Sin esto, la recarga no volvería a consultar y no habría Novedades.
+    try { sessionStorage.removeItem(UPD_CHECKED); } catch (e) { /* ídem */ }
+    location.reload();
+    return;
+  }
+  setUpdating({ title: "No se pudo confirmar",
+    message: "El server no volvió a contestar. Cerralo (Ctrl+C) y abrilo "
+      + `de nuevo con: ${UPD_CMD}`,
+    closable: true });
+  openUpdating();
 }
 
 function confirmCreateTicket(alert) {
@@ -8691,6 +8968,7 @@ async function bootShell() {
   wireMonitoring();
   wireCaseManagement();
   wireHudConfirm();
+  wireUpdating();
   wireInterview();
 
   // El splash es la pantalla inicial; el resto se oculta vía [hidden] en el
@@ -8711,6 +8989,7 @@ async function bootShell() {
   await runOnboarding();
 
   restoreNav();
+  updateStart();
 
   // Intro animada del splash: sólo corre si la restauración dejó el
   // splash a la vista (primera visita o fallback); con ubicación

@@ -484,6 +484,15 @@ html.is-touch .hud-confirm-inner {
   overscroll-behavior: contain;
 }
 html.is-touch .hud-confirm-foot button { min-height: 44px; min-width: 96px; }
+/* Novedades: las notas son el único tramo que scrollea (título y «Entendido»
+   quedan a la vista). El tope descuenta cabecera, título y botón de 44px; así
+   en un celular acostado (360 de alto) el botón nunca queda fuera de pantalla. */
+html.is-touch .upd-notes {
+  max-height: max(96px, calc(var(--vh, 100vh) - 160px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.is-touch .upd-msg { margin-bottom: 10px; }
 @media (max-height: 480px) {
   html.is-touch .hud-confirm-inner { padding: 10px 14px; }
   html.is-touch .hud-confirm-head { margin-bottom: 6px; }

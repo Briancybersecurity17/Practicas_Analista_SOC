@@ -56,6 +56,7 @@ import mimetypes
 import os
 import re
 import sys
+import threading
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -81,6 +82,7 @@ import yaml_load  # noqa: E402
 
 import ai_credentials  # noqa: E402
 import progress_bundle  # noqa: E402  (console/: exportar/importar el progreso)
+import app_update  # noqa: E402  (console/: ¿hay versión nueva? ¿se puede bajar?)
 import learning_profile  # noqa: E402
 import teacher_seed  # noqa: E402
 import teacher  # noqa: E402
@@ -2283,6 +2285,140 @@ def api_progress_import(payload):
     return {"ok": True, **result}
 
 
+# ── Actualizar desde la app (spec 2026-12-15) ─────────────────────────
+# `console/app_update.py` habla con git; acá sólo se exponen sus tres
+# endpoints, se serializa el "Actualizar" y se reinicia el proceso.
+#
+#   /api/update/status  {"fetch": false?}  estado + `seen` + `pending_notes`
+#   /api/update/apply   {}                 avance rápido + reinicio
+#   /api/update/seen    {"version": int}   última versión de notas vista
+#
+# Ninguna está en ANALYSIS_GATED (actualizar no depende del progreso).
+#
+# SOC_UPDATE_RESTART=auto fuerza el auto-reinicio en Windows, donde por
+# defecto la respuesta es "manual" (os.execv en consola de Windows lanza un
+# proceso nuevo y suelta el viejo: la terminal queda mezclada). Existe para
+# poder verificar el camino `auto` en una máquina Windows; no es una opción
+# de la UI.
+REPO = ROOT
+UPDATER = None            # None = el módulo real (app_update); un test inyecta un doble
+BOUND_HOST = DEFAULT_HOST  # lo fija main(): apply sólo si escucha en loopback
+HTTPD = None              # lo fija main(): el servidor que hay que bajar para reiniciar
+RESTART_HOOK = None       # un test lo reemplaza: se llama en vez de reiniciar de verdad
+_UPDATE_LOCK = threading.Lock()
+_RESTART = {"requested": False, "thread": None}
+
+
+def _updater():
+    return UPDATER if UPDATER is not None else app_update
+
+
+def _app_version_path():
+    # progress/ (raíz), NO progress/<usuario>/: lo que viaja en el export es
+    # el progreso del analista, esto es estado de la instalación.
+    return PROGRESS.parent / "app-version.json"
+
+
+def _seen_version():
+    """Última versión de novedades vista; 0 si no hay archivo o está roto."""
+    try:
+        data = json.loads(_app_version_path().read_text(encoding="utf-8"))
+        v = data.get("seen") if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return 0
+    return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else 0
+
+
+def _is_loopback(host):
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.strip("[]")).is_loopback
+    except ValueError:
+        return False
+
+
+def _restart_mode():
+    if os.name == "nt" and os.environ.get("SOC_UPDATE_RESTART") != "auto":
+        return "manual"
+    return "auto"
+
+
+def _exec_self():
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os.execv(sys.executable, [sys.executable] + sys.argv)
+
+
+def _restart_worker(httpd):
+    # shutdown() espera a que serve_forever termine la request en curso (la
+    # que está respondiendo "ok"); server_close() libera el puerto ANTES del
+    # exec, si no el proceso nuevo no podría hacer bind.
+    try:
+        if httpd is not None:
+            httpd.shutdown()
+            httpd.server_close()
+    finally:
+        _exec_self()
+
+
+def _schedule_restart():
+    if RESTART_HOOK is not None:
+        RESTART_HOOK()
+        return
+    t = threading.Thread(target=_restart_worker, args=(HTTPD,),
+                         name="soc-restart")
+    _RESTART["thread"] = t
+    t.start()
+
+
+def api_update_status(payload):
+    """Estado de la actualización + lo que el overlay «Novedades» necesita.
+    `fetch: false` evita ir a la red (el sondeo posterior al reinicio)."""
+    st = dict(_updater().status(REPO, fetch=payload.get("fetch") is not False))
+    seen = _seen_version()
+    st["seen"] = seen
+    st["pending_notes"] = app_update.notes_since(REPO, seen)
+    return st
+
+
+def api_update_apply(_payload):
+    if not _is_loopback(BOUND_HOST):
+        return {"ok": False, "state": "no_aplica",
+                "version": app_update.local_version(REPO),
+                "error": "Por seguridad, la app sólo se actualiza sola "
+                         "cuando el servidor escucha en este mismo equipo.",
+                "restart": "manual"}
+    # Un solo merge aunque el botón se toque dos veces: una llamada
+    # concurrente, o posterior a un reinicio ya pedido, no hace nada.
+    if not _UPDATE_LOCK.acquire(blocking=False):
+        return {"ok": False, "busy": True,
+                "error": "Ya se está actualizando."}
+    try:
+        if _RESTART["requested"]:
+            return {"ok": False, "busy": True,
+                    "error": "Ya se está actualizando."}
+        result = dict(_updater().apply(REPO))
+        mode = _restart_mode()
+        result["restart"] = mode
+        if result.get("ok") and mode == "auto":
+            _RESTART["requested"] = True
+            _schedule_restart()
+        return result
+    finally:
+        _UPDATE_LOCK.release()
+
+
+def api_update_seen(payload):
+    v = payload.get("version")
+    if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+        return {"__status__": 400, "ok": False,
+                "error": "version tiene que ser un entero."}
+    v = max(v, _seen_version())          # nunca retrocede
+    _write_atomic(_app_version_path(), json.dumps({"seen": v}))
+    return {"ok": True, "seen": v}
+
+
 # ── Profesor de IA -- chat EN VIVO (Slice 1, spec §12) ────────────────
 TEACHER_MAX_QUESTION_LEN = 2000
 
@@ -3173,6 +3309,11 @@ ROUTES = {
     "/api/progress/export": api_progress_export,
     "/api/progress/inspect": api_progress_inspect,
     "/api/progress/import": api_progress_import,
+    # Actualizar desde la app (spec 2026-12-15): ninguna gateada ni en
+    # READ_ONLY (status puede ir a la red y seen/apply escriben).
+    "/api/update/status": api_update_status,
+    "/api/update/apply": api_update_apply,
+    "/api/update/seen": api_update_seen,
     # Profesor de IA -- chat EN VIVO (Slice 1, spec §12)
     "/api/teacher/ask": api_teacher_ask,
     # Perfil de aprendizaje (docs/superpowers/specs/
@@ -3587,11 +3728,17 @@ def main():
     # serializan (más lento) pero no se rechazan.
     HTTPServer.request_queue_size = 128
     server = HTTPServer((host, port), Handler)
+    global BOUND_HOST, HTTPD
+    BOUND_HOST, HTTPD = host, server
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n  Consola cerrada. Tu sesión quedó guardada.\n")
         server.server_close()
+    # Reinicio pedido por "Actualizar": el hilo hace server_close() y exec;
+    # main espera para no terminar el proceso antes de que relance.
+    if _RESTART["thread"] is not None:
+        _RESTART["thread"].join()
     return 0
 
 

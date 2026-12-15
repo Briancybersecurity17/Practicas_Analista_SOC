@@ -5237,6 +5237,76 @@ tr.mon-detail > td::after {
 .hud-confirm-foot button { white-space: nowrap; }
 .hud-confirm-kbd b { color: var(--accent, #4da3ff); font-weight: 700; }
 
+/* ── Actualizar desde la app (spec 2026-12-15) ───────────────────────────
+   Las capas «Novedades» y «Actualizando…» y el aviso (hudConfirm con
+   `items`) usan la placa de hud-confirm: el cromo queda en el borde y el
+   interior es texto plano, denso y legible. Sin animación: el avance de
+   «Actualizando…» es un contador de segundos que cambia, no un efecto. */
+.hud-confirm-list {
+  margin: 0 0 14px;
+  padding: 0 0 0 18px;
+  font: 400 12px/1.5 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.hud-confirm-list li { margin: 0 0 3px; }
+.hud-confirm-list li::marker { color: var(--accent, #4da3ff); }
+.hud-confirm-list[hidden] { display: none; }
+
+.upd-notes {
+  max-height: min(46vh, 340px);
+  overflow-y: auto;
+  margin: 0 0 14px;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
+.upd-ver { margin: 0 0 12px; }
+.upd-ver:last-child { margin-bottom: 0; }
+.upd-ver-h {
+  margin: 0 0 5px;
+  padding: 0 0 3px;
+  border-bottom: 1px solid var(--line, #262e3a);
+  font: 700 11px/1.3 var(--mono, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.upd-ver-list {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font: 400 12px/1.5 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.upd-ver-list li { margin: 0 0 3px; }
+.upd-ver-list li::marker { color: var(--accent, #4da3ff); }
+
+.upd-msg {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 3px solid var(--accent, #4da3ff);
+  clip-path: var(--chamfer-sm, none);
+  font: 400 12.5px/1.6 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.upd-timer {
+  margin-left: auto;
+  font: 400 11px/1 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+}
+#updating-sheet:focus { outline: none; }
+.hud-confirm-foot[hidden] { display: none; }
+#updating-sheet:focus-visible { outline: none; }
+
+/* Sin conexión al buscar actualizaciones: discreta, bajo el menú. */
+.menu-update-note {
+  flex: none;
+  margin: 12px 0 0;
+  font: 400 11px/1.5 var(--mono, monospace);
+  color: var(--fg-dim, #8b97a6);
+  text-align: center;
+}
+.menu-update-note[hidden] { display: none; }
+
 .org-dept { margin-bottom: 18px; }
 .org-dept-h {
   margin: 0 0 8px;

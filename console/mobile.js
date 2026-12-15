@@ -151,7 +151,7 @@
   const PORTRAIT_SCREENS = ["splash", "menu", "options", "exam", "interview", "training"];
   // Capas que tapan la pantalla de abajo: con una abierta vale vertical aunque
   // la pantalla de abajo no (incluye hud-confirm, que sale sobre cualquiera).
-  const PORTRAIT_LAYERS = "#teacher-overlay, #onboarding-overlay, #ref-overlay, #academia-overlay, #hud-confirm-overlay";
+  const PORTRAIT_LAYERS = "#teacher-overlay, #onboarding-overlay, #ref-overlay, #academia-overlay, #hud-confirm-overlay, #novedades-overlay, #updating-overlay";
   const portrait = matchMedia("(orientation: portrait)");
   // <body> todavía no existe (este script va en <head>): el observer arranca con la página.
   document.addEventListener("DOMContentLoaded", watchLandscape);
