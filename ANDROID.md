@@ -1,21 +1,49 @@
 # Consola SOC en Android
 
-La consola corre **en tu teléfono o tablet**: Termux ejecuta el servidor
-Python y Chrome muestra la interfaz. Sin internet para jugar, sin cuentas,
-sin servidor externo — igual que en la PC.
+La consola corre **en tu teléfono o tablet**, igual que en la PC: sin
+internet para jugar, sin cuentas y sin pagar nada. Funciona con dos apps:
 
-Necesitás Chrome y Android 11 o más (Termux de Google Play), o Android 7
-o más si instalás Termux desde F-Droid (paso 1).
+- **Termux**, que hace de "motor": corre el programa de la consola (el
+  *servidor*) dentro del teléfono.
+- **Chrome**, que muestra la consola. Al final la instalás como una app
+  más, con su ícono y en pantalla completa.
+
+La guía tiene tres partes:
+
+1. **Instalar** (una sola vez, unos 15 minutos con buena conexión): pasos 1 a 7.
+2. **Usarla todos los días**: tocar un atajo y abrir la app (pasos 8 y 9).
+3. **Si algo no anda**: qué hacer si Android te cierra la consola, y otros
+   problemas comunes.
+
+Necesitás Chrome y Android 11 o más (Termux de Google Play), o Android 7 o
+más si instalás Termux desde F-Droid (paso 1).
+
+### Cinco palabras que vas a leer
+
+- **Terminal:** una pantalla negra donde le das órdenes al teléfono
+  escribiéndolas. Termux es una terminal.
+- **Comando:** cada orden que escribís, por ejemplo `ls`. Se ejecuta
+  cuando apretás **Enter** (la tecla de "ir" o "↵" del teclado).
+- **Carpeta:** igual que en la PC. El proyecto vive en una carpeta llamada
+  `Practicas_Analista_SOC`.
+- **Servidor:** el programa de la consola. Mientras corre en Termux, Chrome
+  la puede mostrar; si se cierra, la consola no carga.
+- **Repo** (repositorio): la carpeta del proyecto tal como está publicada
+  en GitHub. "Bajar el repo" es copiarla a tu teléfono.
+
+---
+
+# Parte 1 — Instalar (una sola vez)
 
 ## 1. Instalar Termux
 
 **Lo más simple: Termux desde Google Play.** Desde octubre de 2024 la
-versión de Play se mantiene de nuevo y trae el widget del paso 7 integrado,
+versión de Play se mantiene de nuevo y trae el widget del paso 5 integrado,
 sin otra app ([termux-play-store](https://github.com/termux-play-store)).
 Pide Android 11 o más.
 
 **Alternativa: Termux desde F-Droid** (https://f-droid.org/packages/com.termux/),
-para Android 7 a 10 o si preferís F-Droid. En ese caso el widget del paso 7
+para Android 7 a 10 o si preferís F-Droid. En ese caso el widget del paso 5
 es una app aparte, **Termux:Widget**, también de F-Droid.
 
 > No mezcles tiendas: Termux y sus complementos tienen que venir del mismo
@@ -25,94 +53,219 @@ es una app aparte, **Termux:Widget**, también de F-Droid.
 > exportá tu progreso antes (sección «Pasar tu progreso entre la PC y el
 > teléfono»).
 
-## 2. Instalar Python y git
+## 2. Lo mínimo de la terminal
 
-En Termux:
+Abrí Termux. Vas a ver un texto de bienvenida y abajo una línea que termina
+en `$`: ahí se escribe. Con esto alcanza para toda la guía:
+
+- **Copiar y pegar los comandos de esta guía:** copiá el comando desde acá,
+  y en Termux **mantené apretado** sobre la pantalla → **Pegar** (en
+  inglés, *Paste*). Después apretá **Enter**. Es más seguro que tipearlo:
+  un espacio o una letra de más y el comando no anda.
+- **Esperar:** algunos comandos tardan. Cuando vuelve a aparecer la línea
+  con `$`, terminó y podés escribir el siguiente.
+- **Si te pregunta algo** con `[Y/n]` o `[y/N]`: escribí `y` y apretá
+  Enter (es "sí"). Si te muestra una pregunta larga sobre un archivo de
+  configuración, apretá Enter para dejar la opción que ya viene marcada.
+- **La fila de teclas extra** (ESC, CTRL, ALT, flechas) está arriba del
+  teclado. `Ctrl+C` corta lo que esté corriendo: tocá `CTRL` y después la
+  letra `C`.
+
+Tres comandos para moverte entre carpetas (como abrir y cerrar carpetas en
+el explorador de archivos):
+
+| Comando | Qué hace | Ejemplo |
+|---|---|---|
+| `pwd` | Te dice en qué carpeta estás. | `pwd` → `/data/data/com.termux/files/home` |
+| `ls` | Lista lo que hay en la carpeta donde estás. | `ls` → `Practicas_Analista_SOC` |
+| `cd` | Entra a una carpeta. `cd ..` sube una; `cd` solo vuelve a tu carpeta de inicio. | `cd Practicas_Analista_SOC` |
+
+> Si un comando del proyecto te dice `No such file or directory` ("no
+> existe el archivo o la carpeta"), casi siempre es porque no estás dentro
+> de la carpeta del proyecto. Entrá con `cd ~/Practicas_Analista_SOC` y
+> probá de nuevo (`~` es tu carpeta de inicio en Termux).
+
+## 3. Instalar Python y git
+
+Python es el lenguaje en el que está hecha la consola; git es el programa
+que baja el proyecto y después lo mantiene actualizado. En Termux, de a un
+comando por vez:
 
 ```bash
 pkg update
+```
+
+```bash
 pkg install python git
 ```
 
-## 3. Bajar el repo e instalar la única dependencia
+Los dos pueden tardar unos minutos y hacer preguntas: respondé como dice el
+paso 2 (`y` + Enter, o Enter solo).
+
+## 4. Bajar el proyecto
+
+Primero se copia el repo a tu teléfono, después entrás a su carpeta y por
+último instalás PyYAML, lo único extra que necesita la consola:
 
 ```bash
 git clone https://github.com/Briancybersecurity17/Practicas_Analista_SOC.git
+```
+
+```bash
 cd Practicas_Analista_SOC
+```
+
+```bash
 pip install pyyaml
 ```
 
-## 4. Arrancar la consola
+Para comprobar que quedó bien, escribí `ls`: tenés que ver, entre otras
+cosas, `console`, `scenarios` y `ANDROID.md`.
+
+## 5. Crear el atajo de un toque (widget de Termux)
+
+El atajo levanta la consola y la abre, sin escribir nada. Se arma una sola
+vez:
+
+1. **Poné el widget en la pantalla de inicio:** mantené apretado un espacio
+   vacío de la pantalla de inicio → **Widgets** → buscá **Termux** y
+   arrastralo a la pantalla.
+   - Termux de **Google Play**: el widget ya viene en la app, no hay nada
+     que instalar.
+   - Termux de **F-Droid**: instalá antes **Termux:Widget**, también desde
+     F-Droid.
+2. **Creá el atajo.** Copiá y pegá en Termux estos tres comandos, de a uno,
+   con Enter después de cada uno (el del medio es largo: copialo entero):
+
+   ```bash
+   mkdir -p ~/.shortcuts
+   ```
+
+   ```bash
+   printf '#!/data/data/com.termux/files/usr/bin/bash\nexec bash "$HOME/Practicas_Analista_SOC/scripts/android/start-soc.sh"\n' > ~/.shortcuts/start-soc.sh
+   ```
+
+   ```bash
+   chmod +x ~/.shortcuts/start-soc.sh
+   ```
+
+   Qué hacen: crean una carpeta especial que el widget lee
+   (`~/.shortcuts`), ponen adentro un archivo chico que llama al script de
+   arranque del proyecto, y le dan permiso para ejecutarse. Tiene que ser
+   un archivo real ahí adentro: el widget no muestra los archivos cuya ruta
+   real queda fuera de `~/.shortcuts` o `~/.termux`, así que un enlace
+   simbólico al repo no aparecería
+   ([README de Termux:Widget](https://github.com/termux/termux-widget)).
+   Como el atajo solo llama al script del repo, cada actualización (paso 9)
+   también lo actualiza.
+3. **Refrescá el widget** si ya estaba en la pantalla: tocá su botón de
+   refrescar (la flecha circular) y aparece **start-soc.sh**.
+
+## 6. Primer arranque
+
+Tocá **start-soc.sh** en el widget. Se abre Termux unos segundos, levanta
+la consola y después abre Chrome en `localhost:8099`. La primera vez puede
+tardar un poco más. Si ves la pantalla de inicio de la consola, quedó.
+
+El atajo también le pide a Android que no duerma la consola con la pantalla
+apagada (el *wake lock*) y guarda los mensajes del servidor en
+`~/soc-server.log`, por si algo falla.
+
+<details>
+<summary>Sin el widget: arrancarla a mano</summary>
+
+En Termux, de a un comando:
+
+```bash
+cd ~/Practicas_Analista_SOC
+```
+
+```bash
+termux-wake-lock
+```
 
 ```bash
 python console/server.py
 ```
 
 Cuando veas `http://127.0.0.1:8099`, abrí **Chrome** y andá a
-`localhost:8099`.
+`localhost:8099`. Dejá Termux abierto en segundo plano: si lo cerrás, se
+cierra la consola. Para cortarla, volvé a Termux y apretá `Ctrl+C`.
 
-Para cortarla: `Ctrl+C` (en Termux, el botón `CTRL` de la fila de teclas
-extra y después `C`).
+</details>
 
-Si corrés la consola a mano (sin el widget del paso 7), corré antes
-`termux-wake-lock` para que Android no duerma el proceso con la pantalla
-apagada. Más detalle en el paso 8.
+## 7. Instalar la app SOC (pantalla completa)
 
-## 5. Instalar como app
+Con la consola abierta en Chrome (paso 6):
 
-En Chrome, menú `⋮` → **Instalar app** (o "Agregar a la pantalla de
-inicio"). Queda un ícono como cualquier otra app. Ojo: la app instalada
-solo muestra la consola si Termux la tiene corriendo (paso 4, o el widget
-del paso 7).
+1. Tocá el menú `⋮` de Chrome (arriba a la derecha).
+2. Elegí **Instalar app**. Si no aparece, elegí **Agregar a la pantalla de
+   inicio** y después **Instalar**.
+3. Confirmá. Queda un ícono **SOC** en la pantalla de inicio y en el cajón
+   de apps.
 
-## 6. Actualizar
+Abierta desde ese ícono, la consola ocupa **toda la pantalla**, sin la barra
+de direcciones de Chrome, como cualquier otra app. Podés girar el celular:
+en horizontal entra más información.
+
+> La app SOC es solo la "ventana": para que cargue, la consola tiene que
+> estar corriendo en Termux. Por eso, cada día, primero el atajo y después
+> la app (paso 8). Si la abrís sin la consola corriendo, te muestra cómo
+> arrancarla.
+
+---
+
+# Parte 2 — Usarla todos los días
+
+## 8. Abrir y cerrar la consola
+
+**Abrir:**
+
+1. Tocá **start-soc.sh** en el widget. Si la consola ya estaba corriendo,
+   lo dice y la abre igual.
+2. Abrí la app **SOC** (o seguí en la ventana que abrió el atajo).
+
+**Cerrar:** no hace falta; podés dejarla corriendo y volver cuando
+quieras. Si querés apagarla del todo (por ejemplo, para ahorrar batería),
+abrí Termux y escribí:
+
+```bash
+pkill -f console/server.py; termux-wake-unlock
+```
+
+Tu progreso se guarda solo mientras jugás: apagarla no borra nada.
+
+## 9. Actualizar
 
 **La app te avisa cuando hay una versión nueva.** Al abrirla aparece
-«Hay una actualización»: tocá **Actualizar**. La app baja los cambios, se
-reinicia sola y después te muestra las Novedades. Si no vuelve a abrirse
-sola, tocá el atajo `start-soc.sh` del widget (paso 7). Sin internet la app
+«Hay una actualización» con la lista de mejoras: tocá **Actualizar**. La app
+se reinicia sola en unos segundos y te muestra las Novedades. Si no vuelve
+sola, tocá el atajo **start-soc.sh** del widget. Sin internet la app
 funciona igual: solo avisa que no pudo comprobar si hay versión nueva.
 
-Alternativa, desde la terminal de Termux:
+Alternativa, desde Termux:
 
 ```bash
 cd ~/Practicas_Analista_SOC
+```
+
+```bash
 git pull
 ```
 
-y reiniciá la consola. En los dos casos tu progreso (`progress/`) no se
-toca: no está en el repo.
+y volvé a arrancar la consola. En los dos casos tu progreso no se toca: no
+está en el repo, vive en la carpeta `progress/` de tu teléfono.
 
-## 7. Arrancar con un toque (widget de Termux)
+---
 
-1. Agregá el widget a la pantalla de inicio: mantené apretado un espacio
-   vacío → **Widgets** → **Termux**.
-   - Termux de **Google Play**: el widget ya viene en la app, no hay nada
-     que instalar.
-   - Termux de **F-Droid**: instalá antes **Termux:Widget**, también desde
-     F-Droid.
-2. Creá un atajo chico que llame al script del repo. Tiene que ser un
-   archivo real dentro de `~/.shortcuts/`: el widget no muestra los
-   archivos cuya ruta real queda fuera de `~/.shortcuts` o `~/.termux`, así
-   que un enlace simbólico al repo no aparecería
-   ([README de Termux:Widget](https://github.com/termux/termux-widget)).
-   Como el atajo solo llama al script del repo, cada actualización del paso 6
-   (desde la app o con `git pull`) también lo actualiza:
+# Parte 3 — Si algo no anda
 
-   ```bash
-   mkdir -p ~/.shortcuts
-   printf '#!/data/data/com.termux/files/usr/bin/bash\nexec bash "$HOME/Practicas_Analista_SOC/scripts/android/start-soc.sh"\n' > ~/.shortcuts/start-soc.sh
-   chmod +x ~/.shortcuts/start-soc.sh
-   ```
+## 10. Si Android te cierra la consola
 
-   Si el widget ya estaba en la pantalla de inicio, tocá su botón de
-   refrescar para que aparezca el atajo nuevo (mismo README).
+**Hacé esto solo si te pasa:** si la consola deja de cargar al rato de
+dejarla en segundo plano, o con la pantalla apagada. Mucha gente no lo
+necesita.
 
-3. Tocá el atajo `start-soc.sh` en el widget: toma el *wake lock*, levanta
-   el servidor si no está corriendo y abre Chrome en `localhost:8099`. El
-   log queda en `~/soc-server.log`.
-
-## 8. Que Android no cierre el server
 
 Android mata procesos en segundo plano para ahorrar batería, y Termux es de
 los primeros afectados. Si Chrome deja de conectar a `localhost:8099`, o
@@ -130,7 +283,7 @@ es 12 o más**, y la **C** según la marca de tu teléfono.
 ([código del comando](https://github.com/termux/termux-tools/blob/master/scripts/termux-wake-lock.in);
 [ejemplo de uso en Termux:Boot](https://github.com/termux/termux-boot)).
 Viene en el paquete `termux-tools`, que es esencial y ya está instalado con
-Termux: no hay nada que instalar. El script `start-soc.sh` del paso 7 ya lo
+Termux: no hay nada que instalar. El atajo `start-soc.sh` del paso 5 ya lo
 corre solo; para soltarlo, corré `termux-wake-unlock`.
 
 Ojo: el wake lock **solo no alcanza**. Hay reportes de procesos de Termux
@@ -285,7 +438,7 @@ otro: **Opciones → Progreso entre dispositivos**.
 
 Ojo: importar **reemplaza** el progreso del dispositivo, no lo mezcla. Si el
 zip trae un caso que tu versión no tiene, la consola avisa: actualizá la
-app (paso 6: te lo ofrece al abrirla, o con `git pull`) y probá de nuevo.
+app (paso 9: te lo ofrece al abrirla, o con `git pull`) y probá de nuevo.
 
 **Deshacer una importación.** Antes de reemplazar nada, la consola guarda tu
 progreso anterior como un zip en `progress/backups/` (por ejemplo
@@ -316,12 +469,28 @@ investigación un teclado Bluetooth cansa mucho menos.
 
 ## Si algo falla
 
-- **`pip install pyyaml` da error:** anotá el mensaje completo y
-  avisá — es la verificación pendiente de la primera prueba en el
-  teléfono (PyYAML es la única dependencia).
-- **Chrome no conecta:** confirmá en Termux que el servidor sigue
-  corriendo (el proceso muere si Android cierra Termux). Usá el widget del
-  paso 7.
+- **`pkg update` o `pkg install` se queda en una pregunta:** respondé `y` y
+  Enter, o Enter solo si es una pregunta larga sobre un archivo de
+  configuración (paso 2).
+- **`git: command not found` o `python: command not found`:** falta el
+  paso 3. Corré `pkg install python git`.
+- **`No such file or directory`:** no estás en la carpeta del proyecto.
+  Corré `cd ~/Practicas_Analista_SOC` y probá de nuevo. Si dice que esa
+  carpeta tampoco existe, falta el paso 4 (`git clone`).
+- **El atajo dice «No encuentro …/Practicas_Analista_SOC»:** el proyecto no
+  está en tu carpeta de inicio con ese nombre exacto. Repetí el paso 4 sin
+  cambiar de carpeta antes del `git clone`.
+- **El atajo dice «El servidor se cerró al arrancar»:** mirá qué pasó con
+  `cat ~/soc-server.log`. Si menciona `yaml`, falta `pip install pyyaml`
+  (paso 4, dentro de la carpeta del proyecto).
+- **El widget no muestra start-soc.sh:** tocá el botón de refrescar del
+  widget. Si sigue sin aparecer, repetí los tres comandos del paso 5.
+- **Chrome o la app SOC no cargan:** la consola no está corriendo. Tocá el
+  atajo del widget. Si pasa seguido aunque la hayas arrancado, Android la
+  está cerrando: mirá el paso 10.
+- **En Chrome no aparece «Instalar app»:** entrá a `localhost:8099` (no a
+  otra dirección) con la consola corriendo y esperá a que cargue del todo
+  antes de abrir el menú `⋮`.
 - **Verlo desde otro dispositivo de tu red** (opcional):
   `python console/server.py --host 0.0.0.0`. La consola **no tiene login**:
   cualquiera en esa red puede entrar. Usalo solo en una red de confianza.

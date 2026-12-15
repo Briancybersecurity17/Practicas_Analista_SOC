@@ -46,10 +46,61 @@ mano a todos por igual.
 
 ---
 
+## Empezar en la PC (paso a paso)
+
+Pensado para Windows; en Linux o Mac los pasos son los mismos con la
+terminal de tu sistema.
+
+1. **Instalá Python 3** desde [python.org/downloads](https://www.python.org/downloads/).
+   En el instalador de Windows marcá **«Add python.exe to PATH»** antes de
+   tocar *Install*: sin eso, la terminal no encuentra `python`.
+2. **Instalá Git** desde [git-scm.com](https://git-scm.com/downloads)
+   (las opciones que vienen marcadas están bien). Git baja el proyecto y
+   después permite que la app se actualice sola.
+3. **Abrí una terminal** en la carpeta donde quieras guardar el proyecto
+   (por ejemplo, Documentos): en el Explorador de archivos, entrá a esa
+   carpeta, hacé clic en la barra de direcciones, escribí `cmd` y apretá
+   Enter. Se abre una ventana negra ya parada en esa carpeta.
+4. **Bajá el proyecto y entrá a su carpeta**, un comando por vez (copiá,
+   pegá con clic derecho y apretá Enter):
+
+   ```bash
+   git clone https://github.com/Briancybersecurity17/Practicas_Analista_SOC.git
+   ```
+
+   ```bash
+   cd Practicas_Analista_SOC
+   ```
+
+5. **Instalá la única dependencia:**
+
+   ```bash
+   pip install pyyaml
+   ```
+
+6. **Arrancá la consola:**
+
+   ```bash
+   python console/server.py
+   ```
+
+   Cuando aparezca `http://127.0.0.1:8099`, abrí esa dirección en tu
+   navegador. Dejá la ventana negra abierta mientras jugás: si la cerrás,
+   se cierra la consola. Para apagarla, `Ctrl+C` en esa ventana.
+
+**Las veces siguientes:** abrí una terminal dentro de la carpeta
+`Practicas_Analista_SOC` (paso 3) y repetí solo el paso 6.
+
+> ¿Bajaste el proyecto con el botón verde **Code → Download ZIP** en vez de
+> Git? También anda (descomprimilo y seguí desde el paso 3, dentro de la
+> carpeta descomprimida), pero esa copia **no se actualiza desde la app**:
+> para tener la versión nueva hay que volver a bajarla.
+
 ## En Android
 
 La consola también corre en un teléfono o tablet (Termux + Chrome, sin
-internet): guía paso a paso en [ANDROID.md](ANDROID.md).
+internet), instalada como una app más y en pantalla completa: guía paso a
+paso, pensada para quien nunca usó una terminal, en [ANDROID.md](ANDROID.md).
 
 **Actualizar:** al abrir la app, si hay una versión nueva te lo avisa y la
 actualizás con un toque en «Actualizar», sin abrir la terminal (con

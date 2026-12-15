@@ -5,7 +5,7 @@
 # en F-Droid, la app Termux:Widget): en ~/.shortcuts/ va un atajo chico que llama a
 # este archivo (Termux:Widget no muestra enlaces simbólicos que apunten fuera
 # de ~/.shortcuts), y se toca desde el widget de la pantalla de inicio
-# (ver ANDROID.md, paso 7).
+# (ver ANDROID.md, paso 5).
 #
 #   mkdir -p ~/.shortcuts
 #   printf '#!/data/data/com.termux/files/usr/bin/bash\nexec bash "$HOME/Practicas_Analista_SOC/scripts/android/start-soc.sh"\n' > ~/.shortcuts/start-soc.sh
