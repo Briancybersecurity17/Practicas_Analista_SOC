@@ -7,9 +7,10 @@
    Qué hace, y solo si el dispositivo es táctil:
    - clase `is-touch` (pointer: coarse, o ?touch=1 para probar en el escritorio)
      y `is-portrait` (aviso "Girá el celular");
-   - Atrás de Android = Esc: un estado `{soc: "guard"}` en history mientras se
-     está fuera del menú raíz (o hay un diálogo abierto); `popstate` despacha un
-     keydown Escape sintético y reusa el Esc jerárquico que ya existe;
+   - Atrás de Android = Esc: una entrada `{soc: "guard", n}` en history por cada
+     nivel abierto (menú 1, pantalla 2, +1 con una capa), cada una empujada en
+     el toque que abrió ese nivel; `popstate` despacha un keydown Escape
+     sintético y reusa el Esc jerárquico que ya existe;
    - antes de tirar texto sin guardar (#report, #rule, #verdict-reason), un
      examen a medias o una respuesta de entrevista sin enviar, pide hud-confirm;
    - modo escritura (Tasks 8-12): clase `is-writing` mientras el foco está en un
@@ -252,7 +253,6 @@
     const press = document.querySelector("#splash-press span");
     if (press) press.textContent = "Tocá para continuar";
 
-    const GUARD = { soc: "guard" };
     const DIALOGS = '[role="dialog"]:not([hidden])';
     // Texto que Atrás no puede tirar: informe, regla Sigma y justificación del
     // veredicto del ticket.
@@ -261,6 +261,8 @@
     let silentPops = 0;    // history.back() propios: su popstate no es del usuario
 
     const hasGuard = () => !!(history.state && history.state.soc === "guard");
+    // Profundidad actual: 0 = la entrada propia de la página, n = n-ésima guarda.
+    const depth = () => (hasGuard() && history.state.n) || 0;
     const dialogOpen = () => !!document.querySelector(DIALOGS);
     // Capas que Atrás cierra antes que nada, sin preguntar por texto sin
     // guardar: el selector de columna del pivoteo (se crea en console.js sin
@@ -277,46 +279,50 @@
        guarda nueva (de este documento) cuando la pantalla restaurada la pida. */
     if (hasGuard()) history.replaceState(null, "");
 
-    /* Chrome salta, al volver, las entradas que la página empuja sin gesto del
-       usuario: una guarda sin activación dejaría a Atrás salir de la app. Se
-       espera al primer toque/tecla para empujarla. */
-    const activated = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
-    let waitingGesture = false;
+    /* Intervención de historial de Chrome (docs/history_manipulation_intervention
+       de Chromium): si la página empuja una entrada sin un toque NUEVO del
+       usuario, TODAS sus entradas quedan "saltables" y Atrás sale del sitio. Y
+       después de recorrer el historial (un Atrás, o un back propio) Chrome deja
+       de contar los toques anteriores. Playtest de Brian (2026-12-14):
+       Entrenamiento → Atrás → menú → Atrás salía a Google, porque la guarda del
+       menú se re-empujaba desde el popstate, sin toque.
+       Por eso: cada guarda se empuja SOLO con un gesto fresco (`armed`), una
+       por gesto, y un Atrás nunca necesita re-empujar: hay una guarda por
+       nivel, ya puesta por el toque que abrió ese nivel. */
+    let armed = false;
     const GESTURES = ["pointerup", "touchend", "click", "keydown"];
-    function onGesture() {
-      setTimeout(() => {
-        if (!activated()) return;
-        GESTURES.forEach((t) => document.removeEventListener(t, onGesture, true));
-        waitingGesture = false;
-        sync();
-      }, 0);
-    }
-    function waitForGesture() {
-      if (waitingGesture) return;
-      waitingGesture = true;
-      GESTURES.forEach((t) => document.addEventListener(t, onGesture, true));
-    }
+    GESTURES.forEach((t) => document.addEventListener(t, (ev) => {
+      if (!ev.isTrusted) return;            // el Esc sintético de Atrás no es un toque
+      armed = true;
+      setTimeout(sync, 0);
+    }, true));
 
-    /* Con la pantalla en splash Esc no hace nada: una guarda ahí dejaría a
-       Atrás inerte, sin poder salir de la app. El menú sí la lleva: su Esc
-       vuelve al splash ("ESC PARA VOLVER"), y Atrás hace lo mismo (playtest
-       de Brian, 2026-12-14); desde el splash, Atrás sale. */
-    function needsGuard() {
+    /* Niveles que Atrás tiene que deshacer antes de salir: el splash 0 (Esc no
+       hace nada ahí; desde el splash Atrás sale de la app), el menú 1 (su Esc
+       vuelve al splash, "ESC PARA VOLVER"), cualquier otra pantalla 2 (Esc →
+       menú → splash), más 1 con una capa abierta (diálogo, cola, selector,
+       inventario). */
+    function wantedDepth() {
       const s = document.body.dataset.screen;
-      return (!!s && s !== "splash") || dialogOpen();
+      const base = !s || s === "splash" ? 0 : s === "menu" ? 1 : 2;
+      return base + (layerOpen() ? 1 : 0);
     }
 
-    /* Reconcilia el historial con lo que corresponde: una sola entrada guarda
-       arriba mientras haga falta; si ya no, se la saca (back silencioso). */
+    /* Reconcilia el historial: si faltan guardas, empuja UNA (solo con gesto
+       fresco; si no, espera al próximo toque); si sobran, vuelve en silencio
+       hasta la profundidad pedida (history.go no está bajo la intervención). */
     function sync() {
       if (busy || silentPops) return;
-      const need = needsGuard(), has = hasGuard();
-      if (need && !has) {
-        if (!activated()) { waitForGesture(); return; }
-        history.pushState(GUARD, "");
-      } else if (!need && has) {
+      const want = wantedDepth(), have = depth();
+      if (want > have) {
+        if (!armed) return;
+        armed = false;
+        history.pushState({ soc: "guard", n: have + 1 }, "");
+        lastDepth = have + 1;
+      } else if (want < have) {
+        armed = false;   // recorrer el historial invalida el gesto para Chrome
         silentPops++;
-        history.back();
+        history.go(want - have);
         setTimeout(() => { silentPops = 0; }, 1000);  // por si no había a dónde volver
       }
     }
@@ -407,16 +413,20 @@
         const a = document.activeElement;
         // Sin teclado detrás del diálogo; desenfocar no borra lo escrito.
         if (a && (a === ta || /^(TEXTAREA|INPUT)$/.test(a.tagName))) a.blur();
-        // Mientras el diálogo está abierto Atrás sigue atrapado en la app.
-        if (!hasGuard()) history.pushState(GUARD, "");
-        if (!(await confirmLeave(kind))) return;       // se queda: la guarda sigue
+        // Sin re-empujar la guarda acá (sería sin toque: ver `armed`); el toque
+        // en «Quedarme» la repone al cerrar el diálogo.
+        if (!(await confirmLeave(kind))) return;       // se queda en la pantalla
       }
       pressEscape();
     }
 
+    let lastDepth = depth();
     addEventListener("popstate", async () => {
+      const now = depth(), was = lastDepth;
+      lastDepth = now;
+      armed = false;   // tras recorrer el historial Chrome ya no cuenta el toque previo
       if (silentPops) { silentPops--; setTimeout(sync, 0); return; }
-      if (hasGuard()) return;  // llegamos a la guarda "hacia adelante": no es un Atrás
+      if (now > was) return;  // hacia adelante: no es un Atrás
       busy++;
       try { await onBack(); }
       finally { busy--; sync(); }
