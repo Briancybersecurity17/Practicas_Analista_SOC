@@ -7226,20 +7226,28 @@ function hudConfirm(opts) {
   // `items`: viñetas de texto plano (las notas de una actualización).
   const list = q("#hud-confirm-list");
   list.replaceChildren();
-  for (const it of (opts.items || [])) list.append(node("li", "", it));
+  for (const it of (opts.items || [])) {
+    list.append(node("li", opts.itemsCode ? "hud-confirm-code" : "", it));
+  }
+  if (opts.moreLine) list.append(node("li", "hud-confirm-more", opts.moreLine));
   list.hidden = !list.childElementCount;
 
   q("#hud-confirm-ok").textContent = opts.confirmLabel || "Confirmar";
   q("#hud-confirm-cancel").textContent = opts.cancelLabel || "Cancelar";
   // `single`: un aviso sin alternativa (sólo el botón primario).
   q("#hud-confirm-cancel").hidden = !!opts.single;
+  // `wide`: botones largos («Actualizar igual») no entran con el hint de teclas
+  // en los 470 px de la placa común.
+  q("#hud-confirm-overlay .hud-confirm-sheet").classList.toggle("is-wide", !!opts.wide);
 
   HCONF.prevFocus = document.activeElement;
   HCONF.open = true;
   q("#hud-confirm-overlay").hidden = false;
   // Foco inicial en el primario: Enter confirma, como en el confirm
   // nativo que reemplaza. Al cerrar vuelve al botón de origen.
-  q("#hud-confirm-ok").focus();
+  // preventScroll: con una lista larga en una pantalla baja, enfocar el botón
+  // scrolleaba la placa y dejaba el título fuera de vista.
+  q("#hud-confirm-ok").focus({ preventScroll: true });
 
   return new Promise((resolve) => { HCONF.resolve = resolve; });
 }
@@ -7383,13 +7391,22 @@ async function updateSequence(res) {
     });
     if (ok) await runUpdate(res);
   } else if (res.state === "bloqueado") {
-    await hudConfirm({
+    // El repo oficial manda: se avisa qué archivos se reemplazan y, si el
+    // usuario insiste, se actualiza igual (los cambios quedan en un git stash).
+    const files = res.changed || [];
+    const ok = await hudConfirm({
       eyebrow: "Actualización",
       title: "Hay una actualización",
-      subtitle: res.why || "",
-      confirmLabel: "Entendido",
-      single: true,
+      subtitle: res.remote_version ? `Versión ${res.version} → ${res.remote_version}` : "",
+      message: res.why || "",
+      items: files,
+      itemsCode: true,
+      moreLine: res.changed_more > 0 ? `…y ${res.changed_more} más` : "",
+      wide: true,
+      confirmLabel: "Actualizar igual",
+      cancelLabel: "Más tarde",
     });
+    if (ok) await runUpdate(res, true);
   }
 }
 
@@ -7518,12 +7535,12 @@ function pollRestart(target) {
   });
 }
 
-async function runUpdate(res) {
+async function runUpdate(res, discardLocal) {
   setUpdating({ title: "Actualizando…",
     message: "Bajando los cambios. No cierres la app: se recarga sola.",
     closable: false });
   openUpdating();
-  const r = await api("/api/update/apply", {});
+  const r = await api("/api/update/apply", discardLocal ? { discard_local: true } : {});
   // "No se pudo hablar con el servidor" = cortó la conexión justo al
   // reiniciarse: puede haber actualizado igual, se sondea.
   const lost = !r.ok && /^No se pudo hablar/.test(r.error || "");

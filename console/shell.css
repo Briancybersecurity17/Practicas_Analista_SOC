@@ -5154,6 +5154,7 @@ tr.mon-detail > td::after {
               inset 0 0 26px color-mix(in srgb, var(--accent, #4da3ff) 10%, transparent);
   clip-path: var(--chamfer-in, none);
 }
+.hud-confirm-sheet.is-wide { width: min(560px, 100%); }
 .hud-confirm-inner { position: relative; z-index: 1; padding: 16px 18px; }
 
 .hud-confirm-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
@@ -5251,6 +5252,12 @@ tr.mon-detail > td::after {
 .hud-confirm-list li { margin: 0 0 3px; }
 .hud-confirm-list li::marker { color: var(--accent, #4da3ff); }
 .hud-confirm-list[hidden] { display: none; }
+/* Rutas de archivo (aviso «Actualizar igual»): mono, sin partir a mitad. */
+.hud-confirm-list li.hud-confirm-code {
+  font: 400 11.5px/1.5 var(--mono, monospace);
+  overflow-wrap: anywhere;
+}
+.hud-confirm-list li.hud-confirm-more { list-style: none; margin-left: -18px; color: var(--fg-dim, #8b97a6); }
 
 .upd-notes {
   max-height: min(46vh, 340px);

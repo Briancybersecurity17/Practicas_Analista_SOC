@@ -315,9 +315,18 @@ html.is-touch .menu-item {
 html.is-touch .menu-item-d { display: none; }
 html.is-touch .menu-item-k { font-size: 16px; }
 html.is-touch .menu-item-t { font-size: 14px; }
+/* El arte LLENA la tarjeta a cualquier alto: con `height: 64px` fijo, una
+   tarjeta que crecía (el resumen de Entrenamiento ocupa 4 líneas en vertical)
+   dejaba la imagen chica arriba — se veía al rotar o al volver al menú, cuando
+   se rearma el resumen. stretch + min-height la estira; `contain: size` hace
+   que su tamaño natural no empuje la fila (sin eso, en horizontal todas las
+   filas subían de 66 a 86px). */
 html.is-touch .menu-item-art {
   aspect-ratio: auto;
-  height: 64px;
+  height: auto;
+  min-height: 64px;
+  align-self: stretch;
+  contain: size;
   margin: -8px 0;
 }
 
@@ -493,6 +502,14 @@ html.is-touch .upd-notes {
   overscroll-behavior: contain;
 }
 html.is-touch .upd-msg { margin-bottom: 10px; }
+/* Aviso «Actualizar igual»: la lista de archivos es lo que scrollea; título,
+   motivo y botones quedan a la vista (descuenta cabecera, subtítulo, motivo y
+   la fila de botones de 44px). */
+html.is-touch .hud-confirm-list {
+  max-height: max(72px, calc(var(--vh, 100vh) - 270px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 @media (max-height: 480px) {
   html.is-touch .hud-confirm-inner { padding: 10px 14px; }
   html.is-touch .hud-confirm-head { margin-bottom: 6px; }

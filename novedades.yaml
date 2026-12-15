@@ -20,3 +20,7 @@ entradas:
     fecha: "2026-12-15"
     notas:
       - "«Ejercicios mixtos» y la Práctica Sigma abren y corrigen mucho más rápido, sobre todo en el celular."
+  - version: 4
+    fecha: "2026-12-15"
+    notas:
+      - "Si cambiaste archivos de la app, ahora igual podés actualizar: te avisa qué archivos se reemplazan y tus cambios quedan guardados aparte."

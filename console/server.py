@@ -2290,7 +2290,7 @@ def api_progress_import(payload):
 # endpoints, se serializa el "Actualizar" y se reinicia el proceso.
 #
 #   /api/update/status  {"fetch": false?}  estado + `seen` + `pending_notes`
-#   /api/update/apply   {}                 avance rápido + reinicio
+#   /api/update/apply   {discard_local?}   avance rápido + reinicio
 #   /api/update/seen    {"version": int}   última versión de notas vista
 #
 # Ninguna está en ANALYSIS_GATED (actualizar no depende del progreso).
@@ -2382,7 +2382,7 @@ def api_update_status(payload):
     return st
 
 
-def api_update_apply(_payload):
+def api_update_apply(payload):
     if not _is_loopback(BOUND_HOST):
         return {"ok": False, "state": "no_aplica",
                 "version": app_update.local_version(REPO),
@@ -2398,7 +2398,10 @@ def api_update_apply(_payload):
         if _RESTART["requested"]:
             return {"ok": False, "busy": True,
                     "error": "Ya se está actualizando."}
-        result = dict(_updater().apply(REPO))
+        # Estricto como `seen`: solo el bool `true` descarta cambios locales
+        # (se guardan aparte con git stash); "true", 1 o ausente = False.
+        result = dict(_updater().apply(
+            REPO, discard_local=payload.get("discard_local") is True))
         mode = _restart_mode()
         result["restart"] = mode
         if result.get("ok") and mode == "auto":

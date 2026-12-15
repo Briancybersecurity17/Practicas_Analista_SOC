@@ -14,8 +14,10 @@ Estados de `status()`:
   sin_conexion  — `git fetch` falló o venció el timeout.
   no_aplica     — sin git, sin upstream, HEAD separado, adelantado o
                   divergido (la copia de desarrollo cae acá: silencio).
-  bloqueado     — detrás, pero con cambios locales en archivos versionados:
-                  no se toca nada y se explica por qué.
+  bloqueado     — detrás, pero con cambios locales en archivos versionados.
+                  Trae `changed` (hasta 10 rutas) y `changed_more`. `apply`
+                  solo actúa con `discard_local=True`: los cambios no se
+                  borran, se guardan aparte con `git stash` (recuperables).
 
 Una excepción de git nunca se propaga: cae en `no_aplica`.
 """
@@ -29,10 +31,12 @@ NOVEDADES = "novedades.yaml"
 
 # Texto para el usuario (sin jerga, sin nombres de casos).
 WHY_BLOQUEADO = (
-    "Hay una actualización, pero esta copia tiene cambios propios en "
-    "archivos de la app y no se puede actualizar sola sin pisarlos. "
-    "No se tocó nada."
+    "Cambiaste archivos de la app. Si actualizás, se reemplazan por la "
+    "versión oficial y tus cambios se pierden. Tu progreso no se toca."
 )
+MAX_CHANGED = 10                 # rutas que `status` lista; el resto se cuenta
+WHY_STASH = ("No se pudieron guardar tus cambios antes de actualizar. "
+             "No se tocó nada.")
 WHY_NO_APLICA = "Esta copia no se actualiza desde la app."
 WHY_SIN_CONEXION = "No se pudo comprobar si hay actualizaciones."
 
@@ -48,15 +52,21 @@ def _env():
     return env
 
 
-def _git(repo, args, timeout, capture=True):
+def _git(repo, args, timeout, capture=True, input_text=None):
     """Corre git en `repo`. Devuelve (returncode, stdout). Lanza lo que lance
     subprocess (TimeoutExpired, OSError): el que llama decide qué estado es.
 
     Con capture=False la salida va a DEVNULL: así, si vence el timeout, no
     queda esperando una tubería que un proceso hijo de git (ssh, un helper)
-    siga teniendo abierta."""
+    siga teniendo abierta.
+
+    `input_text` se manda por stdin (la lista de rutas de un stash: evita el
+    tope de largo de la línea de comandos en Windows)."""
     kwargs = dict(cwd=str(repo), env=_env(), timeout=timeout,
                   stdin=subprocess.DEVNULL)       # nada que pueda esperar tecla
+    if input_text is not None:
+        kwargs.pop("stdin")
+        kwargs.update(input=input_text, text=True, encoding="utf-8")
     if capture:
         kwargs.update(capture_output=True, text=True,
                       encoding="utf-8", errors="replace")
@@ -121,10 +131,37 @@ def notes_since(repo, seen):
 # estado
 # ---------------------------------------------------------------------------
 
-def _result(state, version, remote_version=None, notes=None, why=None):
+def _result(state, version, remote_version=None, notes=None, why=None,
+            changed=None, changed_more=0):
     return {"state": state, "version": version,
             "remote_version": remote_version,
-            "notes": notes or [], "why": why}
+            "notes": notes or [], "why": why,
+            "changed": changed or [], "changed_more": changed_more}
+
+
+def _changed_files(repo):
+    """Rutas (con `/`) de TODOS los archivos versionados con cambios, en el
+    orden de git. Sin detección de renombres: un renombre lista las dos."""
+    rc, out = _git(repo, ["diff", "--name-only", "-z", "--no-renames", "HEAD"],
+                   10)
+    if rc != 0:
+        return []
+    return [p for p in out.split("\0") if p]
+
+
+def _upstream_adds_over_untracked(repo):
+    """Archivos que el upstream agrega y que en disco ya existen sin
+    versionar (y sin estar ignorados): `merge --ff-only` los rechazaría."""
+    rc, out = _git(repo, ["diff", "--name-only", "-z", "--diff-filter=A",
+                          "HEAD", "@{u}"], 10)
+    if rc != 0:
+        return []
+    added = [p for p in out.split("\0") if p and (Path(repo) / p).exists()]
+    if not added:
+        return []
+    rc, out = _git(repo, ["ls-files", "--others", "--exclude-standard", "-z",
+                          "--"] + added, 10)
+    return [p for p in out.split("\0") if p] if rc == 0 else []
 
 
 def status(repo, fetch=True, timeout=8.0):
@@ -171,8 +208,10 @@ def status(repo, fetch=True, timeout=8.0):
         if rc != 0:
             return _result("no_aplica", version, why=WHY_NO_APLICA)
         if out.strip():
+            files = _changed_files(repo)
             return _result("bloqueado", version, remote_version, notes,
-                           WHY_BLOQUEADO)
+                           WHY_BLOQUEADO, files[:MAX_CHANGED],
+                           max(0, len(files) - MAX_CHANGED))
         return _result("disponible", version, remote_version, notes)
     except Exception:
         return _result("no_aplica", version, why=WHY_NO_APLICA)
@@ -182,18 +221,57 @@ def status(repo, fetch=True, timeout=8.0):
 # aplicar
 # ---------------------------------------------------------------------------
 
-def apply(repo, timeout=30.0):
+def _stash_local(repo, paths, version, remote_version, timeout):
+    """Guarda aparte (`git stash`, recuperable) las rutas dadas. True si salió
+    bien. La identidad va solo en este comando: un Termux recién instalado no
+    tiene user.name y el stash lo exige; no se escribe ninguna config."""
+    msg = (f"soc-app: cambios locales antes de actualizar "
+           f"{version}→{remote_version if remote_version else '?'}")
+    try:
+        rc, _ = _git(repo, ["-c", "user.name=soc-app",
+                            "-c", "user.email=soc-app@localhost",
+                            "stash", "push", "--include-untracked", "-m", msg,
+                            "--pathspec-from-file=-", "--pathspec-file-nul"],
+                     timeout, capture=False,
+                     input_text="\0".join(paths) + "\0")
+    except Exception:
+        return False
+    return rc == 0
+
+
+def apply(repo, timeout=30.0, discard_local=False):
     """Avanza la copia local al upstream (solo avance rápido). Idempotente:
-    si ya está al día devuelve ok sin tocar nada. Nunca lanza."""
+    si ya está al día devuelve ok sin tocar nada. Nunca lanza.
+
+    `bloqueado` solo se actualiza con `discard_local is True` (exactamente el
+    bool): los cambios locales a archivos versionados se guardan antes con
+    `git stash`. Los archivos sin versionar que el upstream agrega con la
+    misma ruta también se guardan (si no, el merge falla), en `disponible` y
+    en `bloqueado`; el resto de lo sin versionar y `progress/` no se tocan."""
     repo = Path(repo)
     st = status(repo, fetch=False)
     state = st["state"]
+    extra = {"changed": st["changed"], "changed_more": st["changed_more"]}
     if state == "al_dia":
         return {"ok": True, "state": "al_dia", "version": st["version"],
-                "error": None}
-    if state != "disponible":
+                "error": None, **extra}
+    forced = state == "bloqueado" and discard_local is True
+    if state != "disponible" and not forced:
         return {"ok": False, "state": state, "version": st["version"],
-                "error": st["why"] or WHY_NO_APLICA}
+                "error": st["why"] or WHY_NO_APLICA, **extra}
+    try:
+        paths = (_changed_files(repo) if forced else [])
+        paths += [p for p in _upstream_adds_over_untracked(repo)
+                  if p not in paths]
+    except Exception:
+        paths = None
+    if paths is None:
+        return {"ok": False, "state": state, "version": st["version"],
+                "error": WHY_STASH, **extra}
+    if paths and not _stash_local(repo, paths, st["version"],
+                                  st["remote_version"], timeout):
+        return {"ok": False, "state": state, "version": st["version"],
+                "error": WHY_STASH, **extra}
     try:
         rc, _ = _git(repo, ["merge", "--ff-only", "@{u}"], timeout,
                      capture=False)
@@ -206,14 +284,17 @@ def apply(repo, timeout=30.0):
                 "version": after["version"],
                 "error": None if done else (
                     "La actualización tardó más de lo esperado. "
-                    "Volvé a abrir la app para ver cómo quedó.")}
+                    "Volvé a abrir la app para ver cómo quedó."),
+                "changed": after["changed"],
+                "changed_more": after["changed_more"]}
     except Exception:
         return {"ok": False, "state": "no_aplica", "version": st["version"],
-                "error": "No se pudo ejecutar git."}
+                "error": "No se pudo ejecutar git.", **extra}
     after = status(repo, fetch=False)
+    tail = {"changed": after["changed"], "changed_more": after["changed_more"]}
     if rc != 0:
         return {"ok": False, "state": after["state"],
                 "version": after["version"],
-                "error": "No se pudo aplicar la actualización."}
+                "error": "No se pudo aplicar la actualización.", **tail}
     return {"ok": True, "state": after["state"], "version": after["version"],
-            "error": None}
+            "error": None, **tail}
