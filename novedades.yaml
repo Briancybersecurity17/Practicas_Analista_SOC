@@ -5,9 +5,9 @@ entradas:
   - version: 1
     fecha: "2026-12-15"
     notas:
-      - "Ya podés jugar desde el celular: instalás Termux, abrís la app y listo."
+      - "Ya podés jugar desde el celular Android: con Termux y la app instalada desde Chrome (la guía paso a paso está en ANDROID.md)."
       - "En el celular, la pantalla en vertical se aprovecha donde se puede."
-      - "Nuevos Gráficos de la organización para ver quién es quién en la empresa."
+      - "En Opciones, «Gráficos de la organización»: Alto para ver el edificio 3D con más detalle, o Ahorro para que el celular vaya más liviano."
       - "Los carruseles ahora se mueven con el dedo."
       - "Podés pasar tu progreso entre la PC y el celular: exportás en uno e importás en el otro."
       - "Las Referencias y las fichas se leen mejor, sin que el texto se salga de la pantalla."
