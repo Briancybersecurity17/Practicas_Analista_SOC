@@ -32,7 +32,9 @@
     border: 1px solid #0a2e44; border-radius: 4px;
     padding: 8px 10px;
     font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace;
-    overflow-x: auto; white-space: pre;
+    /* En vertical el comando no entra en un renglón: se parte en vez de
+       cortarse (playtest de Brian, 2026-12-15). */
+    white-space: pre-wrap; overflow-wrap: anywhere;
   }
   button {
     min-height: 48px; padding: 0 24px;
@@ -52,6 +54,9 @@
       <code>bash ~/Practicas_Analista_SOC/scripts/android/start-soc.sh</code>
     </li>
     <li>O tocá el widget <strong>start-soc</strong> de la pantalla de inicio.</li>
+    <li>O arrancalo a mano en Termux (queda en primer plano, con el log a la vista):
+      <code>cd ~/Practicas_Analista_SOC && python console/server.py</code>
+    </li>
     <li>Cuando se abra el navegador (o en unos segundos), tocá Reintentar.</li>
   </ol>
   <button type="button" onclick="location.reload()">Reintentar</button>
