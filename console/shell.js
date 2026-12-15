@@ -7245,9 +7245,13 @@ function hudConfirm(opts) {
   q("#hud-confirm-overlay").hidden = false;
   // Foco inicial en el primario: Enter confirma, como en el confirm
   // nativo que reemplaza. Al cerrar vuelve al botón de origen.
+  // `focusCancel`: para un aviso que aparece solo (sin que el usuario lo
+  // pida), el foco arranca en Cancelar: un Enter que iba a otra cosa no lo
+  // acepta. Con `single` no hay Cancelar y el foco va al único botón.
   // preventScroll: con una lista larga en una pantalla baja, enfocar el botón
   // scrolleaba la placa y dejaba el título fuera de vista.
-  q("#hud-confirm-ok").focus({ preventScroll: true });
+  const firstFocus = opts.focusCancel && !opts.single ? "#hud-confirm-cancel" : "#hud-confirm-ok";
+  q(firstFocus).focus({ preventScroll: true });
 
   return new Promise((resolve) => { HCONF.resolve = resolve; });
 }
@@ -7324,6 +7328,7 @@ const UPD = {
 };
 const UPD_CHECKED = "soc-update-checked";
 const UPD_POLL_MAX_MS = 60000;
+const UPD_MANUAL_MAX_MS = 600000;  // reinicio a mano: da tiempo a cerrar y reabrir
 const UPD_CHECK_EVERY_MS = 2500;   // re-pregunta mientras el server chequea la red
 const UPD_CHECK_MAX_TRIES = 40;    // ~100 s: más que el timeout del fetch (60 s)
 const UPD_CMD = "python console/server.py";
@@ -7412,6 +7417,7 @@ async function updateSequence(res) {
       items,
       confirmLabel: "Actualizar",
       cancelLabel: "Más tarde",
+      focusCancel: true,    // aparece solo: un Enter perdido no debe actualizar
     });
     if (ok) await runUpdate(res);
   } else if (res.state === "bloqueado") {
@@ -7429,6 +7435,7 @@ async function updateSequence(res) {
       wide: true,
       confirmLabel: "Actualizar igual",
       cancelLabel: "Más tarde",
+      focusCancel: true,    // aparece solo: un Enter perdido no debe actualizar
     });
     if (ok) await runUpdate(res, true);
   }
@@ -7525,15 +7532,23 @@ function wireUpdating() {
 }
 
 /* Sondeo del reinicio. `target` = versión que dice el upstream (puede ser
- * null si sus notas no se pudieron leer: entonces vale "el server cayó y
- * volvió"). Resuelve "ok" o "timeout". */
-function pollRestart(target) {
+ * null si sus notas no se pudieron leer). `bootId` = el id del proceso viejo
+ * (lo manda el server en status/apply): el reinicio recién cuenta cuando el id
+ * CAMBIÓ, porque un proceso viejo que sigue vivo ya lee la versión nueva del
+ * disco y la daría por buena. Sin `bootId` (server muy viejo) vale la versión,
+ * o "el server cayó y volvió" si no se conoce. `opts`: `maxMs` (tope; por
+ * defecto UPD_POLL_MAX_MS) y `cancelled()` (cortar el sondeo). Resuelve "ok",
+ * "timeout" o "cancelled". */
+function pollRestart(target, bootId, opts) {
+  opts = opts || {};
+  const maxMs = opts.maxMs || UPD_POLL_MAX_MS;
   const t0 = Date.now();
   let sawDown = false;
   return new Promise((resolve) => {
     const step = async () => {
+      if (opts.cancelled && opts.cancelled()) { resolve("cancelled"); return; }
       const elapsed = Date.now() - t0;
-      if (elapsed >= UPD_POLL_MAX_MS) { resolve("timeout"); return; }
+      if (elapsed >= maxMs) { resolve("timeout"); return; }
       q("#updating-timer").textContent = `${Math.floor(elapsed / 1000)} s`;
       let r = null;
       const ctrl = new AbortController();
@@ -7550,8 +7565,9 @@ function pollRestart(target) {
       }
       clearTimeout(abort);
       if (r && typeof r.version === "number") {
-        const done = target != null ? r.version >= target : sawDown;
-        if (done) { resolve("ok"); return; }
+        const restarted = bootId ? (!!r.boot_id && r.boot_id !== bootId) : true;
+        const versionOk = target != null ? r.version >= target : (bootId ? true : sawDown);
+        if (restarted && versionOk) { resolve("ok"); return; }
       }
       setTimeout(step, 1000);
     };
@@ -7575,14 +7591,28 @@ async function runUpdate(res, discardLocal) {
     openUpdating();
     return;
   }
+  const bootId = r.boot_id || res.boot_id || null;
   if (r.ok && r.restart === "manual") {
+    // Reinicio manual (Windows): la capa queda abierta y se cierra sola, con
+    // recarga, cuando el server nuevo contesta (boot_id distinto). «Cerrar»
+    // la deja de lado y corta el sondeo.
+    let cancelled = false;
     setUpdating({ title: "Actualizado",
-      message: "Actualizado. Cerrá el server (Ctrl+C) y volvé a abrirlo.",
-      closable: true, closeLabel: "Entendido" });
+      message: "Actualizado. Reiniciá el server (Ctrl+C y volvé a abrirlo): "
+        + "esto se cierra solo.",
+      closable: true, closeLabel: "Cerrar" });
+    UPDING.onClose = () => { cancelled = true; };
     openUpdating();
+    const manual = await pollRestart(res.remote_version, bootId,
+      { maxMs: UPD_MANUAL_MAX_MS, cancelled: () => cancelled });
+    if (manual === "ok") {
+      UPDING.onClose = null;
+      try { sessionStorage.removeItem(UPD_CHECKED); } catch (e) { /* ídem */ }
+      location.reload();
+    }
     return;
   }
-  const outcome = await pollRestart(res.remote_version);
+  const outcome = await pollRestart(res.remote_version, bootId);
   if (outcome === "ok") {
     // Sin esto, la recarga no volvería a consultar y no habría Novedades.
     try { sessionStorage.removeItem(UPD_CHECKED); } catch (e) { /* ídem */ }
@@ -7590,8 +7620,8 @@ async function runUpdate(res, discardLocal) {
     return;
   }
   setUpdating({ title: "No se pudo confirmar",
-    message: "El server no volvió a contestar. Cerralo (Ctrl+C) y abrilo "
-      + `de nuevo con: ${UPD_CMD}`,
+    message: "La app no volvió a contestar. "
+      + (r.restart_hint || res.restart_hint || `Cerralo (Ctrl+C) y abrilo de nuevo con: ${UPD_CMD}`),
     closable: true });
   openUpdating();
 }

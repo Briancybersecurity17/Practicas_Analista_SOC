@@ -2249,7 +2249,7 @@ def _bundle_scenario_error(data):
         return "El respaldo trae un puntero de caso con formato inválido."
     if not any(SCENARIOS_DIR.glob(f"{sid}-*")):
         return ("El respaldo apunta a un caso que no existe en esta versión: "
-                "actualizá con git pull.")
+                "actualizá la app (al abrirla te ofrece la versión nueva).")
     return None
 
 
@@ -2309,6 +2309,18 @@ HTTPD = None              # lo fija main(): el servidor que hay que bajar para r
 RESTART_HOOK = None       # un test lo reemplaza: se llama en vez de reiniciar de verdad
 _UPDATE_LOCK = threading.Lock()
 _RESTART = {"requested": False, "thread": None}
+# Identifica a ESTE proceso: tras actualizar, el cliente sabe que el server es
+# otro (reinició) cuando el boot_id cambia, aunque la versión ya coincida.
+BOOT_ID = secrets.token_hex(8)
+
+
+def _restart_hint(platform=None):
+    """Qué hacer para volver a abrir la app si no vuelve sola (texto para
+    quien juega). En Android el server corre en segundo plano: no hay una
+    terminal donde apretar Ctrl+C."""
+    if _platform_label(platform) == "android":
+        return "Tocá el atajo start-soc.sh del widget de Termux."
+    return "Cerralo (Ctrl+C) y abrilo de nuevo con: python console/server.py"
 
 
 def _updater():
@@ -2426,6 +2438,8 @@ def api_update_status(payload):
                 t.start()
                 checking = True
     st["checking"] = checking
+    st["boot_id"] = BOOT_ID
+    st["restart_hint"] = _restart_hint()
     seen = _seen_version()
     st["seen"] = seen
     st["pending_notes"] = app_update.notes_since(REPO, seen)
@@ -2438,7 +2452,8 @@ def api_update_apply(payload):
                 "version": app_update.local_version(REPO),
                 "error": "Por seguridad, la app sólo se actualiza sola "
                          "cuando el servidor escucha en este mismo equipo.",
-                "restart": "manual"}
+                "restart": "manual", "boot_id": BOOT_ID,
+                "restart_hint": _restart_hint()}
     # Un solo merge aunque el botón se toque dos veces: una llamada
     # concurrente, o posterior a un reinicio ya pedido, no hace nada.
     if not _UPDATE_LOCK.acquire(blocking=False):
@@ -2456,6 +2471,8 @@ def api_update_apply(payload):
             _CHECK["result"] = None      # el estado cambió: no servir el viejo
         mode = _restart_mode()
         result["restart"] = mode
+        result["boot_id"] = BOOT_ID
+        result["restart_hint"] = _restart_hint()
         if result.get("ok") and mode == "auto":
             _RESTART["requested"] = True
             _schedule_restart()

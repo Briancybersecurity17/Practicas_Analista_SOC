@@ -13,7 +13,7 @@ antes de escribir un solo byte (un rechazo deja `progress_dir` idéntico):
   1. es un zip legible y no repite nombres (ni en mayúsculas/minúsculas:
      Windows los fusionaría);
   2. trae `manifest.json` y su `format_version` no es de una versión
-     MÁS NUEVA de la app (si lo es: "actualizá con git pull");
+     MÁS NUEVA de la app (si lo es: "actualizá la app");
   3. no pasa de MAX_FILES entradas;
   4. por entrada: nombre sin `/`, `\\`, `..`, `:` ni caracteres fuera de
      [A-Za-z0-9._-]; matchea ALLOWED; no está en NEVER; no es directorio
@@ -347,7 +347,7 @@ def _validate_zip(zip_bytes) -> dict:
         if version > FORMAT_VERSION:
             raise BundleError(
                 "El archivo viene de una versión más nueva de la app: "
-                "actualizá con git pull.")
+                "actualizá la app (al abrirla te ofrece la versión nueva).")
         created = manifest.get("created_at", "")
         platform = manifest.get("platform", "")
         if not isinstance(created, str) or (
