@@ -10,14 +10,17 @@
    - Atrás de Android = Esc: un estado `{soc: "guard"}` en history mientras se
      está fuera del menú raíz (o hay un diálogo abierto); `popstate` despacha un
      keydown Escape sintético y reusa el Esc jerárquico que ya existe;
-   - antes de tirar texto sin guardar (#report, #rule) pide hud-confirm;
+   - antes de tirar texto sin guardar (#report, #rule, #verdict-reason), un
+     examen a medias o una respuesta de entrevista sin enviar, pide hud-confirm;
    - modo escritura (Tasks 8-12): clase `is-writing` mientras el foco está en un
      campo de texto largo y variable `--vvh` = alto visible sobre el teclado
      virtual (mobile.css oculta lo que sobra y deja el botón de acción a mano);
    - Organización: botones del inventario del edificio 3D (cajón «Inventario»,
      «↩ Vista general», «◂ Edificio» de la ficha); Atrás cierra el cajón primero;
-   - registra el service worker (escritorio no registra nada).
-   En escritorio con mouse el script no cambia nada: ni clases ni listeners.
+   - registra el service worker (escritorio no registra nada; si un `?touch=1`
+     de prueba dejó uno en este origen, lo desregistra).
+   En escritorio con mouse el script no cambia nada visible: ni clases ni
+   listeners.
 
    Único global: window.SOCMobile. El resto vive en esta IIFE (trampa #2). */
 (() => {
@@ -118,6 +121,20 @@
   }
 
   window.SOCMobile = { isTouch, auditLayout };
+
+  /* Un `?touch=1` anterior en este origen dejó un service worker instalado
+     (la prueba en la PC): en escritorio no debe quedar ninguno, o con el
+     server apagado se vería offline.html. Sin registros no hace nada, y nunca
+     puede lanzar. */
+  if (!isTouch) {
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations()
+          .then((regs) => regs.forEach((r) => { try { r.unregister(); } catch (e) { /* nada */ } }))
+          .catch(() => { /* nada que limpiar */ });
+      }
+    } catch (e) { /* escritorio: nunca puede fallar por esto */ }
+  }
 
   if (!isTouch) return;
 
@@ -347,29 +364,50 @@
       return null;
     }
 
-    async function confirmLeave() {
-      const msg = "Tenés texto sin guardar. ¿Salir igual?";
+    // Qué dice el diálogo de salida según qué se perdería. `text` = campo
+    // vigilado sin guardar; `exam` / `interview` = trabajo a medias que
+    // shell.js reporta con workInProgress() (solo se consulta acá, en táctil).
+    const LEAVE = {
+      text: { eyebrow: "Texto sin guardar", title: "Salir de esta pantalla",
+              message: "Tenés texto sin guardar. ¿Salir igual?" },
+      exam: { eyebrow: "Examen en curso", title: "Salir del examen",
+              message: "Vas a salir del examen: se pierden tus respuestas. ¿Salir igual?" },
+      interview: { eyebrow: "Respuesta sin enviar", title: "Salir de la entrevista",
+                   message: "Vas a salir de la entrevista: se pierde la respuesta que escribiste. ¿Salir igual?" },
+    };
+
+    async function confirmLeave(kind) {
+      const c = LEAVE[kind] || LEAVE.text;
       const shell = window.SOCShell;
       if (shell && typeof shell.hudConfirm === "function") {
         return shell.hudConfirm({
-          eyebrow: "Texto sin guardar",
-          title: "Salir de esta pantalla",
-          message: msg,
+          eyebrow: c.eyebrow,
+          title: c.title,
+          message: c.message,
           confirmLabel: "Salir",
           cancelLabel: "Quedarme",
         });
       }
-      return window.confirm(msg);
+      return window.confirm(c.message);
+    }
+
+    function workInProgress() {
+      const shell = window.SOCShell;
+      try { return (shell && shell.workInProgress && shell.workInProgress()) || null; }
+      catch (e) { return null; }
     }
 
     async function onBack() {
       // Con un diálogo abierto Atrás solo lo cierra: no se pregunta nada.
-      if (!layerOpen() && unsavedField()) {
-        const ta = unsavedField();
-        if (document.activeElement === ta) ta.blur();  // sin teclado detrás del diálogo
+      const ta = !layerOpen() && unsavedField();
+      const kind = !layerOpen() && (ta ? "text" : workInProgress());
+      if (kind) {
+        const a = document.activeElement;
+        // Sin teclado detrás del diálogo; desenfocar no borra lo escrito.
+        if (a && (a === ta || /^(TEXTAREA|INPUT)$/.test(a.tagName))) a.blur();
         // Mientras el diálogo está abierto Atrás sigue atrapado en la app.
         if (!hasGuard()) history.pushState(GUARD, "");
-        if (!(await confirmLeave())) return;           // se queda: la guarda sigue
+        if (!(await confirmLeave(kind))) return;       // se queda: la guarda sigue
       }
       pressEscape();
     }

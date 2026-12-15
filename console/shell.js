@@ -1141,14 +1141,21 @@ async function importProgress(file) {
     const nCases = Array.isArray(sum.cases) ? sum.cases.length
       : (Number(sum.cases) || 0);
     const nExams = Number(sum.exams_passed) || 0;
-    const when = new Date(sum.created_at);
-    const whenText = Number.isNaN(when.getTime())
-      ? String(sum.created_at) : when.toLocaleString("es");
-    const platText = PLATFORM_LABELS[sum.platform] || String(sum.platform);
+    // created_at y platform pueden venir vacíos en el manifest: lo que falta
+    // se omite (sin "(, PC)" ni "(undefined)").
+    const created = String(sum.created_at || "");
+    const when = new Date(created);
+    const whenText = !created ? ""
+      : (Number.isNaN(when.getTime()) ? created : when.toLocaleString("es"));
+    const platText = sum.platform
+      ? (PLATFORM_LABELS[sum.platform] || String(sum.platform)) : "";
+    const origin = [whenText, platText].filter(Boolean).join(", ");
     let message = `Vas a reemplazar tu progreso de este dispositivo por el `
-      + `del archivo (${whenText}, ${platText}): `
-      + `${nCases} ${nCases === 1 ? "caso" : "casos"}, ${nExams} exámenes de módulo `
-      + `aprobados. Tu progreso actual se guarda en una copia de respaldo.`;
+      + `del archivo${origin ? ` (${origin})` : ""}: `
+      + `${nCases} ${nCases === 1 ? "caso" : "casos"}, `
+      + `${nExams} ${nExams === 1 ? "examen" : "exámenes"} de módulo `
+      + `${nExams === 1 ? "aprobado" : "aprobados"}. `
+      + `Tu progreso actual se guarda en una copia de respaldo.`;
     if (!nCases && !nExams) {
       // Espacio y no "\n": .hud-confirm-msg colapsa los saltos de línea.
       message += " Ojo: el archivo no trae casos ni exámenes aprobados.";
@@ -1183,7 +1190,8 @@ async function importProgress(file) {
     progressReloading = true;
     try {
       sessionStorage.setItem(IMPORT_MSG_KEY,
-        `Progreso importado. Copia de respaldo: ${r.backup}.`);
+        `Progreso importado. Copia de respaldo: progress/backups/${r.backup}. `
+        + `Para deshacer, importá ese archivo.`);
     } catch (e) { /* sin sessionStorage: igual se recarga */ }
     location.reload();
     return;
@@ -8598,9 +8606,36 @@ async function bootShell() {
   runSplashBoot();
 }
 
+/* ¿Hay trabajo a medias que salir de la pantalla tiraría? Lo consulta SOLO
+ * mobile.js, en el camino de Atrás de Android (en escritorio Esc con el foco
+ * en una respuesta no hace nada y no se pregunta nada):
+ *   "exam"      — examen en fase de preguntas con al menos una respuesta
+ *                 (`openExam` arma `answers: {}` de nuevo: no hay "volver");
+ *   "interview" — respuesta de entrevista escrita y todavía sin enviar
+ *                 (enviada queda de solo lectura: ya está guardada).
+ * Devuelve null si no hay nada que perder. */
+function workInProgress() {
+  const screen = document.body.dataset.screen;
+  if (screen === "exam") {
+    const st = SH.exam;
+    if (st && st.phase === "tomando" && st.answers
+        && Object.values(st.answers).some((v) => v !== undefined && v !== "")) {
+      return "exam";
+    }
+    return null;
+  }
+  if (screen === "interview") {
+    for (const ta of qq(".iv-answer")) {
+      if (!ta.closest("[hidden]") && !ta.readOnly && ta.value.trim()) return "interview";
+    }
+  }
+  return null;
+}
+
 /* mobile.js (capa táctil) necesita el mismo diálogo para confirmar antes de
- * que Atrás de Android tire un texto sin guardar. Solo se expone esa función. */
-window.SOCShell = { hudConfirm };
+ * que Atrás de Android tire un texto sin guardar, y saber si hay un examen o
+ * una respuesta de entrevista a medias. Solo se exponen esas dos funciones. */
+window.SOCShell = { hudConfirm, workInProgress };
 
 bootShell();
 
