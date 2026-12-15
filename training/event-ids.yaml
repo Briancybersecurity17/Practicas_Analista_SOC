@@ -103,9 +103,12 @@ reference:
         otra cosa que un type 2 a las 9 de la mañana en una laptop. Mismo
         Event ID, dos investigaciones distintas.
 
-        La tabla completa tiene 13 tipos. Los otros 10: 0=System,
-        4=Batch, 5=Service, 7=Unlock, 8=NetworkCleartext, 9=NewCredentials,
-        11=CachedInteractive, 12=CachedRemoteInteractive, 13=CachedUnlock.
+        La tabla completa tiene 12 tipos (no existen el 1 ni el 6). Los otros 9:
+        0=System, 4=Batch, 5=Service, 7=Unlock, 8=NetworkCleartext,
+        9=NewCredentials, 11=CachedInteractive, 12=CachedRemoteInteractive,
+        13=CachedUnlock. Ejemplo: un type 4 (Batch) es una tarea programada
+        corriendo como un usuario sin que nadie esté sentado; un type 5
+        (Service) es el Service Control Manager arrancando un servicio.
       trap: |
         Hay un logon 4624 por cada sesión, incluidas las de las cuentas de
         máquina y de servicio. En un DC son miles por hora. El volumen solo no
@@ -560,8 +563,18 @@ reference:
             accionable del evento — y Microsoft aclara algo importante: es
             la ruta en el momento de la INSTALACIÓN. Si se cambia después,
             ese cambio no queda acá, hay que rastrearlo con 4688.
+        - name: Service Account
+          why: |
+            Con qué cuenta corre el servicio. `localSystem` = SYSTEM, el
+            máximo privilegio local: un servicio instalado así hereda todo
+            ese poder.
         - name: Service Type
-          why: Si corre como SYSTEM, el servicio hereda ese privilegio.
+          why: |
+            Qué clase de servicio es. `0x10` / `0x20` = servicio normal de
+            Windows (proceso propio / compartido), lo habitual. `0x1` / `0x2`
+            / `0x8` = driver de kernel o de sistema de archivos: se instala
+            muy rara vez y arranca con acceso casi total al sistema; si lo
+            ves, investigalo.
       detail: |
         Un servicio es otra forma clásica de persistencia: corre con los
         privilegios que se le asignen (a menudo SYSTEM) y arranca solo con

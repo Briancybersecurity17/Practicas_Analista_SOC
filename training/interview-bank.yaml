@@ -198,7 +198,7 @@ questions:
       - El intervalo regular es sospechoso pero NO concluyente.
       - "Hay software legítimo que hace beaconing: agentes de monitoreo, APM, telemetría."
       - Lo que decide es QUÉ PROCESO lo hace y si el dominio tiene reputación/registro reciente.
-      - "El jitter: muchos C2 modernos agregan jitter — un intervalo perfecto puede ser *menos* sospechoso (Cobalt Strike va sin jitter por defecto)."
+      - "Ni la regularidad ni el jitter deciden solos: 60 s exactos es el default de Cobalt Strike (sleep 60 s, jitter 0 %) Y el ritmo normal de un agente de monitoreo. Con jitter (variación aleatoria del intervalo, p. ej. 20-40 %) pasa lo mismo al revés: un C2 lo usa para no verse como un reloj, pero un cliente legítimo con reintentos también varía."
     strong_answer: |
       Es sospechoso, pero no alcanza. Lo primero que miro es qué proceso
       genera el tráfico: si es un agente de APM o de monitoreo firmado,
@@ -207,19 +207,23 @@ questions:
       Después el dominio: ¿cuándo se registró? ¿tiene reputación? ¿resuelve
       a infraestructura de hosting barato?
 
-      Y un detalle que me parece importante: muchos C2 modernos agregan
-      jitter — Cobalt Strike, por ejemplo, te deja configurar un porcentaje
-      de variación aleatoria sobre el intervalo justamente para no verse
-      como un reloj (aunque va sin jitter por defecto). Por eso un intervalo
-      de exactamente 60 segundos es más típico de software legítimo que de
-      un implante bien configurado.
+      Y un detalle que me parece importante: el intervalo exacto no me
+      tranquiliza ni me alarma. 60 segundos justos es lo que hace un agente
+      de monitoreo, pero también es el valor por defecto de Cobalt Strike
+      (sleep de 60 segundos, jitter en 0): un beacon sin configurar se ve
+      exactamente igual. Y si hay jitter —un porcentaje de variación
+      aleatoria sobre el intervalo, que los C2 agregan para no verse como un
+      reloj— tampoco concluyo, porque software legítimo con reintentos
+      también varía.
 
-      Así que el intervalo regular me hace mirar, pero lo que decide es el
-      proceso y la reputación del destino.
+      Así que la regularidad me hace mirar, pero lo que decide es el
+      proceso, el destino y su historia: si es nuevo en este host o si
+      siempre estuvo.
     tell: |
-      Mencionar el jitter al revés —muchos C2 modernos agregan jitter, así
-      que un intervalo perfecto puede ser MENOS sospechoso— es una señal
-      fuerte de que leyó reportes reales, no solo material de curso.
+      Lo que distingue a un L2: no cae en "intervalo exacto = legítimo" ni
+      en "intervalo exacto = C2". Saber que el default de Cobalt Strike es
+      60 s sin jitter, y que por eso un intervalo perfecto NO tranquiliza,
+      es señal de que leyó reportes reales, no solo material de curso.
 
   - id: Q-06
     kind: situacional

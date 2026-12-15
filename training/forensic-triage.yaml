@@ -26,7 +26,10 @@
 # documentación pública del proyecto (docs.velociraptor.app) y el
 # repositorio de artifacts (2026-10-12). Los artifacts reales de
 # Velociraptor tienen nombres como `Windows.System.Pslist`,
-# `Windows.Registry.RunKeys` — se citan esos nombres, no inventados.
+# `Windows.Sys.StartupItems`, `Windows.System.Powershell.PSReadline` — se
+# citan esos nombres, no inventados (verificados 2026-12-15 contra
+# docs.velociraptor.app/artifact_references; `Windows.Registry.RunKeys`,
+# que figuraba antes, no existe).
 
 version: 1.0
 
@@ -80,13 +83,16 @@ reference:
         reemplaza a la otra.
 
     - id: run-keys-live
-      name: Claves de persistencia (Run keys, servicios, tareas)
-      velociraptor_artifact: Windows.Registry.RunKeys
-      question: ¿Qué mecanismos de persistencia existen HOY en este host, estén o no en un log?
+      name: Programas que arrancan solos (claves Run y carpeta Inicio)
+      velociraptor_artifact: Windows.Sys.StartupItems
+      question: ¿Qué programas se ejecutan solos al iniciar sesión en este host, estén o no en un log?
       what_it_gives: |
-        Enumera TODAS las claves Run/RunOnce, servicios configurados para
-        auto-inicio y tareas programadas del sistema, en una sola consulta
-        — no una por una, a mano, con `reg query`.
+        Enumera las claves Run del registro (de la máquina y de cada
+        usuario) y el contenido de las carpetas Inicio, en una sola
+        consulta — no una por una, a mano, con `reg query`.
+
+        Servicios y tareas programadas son otros artifacts:
+        `Windows.System.Services` y `Windows.System.TaskScheduler`.
       why_a_log_is_not_enough: |
         Como ya explicó telemetry-architecture.yaml: Windows no tiene un
         Event ID nativo de "valor de registro modificado" salvo que Sysmon
@@ -97,10 +103,10 @@ reference:
       connects_to:
         - ref: atomic-tests.yaml#T1547.001
           why: >
-            La ficha de la Run key de ACME-INTRUDER-01 (`Update`,
-            apuntando a `rundll32.exe ...,StartW`) es exactamente lo que
-            esta consulta encontraría de inmediato, sin importar si Sysmon
-            13 llegó a capturar el momento en que se escribió.
+            La ficha de la Run key describe qué deja el Sysmon 13 cuando
+            se escribe un valor. Esta consulta encuentra ese valor de
+            inmediato, sin importar si Sysmon 13 llegó a capturar el
+            momento en que se escribió.
         - ref: telemetry-architecture.yaml#osquery
           why: >
             Mismo principio que osquery (estado actual vía SQL, no evento
@@ -138,14 +144,15 @@ reference:
             propios sockets.
       trap: >
         Solo muestra conexiones ACTIVAS en el momento de la consulta. Un
-        beacon con sleep largo (como el de SC-001, ~62s de jitter) puede
-        estar entre pulsos cuando se corre la consulta, y parecer que no
-        hay nada — hay que correrla más de una vez, o cruzarla con el
-        historial de red si existe.
+        beacon con intervalo largo (ejemplo: una conexión cada 5 minutos,
+        con jitter — el porcentaje de variación aleatoria de ese
+        intervalo) puede estar entre pulsos cuando se corre la consulta, y
+        parecer que no hay nada — hay que correrla más de una vez, o
+        cruzarla con el historial de red si existe.
 
     - id: powershell-history-live
       name: Historial de consola de PowerShell
-      velociraptor_artifact: Windows.Forensics.Prefetch (y el historial de PSReadLine)
+      velociraptor_artifact: Windows.System.Powershell.PSReadline
       question: ¿Qué se tipeó en una consola interactiva, aunque el script block logging estuviera apagado?
       what_it_gives: |
         El historial de PSReadLine (`ConsoleHost_history.txt`) guarda cada
@@ -187,12 +194,12 @@ exercises:
         - "Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe"
         - Esperar a que Sysmon genere el evento retroactivamente
         - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
-        - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
+        - Una consulta de Velociraptor con el artifact Windows.Sys.StartupItems contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
       spl:
         - "Nada: si no hay Event ID 13, no hay forma de saber si la persistencia existe"
         - Esperar a que Sysmon genere el evento retroactivamente
         - Pedir el 4688 del proceso mshta.exe, que sí captura la escritura en el registro
-        - Una consulta de Velociraptor sobre Windows.Registry.RunKeys contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
+        - Una consulta de Velociraptor con el artifact Windows.Sys.StartupItems contra ese host, para ver el estado actual del registro sin depender de un log que nunca existió
     answer: 3
     summary: elegir el tipo de evidencia
     teaches: |
@@ -216,7 +223,7 @@ exercises:
         justamente para este caso.
 
       Fuera de este ejercicio: lo importante no es memorizar
-      `Windows.Registry.RunKeys` como nombre de artifact — es internalizar
+      `Windows.Sys.StartupItems` como nombre de artifact — es internalizar
       la pregunta *"¿esto es algo que pasó (necesito un log) o algo que
       existe ahora (puedo ir a mirarlo)?"*. La Run key de WS-LOG-04 es
       estado persistente: sigue ahí hasta que alguien la borre. Eso la

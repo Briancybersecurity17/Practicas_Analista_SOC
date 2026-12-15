@@ -9,16 +9,19 @@
 # post-explotación — es más chico y más específico que eso.
 #
 # Mismo patrón que ya elegimos con Sigma (§10): en vez de correr el
-# framework real, el simulador ya GENERA la telemetría de la cadena
-# (scenarios/SC-001-macro-to-c2/generate.py) con el comportamiento exacto
-# que un atomic produciría. Lo que faltaba no era ejecución — es la
-# conexión explícita entre la técnica, el comando atomic REAL que la
-# produce, y qué queda logueado. Eso es lo que agrega este archivo.
+# framework real, el simulador ya GENERA la telemetría de sus escenarios con
+# el comportamiento exacto que un atomic produciría. Lo que faltaba no era
+# ejecución — es la conexión explícita entre la técnica, el comando atomic
+# REAL que la produce, y qué queda logueado. Eso es lo que agrega este
+# archivo.
 #
-# Las 5 técnicas de acá ya están en el repertorio de ACME-INTRUDER-01
-# (adversaries/acme-intruder-01.yaml, ttp_pool) y/o en la cadena de SC-001.
-# No son una lista nueva de técnicas: son las mismas, miradas desde "qué
+# Las 5 técnicas de acá son técnicas comunes de ATT&CK, miradas desde "qué
 # comando exacto las produce" en vez de "qué evento queda".
+#
+# AISLAMIENTO (revisión didáctica, ola 1): esta ficha se abre desde el menú
+# "?" antes de jugar cualquier caso. Los `connects_to` NO nombran adversarios
+# ni escenarios (ver training/test_reference_cards_no_scenarios.py): hablan
+# de "qué alerta vas a ver", nunca de qué técnica usa un caso concreto.
 #
 # VERIFICACIÓN: cada `atomic_command` se copió textual del YAML de
 # definición del atomic en el repo público de Red Canary (rama master,
@@ -50,13 +53,14 @@ reference:
       technique: "T1218.011 — System Binary Proxy Execution: Rundll32"
       name: Dump de LSASS con comsvcs.dll (variante del atomic #2 de T1003.001)
       connects_to:
-        adversary: ACME-INTRUDER-01
+        adversary: alertas de LOLBin
         describe: >
-          Es la MISMA familia de abuso que un rundll32 cargando una DLL del
-          sistema con un export específico para disparar su comportamiento
-          — acá es MiniDump sobre comsvcs.dll; el mismo principio aplica a
-          cualquier LOLBin que acepte un export arbitrario desde la línea
-          de comandos.
+          Dónde lo vas a ver: una alerta de "binario legítimo abusado".
+          LOLBin = programa que ya trae Windows y que el atacante usa en
+          vez de traer el suyo (ejemplo: `certutil -urlcache` para bajar un
+          archivo). Acá el abuso es rundll32 + el export MiniDump de
+          comsvcs.dll; el mismo principio vale para cualquier binario que
+          acepte un export o un parámetro arbitrario por línea de comandos.
       atomic_command: |
         C:\Windows\System32\rundll32.exe C:\windows\System32\comsvcs.dll, MiniDump (Get-Process lsass).id $env:TEMP\lsass-comsvcs.dmp full
       what_it_does: >
@@ -72,9 +76,12 @@ reference:
           más el hash de rundll32.exe — que es el hash legítimo de Windows,
           así que NO sirve para esto.
         - Sysmon Event ID 10 (ProcessAccess): rundll32.exe accediendo a
-          lsass.exe con un `GrantedAccess` de lectura de memoria completa.
-          Este es el que de verdad lo distingue — no todos los entornos lo
-          habilitan por el volumen.
+          lsass.exe, con un `GrantedAccess` (los permisos pedidos, en
+          hexadecimal) que incluye leer memoria: por ejemplo `0x1410`, o
+          `0x1fffff` si pidió todos los permisos. Este es el que de
+          verdad lo distingue — no todos los entornos lo habilitan por el
+          volumen. Ojo: el evento 10 NO dice si el proceso está firmado,
+          así que "sin firma" no es un filtro posible acá.
       the_trap: >
         rundll32.exe es un binario 100% legítimo de Windows, firmado por
         Microsoft, y comsvcs.dll también lo es. No hay NADA en el binario o
@@ -85,7 +92,10 @@ reference:
         el uso esperado (ej. `DllRegisterServer` fuera de un instalador):
         el comportamiento delata, no el archivo.
       distinguishing_fields:
-        - CommandLine|contains ",MiniDump" junto con "comsvcs.dll"
+        - >-
+          CommandLine contiene "comsvcs" Y contiene "MiniDump" (dos
+          condiciones separadas, para no depender de un espacio o una coma
+          exacta entre la DLL y el export)
         - ProcessAccess (Sysmon 10) con TargetImage = lsass.exe
       source: https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.001/T1003.001.yaml
 
@@ -93,11 +103,12 @@ reference:
       technique: "T1547.001 — Boot or Logon Autostart Execution: Registry Run Keys"
       name: "Reg Key Run"
       connects_to:
-        adversary: ACME-INTRUDER-01
+        adversary: alertas de persistencia
         describe: >
-          Turno 1 del adversario (persistence_runkey) usa exactamente este
-          mecanismo con una Run key llamada "Update" — ver
-          adversaries/acme-intruder-01.yaml.
+          Dónde lo vas a ver: una alerta de persistencia. Ejemplo: una
+          regla que salta cuando se escribe un valor nuevo en una clave
+          Run, porque eso hace que un programa arranque solo en cada
+          inicio de sesión.
       atomic_command: |
         REG ADD "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /V "Atomic Red Team" /t REG_SZ /F /D "#{command_to_execute}"
       what_it_does: >
@@ -116,8 +127,8 @@ reference:
         La clave Run tiene entradas legítimas en casi cualquier máquina
         (OneDrive, el agente de EDR, utilidades de fabricante). Contar
         "cuántas entradas hay" no dice nada. Lo que sí importa: ¿el NOMBRE
-        del valor intenta pasar por algo del sistema ("Update", "Windows
-        Defender Helper") sin estar firmado por Microsoft ni vivir en
+        del valor intenta pasar por algo del sistema ("Windows Defender
+        Helper", "System Health") sin estar firmado por Microsoft ni vivir en
         Program Files? Cruzar el nombre del valor contra la ruta real del
         binario que apunta es la señal.
       distinguishing_fields:
@@ -130,11 +141,12 @@ reference:
       technique: "T1053.005 — Scheduled Task/Job: Scheduled Task"
       name: "Scheduled Task Startup Script"
       connects_to:
-        adversary: ACME-INTRUDER-01
+        adversary: alertas de persistencia
         describe: >
-          ttp_pool.persistence incluye T1053.005 como alternativa a la Run
-          key — el adversario usa uno u otro, no los dos a la vez, en la
-          cadena nominal.
+          Dónde lo vas a ver: una alerta de persistencia, igual que la Run
+          key — son dos caminos para lograr lo mismo (arrancar algo solo).
+          Ante una alerta de persistencia revisá los dos: la ausencia de
+          uno no descarta al otro.
       atomic_command: |
         schtasks /create /tn "T1053_005_OnLogon" /sc onlogon /tr "cmd.exe /c calc.exe"
         schtasks /create /tn "T1053_005_OnStartup" /sc onstart /ru system /tr "cmd.exe /c calc.exe"
@@ -166,12 +178,13 @@ reference:
       technique: "T1036.005 — Masquerading: Match Legitimate Name or Location"
       name: Masquerade as a built-in system executable
       connects_to:
-        adversary: ACME-INTRUDER-01
+        adversary: alertas de evasión por nombre
         describe: >
-          Mismo principio aplicado al nombre de una DLL en vez de un
-          ejecutable: una regla que matchea el NOMBRE de archivo muere con
-          un simple rename. El atomic real de Red Canary lo aplica a un
-          EJECUTABLE — mismo principio, otro objeto.
+          Dónde lo vas a ver: cualquier regla que matchea por NOMBRE de
+          archivo. Ejemplo: una regla que busca "mimikatz.exe" muere el día
+          que el atacante lo renombra a "notepad.exe". El atomic de Red
+          Canary lo muestra con un ejecutable que se hace pasar por un
+          binario del sistema.
       atomic_command: |
         Add-Type -TypeDefinition @'
         public class Test {
@@ -210,11 +223,12 @@ reference:
       technique: "T1003.001 — OS Credential Dumping: LSASS Memory"
       name: Dump LSASS.exe Memory using ProcDump
       connects_to:
-        adversary: ACME-INTRUDER-01
+        adversary: alertas de acceso a credenciales
         describe: >
-          ttp_pool.credential_access incluye T1003.001 — el turno 2 del
-          adversario ("Obtener credenciales con más alcance") es donde este
-          atomic encajaría si se modelara en detalle.
+          Dónde lo vas a ver: una alerta de "proceso accedió a la memoria
+          de LSASS". LSASS es el proceso de Windows que guarda las
+          credenciales de los usuarios con sesión abierta; quien lo lee
+          puede llevarse contraseñas o hashes.
       atomic_command: |
         procdump.exe -accepteula -ma lsass.exe lsass_dump.dmp
       what_it_does: >
@@ -225,13 +239,16 @@ reference:
         completamente distinto según el objetivo.
       what_gets_logged: |
         - Sysmon Event ID 10 (ProcessAccess): procdump.exe accediendo a
-          lsass.exe. Es la señal más fuerte — casi nada legítimo necesita
-          abrir un handle de lectura completa sobre lsass.
+          lsass.exe, con un `GrantedAccess` en hexadecimal que incluye
+          leer memoria (por ejemplo `0x1410` o `0x1fffff`). Es la señal
+          más fuerte — pocas cosas legítimas lo necesitan (antivirus,
+          EDR), y por eso importan quién lo pide y con qué permisos.
         - Windows 4688 con `Image` = procdump.exe y `CommandLine` con
           `-ma lsass` — visible SOLO si la cmdline está habilitada (la
           trampa de 4688 ya documentada en event-ids.yaml).
       the_trap: >
-        ProcDump es una firma de Microsoft, de uso diario en IT para
+        ProcDump está firmado por Microsoft (ni "sin firma" ni la
+        reputación del binario lo delatan) y es de uso diario en IT para
         diagnosticar aplicaciones que no responden. Bloquearlo por hash o
         por nombre de archivo rompe un flujo de trabajo legítimo de
         soporte. La detección correcta no es "¿corrió procdump?" sino

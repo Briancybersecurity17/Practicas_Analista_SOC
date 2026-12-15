@@ -120,10 +120,10 @@ reference:
       connects_to:
         ref: forensic-triage.yaml#run-keys-live
         why: >
-          Mismo propósito que `Windows.Registry.RunKeys` de Velociraptor,
+          Mismo propósito que `Windows.Sys.StartupItems` de Velociraptor,
           aplicado a una clave puntual en vez de enumerar todas de una.
-          Es el cmdlet que confirmaría en segundos si la Run key "Update"
-          de ACME-INTRUDER-01 (T1547.001) sigue activa en una máquina real.
+          Es el cmdlet que confirmaría en segundos si una Run key
+          sospechosa (T1547.001) sigue activa en una máquina real.
       trap: >
         `Get-ItemProperty` sobre `HKCU` lee el registro del usuario QUE
         EJECUTA powershell.exe, no necesariamente el del usuario
@@ -174,11 +174,22 @@ reference:
       que hay que usar. `UTF8.GetString` sobre esto mismo da resultado
       incorrecto.
     verified_example: |
-      Texto: `R2V0LVByb2Nlc3MgfCBXaGVyZS1PYmplY3QgeyRfLkNQVSAtZ3QgMTAwfQ==`
-      (nota: este ejemplo específico SÍ decodifica correctamente, UTF-8 es
-      suficiente — se incluye codificado en ASCII simple a propósito, para
-      que la mecánica de decodificar sea clara antes de enfrentar un caso
-      real con caracteres no ASCII, donde la codificación SÍ importa).
+      Ejemplo verificado ejecutándolo (UTF-16LE, el formato que exige
+      `-enc`). Cómo se genera el base64 de un comando:
+
+      ```powershell
+      [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('Get-Process'))
+      ```
+
+      Resultado: `RwBlAHQALQBQAHIAbwBjAGUAcwBzAA==`. Con ese texto,
+      `powershell.exe -enc RwBlAHQALQBQAHIAbwBjAGUAcwBzAA==` ejecuta
+      `Get-Process`. Y al decodificarlo con el snippet de arriba
+      (`Encoding.Unicode`) vuelve a salir `Get-Process`.
+
+      Ojo con el error inverso: si codificás el mismo texto como UTF-8 (lo
+      que hace por defecto `base64` en Linux sobre un archivo de texto), el
+      resultado es otro base64 que `-enc` NO ejecuta bien y que, decodificado
+      con `Encoding.Unicode`, da caracteres sin sentido.
     trap: >
       Decodificar el base64 no es "resolver" el incidente — es llegar a
       otro string que puede estar ofuscado de nuevo (otra capa de base64,

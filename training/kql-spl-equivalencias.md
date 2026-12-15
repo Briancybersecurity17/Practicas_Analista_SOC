@@ -22,12 +22,12 @@ Lo primero que confunde al cambiar de stack:
 ```kusto
 // KQL — el filtro es un operador más del pipeline
 DeviceProcessEvents
-| where DeviceName == "FIN-PC-07"
+| where DeviceName == "PC-VENTAS-01"
 ```
 
 ```spl
 # SPL — el filtro va en la búsqueda base, sin operador
-index=endpoint sourcetype="Sysmon:ProcessCreate" host="FIN-PC-07"
+index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-VENTAS-01"
 ```
 
 ---
@@ -114,11 +114,15 @@ las dos cosas juntas — y es una fuente clásica de conteos equivocados.
 
 ## La misma investigación, lado a lado
 
-**Pregunta:** ¿qué lanzó Word en FIN-PC-07?
+> El host y la IP de estos ejemplos son inventados (`203.0.113.0/24` es un
+> rango que el estándar reserva para documentación): no corresponden a
+> ningún caso del simulador.
+
+**Pregunta:** ¿qué lanzó Word en PC-VENTAS-01?
 
 ```kusto
 DeviceProcessEvents
-| where DeviceName == "FIN-PC-07"
+| where DeviceName == "PC-VENTAS-01"
 | where InitiatingProcessFileName == "WINWORD.EXE"
 | project Timestamp, FileName, ProcessCommandLine
 | order by Timestamp asc
@@ -126,7 +130,7 @@ DeviceProcessEvents
 
 ```spl
 index=endpoint sourcetype="Sysmon:ProcessCreate"
-  host="FIN-PC-07" ParentImage="*WINWORD.EXE"
+  host="PC-VENTAS-01" ParentImage="*WINWORD.EXE"
 | table _time, Image, CommandLine
 | sort +_time
 ```
@@ -135,13 +139,13 @@ index=endpoint sourcetype="Sysmon:ProcessCreate"
 
 ```kusto
 DeviceNetworkEvents
-| where RemoteIP == "185.220.101.44"
+| where RemoteIP == "203.0.113.10"
 | summarize count() by bin(Timestamp, 1m)
 ```
 
 ```spl
 index=endpoint sourcetype="Sysmon:NetworkConnect"
-  DestinationIp="185.220.101.44"
+  DestinationIp="203.0.113.10"
 | timechart span=1m count
 ```
 

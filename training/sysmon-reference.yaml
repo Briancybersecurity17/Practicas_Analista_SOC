@@ -1,26 +1,23 @@
-# Sysmon: la herramienta que ya mencionamos 10 veces, explicada en sí misma
-# (2026-10-12)
+# Sysmon explicado en sí mismo (2026-10-12; intro reescrita en la revisión
+# didáctica de 2026-12-15)
 #
-# QUÉ ES ESTO Y POR QUÉ APARECE RECIÉN AHORA
-# ─────────────────────────────────────────────
+# QUÉ ES ESTO
+# ───────────
 # Sysmon (System Monitor, Mark Russinovich y Thomas Garnier, parte de
-# Sysinternals/Microsoft) ya se mencionó de pasada en atomic-tests.yaml,
+# Sysinternals/Microsoft) se menciona de pasada en atomic-tests.yaml,
 # telemetry-architecture.yaml, forensic-triage.yaml y event-ids.yaml — IDs
-# 1, 3, 10, 13 — siempre como "esto es lo que Sysmon vería", nunca
-# explicado como sistema propio: su filosofía de diseño, su config XML, y
-# el catálogo completo de 29 Event IDs que tiene (no solo los 4 que ya
-# salieron de pasada).
+# 1, 3, 10, 13 — siempre como "esto es lo que Sysmon vería". Acá se explica
+# como sistema propio: su filosofía de diseño, su config XML, y el catálogo
+# completo de 29 Event IDs que tiene.
 #
 # LA FILOSOFÍA, en palabras de su propia documentación (Microsoft Learn):
 # "Sysmon no provee análisis de los eventos que genera, ni intenta
 # ocultarse de un atacante". Es un sensor, no un motor de detección — el
 # motor es el SIEM (o este simulador) que lee lo que Sysmon escribió.
 #
-# No se instala la herramienta — mismo patrón que el resto de esta ronda.
-# Se aprende qué ve cada Event ID y por qué varias piezas que YA existen
-# en el simulador (la carga de la DLL en SC-001, la query DNS del C2, la
-# Run key de ACME-INTRUDER-01) tienen una mitad de la historia que Sysmon
-# vería y que todavía no habíamos conectado.
+# No se instala la herramienta — mismo patrón que el resto de las fichas.
+# Se aprende qué ve cada Event ID y qué mitad de la historia aporta que los
+# logs nativos de Windows no tienen.
 #
 # VERIFICACIÓN: catálogo completo de los 29 Event IDs (+ el 255 de error)
 # y la tabla de condiciones de filtrado, confirmados contra la página
@@ -34,11 +31,35 @@ version: 1.0
 reference:
   title: "Sysmon: qué ve cada Event ID, y por qué importa"
   intro: |
-    Ya usamos Sysmon como referencia cruzada en varias fichas — "esto es lo
-    que Sysmon vería" — sin explicar nunca qué ES Sysmon. Acá está completo:
-    su filosofía, el catálogo de los 29 Event IDs que puede generar, y en
-    profundidad los que conectan con algo que ya está en el repertorio de
-    ACME-INTRUDER-01.
+    **Sysmon** (System Monitor) es un programa gratuito de Microsoft que se
+    instala en una PC con Windows y anota en un log cada proceso que se
+    crea, cada conexión de red y cada clave de registro tocada. Ejemplo: sin
+    Sysmon, el log de seguridad de Windows no te dice qué línea de comandos
+    usó `rundll32.exe`; con Sysmon, el evento 1 la trae completa.
+
+    **Dónde se lee:** en el Visor de eventos, bajo `Applications and
+    Services Logs / Microsoft / Windows / Sysmon / Operational`. Tu SIEM lo
+    ingiere de ahí.
+
+    **Los campos que más vas a ver** (a la derecha, el nombre que tienen en
+    Defender XDR cuando existe):
+    - `Image`: el programa que hizo la acción, con su ruta. Ejemplo:
+      `C:\Windows\System32\rundll32.exe` (Defender: `FolderPath`).
+    - `ParentImage`: el programa que lo lanzó. Ejemplo: `WINWORD.EXE` lanzando
+      `powershell.exe` (Defender: `InitiatingProcessFolderPath`).
+    - `CommandLine`: la línea de comandos completa (Defender:
+      `ProcessCommandLine`). `Hashes`: la huella del ejecutable.
+    - `DestinationIp` / `DestinationPort`: a dónde se conectó el proceso, en
+      el evento 3 (Defender: `RemoteIP` / `RemotePort`).
+    - `QueryName`: el dominio que resolvió un proceso, en el evento 22.
+    - `TargetObject` y `Details`: en los eventos de registro (12, 13, 14), la
+      clave tocada y el valor escrito.
+    - `SourceImage`, `TargetImage` y `GrantedAccess`: en el evento 10, quién
+      abrió a quién y con qué permisos. Ejemplo: `GrantedAccess 0x0010` =
+      solo el permiso de leer la memoria del proceso destino.
+
+    Esta ficha trae el catálogo de los 29 Event IDs que puede generar y, en
+    profundidad, los que más se usan en una investigación.
 
     La idea de diseño que vale la pena quedarse: Sysmon **loguea
     comportamiento**, no lo juzga. El mismo Event ID 10 (ProcessAccess) se
@@ -123,11 +144,11 @@ reference:
       connects_to:
         - ref: atomic-tests.yaml#T1218.011
           why: >
-            La ficha de rundll32+comsvcs.dll documenta Sysmon Event ID 1
-            (creación de rundll32.exe) y 10 (ProcessAccess hacia lsass),
-            pero no el momento en que comsvcs.dll se CARGA dentro de
-            rundll32 — eso es exactamente lo que el ID 7 vería, y es la
-            pieza que faltaba en esa ficha.
+            Qué hacer con esto: esa ficha (rundll32 + comsvcs.dll) mira el
+            evento 1 (nace rundll32.exe) y el 10 (ProcessAccess hacia
+            lsass). El momento en que comsvcs.dll se CARGA dentro de
+            rundll32 es lo que ve el ID 7: si lo tenés habilitado, es otra
+            pista, con el hash de la DLL.
         - ref: event-ids.yaml#4688
           why: >
             Un caso típico: rundll32 carga una DLL recién escrita en una
@@ -176,25 +197,25 @@ reference:
       name: RegistryEvent (create/delete, rename)
       question: ¿Cuándo se CREÓ la clave, no solo cuándo se le escribió un valor?
       why_it_matters: |
-        El ID 13 (que ya mencionamos varias veces) ve cuando se ESCRIBE un
-        valor DWORD/QWORD. Pero una Run key nueva primero necesita que la
-        CLAVE exista — eso es el ID 12, un evento distinto y anterior en el
-        tiempo. El ID 14 completa la familia con el renombrado.
+        El ID 13 ve cuando se ESCRIBE un valor en el registro. Pero si el
+        mecanismo necesita primero que la CLAVE exista, eso lo ve el ID 12,
+        un evento distinto y anterior en el tiempo. Ejemplo: crear una
+        subclave nueva de servicio (ID 12) y después escribirle el valor
+        `ImagePath` (ID 13). El ID 14 completa la familia con el renombrado.
       connects_to:
         - ref: atomic-tests.yaml#T1547.001
           why: >
-            La ficha de la Run key solo mencionaba el ID 13 (RegistryEvent -
-            value set). Si la clave "Update" de ACME-INTRUDER-01 no existía
-            antes (caso típico: `HKCU\...\Run` ya existe de fábrica, pero
-            una subclave nueva no), el ID 12 sería el primer rastro, antes
-            de que el 13 capture el valor.
+            Qué hacer con esto: la ficha de la Run key se apoya en el ID 13
+            (value set). Si el mecanismo que investigás crea una subclave
+            que no existía, el ID 12 es el primer rastro, antes de que el 13
+            capture el valor.
       trap: >
         La clave `Run` estándar YA EXISTE en un Windows limpio — lo que se
-        crea es el VALOR dentro de ella ("Update"), no la clave en sí. Por
-        eso en el caso de ACME-INTRUDER-01 el evento relevante es el 13
-        (value set), no el 12 (key create). El 12 importa para mecanismos
-        que sí necesitan una clave nueva (ej. una subclave de servicio
-        creada desde cero).
+        crea es el VALOR dentro de ella (por ejemplo uno llamado
+        "WinHelper"), no la clave en sí. Por eso, para una Run key, el
+        evento relevante es el 13 (value set), no el 12 (key create). El 12
+        importa para mecanismos que sí necesitan una clave nueva (ej. una
+        subclave de servicio creada desde cero).
 
     - id: sysmon-8-createremotethread
       event_id: 8
@@ -209,12 +230,12 @@ reference:
       connects_to:
         - ref: atomic-tests.yaml#T1003.001
           why: >
-            Vecino conceptual directo: la ficha de ProcDump sobre LSASS usa
+            Qué hacer con esto: la ficha de ProcDump sobre LSASS usa
             ProcessAccess (ID 10, abrir un handle de LECTURA). La inyección
             de código es un paso más agresivo — no solo leer la memoria de
-            otro proceso, sino ESCRIBIR ejecución dentro de ella. Ninguna
-            técnica del repertorio actual de ACME-INTRUDER-01 la usa
-            todavía, pero es la pregunta natural que sigue a ProcessAccess.
+            otro proceso, sino ESCRIBIR ejecución dentro de ella. Es la
+            pregunta natural que sigue a ProcessAccess: "¿solo miró, o
+            también metió código?".
       trap: >
         No todo CreateRemoteThread es malicioso — depuradores y algunas
         herramientas legítimas de automatización también inyectan hilos.
