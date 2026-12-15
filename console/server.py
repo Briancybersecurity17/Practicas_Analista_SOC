@@ -2176,6 +2176,9 @@ def api_options_ai_save(payload):
 # Tope del base64 que se acepta ANTES de decodificar: 28 MiB de base64 son
 # ~21 MB de zip, justo sobre MAX_TOTAL_BYTES (20 MB) de progress_bundle.
 MAX_IMPORT_B64 = 28 * 1024 * 1024
+# Tope de CUALQUIER body POST (do_POST lo corta antes de leerlo): el import
+# más el JSON que lo envuelve.
+MAX_BODY_BYTES = MAX_IMPORT_B64 + 1024 * 1024
 
 
 def _platform_label(platform=None, env=None, prefix=None):
@@ -2358,10 +2361,19 @@ def _restart_mode():
     return "auto"
 
 
+def _self_argv():
+    """Cómo se lanzó este proceso, con los flags del intérprete (-X utf8):
+    `sys.orig_argv` (Python 3.10+) los conserva, `sys.argv` no."""
+    orig = getattr(sys, "orig_argv", None)
+    if orig:
+        return [sys.executable] + list(orig[1:])
+    return [sys.executable] + sys.argv
+
+
 def _exec_self():
     sys.stdout.flush()
     sys.stderr.flush()
-    os.execv(sys.executable, [sys.executable] + sys.argv)
+    os.execv(sys.executable, _self_argv())
 
 
 def _restart_worker(httpd):
@@ -3728,6 +3740,13 @@ class Handler(BaseHTTPRequestHandler):
         # le corresponde. Sólo se PARSEA más abajo, después del gate.
         try:
             length = int(self.headers.get("Content-Length") or 0)
+            # Un body enorme (una página ajena puede mandar un POST `no-cors`
+            # de cualquier tamaño) no se carga en memoria para rechazarlo:
+            # el único que lleva archivos es el import, con tope MAX_IMPORT_B64.
+            if length > MAX_BODY_BYTES:
+                self.close_connection = True
+                return self._json(413, {"ok": False,
+                                        "error": "El archivo es demasiado grande."})
             cuerpo = self.rfile.read(length) if length > 0 else b""
         except (ValueError, OSError) as e:
             return self._json(400, {"ok": False,
