@@ -737,9 +737,16 @@ andamiaje a medida que progresa.
 ## Uso y condiciones
 
 Este proyecto se publica para que **cualquiera pueda usarlo**: clonalo,
-corralo y usalo para aprender o enseñar análisis SOC.
+corralo y usalo para aprender, o para enseñar gratis, análisis SOC.
 
-**No está permitido modificar el proyecto ni lucrar con él.** Sin
-versiones derivadas, sin venta, sin servicios pagados basados en él ni
-inclusión en productos comerciales. El código se ofrece tal cual, para
-uso libre de aprendizaje.
+**Podés hacer contenido con él:** videos, streams o artículos mostrando el
+proyecto, aunque tu canal gane por visualizaciones, siempre que menciones
+al autor y enlaces este repositorio.
+
+**No está permitido modificarlo, redistribuirlo, reutilizarlo ni lucrar
+con él** sin permiso del autor: sin versiones derivadas, sin copias en otros
+sitios, sin venta, sin cursos o servicios pagos basados en él (tampoco
+vender explicaciones de lo que acá es gratis) ni inclusión en productos
+comerciales.
+
+El texto completo está en [LICENSE](LICENSE).

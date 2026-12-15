@@ -1,0 +1,63 @@
+Práctica de Analista SOC
+Copyright (c) 2026 Brian (GitHub: Briancybersecurity17). Todos los derechos reservados.
+
+El código, los escenarios, los ejercicios, los textos y el diseño de este
+proyecto son obra del autor. Esta licencia dice qué podés hacer sin pedir
+permiso. Todo lo que no figura acá como permitido requiere permiso previo y
+por escrito del autor.
+
+
+1. LO QUE PODÉS HACER
+
+a) Usarlo para aprender. Descargarlo, instalarlo y usarlo en tus propios
+   equipos (PC o celular) para entrenarte, sin costo.
+
+b) Usarlo para enseñar gratis. Mostrarlo o recomendarlo en una clase, un
+   grupo de estudio o una comunidad, siempre que nadie pague por acceder a
+   esa actividad.
+
+c) Crear contenido sobre el proyecto. Grabar videos, hacer streams, escribir
+   artículos o publicaciones mostrando cómo se usa o cómo resolvés los
+   casos, también en canales que ganan dinero por visualizaciones o
+   publicidad de la plataforma, siempre que:
+     - menciones al autor y enlaces al repositorio oficial
+       (https://github.com/Briancybersecurity17/Practicas_Analista_SOC)
+       en el contenido o en su descripción, y
+     - el contenido no venda el proyecto ni su material (ver 2.c).
+
+
+2. LO QUE NO PODÉS HACER SIN PERMISO DEL AUTOR
+
+a) Modificarlo y distribuir la versión modificada, ni publicar versiones
+   derivadas.
+
+b) Redistribuirlo: subir copias a otros sitios, repositorios, tiendas o
+   paquetes, total o parcialmente (los forks dentro de GitHub quedan
+   sujetos a los términos de GitHub y a esta licencia).
+
+c) Lucrar con él. Venderlo; cobrar por acceder a él o a su contenido;
+   usarlo, o explicarlo, como material de un curso, bootcamp, mentoría o
+   servicio pagos; ponerlo detrás de un muro de pago; o incluirlo en un
+   producto comercial. Esto incluye vender explicaciones de algo que acá es
+   gratis.
+
+d) Reutilizar su código, sus escenarios, ejercicios o textos en otros
+   proyectos.
+
+e) Quitar o alterar este aviso de copyright o de licencia.
+
+Para pedir un permiso, contactá al autor a través de su perfil de GitHub.
+
+
+3. COMPONENTES DE TERCEROS
+
+Las bibliotecas y los datos de terceros incluidos conservan sus propias
+licencias, que esta licencia no reemplaza. Por ejemplo, Three.js
+(console/vendor/) se distribuye bajo licencia MIT; su texto está en
+console/vendor/LICENSE-three.txt.
+
+
+4. SIN GARANTÍA
+
+El proyecto se ofrece "tal cual", sin garantías de ningún tipo. El autor no
+es responsable de daños derivados de su uso.
