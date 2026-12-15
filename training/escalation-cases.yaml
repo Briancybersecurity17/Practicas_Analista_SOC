@@ -28,9 +28,13 @@ cases:
 
   - id: E-02
     case: |
-      Mismo caso que E-01, pero al agrupar por cuenta en el host comprometido
-      aparece svc_backup con un proceso: rundll32 lanzó PowerShell codificado
-      con esa cuenta.
+      Mismo caso que E-01 (macro de Office que ejecutó una DLL en una laptop
+      de Finanzas, usuario no admin, host aislado), pero al agrupar por
+      cuenta en el host comprometido aparece svc_backup con un proceso:
+      rundll32 lanzó PowerShell codificado con esa cuenta. svc_backup es la
+      cuenta de servicio de los backups nocturnos de todos los servidores
+      de la organización: tiene acceso de lectura a todos ellos, y si se la
+      deshabilita, esos backups dejan de correr.
     key:
       escalate: true
       triggers: [privileged_credentials, beyond_authority]
@@ -111,13 +115,20 @@ cases:
       cuenta de un empleado que renunció la semana pasada y sigue activa.
     key:
       escalate: true
-      triggers: [exfiltration, privileged_credentials]
+      triggers: [exfiltration]
       reasoning: >
-        Exfiltración probable con contexto de insider. Dispara obligaciones
-        legales y de notificación, y probablemente involucre a Legales y RRHH.
+        Exfiltración probable con contexto de insider (volumen, destino
+        personal, fuera de horario, cuenta de alguien que ya se fue). Puede
+        disparar obligaciones legales y de notificación, y probablemente
+        involucre a Legales y RRHH. La cuenta no es privilegiada ni de
+        servicio: que siga activa es un hallazgo para pedir su baja, no un
+        segundo disparador.
       teaches: >
-        La exfiltración escala siempre, aunque el volumen parezca chico. El
-        umbral no es técnico: es legal.
+        La exfiltración confirmada o probable escala aunque el volumen
+        parezca chico. El umbral no es técnico: es legal. Qué obligaciones
+        aplican depende de la jurisdicción y del tipo de dato (por ejemplo,
+        datos personales de clientes); eso no lo decidís vos, lo evalúan
+        Legales y el oficial de protección de datos.
 
   - id: E-08
     case: |
@@ -147,7 +158,9 @@ cases:
         el vector de entrada significa que puede seguir entrando.
       teaches: >
         No hace falta entender todo para escalar. "Tres hosts y no sé por
-        dónde entró" es información suficiente y urgente.
+        dónde entró" es información suficiente y urgente: lo mínimo que IR
+        necesita es cuántos hosts, qué binario y desde cuándo. El vector lo
+        buscan juntos.
 
   - id: E-10
     case: |

@@ -134,8 +134,13 @@ evaluation:
           recomendación literal de Microsoft para el 4769 desde Server 2008.
       - pattern: Excluir cuentas de máquina (ServiceName que termina en $) y krbtgt
         why: >
-          Sus contraseñas son aleatorias de 120 caracteres y rotan solas:
-          roastearlas no rinde. Sacarlas baja ruido sin perder el TTP.
+          Su contraseña no la elige una persona: la genera el sistema,
+          larga y aleatoria, y un hash así no se crackea por diccionario.
+          Las cuentas de máquina además la cambian solas (cada 30 días por
+          defecto, según Microsoft); krbtgt NO: su rotación es manual
+          (se resetea dos veces, con 10 horas de por medio), así que tené
+          aparte un control de "cuándo se cambió por última vez". Sacarlas
+          baja ruido sin perder el TTP.
       - pattern: Excepción RC4 por igualdad exacta de ServiceName, documentada
         why: >
           Es la línea base ("esta cuenta SIEMPRE recibe RC4") escrita en la

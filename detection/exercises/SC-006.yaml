@@ -31,9 +31,11 @@ reference_rule: |
   id: 9e1f6a44-4b2e-4d28-b1f5-2e8b60c4d918
   status: experimental
   description: |
-    Conexión saliente a un destino de la red interna desde el gateway de correo
-    en un puerto que no pertenece a su rol (SMTP/IMAP/LDAPS/DNS). El cruce es
-    el ancla de origen más el filtro de puertos de rol: no se listan puertos
+    Conexión saliente a un destino de la red interna (acá, 10.x) desde el
+    gateway de correo en un puerto que no pertenece a su rol. Puertos de rol
+    que la regla niega: correo (25, 465, 587 y 2525 para SMTP; 993 IMAPS;
+    995 POP3S), DNS (53), web (80, 443) y directorio (389 LDAP, 636 LDAPS).
+    El cruce es el ancla de origen más el filtro de puertos de rol: no se listan puertos
     ofensivos — la lista de "puertos maliciosos" la elige el atacante — sino
     que se niega todo lo que sí le corresponde al appliance.
   references:
@@ -91,7 +93,7 @@ evaluation:
           appliance: si se muda a otro host, deja de ser la SSRF contra el
           producto y la detección se re-construye con la lista de gateways del
           inventario. El host comprometido no lo puede "renombrar".
-      - pattern: El filtro NEGATIVO de puertos de rol (SMTP/IMAP/LDAPS/DNS)
+      - pattern: El filtro NEGATIVO de puertos de rol (correo, DNS, web y directorio)
         why: >-
           Lo que cambia poco es el rol del servicio, no los puertos del
           atacante: negar lo que sí le corresponde al appliance hace que el
@@ -140,7 +142,7 @@ evaluation:
 
 hardening_lesson: |
   La INTENCIÓN no es "hubo conexiones internas" ni "un puerto raro": es "una
-  caja cuyo rol es hablar SMTP/IMAP/LDAPS con sus pares se conectó a decenas
+  caja cuyo rol es hablar correo, DNS, web y directorio con sus pares se conectó a decenas
   de hosts internos en puertos que no son el suyo, en ráfaga". Medido contra
   el ruido del caso + 7 días de corpus benigno (KQL y SPL miden lo mismo):
 

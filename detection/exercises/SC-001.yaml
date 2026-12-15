@@ -38,8 +38,9 @@ hints:
   - level: 3
     text: |
       rundll32 es un binario legítimo de Windows: el nombre no es el
-      indicador. Lo sospechoso es QUÉ DLL carga, DESDE DÓNDE, y con qué
-      export. Mirá `,DllRegisterServer` y la ruta de la DLL.
+      indicador. Lo sospechoso es QUÉ DLL carga y DESDE DÓNDE. Mirá la ruta
+      de la DLL en la línea de comandos; el nombre del export es un dato
+      más, pero lo elige quien compila.
 
 # ── Regla de referencia ───────────────────────────────────────────────
 reference_rule: |
@@ -98,13 +99,24 @@ evaluation:
         why: Muere cuando el atacante recompila
       - pattern: 'Factura_4471.dll'
         why: Muere con un rename — es el artefacto, no el comportamiento
+      - pattern: 'CommandLine|contains ",DllRegisterServer"'
+        why: >
+          Es el nombre de un export, y lo elige quien compila la DLL: cambia
+          entre familias y campañas. En el informe citado como referencia
+          (The DFIR Report, 2023-05-22) el IcedID corre por ordinal (`#1`);
+          `DllRegisterServer` aparece recién en la etapa de Cobalt Strike.
+          Por eso la regla de referencia no lo exige.
       - pattern: 'inv-acme.net'
         why: El dominio es desechable
     durable_patterns:
       - pattern: ParentImage de Office + Image rundll32
         why: Es parte del TTP, no del artefacto
-      - pattern: 'CommandLine|contains ",DllRegisterServer"'
-        why: El export abusado es estable entre campañas
+      - pattern: La conjunción de las tres condiciones, sin depender del nombre del export
+        why: >
+          Padre Office, rundll32 y ruta escribible por separado son tráfico
+          normal de una oficina; juntas son la intención. Es lo que la regla
+          de referencia exige, y no cambia aunque el atacante cambie el
+          export.
       - pattern: Rutas escribibles por el usuario
         why: El atacante necesita escribir en algún lado sin privilegios
 
