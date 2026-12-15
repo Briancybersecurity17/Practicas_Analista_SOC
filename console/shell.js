@@ -176,7 +176,7 @@ const SH = {
   scaffold: "S2",
   path: null,       // el camino de seis bloques
   step: null,       // el paso abierto: {kind, id, ...}
-  stepDirty: false, // texto tecleado en el paso abierto y aún sin evaluar
+  stepDirty: false, // el alumno tecleó en un campo del paso abierto (solo táctil)
   exercise: null,   // el ejercicio abierto, si el paso es un ejercicio
   judge: null,      // la respuesta en curso de un drill / escalado
   ref: null,        // la referencia de Event IDs, cacheada
@@ -2083,9 +2083,11 @@ function closeStep() {
   if (body) body.scrollTop = 0;
 }
 
-/* ¿Hay texto escrito a mano en el paso abierto, todavía sin evaluar? Se
- * activa al teclear (input) y se apaga al evaluar (aparece un `.tr-feedback`) o
- * al cambiar de vista. Devuelve "step" o null. */
+/* ¿Hay texto que el alumno tecleó en el paso abierto y que cerrarlo tiraría?
+ * Se activa al teclear (input) y solo se apaga al cambiar de vista (showView):
+ * evaluar, pedir una pista o ver la respuesta no lo apagan, porque reabrir el
+ * paso igual reescribe los campos. Con los campos vacíos no hay nada que
+ * perder. Devuelve "step" o null. */
 function stepWork() {
   if (SH.screen !== "training" || !SH.stepDirty) return null;
   for (const f of qq(STEP_FIELDS)) {
@@ -3371,17 +3373,15 @@ async function revealAnswer() {
 }
 
 function wireTraining() {
-  // Seguimiento de "texto escrito sin evaluar" (stepWork): teclear lo marca;
-  // evaluar lo apaga. Toda evaluación (ejecutar, medir, responder) pinta su
-  // resultado en un `.tr-feedback`: ver uno escrito es la señal, y una
-  // respuesta rechazada por validación (que no llega al servidor) no lo toca.
-  // showView lo apaga también al cambiar de vista.
-  q("#tr-ex").addEventListener("input", (ev) => {
-    if (ev.isTrusted && ev.target.matches(STEP_FIELDS)) SH.stepDirty = true;
-  });
-  new MutationObserver((muts) => {
-    if (muts.some((m) => m.target.closest && m.target.closest(".tr-feedback"))) SH.stepDirty = false;
-  }).observe(q("#tr-ex"), { childList: true, subtree: true });
+  // Seguimiento de "texto tecleado en el paso abierto" (stepWork, solo lo usa
+  // la capa táctil: en escritorio no se registra nada). Teclear lo marca y NADA
+  // lo apaga salvo cambiar de vista (showView): evaluar, pedir una pista o ver
+  // la respuesta no cambian que reabrir el paso rearma los campos y tira el texto.
+  if (document.documentElement.classList.contains("is-touch")) {
+    q("#tr-ex").addEventListener("input", (ev) => {
+      if (ev.isTrusted && ev.target.matches(STEP_FIELDS)) SH.stepDirty = true;
+    });
+  }
   q("#btn-tr-run").addEventListener("click", runExercise);
   q("#btn-tr-s1").addEventListener("click", () => askHint("S1"));
   q("#btn-tr-s2").addEventListener("click", () => askHint("S2"));
@@ -8697,7 +8697,7 @@ function workInProgress() {
 /* mobile.js (capa táctil) necesita el mismo diálogo para confirmar antes de
  * que Atrás de Android tire un texto sin guardar, y saber si hay un examen o
  * una respuesta de entrevista a medias. `closeStep` / `stepWork` son del botón
- * táctil «◂ Camino» de Entrenamiento (volver a la lista; hay texto sin evaluar). */
+ * táctil «◂ Camino» de Entrenamiento (volver a la lista; hay texto tecleado). */
 window.SOCShell = { hudConfirm, workInProgress, closeStep, stepWork };
 
 bootShell();

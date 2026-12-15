@@ -303,7 +303,7 @@
      captura, solo tras un deslizamiento. Un toque corto sigue confirmando. */
   const SWIPE_MIN = 40;
   let swipe = null;       // {x, y, car} del dedo apoyado en un carrusel
-  let swallowClick = false;
+  let swallowClick = false, swallowTimer = 0;
   document.addEventListener("pointerdown", (ev) => {
     swallowClick = false;
     const car = ev.isPrimary && ev.target.closest && ev.target.closest(".ref-carousel");
@@ -319,7 +319,8 @@
     const arrow = s.car.querySelector(dx < 0 ? ".ref-carousel-arrow-next" : ".ref-carousel-arrow-prev");
     if (arrow) arrow.click();
     swallowClick = true;
-    setTimeout(() => { swallowClick = false; }, 400);  // por si no llegó ningún click
+    clearTimeout(swallowTimer);   // el de un deslizamiento anterior no apaga este flag antes de tiempo
+    swallowTimer = setTimeout(() => { swallowClick = false; }, 400);  // por si no llegó ningún click
   }, true);
   document.addEventListener("pointercancel", () => { swipe = null; }, true);
   document.addEventListener("click", (ev) => {
@@ -664,7 +665,7 @@
        en horizontal y en vertical; el del aviso «Girá el celular» es la misma
        acción para cuando el aviso tapa todo. Atrás NO cambia (Esc → menú), y
        tampoco WATCHED: la confirmación de acá usa su propio criterio
-       (SOCShell.stepWork: texto tecleado en el paso y todavía sin evaluar),
+       (SOCShell.stepWork: texto tecleado en el paso),
        porque cerrar el paso lo olvida y reabrirlo rearma los campos. */
     const trHead = document.querySelector("#screen-training .sub-head");
     const trResume = document.querySelector("#btn-tr-resume-top");
@@ -678,9 +679,9 @@
           const a = document.activeElement;
           if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) a.blur();
           const ok = await shell.hudConfirm({
-            eyebrow: "Texto sin evaluar",
+            eyebrow: "Texto sin terminar",
             title: "Volver al camino",
-            message: "Tenés texto escrito en este paso. Si volvés al camino se pierde. ¿Volver igual?",
+            message: "Escribiste texto en este paso. Si volvés al camino se pierde. ¿Volver igual?",
             confirmLabel: "Volver",
             cancelLabel: "Quedarme",
           });
