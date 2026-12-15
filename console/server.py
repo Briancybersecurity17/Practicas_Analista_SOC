@@ -2346,6 +2346,26 @@ def _seen_version():
     return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else 0
 
 
+def _seed_seen_if_fresh():
+    """Instalación nueva (sin app-version.json y sin ningún archivo de
+    progreso): se da por vistas las Novedades de la versión que trae, así
+    quien recién clonó no lee "después de actualizar…" sin haber actualizado
+    nada. Quien viene de una versión anterior al aviso SÍ tiene progreso y
+    sigue viendo las notas pendientes. True si sembró."""
+    try:
+        if _app_version_path().exists():
+            return False
+        if PROGRESS.exists() and any(f.is_file() for f in PROGRESS.rglob("*")):
+            return False
+        v = app_update.local_version(REPO)
+        if v <= 0:
+            return False
+        _write_atomic(_app_version_path(), json.dumps({"seen": v}))
+        return True
+    except OSError:
+        return False
+
+
 def _is_loopback(host):
     if host == "localhost":
         return True
@@ -3789,6 +3809,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     host, port, warning = parse_args(sys.argv[1:])
+    _seed_seen_if_fresh()       # antes de cualquier request: PROGRESS sigue vacío
     stack = LAB.config["stack"]
 
     # Precalentar: que la primera query del analista no pague el renderizado.
