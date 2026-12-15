@@ -47,7 +47,7 @@
     <text class="pfile" x="742" y="266">▸ access.log</text>
     <rect class="loghl" x="202" y="287" width="544" height="15" rx="2"/>
     <text class="lg " x="206" y="282">198.51.100.7  GET /img/logo.png  200  8421</text><text class="lg hl" x="206" y="299">198.51.100.7  GET /descarga?archivo=../../etc/passwd  200  2048</text><text class="lg " x="206" y="316">198.51.100.7  GET /descarga?archivo=../../etc/shadow  200  1433</text>
-    <text class="pn" x="206" y="340">Qué mirar: ../ en el path + 200 con contenido de /etc/</text>
+    <text class="pn" x="206" y="340">Qué mirar: ../ dentro de un parámetro (archivo=) + un 200 con contenido de /etc/</text>
     <line class="psep" x1="206" y1="354" x2="740" y2="354"/>
     <text class="lootl" x="206" y="376">LO QUE GANA EL ATAQUE:</text>
     <text class="lootv" x="392" y="376">Archivo del sistema abierto</text>

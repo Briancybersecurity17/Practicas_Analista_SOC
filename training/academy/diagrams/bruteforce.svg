@@ -23,7 +23,7 @@
     <rect class="scr" x="213" y="92" width="146" height="114" rx="3"/>
     <rect class="sbar" x="214" y="93" width="144" height="14"/>
     <text class="sapp" x="219" y="103">SSH</text><circle class="sdot" cx="347" cy="99" r="2"/><circle class="sdot" cx="352" cy="99" r="2"/><circle class="sdot" cx="357" cy="99" r="2"/>
-    <g class="st2"><text class="srow" x="219" y="121"><tspan class="s-c">attempt 1..13 → admin</tspan></text><text class="srow" x="219" y="134"><tspan class="s-e">401 · 401 · 401 …</tspan></text><text class="srow" x="219" y="147"><tspan class="s-o">mismo usuario, 40 segundos</tspan></text><text class="srow" x="219" y="160"><tspan class="s-h">intento 14: ¿cuál cierra?</tspan></text></g>
+    <g class="st2"><text class="srow" x="219" y="121"><tspan class="s-c">attempt 1..13 → admin</tspan></text><text class="srow" x="219" y="134"><tspan class="s-e">Failed · Failed · Failed …</tspan></text><text class="srow" x="219" y="147"><tspan class="s-o">mismo usuario, 40 segundos</tspan></text><text class="srow" x="219" y="160"><tspan class="s-h">intento 14: ¿cuál cierra?</tspan></text></g>
     <polygon class="bx " points="401,50 547,50 557,60 557,206 547,216 401,216 391,206 391,60"/>
     <circle class="num " cx="407" cy="74" r="11"/><text class="nt " x="407" y="78">3</text>
     <text class="ti" x="425" y="78">Servidor</text>
@@ -55,5 +55,5 @@
     
     <line class="hack-con" x1="100" y1="246" x2="96" y2="218"/>
     <text class="hacklbl" x="100" y="372">el atacante, desde su compu</text>
-    <text class="cap" x="16" y="430">Se ve en logs: ráfaga de fallos de login · un 200 justo después de la ráfaga</text>
+    <text class="cap" x="16" y="430">Se ve en logs: ráfaga de fallos de login · un Accepted password justo después de la ráfaga</text>
   </svg>

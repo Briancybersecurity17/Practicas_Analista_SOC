@@ -47,7 +47,7 @@
     <text class="pfile" x="742" y="266">▸ proxy.log</text>
     <rect class="loghl" x="202" y="287" width="544" height="15" rx="2"/>
     <text class="lg " x="206" y="282">POST /update 198.51.100.42  200  · 60.0s</text><text class="lg hl" x="206" y="299">POST /update 198.51.100.42  200  · +60.0s · jitter 0%</text><text class="lg " x="206" y="316">GET /style.css 198.51.100.42  200  · intervalo aleatorio</text>
-    <text class="pn" x="206" y="340">Qué mirar: mismo destino con período constante (jitter 0%)</text>
+    <text class="pn" x="206" y="340">Qué mirar: mismo destino con intervalo en banda angosta, horas seguidas (jitter 0-40%)</text>
     <line class="psep" x1="206" y1="354" x2="740" y2="354"/>
     <text class="lootl" x="206" y="376">LO QUE GANA EL ATAQUE:</text>
     <text class="lootv" x="392" y="376">Órdenes desde el atacante</text>

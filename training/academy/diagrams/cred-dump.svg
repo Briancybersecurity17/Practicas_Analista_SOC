@@ -15,7 +15,7 @@
     <rect class="scr" x="25" y="92" width="146" height="114" rx="3"/>
     <rect class="sbar" x="26" y="93" width="144" height="14"/>
     <text class="sapp" x="31" y="103">TERMINAL</text><circle class="sdot" cx="159" cy="99" r="2"/><circle class="sdot" cx="164" cy="99" r="2"/><circle class="sdot" cx="169" cy="99" r="2"/>
-    <g class="st1"><text class="srow" x="31" y="121"><tspan class="s-p">C:\&gt; </tspan></text><text class="srow" x="31" y="134"><tspan class="s-c ty">procdump.exe -ma 704</tspan></text><text class="srow" x="31" y="147"><tspan class="s-o">pid 704 = lsass.exe</tspan></text><text class="srow" x="31" y="160"><tspan class="s-o">sin firma digital</tspan></text><text class="srow" x="31" y="173"><tspan class="s-o">usuario: SYSTEM</tspan><tspan class="cur">▌</tspan></text></g>
+    <g class="st1"><text class="srow" x="31" y="121"><tspan class="s-p">C:\&gt; </tspan></text><text class="srow" x="31" y="134"><tspan class="s-c ty">procdump.exe -ma 704</tspan></text><text class="srow" x="31" y="147"><tspan class="s-o">pid 704 = lsass.exe</tspan></text><text class="srow" x="31" y="160"><tspan class="s-o">volcado completo (-ma)</tspan></text><text class="srow" x="31" y="173"><tspan class="s-o">usuario: SYSTEM</tspan><tspan class="cur">▌</tspan></text></g>
     <polygon class="bx mal" points="213,50 359,50 369,60 369,206 359,216 213,216 203,206 203,60"/>
     <circle class="num mal" cx="219" cy="74" r="11"/><text class="nt mal" x="219" y="78">2</text>
     <text class="ti" x="237" y="78">LSASS</text>
@@ -23,7 +23,7 @@
     <rect class="scr" x="213" y="92" width="146" height="114" rx="3"/>
     <rect class="sbar" x="214" y="93" width="144" height="14"/>
     <text class="sapp" x="219" y="103">SYSMON 10</text><circle class="sdot" cx="347" cy="99" r="2"/><circle class="sdot" cx="352" cy="99" r="2"/><circle class="sdot" cx="357" cy="99" r="2"/>
-    <g class="st2"><text class="srow" x="219" y="121"><tspan class="s-c">SourceImage: procdump.exe</tspan></text><text class="srow" x="219" y="134"><tspan class="s-c">TargetImage: lsass.exe</tspan></text><text class="srow" x="219" y="147"><tspan class="s-o">acceso a memoria ajena</tspan></text><text class="srow" x="219" y="160"><tspan class="s-h">ACCESS_VM_READ</tspan></text></g>
+    <g class="st2"><text class="srow" x="219" y="121"><tspan class="s-c">SourceImage: procdump.exe</tspan></text><text class="srow" x="219" y="134"><tspan class="s-c">TargetImage: lsass.exe</tspan></text><text class="srow" x="219" y="147"><tspan class="s-o">acceso a memoria ajena</tspan></text><text class="srow" x="219" y="160"><tspan class="s-h">GrantedAccess 0x1fffff</tspan></text></g>
     <polygon class="bx " points="401,50 547,50 557,60 557,206 547,216 401,216 391,206 391,60"/>
     <circle class="num " cx="407" cy="74" r="11"/><text class="nt " x="407" y="78">3</text>
     <text class="ti" x="425" y="78">Volcado</text>
@@ -46,8 +46,8 @@
     <text class="pl" x="206" y="266">PISTA: ASÍ SE VE EN LOS LOGS</text>
     <text class="pfile" x="742" y="266">▸ sysmon.xml</text>
     <rect class="loghl" x="202" y="287" width="544" height="15" rx="2"/>
-    <text class="lg " x="206" y="282">Sysmon 10 · svchost.exe → lsass.exe · ok</text><text class="lg hl" x="206" y="299">Sysmon 10 · procdump.exe → lsass.exe · ACCESS_VM_READ</text><text class="lg " x="206" y="316">Sysmon 11 · file created: C:\Temp\lsass.dmp</text>
-    <text class="pn" x="206" y="340">Qué mirar: proceso sin firma leyendo la memoria de lsass (Sysmon 10)</text>
+    <text class="lg " x="206" y="282">Sysmon 10 · svchost.exe → lsass.exe · GrantedAccess 0x1000</text><text class="lg hl" x="206" y="299">Sysmon 10 · procdump.exe → lsass.exe · GrantedAccess 0x1fffff</text><text class="lg " x="206" y="316">Sysmon 11 · file created: C:\Temp\lsass.dmp</text>
+    <text class="pn" x="206" y="340">Qué mirar: quién abre lsass, con qué GrantedAccess (0x1010/0x1fffff) + un .dmp</text>
     <line class="psep" x1="206" y1="354" x2="740" y2="354"/>
     <text class="lootl" x="206" y="376">LO QUE GANA EL ATAQUE:</text>
     <text class="lootv" x="392" y="376">Hashes para seguir de equipo</text>
@@ -55,5 +55,5 @@
     
     <line class="hack-con" x1="100" y1="246" x2="96" y2="218"/>
     <text class="hacklbl" x="100" y="372">el atacante, desde su compu</text>
-    <text class="cap" x="16" y="430">Se ve en logs: Sysmon 10 — proceso no firmado abre lsass · aparece un .dmp raro</text>
+    <text class="cap" x="16" y="430">Se ve en logs: Sysmon 10 — un proceso fuera de la lista de conocidos abre lsass · aparece un .dmp raro</text>
   </svg>

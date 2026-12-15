@@ -46,8 +46,8 @@
     <text class="pl" x="206" y="266">PISTA: ASÍ SE VE EN LOS LOGS</text>
     <text class="pfile" x="742" y="266">▸ signin.log</text>
     <rect class="loghl" x="202" y="287" width="544" height="15" rx="2"/>
-    <text class="lg " x="206" y="282">Sign-in ok · IP 198.51.100.44 · MX · MFA</text><text class="lg hl" x="206" y="299">Sign-in ok · IP 203.0.113.50 · cookie reutilizada</text><text class="lg " x="206" y="316">MFA satisfied 654321 · 00:04 s después</text>
-    <text class="pn" x="206" y="340">Qué mirar: login exitoso desde IP nueva + cookie reutilizada</text>
+    <text class="lg " x="206" y="282">Sign-in ok · IP 198.51.100.44 · MX · MFA</text><text class="lg hl" x="206" y="299">Sesión usada · IP 203.0.113.50 · cookie reutilizada</text><text class="lg " x="206" y="316">MFA satisfied · 4 s después del sign-in</text>
+    <text class="pn" x="206" y="340">Qué mirar: sesión usada desde IP nueva con una cookie reutilizada (sin sign-in propio)</text>
     <line class="psep" x1="206" y1="354" x2="740" y2="354"/>
     <text class="lootl" x="206" y="376">LO QUE GANA EL ATAQUE:</text>
     <text class="lootv" x="392" y="376">La sesión ya iniciada</text>
@@ -55,5 +55,5 @@
     
     <line class="hack-con" x1="100" y1="246" x2="96" y2="218"/>
     <text class="hacklbl" x="100" y="372">el atacante, desde su compu</text>
-    <text class="cap" x="16" y="430">Se ve en logs: login exitoso desde IP nueva · misma cookie reutilizada desde otro lugar</text>
+    <text class="cap" x="16" y="430">Se ve en logs: sign-in limpio · después la misma cookie usada desde una IP nueva, sin sign-in propio</text>
   </svg>

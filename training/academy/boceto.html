@@ -252,7 +252,7 @@ const ATK = [
         ["o","root:x:0:0:root:/root:/bin/sh"],
         ["o","daemon:x:1:1:daemon:/usr/…"],
         ["o","(archivo del sistema)"]] }],
-    pista:{ file:"access.log", hl:1, note:"../ en el path + 200 con contenido de /etc/",
+    pista:{ file:"access.log", hl:1, note:"../ dentro de un parámetro (archivo=) + un 200 con contenido de /etc/",
       log:["198.51.100.7  GET /img/logo.png  200  8421",
            "198.51.100.7  GET /descarga?archivo=../../etc/passwd  200  2048",
            "198.51.100.7  GET /descarga?archivo=../../etc/shadow  200  1433"] },
@@ -372,11 +372,11 @@ const ATK = [
         ["h","copiada por el proxy"],
         ["o","el atacante la reenvió"],
         ["o","entra él, con MFA ya visto"]] }],
-    pista:{ file:"signin.log", hl:1, note:"login exitoso desde IP nueva + cookie reutilizada",
+    pista:{ file:"signin.log", hl:1, note:"sesión usada desde IP nueva con una cookie reutilizada (sin sign-in propio)",
       log:["Sign-in ok · IP 198.51.100.44 · MX · MFA",
-           "Sign-in ok · IP 203.0.113.50 · cookie reutilizada",
-           "MFA satisfied 654321 · 00:04 s después"] },
-    cap:"Se ve en logs: login exitoso desde IP nueva · misma cookie reutilizada desde otro lugar",
+           "Sesión usada · IP 203.0.113.50 · cookie reutilizada",
+           "MFA satisfied · 4 s después del sign-in"] },
+    cap:"Se ve en logs: sign-in limpio · después la misma cookie usada desde una IP nueva, sin sign-in propio",
     loot:"La sesión ya iniciada" },
 
   { n:"06", name:"Fuerza bruta", tag:"Probar contraseñas hasta que una entre", cat:"RED", mal:1,
@@ -389,7 +389,7 @@ const ATK = [
         ["o","objetivo: servidor SSH"]] },
       { t:"Ráfaga", app:"SSH", l:[
         ["c","attempt 1..13 → admin"],
-        ["e","401 · 401 · 401 …"],
+        ["e","Failed · Failed · Failed …"],
         ["o","mismo usuario, 40 segundos"],
         ["h","intento 14: ¿cuál cierra?"]] },
       { t:"Servidor", app:"AUTH.LOG", l:[
@@ -406,7 +406,7 @@ const ATK = [
       log:["Failed password for admin from 203.0.113.77 port 51022",
            "Failed password ×13 … Accepted password for admin 203.0.113.77",
            "pam_unix(sshd:session): session opened for user admin"] },
-    cap:"Se ve en logs: ráfaga de fallos de login · un 200 justo después de la ráfaga",
+    cap:"Se ve en logs: ráfaga de fallos de login · un Accepted password justo después de la ráfaga",
     loot:"Una cuenta válida" },
 
   { n:"07", name:"C2 — Beaconing y DNS tunneling", tag:"El malware consulta a su dueño en intervalo regular", cat:"RED", mal:1,
@@ -432,7 +432,7 @@ const ATK = [
         ["o","CORP\\svc_respaldo"],
         ["o","luego: sube datos"],
         ["o","repite en 60 s"]] }],
-    pista:{ file:"proxy.log", hl:1, note:"mismo destino con período constante (jitter 0%)",
+    pista:{ file:"proxy.log", hl:1, note:"mismo destino con intervalo en banda angosta, horas seguidas (jitter 0-40%)",
       log:["POST /update 198.51.100.42  200  · 60.0s",
            "POST /update 198.51.100.42  200  · +60.0s · jitter 0%",
            "GET /style.css 198.51.100.42  200  · intervalo aleatorio"] },
@@ -505,13 +505,13 @@ const ATK = [
       { t:"Acceso", app:"TERMINAL", l:[
         ["p","C:\\> "],["c","procdump.exe -ma 704"],
         ["o","pid 704 = lsass.exe"],
-        ["o","sin firma digital"],
+        ["o","volcado completo (-ma)"],
         ["o","usuario: SYSTEM"]] },
       { t:"LSASS", app:"SYSMON 10", l:[
         ["c","SourceImage: procdump.exe"],
         ["c","TargetImage: lsass.exe"],
         ["o","acceso a memoria ajena"],
-        ["h","ACCESS_VM_READ"]] },
+        ["h","GrantedAccess 0x1fffff"]] },
       { t:"Volcado", app:"DISCO", l:[
         ["o","C:\\Temp\\lsass.dmp"],
         ["o","68 MB escritos"],
@@ -522,11 +522,11 @@ const ATK = [
         ["p","> "],["c","net use \\\\file-02"],
         ["o","autentica en otra máquina"],
         ["h","movimiento lateral"]] }],
-    pista:{ file:"sysmon.xml", hl:1, note:"proceso sin firma leyendo la memoria de lsass (Sysmon 10)",
-      log:["Sysmon 10 · svchost.exe → lsass.exe · ok",
-           "Sysmon 10 · procdump.exe → lsass.exe · ACCESS_VM_READ",
+    pista:{ file:"sysmon.xml", hl:1, note:"quién abre lsass, con qué GrantedAccess (0x1010/0x1fffff) + un .dmp",
+      log:["Sysmon 10 · svchost.exe → lsass.exe · GrantedAccess 0x1000",
+           "Sysmon 10 · procdump.exe → lsass.exe · GrantedAccess 0x1fffff",
            "Sysmon 11 · file created: C:\\Temp\\lsass.dmp"] },
-    cap:"Se ve en logs: Sysmon 10 — proceso no firmado abre lsass · aparece un .dmp raro",
+    cap:"Se ve en logs: Sysmon 10 — un proceso fuera de la lista de conocidos abre lsass · aparece un .dmp raro",
     loot:"Hashes para seguir de equipo" },
 ];
 
