@@ -176,6 +176,7 @@ const SH = {
   scaffold: "S2",
   path: null,       // el camino de seis bloques
   step: null,       // el paso abierto: {kind, id, ...}
+  stepDirty: false, // texto tecleado en el paso abierto y aún sin evaluar
   exercise: null,   // el ejercicio abierto, si el paso es un ejercicio
   judge: null,      // la respuesta en curso de un drill / escalado
   ref: null,        // la referencia de Event IDs, cacheada
@@ -858,6 +859,25 @@ function renderOptions() {
      ["S1", "S1 · intención"], ["S0", "S0 · sin ayuda"]],
     SH.scaffold,
     (v) => { SH.scaffold = v; savePref("soc-scaffold", v); });
+
+  /* Gráficos de la organización: solo táctil, y por dispositivo (localStorage,
+   * nunca progress/: el export del progreso no se lleva la elección de la PC al
+   * celular). Default «Ahorro». org-building.js lee la misma clave al crear el
+   * edificio y escucha `soc-org-gfx` para cambiarlo en vivo. */
+  const gfxSec = q("#opt-gfx-section");
+  const touch = document.documentElement.classList.contains("is-touch");
+  gfxSec.hidden = !touch;
+  if (touch) {
+    let gfx = "ahorro";
+    try { gfx = localStorage.getItem("soc-org-gfx") === "alto" ? "alto" : "ahorro"; } catch (e) { /* default */ }
+    choiceRow(q("#opt-gfx"),
+      [["alto", "Alto"], ["ahorro", "Ahorro"]],
+      gfx,
+      (v) => {
+        savePref("soc-org-gfx", v);
+        document.dispatchEvent(new CustomEvent("soc-org-gfx", { detail: v }));
+      });
+  }
 
   const note = q("#opt-note");
   note.textContent = window.SOCConsole.currentSkin() === "hud"
@@ -2041,6 +2061,37 @@ function showView(which) {
     const el = q(sel);
     if (el) el.hidden = key !== which;
   }
+  SH.stepDirty = false;   // vista nueva: lo escrito en la anterior ya no cuenta
+}
+
+/* Volver a la lista del camino (vista vacía) desde un paso abierto. Solo lo
+ * llama la capa táctil (mobile.js, «◂ Camino»): en vertical la lista cabe y el
+ * paso abierto pide girar. Cerrar el paso lo olvida (SH.step = null): reabrirlo
+ * rearma los campos desde cero (renderDrill/renderRule/renderDecision/
+ * renderExercise reescriben `.value`), así que lo escrito se perdería — de ahí
+ * `stepWork()`, que mobile.js consulta para pedir confirmación antes. */
+const STEP_FIELDS = "#tr-query, #tr-rule-text, #tr-dec-why, #tr-d-cost";
+function closeStep() {
+  if (SH.screen !== "training") return;
+  SH.step = null;
+  SH.exercise = null;
+  SH.judge = null;
+  showView("empty");
+  saveNav();
+  renderPath();                    // el "estás acá" del mapa se apaga
+  const body = q("#screen-training .tr-body");
+  if (body) body.scrollTop = 0;
+}
+
+/* ¿Hay texto escrito a mano en el paso abierto, todavía sin evaluar? Se
+ * activa al teclear (input) y se apaga al evaluar (aparece un `.tr-feedback`) o
+ * al cambiar de vista. Devuelve "step" o null. */
+function stepWork() {
+  if (SH.screen !== "training" || !SH.stepDirty) return null;
+  for (const f of qq(STEP_FIELDS)) {
+    if (!f.closest("[hidden]") && f.value.trim()) return "step";
+  }
+  return null;
 }
 
 /* El router del camino. Un paso se identifica por `{kind, id}`: el id solo no
@@ -3320,6 +3371,17 @@ async function revealAnswer() {
 }
 
 function wireTraining() {
+  // Seguimiento de "texto escrito sin evaluar" (stepWork): teclear lo marca;
+  // evaluar lo apaga. Toda evaluación (ejecutar, medir, responder) pinta su
+  // resultado en un `.tr-feedback`: ver uno escrito es la señal, y una
+  // respuesta rechazada por validación (que no llega al servidor) no lo toca.
+  // showView lo apaga también al cambiar de vista.
+  q("#tr-ex").addEventListener("input", (ev) => {
+    if (ev.isTrusted && ev.target.matches(STEP_FIELDS)) SH.stepDirty = true;
+  });
+  new MutationObserver((muts) => {
+    if (muts.some((m) => m.target.closest && m.target.closest(".tr-feedback"))) SH.stepDirty = false;
+  }).observe(q("#tr-ex"), { childList: true, subtree: true });
   q("#btn-tr-run").addEventListener("click", runExercise);
   q("#btn-tr-s1").addEventListener("click", () => askHint("S1"));
   q("#btn-tr-s2").addEventListener("click", () => askHint("S2"));
@@ -8634,8 +8696,9 @@ function workInProgress() {
 
 /* mobile.js (capa táctil) necesita el mismo diálogo para confirmar antes de
  * que Atrás de Android tire un texto sin guardar, y saber si hay un examen o
- * una respuesta de entrevista a medias. Solo se exponen esas dos funciones. */
-window.SOCShell = { hudConfirm, workInProgress };
+ * una respuesta de entrevista a medias. `closeStep` / `stepWork` son del botón
+ * táctil «◂ Camino» de Entrenamiento (volver a la lista; hay texto sin evaluar). */
+window.SOCShell = { hudConfirm, workInProgress, closeStep, stepWork };
 
 bootShell();
 

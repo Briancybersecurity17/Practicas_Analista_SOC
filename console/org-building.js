@@ -1432,12 +1432,18 @@ export function initBuilding(opts) {
   canvas.setAttribute("aria-label", "Edificio 3D interactivo");
   stage.appendChild(canvas);
 
-  // Táctil (Android): GPU móvil. Menos píxeles (1.5) y bloom más flojo (.35);
-  // en escritorio siguen 2 y .6. mobile.js pone is-touch en <head>, antes de
-  // que este módulo se importe.
+  // Táctil (Android): GPU móvil. Por defecto «Ahorro»: menos píxeles (1.5) y
+  // bloom más flojo (.35); «Alto» (Opciones → Gráficos de la organización)
+  // vuelve a 2 y .6. En escritorio siempre 2 y .6: ni se lee la preferencia.
+  // mobile.js pone is-touch en <head>, antes de que este módulo se importe.
   const isTouch = document.documentElement.classList.contains("is-touch");
+  const gfxSaving = () => {
+    if (!isTouch) return false;
+    try { return localStorage.getItem("soc-org-gfx") !== "alto"; }
+    catch (e) { return true; }
+  };
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, gfxSaving() ? 1.5 : 2));
   renderer.setSize(stage.clientWidth, stage.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -1481,8 +1487,9 @@ export function initBuilding(opts) {
   // SRGB; OutputPass aplica tonemap/color-space al final de la cadena.
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(
-    new THREE.Vector2(stage.clientWidth, stage.clientHeight), isTouch ? .35 : .6, .45, .85));
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(stage.clientWidth, stage.clientHeight), gfxSaving() ? .35 : .6, .45, .85);
+  composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
   building = new THREE.Group();
@@ -1501,6 +1508,21 @@ export function initBuilding(opts) {
     if (!w || !h) return;
     syncSize(w, h);
   }).observe(stage);
+
+  // Opciones → «Gráficos de la organización» (solo táctil): shell.js avisa con
+  // este evento y el edificio ya creado cambia en vivo. El composer lleva su
+  // propio pixel ratio; syncSize (dirty-check invalidado) rehace los tamaños.
+  if (isTouch) {
+    document.addEventListener("soc-org-gfx", () => {
+      const pr = Math.min(devicePixelRatio, gfxSaving() ? 1.5 : 2);
+      renderer.setPixelRatio(pr);
+      composer.setPixelRatio(pr);
+      bloomPass.strength = gfxSaving() ? .35 : .6;
+      sizedW = sizedH = -1;
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (w && h) syncSize(w, h);
+    });
+  }
 
   wireInteraction();
   wirePanel();

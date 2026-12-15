@@ -17,6 +17,9 @@
    - modo escritura (Tasks 8-12): clase `is-writing` mientras el foco está en un
      campo de texto largo y variable `--vvh` = alto visible sobre el teclado
      virtual (mobile.css oculta lo que sobra y deja el botón de acción a mano);
+   - Referencias: deslizar el dedo rota el carrusel (reusa sus flechas; el click
+     tras un deslizamiento no confirma la tarjeta);
+   - Entrenamiento: «◂ Camino» vuelve de un paso abierto a la lista del camino;
    - Organización: botones del inventario del edificio 3D (cajón «Inventario»,
      «↩ Vista general», «◂ Edificio» de la ficha); Atrás cierra el cajón primero;
    - registra el service worker (escritorio no registra nada; si un `?touch=1`
@@ -287,6 +290,44 @@
     const a = document.activeElement;
     if (!isWriting(a) || !a.getClientRects().length) leaveWriting();
   }
+
+  /* ── Carrusel de Referencias: deslizar el dedo ────────────────────────
+     Delegado sobre `document` (el carrusel se reconstruye cada vez que se abre
+     Referencias). Un deslizamiento mayormente horizontal de ≥ SWIPE_MIN px
+     toca la flecha ‹ / › DEL MISMO carrusel (la lógica de rotar y el
+     wrap-around siguen siendo los de shell.js): dedo a la izquierda = siguiente.
+     Un gesto mayormente vertical no se toca (mobile.css deja `touch-action:
+     pan-y`: el navegador lo usa para scrollear la hoja). El click que el
+     navegador dispara al soltar el dedo sobre una tarjeta confirmaría esa
+     tarjeta (en un carrusel un click selecciona Y entra): se lo come la fase de
+     captura, solo tras un deslizamiento. Un toque corto sigue confirmando. */
+  const SWIPE_MIN = 40;
+  let swipe = null;       // {x, y, car} del dedo apoyado en un carrusel
+  let swallowClick = false;
+  document.addEventListener("pointerdown", (ev) => {
+    swallowClick = false;
+    const car = ev.isPrimary && ev.target.closest && ev.target.closest(".ref-carousel");
+    // Un toque sobre una flecha es un toque a la flecha, no un deslizamiento.
+    swipe = car && !ev.target.closest(".ref-carousel-arrow") ? { x: ev.clientX, y: ev.clientY, car } : null;
+  }, true);
+  document.addEventListener("pointerup", (ev) => {
+    const s = swipe;
+    swipe = null;
+    if (!s) return;
+    const dx = ev.clientX - s.x, dy = ev.clientY - s.y;
+    if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) <= Math.abs(dy)) return;
+    const arrow = s.car.querySelector(dx < 0 ? ".ref-carousel-arrow-next" : ".ref-carousel-arrow-prev");
+    if (arrow) arrow.click();
+    swallowClick = true;
+    setTimeout(() => { swallowClick = false; }, 400);  // por si no llegó ningún click
+  }, true);
+  document.addEventListener("pointercancel", () => { swipe = null; }, true);
+  document.addEventListener("click", (ev) => {
+    if (!swallowClick || !ev.isTrusted || !ev.target.closest || !ev.target.closest(".ref-carousel")) return;
+    swallowClick = false;
+    ev.stopPropagation();
+    ev.preventDefault();
+  }, true);
 
   /* ── Todo lo que necesita <body> ───────────────────────────────────────── */
   document.addEventListener("DOMContentLoaded", () => {
@@ -614,6 +655,69 @@
       back.setAttribute("aria-label", "Volver al edificio");
       back.addEventListener("click", pressEscape);
       edr.insertBefore(back, edrDetail);
+    }
+
+    /* Entrenamiento: «◂ Camino» vuelve de un paso abierto a la lista del camino
+       (la vista vacía). En vertical la lista cabe y un paso abierto pide girar
+       (portraitOk): sin esta salida, después del primer paso de la sesión el
+       Entrenamiento de pie siempre pediría girar. El botón del encabezado vale
+       en horizontal y en vertical; el del aviso «Girá el celular» es la misma
+       acción para cuando el aviso tapa todo. Atrás NO cambia (Esc → menú), y
+       tampoco WATCHED: la confirmación de acá usa su propio criterio
+       (SOCShell.stepWork: texto tecleado en el paso y todavía sin evaluar),
+       porque cerrar el paso lo olvida y reabrirlo rearma los campos. */
+    const trHead = document.querySelector("#screen-training .sub-head");
+    const trResume = document.querySelector("#btn-tr-resume-top");
+    const trEmpty = document.querySelector("#tr-empty");
+    const notice = document.querySelector("#rotate-notice");
+    if (trHead && trResume && trEmpty) {
+      async function leaveStep() {
+        const shell = window.SOCShell;
+        if (!shell || typeof shell.closeStep !== "function") return;
+        if (typeof shell.stepWork === "function" && shell.stepWork()) {
+          const a = document.activeElement;
+          if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) a.blur();
+          const ok = await shell.hudConfirm({
+            eyebrow: "Texto sin evaluar",
+            title: "Volver al camino",
+            message: "Tenés texto escrito en este paso. Si volvés al camino se pierde. ¿Volver igual?",
+            confirmLabel: "Volver",
+            cancelLabel: "Quedarme",
+          });
+          if (!ok) return;
+        }
+        shell.closeStep();
+      }
+      const camino = document.createElement("button");
+      camino.type = "button";
+      camino.id = "btn-tr-camino";
+      camino.className = "small ghost tr-camino";
+      camino.textContent = "◂ Camino";
+      camino.setAttribute("aria-label", "Volver a la lista del camino");
+      camino.addEventListener("click", leaveStep);
+      trHead.insertBefore(camino, trResume);
+      let noticeBtn = null;
+      if (notice) {
+        const or = document.createElement("span");
+        or.className = "rotate-or";
+        or.textContent = "o volvé a la lista del camino";
+        noticeBtn = document.createElement("button");
+        noticeBtn.type = "button";
+        noticeBtn.id = "btn-rotate-camino";
+        noticeBtn.className = "primary rotate-camino";
+        noticeBtn.textContent = "◂ Camino";
+        noticeBtn.setAttribute("aria-label", "Volver a la lista del camino");
+        noticeBtn.addEventListener("click", leaveStep);
+        notice.append(or, noticeBtn);
+      }
+      // Solo con un paso abierto (#tr-empty oculto: el mismo criterio de portraitOk).
+      const syncCamino = () => {
+        const open = trEmpty.hidden;
+        camino.hidden = !open;
+        if (noticeBtn) for (const el of [noticeBtn.previousSibling, noticeBtn]) el.hidden = !open;
+      };
+      new MutationObserver(syncCamino).observe(trEmpty, { attributes: true, attributeFilter: ["hidden"] });
+      syncCamino();
     }
 
     /* Incident Details: al terminar el playbook aparece la caja de cierre

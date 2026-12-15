@@ -743,6 +743,36 @@ html.is-touch .tr-progress { font-size: 11px; }
   html.is-touch .tr-progress { display: none; }
   html.is-touch #btn-tr-resume-top { margin-left: auto; }
 }
+/* «◂ Camino» (mobile.js): vuelve de un paso abierto a la lista del camino. En el
+   encabezado solo con un paso abierto; en el aviso «Girá el celular» solo en
+   Entrenamiento (el aviso sale con un paso abierto) y con el paso abierto. */
+html.is-touch .tr-camino[hidden],
+html.is-touch .rotate-or[hidden],
+html.is-touch .rotate-camino[hidden] { display: none; }
+html.is-touch .rotate-or,
+html.is-touch .rotate-camino { display: none; }
+/* Con el botón a la vista el encabezado se pasaba de una fila (Referencias
+   caía a una segunda y se comía ~30px de los 360 de alto): el contador de
+   pasos, que no se toca y el mapa ya cuenta por bloque, cede su lugar. */
+@media (max-width: 999px) {
+  html.is-touch #screen-training .sub-head:has(.tr-camino:not([hidden])) .tr-progress { display: none; }
+}
+@media (max-width: 759px) {
+  html.is-touch #screen-training .sub-head:has(.tr-camino:not([hidden])) h2.tr-crumb { font-size: 14px; }
+}
+html.is-touch body[data-screen="training"] .rotate-or:not([hidden]) {
+  display: block;
+  font: 400 14px/1.4 var(--mono, monospace);
+  letter-spacing: 0;
+  color: var(--fg-dim, #8b97a6);
+}
+html.is-touch body[data-screen="training"] .rotate-camino:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  padding: 0 20px;
+}
 /* Regla Sigma: 14 filas (309px) eran más que la pantalla; al enfocar el campo
    el modo escritura le da el alto del teclado. */
 html.is-touch #tr-rule-text { height: 132px; min-height: 0; }
@@ -856,6 +886,10 @@ html.is-touch.is-writing #academia-body .ac-actions:has([data-mx-judge], [data-m
   html.is-touch .ref-go { width: 30px; height: 30px; font-size: 15px; }
 }
 html.is-touch .ref-carousel-arrow { flex: 0 0 44px; width: 44px; height: 44px; }
+/* Deslizar el dedo rota el carrusel (mobile.js): el navegador se queda con el
+   gesto vertical (scroll de la hoja) y deja pasar el horizontal. */
+html.is-touch .ref-carousel-stage,
+html.is-touch .ref-carousel-card { touch-action: pan-y; }
 
 /* Onboarding del profesor: la fila de escritorio mide 757px (card + piso del
    retrato) y el overlay no scrollea. En pantallas bajas se quita el retrato y la
