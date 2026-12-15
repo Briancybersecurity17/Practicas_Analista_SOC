@@ -167,24 +167,21 @@ SC-002 (web shell en Linux), SC-003 (Kerberoasting), SC-004 (AiTM →
 BEC en M365), SC-005 (spyware dirigido) y SC-006 (SSRF → ransomware).
 El primero:
 
-**SC-001 — Macro de Office a C2.** 1821 eventos, de los cuales el 3.2% son
-maliciosos. Cadena modelada sobre dos informes reales de
-[The DFIR Report](https://thedfirreport.com), verificados: el
-[caso IcedID→Nokoyawa](https://thedfirreport.com/2023/05/22/icedid-macro-ends-in-nokoyawa-ransomware/)
-aporta el `rundll32 ...,DllRegisterServer` y el beaconing con 37% de jitter;
-el [caso Lunar Spider](https://thedfirreport.com/2025/09/29/from-a-single-click-how-lunar-spider-enabled-a-near-two-month-intrusion/)
-aporta la Run key `Update`.
+**SC-001 — Macro de Office a C2.** Unos 1800 eventos, de los cuales solo una
+pequeña parte es maliciosa. La cadena está modelada sobre informes reales
+de [The DFIR Report](https://thedfirreport.com) (las fuentes exactas no se
+citan acá para no adelantarte la respuesta).
 
 Lo que hace que sea entrenamiento y no un quiz:
 
-- **Los señuelos usan el mismo patrón que el ataque.** Hay 20+ casos de
-  Office lanzando PowerShell que son legítimos, y 60 de `rundll32.exe` normal.
-  La relación padre-hijo no alcanza para decidir: hay que mirar la intención
-  en la línea de comandos.
-- **El beaconing tiene jitter**, como el real. No es un reloj perfecto.
-- **El alcance real no está en la alerta.** Hay un segundo host y una cuenta
-  de servicio comprometida que solo aparecen si pivoteás. Quien contiene el
-  host de la alerta y cierra el caso, deja al adversario adentro.
+- **Los señuelos se parecen al ataque.** Mucha de la actividad legítima se
+  ve igual que la maliciosa a primera vista: para decidir hay que mirar
+  más de un dato, no uno solo.
+- **Los datos se parecen a los reales**, con la irregularidad de la
+  realidad: no hay patrones de manual que se lean de un vistazo.
+- **El alcance real no siempre está en la alerta.** Quien contiene lo
+  primero que ve y cierra el caso puede dejar al adversario adentro:
+  hay que pivotear.
 
 ---
 
@@ -201,15 +198,15 @@ python console/server.py          # → http://127.0.0.1:8099
 │ COLA        │  [Caso] [Investigar] [Matriz] [Regla] [Informe]        │
 │             │  ┌──────────────────────────────────────────────────┐  │
 │ ● Alta 1    │  │ TIMELINE          lo que VOS confirmaste         │  │
-│             │  │  09:22:17  rundll32 cargó una DLL   [EVIDENCIA]  │  │
-│ ▸ A-1041    │  └──────────────────────────────────────────────────┘  │
-│   FIN-PC-07 │  ┌──────────────────────────────────────────────────┐  │
-│   j.morales │  │ EDITOR            S2 · plantilla con huecos      │  │
+│             │  │  10:05:12  inicio de un proceso     [EVIDENCIA]  │  │
+│ ▸ A-0001    │  └──────────────────────────────────────────────────┘  │
+│ PC-VENTAS-01│  ┌──────────────────────────────────────────────────┐  │
+│ usuario.demo│  │ EDITOR            S2 · plantilla con huecos      │  │
 │             │  │  DeviceProcessEvents                             │  │
-│ ACTIVOS     │  │  | where ______ == "WINWORD.EXE"                 │  │
-│ FIN-PC-07   │  ├──────────────────────────────────────────────────┤  │
-│ j.morales   │  │ RESULTADOS        62 filas · 31 ms               │  │
-│ rundll32.exe│  │  clic en una celda → pivotea por ese valor       │  │
+│ ACTIVOS     │  │  | where ______ == "notepad.exe"                 │  │
+│ PC-VENTAS-01│  ├──────────────────────────────────────────────────┤  │
+│ usuario.demo│  │ RESULTADOS        62 filas · 31 ms               │  │
+│ notepad.exe │  │  clic en una celda → pivotea por ese valor       │  │
 └─────────────┴──┴──────────────────────────────────────────────────┴──┘
 ```
 
@@ -220,7 +217,7 @@ Cuatro cosas que no son decoración:
   sembrado según ese nivel: S3 te da la query entera, S2 una plantilla con
   huecos, S1 solo la intención, S0 nada.
 - **Las celdas son pivoteables.** Un clic **agrega** la cláusula `| where
-  DeviceName == "FIN-PC-07"` en vez de reemplazar tu query: ves cómo se
+  DeviceName == "PC-VENTAS-01"` en vez de reemplazar tu query: ves cómo se
   construye el filtro, que es exactamente el salto T1→T2.
 - **El timeline lo escribís vos**, y cada hecho se marca como *evidencia*,
   *inferencia* o *supuesto*. El servidor no corrige: esa diferencia entre lo
@@ -232,8 +229,8 @@ Cuatro cosas que no son decoración:
 **Los eventos no salen del proceso de Python.** El navegador recibe el
 metadato público del escenario y las filas de la query que escribiste, nada
 más. Es el requisito de la frontera de aislamiento (SPEC §15.3): si la clave estuviera en el
-DOM, estaría filtrada. Verificado volcando las 4 tablas completas por HTTP
-—214 KB— y buscando los campos de la clave en la respuesta cruda: cero.
+DOM, estaría filtrada. Verificado volcando las tablas completas por HTTP
+y buscando los campos de la clave en la respuesta cruda: cero.
 
 Las cinco pestañas están habilitadas (Fase 9 completada): *Matriz* y
 *Regla* se juegan también en terminal con `drill.py` y `detect.py`.
@@ -276,41 +273,40 @@ llegás por otro camino, vale igual.
 ```bash
 python campaign.py --start
 python campaign.py -q "DeviceProcessEvents | where ..."
-python campaign.py --close "aislé FIN-PC-07, deshabilité j.morales"
+python campaign.py --close "aislé PC-VENTAS-01, deshabilité usuario.demo"
 python campaign.py --timeline
 ```
 
-A diferencia de un caso suelto, acá el adversario tiene un **objetivo** —
-exfiltrar la base de RRHH — y avanza cada vez que cerrás un turno. Pero no
-avanza en línea recta: **reacciona a lo que contuviste**.
+A diferencia de un caso suelto, acá el adversario tiene un **objetivo** y
+avanza cada vez que cerrás un turno. Pero no avanza en línea recta:
+**reacciona a lo que contuviste**.
+
+Ejemplo ilustrativo, con un adversario inventado (no es el de ningún
+escenario): cada turno que contenés una cosa, él cambia de camino.
 
 ```
-Turno 1  │ Aislás FIN-PC-07, matás el proceso.
-         │ → "Usa las credenciales desde otro host. El aislamiento no
-         │    sirvió: el acceso ya no dependía de esa máquina."
+Turno 1  │ Aislás PC-VENTAS-01.
+         │ → "Retoma el acceso desde un equipo que no habías mirado."
          ▼
-Turno 2  │ Deshabilitás j.morales.
-         │ → "Pivotea a la cuenta de servicio comprometida."
+Turno 2  │ Deshabilitás usuario.demo.
+         │ → "Prueba con otra cuenta que ya tenía a mano."
          ▼
-Turno 3  │ Deshabilitás svc_backup, eliminás la persistencia.
-         │ → "Sigue operando desde el host que no detectaste."
-         ▼
-Turno 4  │ Bloqueás el C2.
-         │ → "Usa el canal de respaldo."
+Turno 3  │ Bloqueás la IP 203.0.113.50.
+         │ → "Cambia a otro destino de comunicación."
 ```
 
 Cada reacción enseña algo distinto, y la campaña solo se detiene cuando el
-alcance está realmente cerrado: hosts, **todas** las cuentas, y la
-persistencia. Entonces el adversario pierde el acceso y tiene que empezar de
-cero con un phishing nuevo — detectable desde el principio.
+alcance está realmente cerrado: hosts, **todas** las cuentas, y todo lo que
+le permita volver. Entonces el adversario pierde el acceso y tiene que
+empezar de cero — detectable desde el principio.
 
 El post-mortem muestra lo que más duele: **el alcance real contra lo que
 viste**. Qué hosts y qué cuentas estuvieron comprometidos sin que los
 detectaras nunca.
 
 Escribís el cierre en lenguaje natural. El motor entiende cómo se escribe un
-informe de verdad: *"Investigué FIN-PC-07. Aislé el host"* cuenta, igual que
-*"roté las credenciales"* o *"eliminé la Run key"*.
+informe de verdad: *"Investigué PC-VENTAS-01. Aislé el host"* cuenta, igual
+que *"roté las credenciales"* o *"eliminé la persistencia"*.
 
 ---
 
@@ -360,6 +356,8 @@ se escribe una vez, corre en los dos.
 
 **La ejecución doble es el núcleo.** Tu regla se mide contra dos datasets:
 
+Ejemplo ilustrativo, con una regla inventada (no es de ningún escenario):
+
 ```
 Dataset del escenario :    1 hits  →  1 TP  ✅
 Corpus benigno (7d)   :   21 hits  →  21 FP  ❌
@@ -368,29 +366,29 @@ Corpus benigno (7d)   :   21 hits  →  21 FP  ❌
    Nadie mira esta alerta al tercer día.
 
 Top fuentes de falsos positivos:
-     6 × WINWORD.EXE   rundll32.exe C:\Program Files\...\OFFICE16\MSOXMLMF.DLL,Entry
-     5 × EXCEL.EXE     rundll32.exe "C:\Program Files\Adobe\...\AcroPDF.dll",Register…
+     9 × updater.exe   acmetool.exe /sync C:\Program Files\Acme\tools\sync.cfg
+     7 × backup.exe    acmetool.exe /sync C:\Scripts\nightly.cfg
 ```
 
 Una regla probada solo contra el ataque **siempre parece perfecta**. El
-corpus benigno — 4833 eventos de una semana de trabajo normal — es el que
-enseña.
+corpus benigno — miles de eventos de una semana de trabajo normal — es el
+que enseña.
 
-El ciclo real, medido:
+El ciclo, con números inventados:
 
 | Intento | TP | FP | |
 |---|---:|---:|---|
-| Office → PowerShell *(la intuición)* | 0 | 157 | ni detecta ni sirve |
-| Office → rundll32 *(relación padre-hijo)* | 1 | 21 | detecta, indesplegable |
-| **+ ruta escribible por el usuario** | 1 | 0 | ✅ desplegable |
+| Cualquier `acmetool.exe` *(la intuición)* | 1 | 157 | detecta, pero ahogada en ruido |
+| `acmetool.exe` lanzado por un proceso de usuario *(relación padre-hijo)* | 1 | 21 | detecta, indesplegable |
+| **+ una condición sobre la intención** | 1 | 0 | ✅ desplegable |
 
 El salto que importa es el último: dejar de describir la **relación**
-padre-hijo y empezar a exigir **intención**. "Office lanza algo" describe el
-comportamiento normal de una oficina.
+padre-hijo y empezar a exigir **intención**. "Un proceso lanza otro"
+describe el comportamiento normal de cualquier oficina.
 
-El corpus tiene el señuelo que lo hace difícil: Office lanzando `rundll32`
-**legítimamente** (complementos de Office, Acrobat, impresión HTML). Sin eso,
-una regla frágil daría 0 FP y parecería buena.
+Un buen corpus tiene el señuelo que hace difícil la regla: actividad
+**legítima** que se parece a lo que querés detectar. Sin eso, una regla
+frágil daría 0 FP y parecería buena.
 
 ---
 
@@ -419,7 +417,7 @@ contra criterios fue suerte, y la próxima acertás por la razón equivocada.
 
 Para el handoff hay un solo criterio: **¿IR puede arrancar sin preguntarte
 nada?** La sección que más lo distingue es la de **lo no hecho, con el
-porqué** — un *"svc_backup NO deshabilitada: rompería los backups, requiere
+porqué** — un *"svc_demo NO deshabilitada: rompería los backups, requiere
 decisión de IR"* le ahorra a IR quince minutos y una decisión a ciegas.
 
 ---
@@ -429,7 +427,7 @@ decisión de IR"* le ahorra a IR quince minutos y una decisión a ciegas.
 ```bash
 python realtime.py --start
 python realtime.py -q "tu query"            # −2 min
-python realtime.py --contain FIN-PC-07      # −5 min
+python realtime.py --contain PC-VENTAS-01   # −5 min
 python realtime.py --finish                 # post-mortem
 ```
 
@@ -440,11 +438,11 @@ El reloj es simulado: **pensar no cuesta, actuar sí.** Si fuera reloj de
 pared, el ejercicio premiaría escribir rápido en vez de elegir bien la
 query, y castigaría a quien lee la documentación.
 
-Lo que enseña, medido:
+Lo que enseña (ejemplo ilustrativo, con un adversario inventado):
 
-| Contenés FIN-PC-07 en… | Resultado |
+| Contenés PC-VENTAS-01 en… | Resultado |
 |---|---|
-| **minuto 7** | nunca roba `svc_backup`, nunca llega a FIN-PC-12, nunca exfiltra |
+| **minuto 7** | nunca roba la cuenta de servicio, nunca llega a un segundo equipo, nunca exfiltra |
 | **minuto 60** | no detiene nada — ya tiene todo |
 
 El mismo acto, resultados opuestos. Y el post-mortem te dice algo que
@@ -464,28 +462,29 @@ query                2 min  ██ 9%
 ## De CTI a control medible
 
 ```bash
-python cti.py                # el reporte y sus 12 TTPs
+python cti.py                # el reporte y sus TTPs
 python cti.py --work         # decidir el control de cada uno
 python cti.py --review       # tus decisiones vs. la referencia
 ```
 
 El techo de la pista de detección. No hay escenario ni dataset: la entrada
-es un **reporte de amenaza real** —
-[Lunar Spider](https://thedfirreport.com/2025/09/29/from-a-single-click-how-lunar-spider-enabled-a-near-two-month-intrusion/),
-verificado contra la fuente — y la salida son controles.
+es un **reporte de amenaza real**, verificado contra su fuente (el reporte
+no se nombra acá para no adelantarte las respuestas), y la salida son
+controles.
 
 Para cada TTP decidís **DETECTION / BLOCK / HUNT / MONITOR**, lo justificás,
 y escribís la Sigma de lo que elegiste detectar.
 
-Tres respuestas que el ejercicio enseña y que no son obvias:
+Tres ideas que el ejercicio enseña y que no son obvias (ejemplos
+genéricos, no del reporte):
 
-- **Zerologon no es una regla.** Se parchea; hay parche desde 2020. Y el
-  hallazgo real del informe es que no había EDR en los controladores de
-  dominio: el control es cobertura de telemetría.
-- **`unattend.xml` con credenciales en texto plano es un HUNT.** El problema
-  ya existe en tu entorno, independiente de este atacante.
-- **Ejecutar JavaScript es lo que hay que bloquear.** La cadena de dos meses
-  arranca ahí. Bloquear el eslabón 1 vale más que detectar los 20 siguientes.
+- **Una falla vieja con parche no es una regla.** Se parchea. Y si no
+  tenés telemetría en esa parte de la red, el control es cobertura, no
+  detección.
+- **Credenciales en texto plano en un archivo es un HUNT.** El problema ya
+  existe en tu entorno, independiente de cualquier atacante.
+- **Bloquear el primer eslabón vale más que detectar los 20 siguientes**,
+  si ese eslabón no lo necesita nadie en tu organización.
 
 El review detecta **sesgos sistemáticos**: si pusiste 12 BLOCK no "fallaste
 9 veces", tenés un sesgo — y no presupuestaste qué rompe cada bloqueo.
@@ -562,9 +561,9 @@ No hay puntaje acumulado a propósito. Lo que importa son las **señales**:
 Alcance real                 █████·············   6/20 (20%)  ← bajo
 Rigor epistémico             ████··············   2/10 (10%)  ← bajo
 
-Cobertura MITRE evidenciada
-  Con evidencia (5): T1071.001, T1204.002, T1218.011, T1547.001, T1566.001
-  SIN respaldo  (1): T1003.001  ← resta
+Cobertura MITRE evidenciada  (valores de ejemplo)
+  Con evidencia (3): T1197, T1218.005, T1553.005
+  SIN respaldo  (1): T1124  ← resta
 
 Brecha de auto-evaluación
   Te marcaste 6/8 (75%)  ·  real 52/100
@@ -590,8 +589,8 @@ Hay **tres caminos de evaluación** que conviven sin pisarse:
 
 1. **Automático** — el botón *Finalizar y evaluar* de la consola:
    `engine/evaluator/scoring.py` calcula las 8 dimensiones
-   determinísticamente contra `answer-key.yaml` (calibrado contra el caso
-   real de SC-001: 50 vs. 52/100 de la nota humana), y un LLM gratis
+   determinísticamente contra `answer-key.yaml` (calibrado contra un caso
+   evaluado también a mano por un humano), y un LLM gratis
    redacta solo la prosa, validada campo a campo — con fallback 100%
    funcional sin red.
 2. **Subagente** — le pedís a Claude **"cerrá SC-001 y evaluame"**: se
@@ -669,18 +668,18 @@ python engine/query/demo.py kql
 python engine/query/demo.py spl
 ```
 
-La investigación de SC-001 completa: triage, C2, beaconing y persistencia —
-la misma cadena de ataque, en los dos lenguajes.
+Una investigación de ejemplo sobre datos ficticios de prueba (no es ninguno
+de los escenarios jugables), en los dos lenguajes. Una de sus consultas:
 
 ```
 DeviceNetworkEvents
-| where RemoteIP == "185.220.101.44"
+| where RemoteIP == "203.0.113.77"
 | summarize count() by bin(Timestamp, 1m)
 
 Timestamp            | count_
 ---------------------+-------
-2026-03-14T09:24:00Z | 1
-2026-03-14T09:25:00Z | 1
+2027-06-01T09:24:00Z | 1
+2027-06-01T09:25:00Z | 1
 ...
 ```
 
@@ -694,11 +693,11 @@ Una conexión por minuto exacto, ocho minutos seguidos. Eso es beaconing, y sin
 Un escenario se escribe **una sola vez**, en formato agnóstico del SIEM:
 
 ```yaml
-- id: evt-0041
+- id: toy-0001
   type: process_creation
-  host: FIN-PC-07
-  parent:  { image: "...\\WINWORD.EXE" }
-  process: { image: "...\\rundll32.exe", cmdline: "...,DllRegisterServer" }
+  host: PC-VENTAS-01
+  parent:  { image: "...\\explorer.exe" }
+  process: { image: "...\\notepad.exe", cmdline: "notepad.exe notas.txt" }
 ```
 
 Y se proyecta al stack que el usuario eligió:
@@ -706,16 +705,16 @@ Y se proyecta al stack que el usuario eligió:
 **KQL (Sentinel / Defender XDR)**
 ```
 DeviceProcessEvents
-  InitiatingProcessFileName = WINWORD.EXE
-  FileName                  = rundll32.exe
+  InitiatingProcessFileName = explorer.exe
+  FileName                  = notepad.exe
   ProcessCommandLine        = ...
 ```
 
 **SPL (Splunk)**
 ```
 index=endpoint sourcetype="Sysmon:ProcessCreate"
-  ParentImage = ...\WINWORD.EXE
-  Image       = ...\rundll32.exe
+  ParentImage = ...\explorer.exe
+  Image       = ...\notepad.exe
   CommandLine = ...
 ```
 
