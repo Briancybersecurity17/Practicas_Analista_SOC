@@ -34,3 +34,9 @@ entradas:
     fecha: "2026-12-15"
     notas:
       - "El aviso de actualización explica mejor qué pasa: la app se reinicia sola en unos segundos y tu progreso no se toca."
+  - version: 7
+    fecha: "2026-12-15"
+    notas:
+      - "Revisamos el material de estudio: se corrigieron errores técnicos en fichas, ejercicios y la Academia (por ejemplo, cómo se detecta el robo de credenciales y qué es el jitter)."
+      - "Las fichas de consulta y los ejercicios ya no adelantan datos de los casos que todavía no jugaste."
+      - "La guía para instalar en Android ahora explica paso a paso, desde cero, cómo usar la terminal."
