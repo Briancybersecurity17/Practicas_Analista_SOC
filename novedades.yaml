@@ -15,7 +15,7 @@ entradas:
   - version: 2
     fecha: "2026-12-15"
     notas:
-      - "Actualización de prueba: si estás leyendo esto, la app se actualizó sola desde el repo y volvió a arrancar."
+      - "Después de actualizar, la app vuelve a arrancar sola y te muestra estas Novedades con lo que cambió."
   - version: 3
     fecha: "2026-12-15"
     notas:
