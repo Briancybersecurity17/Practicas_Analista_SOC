@@ -7,6 +7,29 @@ una rúbrica explícita de nivel L2.
 
 No es un curso ni un quiz. Es un simulador con consecuencias.
 
+## Por qué existe
+
+Hoy sobran recursos para aprender a atacar y faltan para practicar la
+defensa. Y montar un laboratorio de Blue Team de verdad (SIEM, endpoints,
+una organización con alertas) suele ser caro, y para mucha gente
+directamente inaccesible.
+
+Empecé este proyecto para entrenarme y conseguir mi primera oportunidad como
+analista SOC. En el camino se convirtió en algo que también le puede servir
+a otros:
+
+- a quien ya estudió ciberseguridad y necesita **practicar el lado
+  defensivo** con casos que se parezcan al trabajo real;
+- a quien quiere **entrar como analista SOC** y necesita aprender KQL o SPL
+  investigando, no solo leyendo;
+- y a quien **arranca de cero**: el camino de entrenamiento empieza por lo
+  básico y la consola te da la query completa explicada hasta que ya no la
+  necesitás.
+
+Cuesta prácticamente nada: corre en una notebook humilde o en un celular,
+sin internet, sin cuentas y sin pagar ningún servicio. La idea es dar una
+mano a todos por igual.
+
 ## Stack
 
 - **Python 3** (probado con 3.11): el servidor es stdlib pura
