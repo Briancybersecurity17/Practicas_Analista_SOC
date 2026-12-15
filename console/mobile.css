@@ -823,6 +823,147 @@ html.is-touch .ref-head > button,
 html.is-touch .ac-notes-head button,
 html.is-touch .ac-notes-foot button { min-width: 44px; }
 html.is-touch .ac-notes-foot button { min-height: 44px; }
+
+/* Material de lectura en vertical (Referencias, fichas de Entrenamiento, la
+   Academia): en 360px el panel útil mide ~324px y nada puede ser más ancho.
+   Medido el 2026-12-15 (Brian, Referencias → Linux → auth.log): el título
+   display de 44px, el comando (`white-space: pre` + scroll interno), la
+   grilla de campos (`minmax(130px, max-content) 1fr`) y las tablas de
+   identificadores empujaban la ficha a 459px y el panel la cortaba por la
+   derecha. Todo es regla táctil: en escritorio la ficha tiene ancho de sobra.
+   1) Los contenedores de la ficha son items de grid/flex: su `min-width:
+      auto` los deja crecer hasta el contenido. `min-width: 0` los acota. */
+html.is-touch .ref-os-view,
+html.is-touch .ref-win-area,
+html.is-touch .ref-tab-panel,
+html.is-touch .ref-events,
+html.is-touch .ref-detail,
+html.is-touch .ref-ev,
+html.is-touch .ref-ev-h,
+html.is-touch .ref-fields,
+html.is-touch .ref-atomics,
+html.is-touch .ref-fields-catalog,
+html.is-touch .ref-trap {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+/* 2) El ID/archivo es un título display: se achica con el ancho y se parte
+   (`/var/log/auth.log`, `AADNonInteractiveUserSignInLogs`) en vez de salirse. */
+html.is-touch .ref-ev-id,
+html.is-touch .ref-card-id {
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(16px, 5.6vw, 21px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+html.is-touch .ref-detail .ref-ev-id {
+  font-size: clamp(20px, 7.5vw, 30px);
+  letter-spacing: .02em;
+}
+html.is-touch .ref-ev-n,
+html.is-touch .ref-detail .ref-ev-n,
+html.is-touch .ref-card-n { min-width: 0; overflow-wrap: anywhere; }
+/* 3) Campo + explicación: una columna (el nombre arriba, la explicación abajo),
+   no dos con una mínima de 130px. */
+html.is-touch .ref-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+/* 4) Comandos y código: se PARTEN. `white-space: pre` + `overflow-x: auto`
+   escondía la mitad del comando detrás de un scroll interno de ~136px. */
+html.is-touch .ref-cmd,
+html.is-touch .ref-cmd-block,
+html.is-touch .ref-field-n,
+html.is-touch .ref-field-w {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: visible;
+}
+/* 5) Prosa y código inline de las fichas: una palabra larga (ruta, hash, cmdlet)
+   se parte en vez de ensanchar la columna. */
+html.is-touch .ref-ev-q,
+html.is-touch .ref-ev-d,
+html.is-touch .ref-ev-d p,
+html.is-touch .ref-trap-v,
+html.is-touch .ref-trap-v p,
+html.is-touch .ref-trap-k,
+html.is-touch .ref-intro,
+html.is-touch .ref-more-n,
+html.is-touch .ref-atomic-link,
+html.is-touch .ref-enable-note,
+html.is-touch .md-list li,
+html.is-touch .md-list code,
+html.is-touch .ref-ev-d code,
+html.is-touch .ref-trap-v code,
+html.is-touch .lab-src,
+html.is-touch .lab-src code,
+html.is-touch .lab-legend { min-width: 0; overflow-wrap: anywhere; }
+html.is-touch .ref-card { min-width: 0; }
+/* 6) Tablas de markdown (`.md-table`: «Campos del lab», fichas de bloque).
+   En escritorio `break-word` mantiene cada identificador entero porque la
+   columna se dimensiona al token. En vertical (324px) tres columnas de
+   identificadores no entran enteras ni de casualidad (565px medidos), y se
+   prefiere partir el token a esconder media tabla: `anywhere` baja el mínimo
+   de cada columna y la tabla se reparte el ancho que hay. Al copiar, el texto
+   sigue entero. Rige hasta 999px, que incluye el teléfono acostado (915x412:
+   el panel mide 507px y C-tablas pedía 620); en tablet ancha no se toca. */
+html.is-touch .md-table { max-width: 100%; }
+@media (max-width: 999px) {
+  html.is-touch .md-table th,
+  html.is-touch .md-table td,
+  html.is-touch .md-table code {
+    overflow-wrap: anywhere;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+/* «Campos del lab» es la excepción: son identificadores que se leen y se
+   copian a una query, y partirlos («TimeGenerat|ed», «properties.userPrinc|
+   ipalName») es peor que gastar un renglón. Cada fila pasa a una pila de tres
+   líneas —KQL, SPL, glosa— con el stack rotulado por CSS en lugar del
+   encabezado, que ya no tiene columnas a las que apuntar. */
+html.is-touch .lab-cols,
+html.is-touch .lab-cols tbody,
+html.is-touch .lab-cols tr { display: block; width: 100%; }
+html.is-touch .lab-cols thead { display: none; }
+html.is-touch .lab-cols tr {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line-soft, #1d242e);
+}
+html.is-touch .lab-cols tbody tr:last-child { border-bottom: none; }
+html.is-touch .lab-cols td {
+  display: block;
+  padding-top: 1px;
+  padding-bottom: 1px;
+  border-bottom: none;
+}
+html.is-touch .lab-cols td:nth-child(1),
+html.is-touch .lab-cols td:nth-child(2) {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: baseline;
+}
+html.is-touch .lab-cols td:nth-child(1)::before { content: "KQL"; }
+html.is-touch .lab-cols td:nth-child(2)::before { content: "SPL"; }
+html.is-touch .lab-cols td:nth-child(1)::before,
+html.is-touch .lab-cols td:nth-child(2)::before {
+  font: 700 10px/1.5 var(--mono, monospace);
+  letter-spacing: .08em;
+  color: var(--accent, #4da3ff);
+}
+html.is-touch .lab-cols td:nth-child(3) { padding-left: 40px; }
+/* Pestañas (`AADNonInteractiveUserSignInLogs 18` mide 309px sin partir). */
+html.is-touch .ref-tab {
+  max-width: 100%;
+  padding: 11px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 html.is-touch .ac-notes-body { max-height: calc(var(--vh, 100vh) - 190px); }
 
 /* Terminal de niveles de la Academia: la línea de comando mide 44px. */
