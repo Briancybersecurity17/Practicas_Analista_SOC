@@ -98,7 +98,7 @@ T1:
           | where ______ == "PC-VENTAS-01"
         spl: |
           index=endpoint sourcetype="Sysmon:ProcessCreate" ______="PC-VENTAS-01"
-      S1: Filtrá los procesos por el nombre del host.
+      S1: Filtrá los procesos por el nombre del host. (En SPL, `index=endpoint` es el «cajón» de Splunk donde viven estos eventos, y ya viene escrito.)
 
   - id: T1-2
     task: Mostrá solo la hora, el host y la línea de comandos de cada proceso.
@@ -363,7 +363,8 @@ T1:
   - id: T1-10
     task: |
       Un proceso del servidor web (php-fpm8.2) lanzó hijos directos.
-      Listá los: hora, PID y línea de comandos.
+      Listá los: hora, PID (el número con que el sistema identifica a un
+      proceso mientras corre) y línea de comandos.
     requires: where · == / wildcard · project / table
     teaches: where + igualdad (Linux)
     expect: { rows: 2, columns: 3 }
@@ -507,7 +508,11 @@ T1:
 
   - id: T1-14
     task: |
-      ¿Cuántos inicios de sesión (solicitud de TGT) hay en este dataset?
+      ¿Cuántos pedidos de **TGT** hay en este dataset?
+
+      En Kerberos, el **TGT** es la «pulsera de entrada al festival»: te lo
+      dan una vez, al autenticarte. El **TGS** es el pedido para entrar a
+      un escenario puntual: uno por cada servicio al que accedés.
     requires: where · == · summarize / stats · count
     teaches: TGT (4768) vs TGS (4769) — no son lo mismo
     expect: { rows: 1 }
@@ -543,6 +548,13 @@ T1:
     task: |
       Mostrá las cuentas de servicio REALES que recibieron un ticket
       (TGS) en este dataset — sin cuentas de máquina ni `krbtgt`.
+
+      Es la lista de partida del **Kerberoasting**: el atacante pide
+      tickets de cuentas de servicio y los crackea offline, porque el
+      ticket va cifrado con una clave derivada de la contraseña de la
+      cuenta. Una cuenta es **roasteable** si esa contraseña la eligió una
+      persona; las de máquina y `krbtgt` no lo son (son aleatorias y
+      larguísimas).
     requires: where · not · != · endswith / wildcard · distinct / dedup
     teaches: excluir ruido (cuentas de máquina/krbtgt, la mayoría real de un DC)
     expect: { rows: 3 }
@@ -1157,6 +1169,13 @@ T2:
       sus TGS por usuario y tipo de cifrado, y quedate sólo con las
       cuentas que abrieron sesión (TGT) en estos datos. Dejá tres
       columnas: quién pidió, el tipo de cifrado y el conteo.
+
+      El cifrado del ticket es lo que delata a Kerberoasting: **AES** es el
+      algoritmo moderno y **RC4**, el viejo, mucho más fácil de romper
+      offline. Una cuenta que siempre recibió AES y de golpe recibe RC4
+      sufrió un **downgrade** (le bajaron el cifrado): merece mirarse. Una
+      cuenta **legacy** (vieja, que siempre usó RC4) no es señal: es su
+      normalidad.
     requires: join · summarize / stats · count() by · where · == · project / table
     teaches: línea base por cuenta — downgrade vs legacy
     expect: { rows: 3, columns: 3 }

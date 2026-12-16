@@ -156,7 +156,7 @@ mixed_exercises:
         minutos desde decenas de orígenes contra UNA cuenta. Un fallo
         del sistema no elige una cuenta ni se dispara en ráfaga. Es el
         patrón clásico de diccionario — y en el SOC lo primerizo que se
-        hace es rate-limit por origen y bloqueo de la cuenta objetivo
+        hace es un límite de intentos por origen (rate-limit) y bloqueo de la cuenta objetivo
         mientras se revisa si el atacante tuvo éxito en alguna línea.
     - id: mx-s6
       title: "Catorce avisos de aprobación que nadie pidió"
@@ -214,8 +214,8 @@ mixed_exercises:
         filtró en otro servicio y el atacante la probó contra nosotros.
         Es el motivo por el que la reutilización importa más que la
         longitud: por eso se fuerza doble factor en todos los sistemas
-        que lo soportan y se barren los dumps conocidos contra nuestras
-        cuentas.
+        que lo soportan y se revisan las listas de credenciales robadas
+        (dumps) contra nuestras cuentas.
 
     - id: mx-s8
       title: "Archivos bloqueados y respaldos borrados"
@@ -225,7 +225,8 @@ mixed_exercises:
         los archivos de trabajo terminan con la extensión «.bloqueado»,
         con un txt de rescate en el escritorio. El respaldo nocturno de
         la madrugada también quedó inutilizable: nadie lo corrompió a
-        mano, se borraron sus instantáneas.
+        mano, se borraron sus instantáneas (los puntos de recuperación
+        que Windows guarda solo).
       junior:
         question: "¿Qué está pasando acá?"
         options:
@@ -242,7 +243,7 @@ mixed_exercises:
       teach: |
         Miraste el patrón doble: archivos renombrados en masa Y copias
         destruidas. El cifrado sólo es negocio si no podés volver atrás,
-        por eso el segundo movimiento es apagar las sombras y los
+        por eso el segundo movimiento es borrar las copias de sombra y los
         respaldos antes de cobrar. Ante esto: aislar la estación, no
         pagar, y restaurar desde una copia posterior al incidente y
         verificada.
@@ -340,8 +341,9 @@ mixed_exercises:
         En una estación, una cuenta común que sólo usa el navegador
         aparece ejecutando procesos con permisos de administrador. Al
         consultar el nivel de seguridad de la cuenta, el sistema
-        muestra un privilegio de depuración activo que esa cuenta no
-        debería tener en absoluto.
+        muestra activo el privilegio de depuración (el que permite leer
+        la memoria de otros procesos), que esa cuenta no debería tener
+        en absoluto.
       junior:
         question: "¿Qué está pasando acá?"
         options:
@@ -2212,8 +2214,8 @@ mixed_exercises:
       title: Borraron las sombras antes de cifrar
       brief: |
         En el server de finanzas, a las 23:47, alguien borró todas
-        las copias de sombra con vssadmin, borró los shadowcopies con
-        wmic, desactivó la recuperación con bcdedit y recién ahí
+        las copias de sombra (las instantáneas con que Windows restaura
+        archivos) con vssadmin, borró lo mismo con wmic, desactivó la recuperación con bcdedit y recién ahí
         empezó a cifrar los xlsx y docx. Después habló con un
         dominio que pide pago.
 
@@ -2272,7 +2274,7 @@ mixed_exercises:
       teach: |
         Medido: 2 TP (vssadmin delete shadows y wmic shadowcopy
         delete) y 0 FP contra el ruido. Los dos caminos cumplen el
-        mismo objetivo: sin sombras no hay rollback. Un 'or' entre
+        mismo objetivo: sin copias de sombra no hay rollback (volver atrás). Un 'or' entre
         ellos cubre las dos variantes sin ensanchar la regla a todo
         wmic o todo vssadmin.
 
@@ -2413,7 +2415,8 @@ mixed_exercises:
         corre muchas tareas de mantenimiento con reg.exe.
 
         Escribí la regla Sigma (process_creation, Windows) que
-        detecte el vuelco de hives. Se mide contra el incidente y
+        detecte el vuelco de hives (los archivos del registro de Windows,
+        como SAM y SYSTEM). Se mide contra el incidente y
         contra el comportamiento normal del servidor: si marca el
         mantenimiento legítimo, no pasa.
       attack: atk-027-reg-save-sam

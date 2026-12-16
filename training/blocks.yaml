@@ -282,8 +282,10 @@ cards:
   - id: C-siem
     title: Qué es un SIEM, y por qué todo está en tablas
     body: |
-      Un SIEM es un lugar donde se juntan los logs de toda la organización
-      para poder preguntarles cosas. Nada más que eso.
+      Un SIEM es un lugar donde se juntan los **logs** de toda la
+      organización —los registros que cada equipo escribe de lo que hace,
+      como «PC-VENTAS-01 abrió excel.exe a las 09:02»— para poder
+      preguntarles cosas. Nada más que eso.
 
       Los equipos generan eventos todo el tiempo: se abrió un proceso, se
       conectó a una IP, se escribió un archivo. Cada uno de esos eventos se
@@ -303,11 +305,13 @@ cards:
     title: Las tablas de este laboratorio
     body: |
       Este simulador usa dos lenguajes de consulta, y los ejercicios existen
-      en los dos: **KQL** (el de Microsoft: Defender, Sentinel) y **SPL**
-      (el de Splunk). Los eventos salen de los **endpoints** (las PCs y
-      servidores de la organización), donde **Sysmon** —un programa
-      gratuito de Microsoft— anota cada proceso, conexión y archivo. Hay
-      cinco tipos de evento de endpoint, y cada lenguaje los llama distinto:
+      en los dos: **KQL** (el de Microsoft: Defender, su EDR; Sentinel, su
+      SIEM) y **SPL** (el de Splunk). Cada lenguaje con su plataforma es un
+      **stack**: los nombres cambian con él. Los eventos
+      salen de los **endpoints** (las PCs y servidores de la
+      organización), donde **Sysmon** —un programa gratuito de Microsoft—
+      anota cada proceso, conexión y archivo. Hay cinco tipos de evento de
+      endpoint, y cada lenguaje los llama distinto:
 
       | Qué pasó | KQL (Defender) | SPL (Splunk) |
       |---|---|---|
@@ -321,10 +325,12 @@ cards:
       consultas viven dentro de `DeviceNetworkEvents`. Splunk sí tiene un
       **sourcetype** propio (el nombre con que Splunk rotula cada tipo de
       evento, como `Sysmon:DnsQuery`). Es la diferencia que más errores de
-      conteo causa, y tiene su ejercicio al final del bloque.
+      conteo causa.
 
-      Y tres tablas más que vas a ver en los ejercicios de Kerberos y M365,
-      del bloque 1 en adelante. Estas viven en Sentinel, no en Defender:
+      Y tres tablas más, para **Kerberos** (con lo que Windows comprueba
+      quién sos en la red de la empresa) y M365. Un **ticket** es el
+      comprobante que te dan al autenticarte, como la pulsera de un
+      festival. Estas viven en Sentinel, no en Defender:
 
       | Qué pasó | KQL (Sentinel / Log Analytics) | SPL (Splunk) |
       |---|---|---|
@@ -332,13 +338,10 @@ cards:
       | Alguien inició sesión en Entra ID | `AADNonInteractiveUserSignInLogs` | `azure:monitor:aad` |
       | Se hizo una operación de buzón (Exchange) | `OfficeActivity` | `o365:management:activity` |
 
-      Ojo con la columna de Splunk: un Splunk real con el add-on de Sysmon
-      suele tener un solo sourcetype
-      (`XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`) y distingue
-      el tipo por `EventCode` (1=proceso, 3=red, 11=archivo, 13=registro,
-      22=DNS). Antes de escribir SPL en un SOC, preguntá cómo está
-      indexado. Los campos de cada tipo Sysmon están en ◆ Referencias →
-      Windows → Sysmon.
+      Ojo: un Splunk real suele tener un solo sourcetype para Sysmon y
+      distingue el tipo por `EventCode` (1=proceso, 3=red, 11=archivo,
+      13=registro, 22=DNS): preguntá cómo está indexado. Los campos están
+      en ◆ Referencias → Windows → Sysmon.
     takeaway: Cinco tablas de endpoint y tres de identidad/cloud. DNS no tiene tabla propia en Defender; las columnas de todas, en ◆ Referencias → Campos del lab.
 
   - id: C-evento
@@ -380,7 +383,7 @@ cards:
 
       | ID | Qué es |
       |---|---|
-      | **4624** | Inicio de sesión exitoso. El `LogonType` es la clave: 2=consola, 3=red, 10=RDP |
+      | **4624** | Inicio de sesión exitoso. El **LogonType** dice cómo entró: 2=en el teclado del equipo, 3=por red (a una carpeta compartida), 10=RDP (escritorio remoto) |
       | **4688** | Proceso creado. El equivalente nativo de Sysmon 1 |
       | **4672** | Privilegios especiales. Ruidoso: cada logon de SYSTEM lo dispara |
       | **1102** | El log de auditoría fue borrado. **Esto siempre es una señal** |
@@ -409,7 +412,9 @@ cards:
         `rundll32.exe` se conectó a 185.x.x.x a las 09:42" — hay una fila que
         lo dice.
       - **Inferencia** es lo que se deduce de la evidencia. "Esa conexión es
-        un C2" — razonable, pero es tu lectura, no un dato.
+        un **C2**" (command and control: el servidor del atacante al que
+        el malware llama para recibir órdenes) — razonable, pero es tu
+        lectura, no un dato.
       - **Supuesto** es lo que completaste sin mirar. "El atacante entró por
         phishing" — puede ser cierto y aun así no lo verificaste.
 
@@ -428,7 +433,9 @@ cards:
 
       Y hay un cuarto caso que no es ninguno de los tres: **la ausencia de
       datos**. "No encontré el evento" puede significar que no pasó, que no
-      se audita (la GPO que lo registra no está activada), o que el host
+      se audita (la **GPO** que lo registra —la política de grupo, la
+      configuración que el dominio le impone a los equipos— no está
+      activada), o que el host
       dejó de reportar al SIEM. Las tres se escriben igual —"sin evidencia de
       ejecución"— y valen distinto. Antes de escribir eso, verificá que el
       dato existiría si lo que buscás hubiera pasado de verdad. ◆
@@ -487,8 +494,10 @@ cards:
 
       Pasa más seguido de lo que parece: una URL en un mail masivo la
       resuelven decenas de agentes de seguridad validándola antes de que
-      llegue a la bandeja de entrada, y un sinkhole de DNS corta ahí. La
-      consulta es real; la conexión nunca existió.
+      llegue a la bandeja de entrada, y un **sinkhole** de DNS (un servidor
+      que contesta con una dirección falsa para que el malware no llegue a
+      su destino real) corta ahí. La consulta es real; la conexión nunca
+      existió.
 
       El error de inflar el alcance cuesta caro en las dos direcciones. Si
       reportás 40 comprometidos, se activa una respuesta a incidente mayor que
@@ -532,14 +541,16 @@ cards:
         verificado. Un caso así se resuelve, no se escala.
       - Que haya mucho volumen. Cientos de alertas idénticas de una misma
         fuente suelen ser una regla mal afinada, no un incidente — eso se
-        arregla con tuning (ajustar la regla para que deje de saltar con
-        lo normal), no escalando. El volumen *se siente* como
+        arregla con **tuning** (ajustar la regla para que deje de saltar
+        con lo normal, ej.: excluir el script de backup que la dispara
+        cada noche), no escalando. El volumen *se siente* como
         gravedad y no lo es.
 
       Un disparador más, aparte de los de arriba: **que el runbook lo diga.**
       El **runbook** es el procedimiento escrito del SOC: qué hacer ante
-      cada tipo de caso. En un SOC con SLA (tiempos de respuesta pactados
-      con el cliente) hay escalados que no se deciden con criterio, están
+      cada tipo de caso. En un SOC con **SLA** (tiempos de respuesta
+      pactados con el cliente, ej.: «alerta crítica atendida en 15
+      minutos») hay escalados que no se deciden con criterio, están
       en la matriz de severidad del contrato o en el playbook — "controlador
       de dominio comprometido → escalar, siempre" es procedimiento, no
       criterio. El
@@ -822,6 +833,11 @@ cards:
       ventana trae más o menos lo mismo, no hay nada que ver — si una
       crece o el patrón se repite periódico, ahí está la señal.
 
+      Un caso clásico es el **beaconing**: un equipo infectado «llama a
+      casa» cada tanto. Una conexión cada 60 segundos exactos durante 6
+      horas: ningún humano navega así. En ventanas de 5 minutos, el
+      mismo número de conexiones en cada una, durante horas.
+
       | Qué preguntás | KQL | SPL |
       |---|---|---|
       | ¿cuántos por ventana? | `summarize count() by bin(⟨campo⟩, 1h)` | `timechart span=1h count` |
@@ -933,17 +949,18 @@ cards:
   - id: C-sigma-que
     title: Qué es una regla Sigma
     body: |
-      Sigma es un formato abierto y neutral para describir una regla de
-      detección en YAML. La misma idea que ya usamos con los escenarios:
-      los eventos son neutrales y un renderer los traduce a KQL o SPL.
+      Sigma es un formato abierto y neutral para escribir una regla de
+      detección una sola vez y traducirla a KQL o SPL. Se escribe en
+      **YAML**: un texto con sangría donde cada línea es `clave: valor`
+      (por ejemplo, `level: high`).
 
       - **La regla es neutra, el stack no.** Escribís la lógica una
         vez y el compilador la traduce a la sintaxis de tu SIEM
         (Sentinel, Splunk, Elastic) sin reescribir el razonamiento.
       - **`logsource.category` es el mismo vocabulario que nuestros
         datos**: `process_creation` es `process_creation` en ambos
-        lados — por eso la pista se monta casi gratis sobre los
-        datasets.
+        lados — por eso la misma regla corre sobre los datos de este
+        laboratorio.
       - **No se empieza de una hoja en blanco.** SigmaHQ (repositorio
         de la comunidad) trae reglas ya con su logsource, su detection
         y sus falsepositives documentados: el punto de partida real es
@@ -1138,12 +1155,14 @@ cards:
       CommandLine|contains: ',DllRegisterServer'
       ```
 
-      Un IOC (hash, IP, dominio) identifica una instancia PUNTUAL: el
+      Un **IOC** (indicador de compromiso: un hash, una IP, un dominio)
+      identifica una instancia PUNTUAL: el
       atacante recompila el binario —un byte distinto cambia el hash
       entero—, rota la infraestructura de red, y el indicador deja de
       servir de un día para el otro.
 
-      El comportamiento describe algo más estable: cambiar el hash
+      El comportamiento —el **TTP**, cómo opera el atacante: entra por un
+      mail con macro y lanza `rundll32`— describe algo más estable: cambiar el hash
       le cuesta un byte; que un servidor web necesite lanzar una shell
       para que el ataque funcione le cuesta rehacer la técnica.
 
@@ -1167,7 +1186,9 @@ cards:
       - ¿Y si el **orden de dos pasos se invierte**, o se agrega un
         paso intermedio inocuo entre los dos que la regla correlaciona?
       - ¿Y si usa **otra herramienta para el mismo efecto** — otro
-        LOLBin, otro mecanismo de persistencia?
+        **LOLBin** (programa legítimo de Windows que el atacante usa a su
+        favor, ej.: `certutil.exe` bajando un archivo), otro mecanismo de
+        persistencia?
 
       Ejemplo: una regla que exige cifrado RC4 (`0x17`) exacto en
       Kerberoasting se evade pidiendo el ticket con AES. Una regla que

@@ -31,7 +31,7 @@ academy:
         llega a ficheros del sistema. LFI es la vulnerabilidad;
         ATT&CK la ubica como una forma de explotar una aplicación
         expuesta a internet (T1190). A lo largo de las fichas le
-        llamamos tell a la señal que delata el ataque.
+        llamamos **pista** a la señal que delata el ataque.
       how_it_looks: |
         Un parámetro con `../../` y una respuesta 200 que devuelve el
         contenido crudo del archivo. En los logs: una petición con
@@ -198,7 +198,7 @@ academy:
             sino "¿el `../` está en el path (benigno) o en un
             parámetro que pide un archivo del sistema (LFI)?"
 
-        # Unidad exigente: el tell `../` aparece 3 veces, pero dos son
+        # Unidad exigente: la pista `../` aparece 3 veces, pero dos son
         # normalización de rutas de assets (benigna) y sólo una es
         # traversal en un parámetro que devuelve contenido del sistema.
         - snippet:
@@ -215,7 +215,7 @@ academy:
             de rutas: el path resuelve dentro del sitio y por eso el
             200. La que importa es la del parámetro `ruta` — `../`
             repetido sale del directorio previsto y el 200 devuelve
-            1789 bytes de `/etc/shadow`. El tell no es el `../` solo:
+            1789 bytes de `/etc/shadow`. La pista no es el `../` solo:
             es traversal EN un parámetro con respuesta de contenido
             del sistema.
           junior:
@@ -226,7 +226,7 @@ academy:
               - "GET /descarga?ruta=../../../../etc/shadow  200  1789"
               - "GET /api/productos  200  3477"
             answer: 2
-          # Avanzado: el mismo caso, pero el tell `../` aparece CUATRO
+          # Avanzado: el mismo caso, pero la pista `../` aparece CUATRO
           # veces y ninguna en la misma posición que en el junior — el
           # que marcó la línea en junior no la reconoce acá a simple
           # vista.
@@ -264,8 +264,8 @@ academy:
           suspicious: [3]
           teach: |
             `/cfg?archivo=/etc/hostname` es una lectura de config
-            declarada: 118 bytes, un archivo chico y esperado. La del
-            `plantilla` es el mismo LFI de la u0 pero codificado:
+            esperada: 118 bytes, un archivo chico y esperado. La del
+            `plantilla` es el mismo LFI de la primera unidad pero codificado:
             `%2e%2e%2f` es `../`, así que sale tres niveles y llega a
             `/etc/shadow` — 1789 bytes de un archivo que la app nunca
             debería servir.
@@ -305,7 +305,7 @@ academy:
             hasta `/etc/shadow` (1789 bytes). Codificación no es
             ataque; el ataque es qué DECODIFICA a — un path del
             sistema. Por eso mirá el tamaño: 118 bytes de
-            `/etc/hostname` es config declarada, 1789 de shadow no.
+            `/etc/hostname` es config esperada, 1789 de shadow no.
 
     - id: sqli
       name: SQL Injection
@@ -368,12 +368,12 @@ academy:
             Sólo una línea rompe la consulta: `id=7'` deja la comilla
             colgando y la app revienta con `SQLSTATE` (500). Las demás
             con filas son legítimas — `orden=precio` ordena el listado
-            y `/api/productos` devuelve el catálogo completo. El tell
+            y `/api/productos` devuelve el catálogo completo. La pista
             no es "respuesta con filas": es una comilla sin cerrar que
             rompe el WHERE.
 
-        # Unidad: el tell son operadores SQL, pero dos líneas los
-        # usan de forma declarada (orden y filtro) y sólo una anula
+        # Unidad: la pista son operadores SQL, pero dos líneas los
+        # usan de forma esperada (orden y filtro) y sólo una anula
         # el WHERE.
         - snippet:
             - "10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas"
@@ -385,10 +385,10 @@ academy:
           suspicious: [2]
           teach: |
             `orden` y `estado` son parámetros que la app convierte en
-            `ORDER BY` y `WHERE` declarados: 24 y 9 filas son las que
+            `ORDER BY` y `WHERE` esperados: 24 y 9 filas son las que
             tocan. La del `id` cierra la comilla y agrega `OR '1'='1`:
             el WHERE original queda anulado y devuelve las 418 filas
-            de la tabla. El tell no es "hay comillas": es comillas
+            de la tabla. La pista no es "hay comillas": es comillas
             QUE CAMBIAN EL SENTIDO de la consulta.
           junior:
             question: "¿Qué parámetro delata la inyección?"
@@ -398,7 +398,7 @@ academy:
                       "desde=2026-01-01 (filtra por fecha)"]
             answer: 2
           # Avanzado: la maliciosa ni devuelve filas — revienta con
-          # stacktrace; los benignos siguen con SQL declarado detrás.
+          # stacktrace; los benignos siguen con SQL esperado detrás.
           adv_snippet:
             - "10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas"
             - "10.66.4.23  GET /api/inventario?limit=50  200  · 50 filas"
@@ -412,8 +412,8 @@ academy:
             Acá la maliciosa no devuelve filas: `buscar=cliente'`
             deja una comilla colgando y la app revienta con
             `SQLSTATE` (500). Las otras usan SQL por detrás de forma
-            declarada — `orden`, `limit`, `estado` — y devuelven lo
-            esperado. El tell se movió: ya no es "muchas filas", es
+            esperada — `orden`, `limit`, `estado` — y devuelven lo
+            esperado. La pista se movió: ya no es "muchas filas", es
             el 500 con stacktrace después de un parámetro con
             comilla.
 
@@ -431,7 +431,7 @@ academy:
           suspicious: [2]
           teach: |
             `%27` es una comilla codificada: decodificalo y queda
-            `id=5' OR '1'='1` — el mismo ataque de la u0, escrito
+            `id=5' OR '1'='1` — el mismo ataque de la primera unidad, escrito
             para pasar el filtro del proxy. `%20` es espacio,
             `%C3%A9` es acento en UTF-8 y `%3A%5C` es `:\` en una
             ruta de Windows: tráfico normal. Si decodificás el
@@ -480,7 +480,7 @@ academy:
             coma: la consulta se quedó esperando a propósito —
             `WAITFOR DELAY '0:0:8'` retarda la base y devuelve cuando
             el reloj se cumple. No hay filas que mostrar (blind
-            time-based): el tell es el retardo pedido en el
+            time-based): la pista es el retardo pedido en el
             parámetro, contra respuestas de milisegundos en todo lo
             demás.
           junior:
@@ -508,7 +508,7 @@ academy:
             `id=7%3BSLEEP(6)` responde 200 pero tarda 6.1 s y trae
             `SLEEP(6)` en el parámetro — el punto y coma separa la
             orden y 6.1 s ≈ los 6 pedidos: la BD ejecutó el retardo
-            pedido. El tell no es
+            pedido. La pista no es
             "tardó": es el retardo CALCULADO en el parámetro.
 
         # Unidad variante (round 6): UNION — la consulta ajena se pega
@@ -526,8 +526,8 @@ academy:
             `UNION SELECT` pega el resultado de otra consulta al de la
             original: 1 fila de la nota + 1 fila de `usuarios` = 2
             filas, y la segunda trae usuario y clave. El `--` comenta
-            el resto de la query para que no rompa la sintaxis. El
-            tell no es "una fila de más": es una consulta AJENA
+            el resto de la query para que no rompa la sintaxis. La
+            pista no es "una fila de más": es una consulta AJENA
             unida a la propia.
           junior:
             question: "¿Qué hace la consulta sospechosa?"
@@ -537,7 +537,7 @@ academy:
                       "Une el resultado de usuarios a la consulta original"]
             answer: 3
           # Avanzado: nadie pide datos todavía — sólo se cuenta
-          # columnas con ORDER BY numérico, contra el orden declarado.
+          # columnas con ORDER BY numérico, contra el orden esperado.
           adv_snippet:
             - "10.66.4.41  GET /api/notas?orden=titulo  200  · 14 filas"
             - "10.66.4.42  GET /api/perfil  200  · ok"
@@ -548,13 +548,13 @@ academy:
             - "10.66.4.41  GET /api/salud  200  · ok"
           adv_suspicious: [2]
           adv_teach: |
-            `orden=titulo` y `orden=fecha` son SQL declarado: la app
+            `orden=titulo` y `orden=fecha` son SQL esperado: la app
             los convierte en ORDER BY y devuelve las mismas 14 filas.
             `ORDER BY 4--` ordena por la CUARTA columna de una tabla
             que tiene 3: la BD revienta con `SQLSTATE` (500). Nadie
             ordena por un índice que no existe — es el atacante
             sondeando cuántas columnas podrá unir con UNION después.
-            El tell es el orden por número que falla.
+            La pista es el orden por número que falla.
 
     - id: webshell
       name: Web Shell
@@ -627,12 +627,12 @@ academy:
             - "10.66.4.23  POST /login  302  512"
           suspicious: [3]
           teach: |
-            `foto.jpg` y `respaldo.sql.gz` son subidas declaradas: 201
+            `foto.jpg` y `respaldo.sql.gz` son subidas esperadas: 201
             con el tamaño real del archivo guardado. La que importa
             es el POST a `panel.php` con `cmd=cat /etc/passwd` — un
             archivo de servidor en el directorio de uploads, un
             parámetro de comando y 1789 bytes de salida cruda (el
-            passwd). El tell no es "hubo un upload": es un `.php`
+            passwd). La pista no es "hubo un upload": es un `.php`
             que recibe comandos.
           junior:
             question: "¿Qué línea muestra una web shell?"
@@ -678,7 +678,7 @@ academy:
             tamaño real del archivo. `.index.php` vive en un path de
             caché, empieza con punto (oculto) y recibe `cmd=whoami`
             devolviendo 31 bytes de salida cruda — nadie sube un php
-            oculto a la caché para verlo. El tell no es "hay un php":
+            oculto a la caché para verlo. La pista no es "hay un php":
             es un php OCULTO que ejecuta comandos.
           junior:
             question: "¿Qué delata la web shell?"
@@ -703,7 +703,7 @@ academy:
             del sitio (GET, 842 bytes de HTML) — un php no es
             ataque. El que está en `/uploads/cache/`, oculto con
             punto y recibe `cmd=whoami` devolviendo 31 bytes de
-            terminal, sí. El tell se afinó: no es "aparece un php",
+            terminal, sí. La pista se afinó: no es "aparece un php",
             es "php en directorio de upload que EJECUTA un comando".
 
         # Unidad variante (round 6): la shell también se dispara por
@@ -723,7 +723,7 @@ academy:
             un GET a un `.php` de uploads con `cmd=uname -a` y 41
             bytes de salida: nadie pide uname en un enlace de una
             imagen. La shell se dispara desde el navegador con un
-            GET — alcanza con la URL. El tell no es el `.php`: es
+            GET — alcanza con la URL. La pista no es el `.php`: es
             `cmd=` en la query string.
           junior:
             question: "¿Qué muestra la petición fuera de lugar?"
@@ -748,7 +748,7 @@ academy:
             `categoria` y `pregunta` son nombres que la app espera y
             devuelven páginas completas (842, 3477 y 1204 bytes).
             `img.php?cmd=id` recibe `cmd` — el parámetro que EJECUTA —
-            y devuelve 37 bytes que no son HTML. El tell no es "php
+            y devuelve 37 bytes que no son HTML. La pista no es "php
             con query": es QUÉ parámetro llega y QUÉ devuelve la
             respuesta.
 
@@ -766,7 +766,7 @@ academy:
           teach: |
             `informe.pdf` sube con 201 y su tamaño: normal.
             `img.php.jpg` también devuelve 201 y 84210 bytes — un
-            upload no es ataque. El tell aparece en la siguiente
+            upload no es ataque. La pista aparece en la siguiente
             línea: ese mismo archivo recibe `cmd=cat /etc/hostname`
             y devuelve 52 bytes de salida cruda. La doble extensión
             es el disfraz (parece .jpg); lo que la delata es que
@@ -793,7 +793,7 @@ academy:
             El POST de `img.php.jpg` es sólo el upload: 201 y 84210
             bytes, igual que `foto.jpg` — todavía no ejecuta nada. La
             línea que importa es la 5: el MISMO archivo recibe
-            `cmd=id` y devuelve 37 bytes de terminal. El tell no es
+            `cmd=id` y devuelve 37 bytes de terminal. La pista no es
             la doble extensión (es el disfraz): es la ejecución
             posterior al upload. Sin ese GET, sólo sería un archivo
             raro guardado.
@@ -810,15 +810,24 @@ academy:
         sitio falso con forma del real. La víctima escribe su
         contraseña y ésta viaja al atacante.
       how_it_looks: |
-        Dominios typosquatting (letras cambiadas, guiones extra),
-        remitentes que no coinciden con el dominio real y un POST de
-        credenciales a un host que nunca fue el oficial. El FROM se
-        forja, pero el REPLY-TO delata al atacante: mirá a quién
-        responde el correo, no sólo quién lo envía. Con adjunto
-        malicioso, en el árbol de procesos Office no debió lanzar
-        powershell, cmd ni mshta — ni ocultar la ejecución con
-        `-w hidden` o `-enc`. En los correos, el 250 es la respuesta
-        normal del servidor: no es sospechoso.
+        - **Dominio**: el **typosquatting** es un dominio parecido al
+          real, con letras cambiadas o guiones de más (ej.:
+          `micros0ft.test`, con cero). Y un POST de credenciales a un
+          host que nunca fue el oficial.
+        - **Correo**: el `FROM` (quién dice que envía) se puede forjar;
+          el `REPLY-TO` (a dónde van tus respuestas) delata al
+          atacante (ej.: FROM `soporte@tienda.test`, REPLY-TO
+          `ayuda@gmail-libre.test`). En los registros de correo, el
+          `250` es la respuesta normal del servidor («recibido»): no
+          es sospechoso.
+        - **Procesos**, si hay adjunto malicioso: en el **árbol de
+          procesos** (quién lanzó a quién) Office no debió lanzar
+          powershell, cmd ni mshta, ni ocultar la ejecución con
+          `-w hidden` (ventana oculta) o `-enc` (comando codificado).
+          **Sysmon** es el programa de Microsoft que registra esos
+          procesos; su evento 1 es «se creó un proceso». `mshta.exe` es
+          un **LOLBin**: un programa legítimo de Windows que el atacante
+          usa a su favor (ej.: `certutil.exe` bajando un archivo).
       what_to_search: |
         Buscá dominios nuevos que parezcan oficiales y leé cada host
         hasta su dominio raíz: `login.app.evil-corp.test` termina en
@@ -858,7 +867,7 @@ academy:
             NO es el dominio de la empresa: un `-` de más y las
             credenciales viajan al atacante. Ojo con el 302 del final
             — ese POST al host oficial redirige a la app como corresponde.
-            El tell no es el 200 ni el método: es el HOST al que viajan
+            La pista no es el 200 ni el método: es el HOST al que viajan
             las credenciales.
 
         # Unidad: dominios nuevos legítimos (sede y proveedor) vs un
@@ -873,10 +882,10 @@ academy:
           suspicious: [2]
           teach: |
             `sede-sur.test` (subsede) y `proveedor-envios.test`
-            (proveedor) son dominios nuevos pero declarados: sólo
+            (proveedor) son dominios nuevos pero esperados: sólo
             sirven páginas (200 con contenido). La que importa es el
             POST de login a `app-facturacion.test` — un lookalike del
-            oficial que recibe credenciales con 63 bytes. El tell no es
+            oficial que recibe credenciales con 63 bytes. La pista no es
             "dominio nuevo": es dominio nuevo que RECIBE LOGIN.
           junior:
             question: "¿Cuál de estos dominios es un lookalike peligroso?"
@@ -900,7 +909,7 @@ academy:
             Los tres dominios nuevos parecen de la empresa, pero sólo
             uno recibe un POST de login: `app-facturacion.test` con 63
             bytes — el formulario de credenciales. `sede-sur` y
-            `proveedor-envios` sólo sirven páginas. El tell se movió:
+            `proveedor-envios` sólo sirven páginas. La pista se movió:
             no es el dominio en sí, es qué LE PASAN al dominio (login
             vs lectura).
 
@@ -917,16 +926,16 @@ academy:
           suspicious: [2]
           teach: |
             Leé el host de derecha a izquierda: `portal.sede-sur.test`
-            termina en `sede-sur.test` (la subsede, declarada) y
+            termina en `sede-sur.test` (la subsede, esperada) y
             `envios.proveedor.test` termina en `proveedor.test` (el
             proveedor). `login.app.evil-corp.test` termina en
             `evil-corp.test` — el dominio raíz es ajeno y ahí aterriza
-            el POST de login. El tell no es "subdominio largo": es el
+            el POST de login. La pista no es "subdominio largo": es el
             DOMINIO RAÍZ al final.
           junior:
             question: "¿Cuál es el dominio raíz que recibe la contraseña?"
-            options: ["sede-sur.test (la subsede declarada)",
-                      "proveedor.test (el proveedor declarado)",
+            options: ["sede-sur.test (la subsede esperada)",
+                      "proveedor.test (el proveedor esperado)",
                       "evil-corp.test (el dominio raíz del host)",
                       "app.test (el oficial)"]
             answer: 2
@@ -946,8 +955,8 @@ academy:
             (`app.test`) pero no termina ahí: seguí leyendo hasta el
             raíz — `evil-corp.test`. El navegador mandaría la
             contraseña a ese raíz. Los otros subdominios terminan en
-            dominios declarados (`sede-sur.test`, `proveedor.test`).
-            El tell se afinó: no es "tiene el nombre del oficial", es
+            dominios esperados (`sede-sur.test`, `proveedor.test`).
+            La pista se afinó: no es "tiene el nombre del oficial", es
             "el oficial está en medio y el RAÍZ es otro".
 
         # Unidad variante (round 6): el remitente se forja, pero el
@@ -965,7 +974,7 @@ academy:
             de la tienda. Lo que no miente fácil es el `REPLY-TO`: las
             respuestas van a `buzon-libre.test`, un buzón externo que
             nada tiene que ver con `tienda.test`. Si el correo fuera
-            del soporte real, respondería al mismo dominio. El tell
+            del soporte real, respondería al mismo dominio. La pista
             no es quién dice ser: es a dónde van las respuestas.
           junior:
             question: "¿Qué delata este correo?"
@@ -974,7 +983,7 @@ academy:
                       "El código 250 del servidor de correo",
                       "El Reply-To apunta a un buzón externo distinto del remitente"]
             answer: 3
-          # Avanzado: casi todos traen Reply-To — el tell es que el
+          # Avanzado: casi todos traen Reply-To — la pista es que el
           # dominio del que responde no coincide con el remitente.
           adv_snippet:
             - "10.66.4.61  SMTP  FROM:noreply@tienda.test  REPLY-TO:soporte@tienda.test  TO:colaborador@empresa.test  250"
@@ -990,7 +999,7 @@ academy:
             vendedor@proveedor, rrhh@empresa): alias legítimo. El de
             la línea 3 dice `FROM: facturacion@tienda.test` pero las
             respuestas caen en `mesa-ayuda@buzon-libre.test` —
-            dominios distintos. El tell no es "trae Reply-To" (casi
+            dominios distintos. La pista no es "trae Reply-To" (casi
             todos lo traen): es un Reply-To en un dominio que no
             coincide con el remitente.
 
@@ -1009,7 +1018,7 @@ academy:
             `formularios-web.test` no imita a nadie: es un form
             builder legítimo. Pero el login de la empresa no vive
             ahí — el POST con 63 bytes de credenciales cae en un
-            formulario de terceros armado con el logo. El tell ya no
+            formulario de terceros armado con el logo. La pista ya no
             es "parece la marca": es el LOGIN DE LA EMPRESA yendo a
             un servicio que jamás debió recibirlo.
           junior:
@@ -1035,7 +1044,7 @@ academy:
             oficial (302 y 204 esperados) y `proveedor-envios.test`
             sólo recibe un trackeo de envío. `formularios-web.test`
             recibe el POST de login con 63 bytes: no es un lookalike
-            — no imita a nadie — pero tampoco es el oficial. El tell
+            — no imita a nadie — pero tampoco es el oficial. La pista
             se movió: no es "dominio que parece la marca", es
             "destino que no debió recibir el login".
 
@@ -1073,7 +1082,7 @@ academy:
           adv_teach: |
             winword.exe lanza `cmd.exe /c whoami & ipconfig`: el docx
             pidió recon (quién sos y qué red tenés) a un intérprete.
-            El padre legítimo nunca debió lanzar cmd.exe — el tell no
+            El padre legítimo nunca debió lanzar cmd.exe — la pista no
             es el hijo raro, es el PADRE equivocado lanzándolo.
 
         - snippet:
@@ -1090,7 +1099,7 @@ academy:
             `-ep bypass` (salta la política de ejecución) y
             `-w hidden` (sin consola). Un documento de Office no
             debería lanzar PowerShell oculto. Las demás son procesos
-            normales de la máquina — el tell son el padre (Office) y
+            normales de la máquina — la pista son el padre (Office) y
             los flags, no el nombre.
           context: "Situación: un usuario abre un adjunto de correo."
           junior:
@@ -1121,9 +1130,15 @@ academy:
       mitre: T1557
       diagram: diagrams/aitm.svg
       what_it_is: |
-        Un intermediario se pone entre la víctima y el portal real:
-        copia el login, reenvía la contraseña y hasta el código MFA,
-        y se queda con la cookie de sesión ya autenticada.
+        **AiTM** (Adversary-in-the-Middle, «adversario en el medio»): un
+        intermediario se pone entre la víctima y el portal real, copia
+        el login, reenvía la contraseña y hasta el código **MFA** (la
+        autenticación multifactor: un segundo paso además de la
+        contraseña, ej.: el código de 6 dígitos del celular), y se
+        queda con la cookie de sesión ya autenticada. La **cookie de
+        sesión** es el permiso que el sitio te da tras el login para no
+        pedirte la clave en cada página: quien la tiene entra sin
+        clave ni MFA.
       how_it_looks: |
         Login exitoso desde una IP que no se veía, seguido de la
         misma cookie usada desde otro lugar. El dominio puede ser el
@@ -1171,10 +1186,10 @@ academy:
             de 10.66.4.44 es una sesión usada con "cookie reutilizada" SIN
             sign-in nuevo:
             alguien reenvió la sesión de la víctima a una IP que no
-            autenticó nada. El tell no es la IP nueva sola — es la
+            autenticó nada. La pista no es la IP nueva sola — es la
             cookie viajando sin login que la origina.
 
-        # Unidad: los 302 son el tell compartido — dos van al SSO
+        # Unidad: los 302 son la pista compartido — dos van al SSO
         # oficial y uno manda el navegador a un host externo.
         - snippet:
             - "10.66.4.21  GET /  302 → sso.test/login  0"
@@ -1189,7 +1204,7 @@ academy:
             (`sso.test`): el sitio redirige su propio login como
             corresponde. El del `/login` manda a
             `auth-proxy.evil-corp.test` — un host externo que no es
-            el SSO de la empresa. El tell no es "hay un 302": es
+            el SSO de la empresa. La pista no es "hay un 302": es
             HACIA DÓNDE lleva el 302.
           junior:
             question: "¿Qué delata el ataque?"
@@ -1214,9 +1229,9 @@ academy:
             (`docs.test`), `/login` redirige a `/panel` (relativo,
             dentro del sitio) y `/avisos` al SSO oficial. El de
             `/entrar` manda a `login-sso.evil-corp.test` — lleva el
-            nombre del SSO pero el dominio raíz es otro. El tell se
+            nombre del SSO pero el dominio raíz es otro. La pista se
             afinó: no es "redirige", es "redirige FUERA de los
-            dominios declarados".
+            dominios esperados".
 
         # Unidad exigente: el proxy copia el esquema de parámetros
         # del oficial; lo que cambia es el host del callback.
@@ -1235,7 +1250,7 @@ academy:
             bueno (`/salir` → SSO). La del `/step1` usa el MISMO
             esquema pero el callback apunta a
             `app-test.evil-corp.test` — los parámetros son el cebo;
-            el host del destino es la trampa. El tell no es el
+            el host del destino es la trampa. La pista no es el
             parámetro: es el DESTINO del redirect.
           junior:
             question: "¿Qué campo delata al proxy?"
@@ -1245,7 +1260,7 @@ academy:
                       "El 200 de la página /entrar"]
             answer: 2
           # Avanzado: el ataque lleva el mismo esquema de parámetros
-          # que las líneas benignas — el tell sigue siendo el host.
+          # que las líneas benignas — la pista sigue siendo el host.
           adv_snippet:
             - "10.66.4.31  GET /entrar?client=web&state=abc123  200  842"
             - "10.66.4.33  GET /api/prod?limit=50&page=2  200  3477"
@@ -1278,7 +1293,7 @@ academy:
             Todo el sistema emite tokens vía `sso.test`: el primero y
             el refresh. La línea 3 emite un token vía
             `auth.evil-corp.test` — el emisor no es el SSO de la
-            empresa. El tell no es que haya token (siempre los hay):
+            empresa. La pista no es que haya token (siempre los hay):
             es QUIÉN lo emite.
           junior:
             question: "¿Qué delata el registro?"
@@ -1303,7 +1318,7 @@ academy:
             el emisor oficial — con el mismo TTL. El de la línea 3
             emite `login-sso.evil-corp.test`: lleva el nombre del
             SSO pero el dominio raíz es otro. El TTL idéntico no lo
-            salva: el tell es el EMISOR del token, no su duración.
+            salva: la pista es el EMISOR del token, no su duración.
 
         # Unidad variante (round 6): el login del atacante con el
         # MFA de la víctima — la distancia no se cubre en 35 segundos.
@@ -1321,7 +1336,7 @@ academy:
             contraseña y el MFA que la víctima escribió, y el portal
             real creó una sesión para el atacante. A
             diferencia de la cookie reutilizada, acá hay un sign-in
-            NUEVO con MFA entero. El tell no es la IP nueva sola: es
+            NUEVO con MFA entero. La pista no es la IP nueva sola: es
             la DISTANCIA recorrida en minutos.
           junior:
             question: "¿Qué es imposible en este log?"
@@ -1345,8 +1360,8 @@ academy:
             El sign-in de 10.66.4.19 en MX sigue a los de
             10.66.4.12: mismo país, minutos después, con su MFA —
             normal. El de 10.66.4.77 dice BR 35 s después del
-            sign-out de MX: dos países en el tiempo de un café. El
-            tell no es "aparece una IP nueva": es la DIRECCIÓN y el
+            sign-out de MX: dos países en el tiempo de un café. La
+            pista no es "aparece una IP nueva": es la DIRECCIÓN y el
             TIEMPO juntos — salta frontera en segundos.
 
     - id: bruteforce
@@ -1357,9 +1372,12 @@ academy:
       mitre: T1110
       diagram: diagrams/bruteforce.svg
       what_it_is: |
-        El atacante prueba contraseñas una tras otra contra la misma
-        cuenta hasta que una entra. Sin lista de usuarios: paciencia
-        y velocidad.
+        **Fuerza bruta**: el atacante prueba contraseñas una tras otra
+        contra la misma cuenta hasta que una entra (ej.: 13 intentos a
+        `admin` en 10 segundos). El **spraying** prueba UNA contraseña
+        contra muchas cuentas (ej.: `Verano2026` contra 200 usuarios)
+        para no bloquear ninguna; el **credential stuffing** prueba
+        pares usuario/contraseña robados de otra filtración.
       how_it_looks: |
         Una ráfaga de fallos de autenticación del mismo usuario en
         pocos segundos y, al final de la ráfaga, un éxito. En
@@ -1397,7 +1415,7 @@ academy:
                       "Credential Stuffing", "Password Spraying"]
             answer: 1
           # Avanzado: un 401 de healthcheck compite con la ráfaga —
-          # el tell es la secuencia, no el 401 suelto.
+          # la pista es la secuencia, no el 401 suelto.
           adv_snippet:
             - "10.66.4.19  GET /api/perfil  200  1204"
             - "10.66.4.21  GET /api/salud  401  0"
@@ -1411,11 +1429,11 @@ academy:
             El 401 de `/api/salud` es un healthcheck sin credenciales:
             un solo intento, path fijo, sin cuenta. La ráfaga es otra
             cosa — mismo origen, puertos consecutivos, tres `Failed
-            password` de `admin` y un `Accepted` que cierra. El tell
+            password` de `admin` y un `Accepted` que cierra. La pista
             no es "hubo un 401": es la SECUENCIA de fallos de una
             cuenta que termina en éxito.
 
-        # Unidad: el tell son los 401 — unos son healthcheck y otros
+        # Unidad: la pista son los 401 — unos son healthcheck y otros
         # son la cuenta siendo atacada.
         - snippet:
             - "10.66.4.21  GET /api/salud  401  0"
@@ -1430,7 +1448,7 @@ academy:
             Los dos 401 de `/api/salud` son healthchecks: path fijo,
             sin cuenta, siempre iguales — los hace el monitor. La
             cadena de `ana` sí es ataque: dos `Failed password` en
-            puertos crecientes y un `Accepted` que entró. El tell no
+            puertos crecientes y un `Accepted` que entró. La pista no
             es el 401 suelto: es una cuenta con fallos seguidos que
             termina en un éxito.
           junior:
@@ -1455,7 +1473,7 @@ academy:
             Tres 401 idénticos en tres hosts: es monitoreo — path
             fijo, sin cuenta, mismo tamaño. La ráfaga de `ana` viene
             de UN origen con puertos crecientes y termina en
-            `Accepted`. El tell se movió: ya no es "hay 401", es
+            `Accepted`. La pista se movió: ya no es "hay 401", es
             "¿el 401 es de un healthcheck o de una cuenta con
             secuencia?".
 
@@ -1474,10 +1492,10 @@ academy:
             Los 401 de `/api/salud` siguen siendo healthchecks. Los
             fallos de `luis` y `mara` van lentos (minutos entre uno
             y otro) y desde orígenes distintos según la cuenta — no es
-            la ráfaga de la u0: es un ataque que prueba de a poco
+            la ráfaga de la primera unidad: es un ataque que prueba de a poco
             para pasar desapercibido. El `Accepted password` de
             `luis` (desde el mismo 10.66.4.52 de su fallo) confirma
-            que entró. El tell: lo lento NO es seguro — contá fallos
+            que entró. La pista: lo lento NO es seguro — contá fallos
             por cuenta en ventanas largas.
           junior:
             question: "¿Qué línea confirma que el intento lento entró?"
@@ -1503,7 +1521,7 @@ academy:
             la cuenta y con minutos de diferencia: el ataque esquiva
             el umbral de la ventana corta. Sólo el `Accepted` de
             `luis` (el mismo 10.66.4.52 de su fallo) prueba que la
-            contraseña entró. El tell se afinó: mirá minutos, no
+            contraseña entró. La pista se afinó: mirá minutos, no
             segundos.
 
         # Unidad variante (round 6): spraying — una contraseña para
@@ -1522,8 +1540,8 @@ academy:
             el mismo origen — eso no es olvido ni la prueba de una
             cuenta: es spraying, una contraseña para muchas cuentas.
             El `Accepted password for sofia` cierra: a esa cuenta,
-            que no había fallado, la contraseña sí le servía. El
-            tell no es "hubo fallos": es un bloque de cuentas
+            que no había fallado, la contraseña sí le servía. La
+            pista no es "hubo fallos": es un bloque de cuentas
             distintas cayendo juntas.
           junior:
             question: "¿Qué patrón muestra este registro?"
@@ -1547,7 +1565,7 @@ academy:
             `ana` y `luis` fallan en las líneas 1 y 2 y `tomas`
             ENTRA en la línea 3, mientras `mara` sigue fallando
             desde el mismo origen: una sola contraseña recorrió el
-            bloque de cuentas y a `tomas` le sirvió. El tell no es
+            bloque de cuentas y a `tomas` le sirvió. La pista no es
             el `Accepted` solo — es que la cuenta que entró convive
             con OTRAS cuentas cayendo en la misma ventana.
 
@@ -1569,7 +1587,7 @@ academy:
             origen. La
             línea 3 cambia de registro — `Failed password for
             carlos` es la primera cuenta REAL del atacante, con
-            contraseña que probar. El tell no es el fallo solo: es
+            contraseña que probar. La pista no es el fallo solo: es
             el CAMBIO de cuenta inventada a cuenta real.
           junior:
             question: "¿Qué marca el inicio del ataque real?"
@@ -1595,7 +1613,7 @@ academy:
             origen. El 401 de `/api/salud` es el healthcheck sin
             cuenta. La línea 5 es la primera que autentica una
             cuenta REAL — `carlos` existe y su contraseña se está
-            probando. El tell es el cambio de sondeo a ataque:
+            probando. La pista es el cambio de sondeo a ataque:
             `Invalid user` no autentica nada, `Failed password` sí.
 
     - id: c2
@@ -1606,12 +1624,15 @@ academy:
       mitre: T1071.001
       diagram: diagrams/c2.svg
       what_it_is: |
-        El malware instalado consulta a su dueño para recibir
-        órdenes: beaconing, con un período casi regular, a veces
-        escondido en DNS. La empresa lo ve como tráfico normal.
+        **C2** (command and control, «comando y control») es el
+        servidor del atacante al que el malware instalado le consulta
+        para recibir órdenes. Esa consulta repetida es el **beaconing**,
+        con un período casi regular, a veces escondido en DNS (la
+        «libreta» que traduce nombres como `app.test` a direcciones IP).
+        La empresa lo ve como tráfico normal.
       how_it_looks: |
         Mismo destino con intervalo casi constante — el tráfico
-        humano nunca es tan parejo. El jitter es cuánto varía ese
+        humano nunca es tan parejo. El **jitter** es cuánto varía ese
         intervalo a propósito: un beacon cada 60 s con 20% de jitter
         conecta cada 48 a 72 s (nunca exacto, siempre dentro de esa
         banda). 0% es un reloj, el caso fácil; los beacons reales
@@ -1624,9 +1645,12 @@ academy:
         conexión anterior al mismo destino y `jitter` la variación
         medida sobre toda la serie. Si el
         destino CAMBIA a cada ciclo con el mismo período — nombres
-        aleatorios generados — es DGA: el malware rota dominios para
-        esquivar el bloqueo. Si va por DNS: consultas largas y raras
-        a un dominio poco común.
+        aleatorios generados — es **DGA** (generación automática de
+        dominios, ej.: `x7k2q.test`, `p9m4z.test`): el malware rota
+        dominios para esquivar el bloqueo. Si va por DNS: consultas
+        largas y raras a un dominio poco común (DNS tunneling: datos
+        escondidos en el nombre consultado, ej.: `4f3a9b.evil.test` en
+        vez de `www.app.test`).
       what_to_search: |
         Medí el tiempo entre peticiones al mismo destino.
         Intervalos en una banda angosta durante horas = beacon, con
@@ -1655,7 +1679,7 @@ academy:
                       "Data Exfiltration", "Command and Control"]
             answer: 3
           # Avanzado: hay telemetría al MISMO destino del beacon —
-          # el tell es la regularidad, no el host.
+          # la pista es la regularidad, no el host.
           adv_snippet:
             - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
             - "GET /style.css → 10.66.4.19  200  · hace 4.2s"
@@ -1671,7 +1695,7 @@ academy:
             (17.3s, jitter 88%: los intervalos saltan): así se
             comporta una app real, no un reloj.
             El `POST /update` va al mismo host con 60.0s exactos y
-            jitter 0% — un reloj. El tell no es el destino: es la
+            jitter 0% — un reloj. La pista no es el destino: es la
             regularidad del intervalo.
 
         # Unidad: dos líneas al mismo destino — una es telemetría
@@ -1689,7 +1713,7 @@ academy:
             Dos `GET /telemetria` al mismo destino 10.66.4.42 con
             jitter muy alto (85% y 92%): intervalos que saltan,
             tráfico irregular. El `POST /checkin` va al MISMO destino pero con
-            45.0s exactos y jitter 0% — reloj, no persona. El tell no
+            45.0s exactos y jitter 0% — reloj, no persona. La pista no
             es el host ni el método: es la FORMA del intervalo.
           junior:
             question: "¿Qué distingue al beacon?"
@@ -1716,7 +1740,7 @@ academy:
             `POST /checkin` trae 52.4s con jitter 27%: no es un reloj
             perfecto, pero con una base de 45s ese jitter lo mueve
             entre ~33s y ~57s y nunca sale de esa banda — un beacon
-            que disimula. El destino quedó sin valor como tell —
+            que disimula. El destino quedó sin valor como pista —
             cuatro líneas lo comparten — y lo único que sobra es que
             su intervalo no se escapa de una banda angosta.
 
@@ -1736,7 +1760,7 @@ academy:
             10.66.4.19 con tiempos irregulares (4.2s y 12.4s). El
             que va a 10.66.4.66 — un host que sólo aparece para eso
             — con 60.0s exactos y jitter 0% es el C2 usando el mismo
-            nombre de archivo. El tell no es el path: es la
+            nombre de archivo. La pista no es el path: es la
             combinación de destino nuevo + intervalo exacto.
           junior:
             question: "¿Qué delata al C2?"
@@ -1760,8 +1784,8 @@ academy:
             `10.66.4.66` aparece DOS veces: `img/logo.png` con
             jitter 83% (irregular, sirve su estático y varía) y
             `style.css` con 60.0s exactos y jitter 0%. El host nuevo
-            por sí solo no es ataque — lo que sobra es el reloj. El
-            tell se afinó: hasta el mismo path delata recién cuando
+            por sí solo no es ataque — lo que sobra es el reloj. La
+            pista se afinó: hasta el mismo path delata recién cuando
             su intervalo no se mueve.
 
         # Unidad variante (round 6): túnel DNS — los datos viajan en
@@ -1780,8 +1804,8 @@ academy:
             (`www`, `api`, `mail`) y miden 26-30 bytes. El de la
             línea 3 es una cadena de 32 caracteres hex sin
             significado que apunta a `evil-corp.test`: el malware
-            esconde los datos en el nombre de la consulta DNS. El
-            tell no es el destino del DNS — es el NOMBRE consultado:
+            esconde los datos en el nombre de la consulta DNS. La
+            pista no es el destino del DNS — es el NOMBRE consultado:
             largo y que nadie tipearía.
           junior:
             question: "¿Qué delata el túnel DNS?"
@@ -1806,7 +1830,7 @@ academy:
             claro (`www`, `api`, `mail`, `vpn`) de 24-30 bytes y una
             petición web normal. La línea 3 consulta
             `7f3a9c2e1b58d4f6a0c3e9b72d5f1a84.evil-corp.test`: 58
-            bytes de hex sin significado. El tell no es "hay DNS"
+            bytes de hex sin significado. La pista no es "hay DNS"
             (siempre los hay): es un nombre que nadie tipearía.
 
         # Unidad variante (round 6): DGA — el dominio cambia y el
@@ -1849,8 +1873,8 @@ academy:
             Tres líneas llevan `/update` con 60.0s exactos y jitter
             0% hacia `r8m3kq0x`, `t5d9wz2n` y `h6j1vcl4`: la misma
             petición a tres dominios que no significan nada — el
-            host nuevo por sí solo no delata (u2), pero que NACEN Y
-            MUEREN con el mismo reloj sí. El tell es el patrón: el
+            host nuevo por sí solo no delata (la tercera unidad), pero que NACEN Y
+            MUEREN con el mismo reloj sí. La pista es el patrón: el
             nombre cambia cada 60 segundos y el intervalo, nunca.
 
         # Round 7 (2026-11-24): árbol de procesos — el junior elige
@@ -1867,7 +1891,7 @@ academy:
             La línea 1: rundll32.exe ejecuta código vía `javascript:` —
             un LOLbin. explorer.exe (el gestor de archivos) jamás lanza
             rundll32 con javascript. Las líneas 3 y 5 son arranques de
-            sistema; el tell es el hijo raro bajo un padre inocente.
+            sistema; la pista es el hijo raro bajo un padre inocente.
           context: "Situación: algo raro se ejecuta en la máquina sin que el usuario lo pida."
           junior:
             question: "¿Cuál de estas líneas muestra al hijo ejecutándose?"
@@ -1887,7 +1911,7 @@ academy:
             svchost.exe —servicio de Windows— lanza
             `cmd.exe /c net user … /add`: crea una cuenta local desde
             un servicio. Ningún servicio legítimo crea usuarios así;
-            el tell es el PADRE (un servicio) lanzando un intérprete
+            la pista es el PADRE (un servicio) lanzando un intérprete
             con un comando de administración.
 
         - snippet:
@@ -1923,7 +1947,7 @@ academy:
             chrome.exe lanza powershell.exe: drive-by — el navegador
             ejecutó código descargado de la web. Chrome nunca debe
             lanzar powershell; sus hijos legítimos son otros
-            renderers. El tell es el padre (navegador) y el hijo
+            renderers. La pista es el padre (navegador) y el hijo
             (intérprete de scripts).
 
     - id: exfil
@@ -1934,7 +1958,8 @@ academy:
       mitre: T1567
       diagram: diagrams/exfil.svg
       what_it_is: |
-        Después de robar, los datos salen del perímetro:
+        Después de robar, los datos salen del **perímetro** (el borde de
+        la red de la empresa: lo que lo cruza sale de tu control):
         empaquetados, renombrados para disfrazarlos y subidos a un
         servicio que el atacante controla.
       how_it_looks: |
@@ -1943,7 +1968,9 @@ academy:
         de cientos de megabytes. Los mismos datos también salen en
         trozos: archivos del mismo tamaño que hay que sumar, y el
         mismo tamaño repetido muchas veces al día disfrazado de
-        tráfico normal.
+        tráfico normal. En las líneas de práctica, `sal` es tráfico
+        que sale de tu red, `ent` el que entra, y `443` el puerto de
+        HTTPS.
       what_to_search: |
         Top de bytes salientes por destino y hora. Un destino sin
         historial con gigabytes = investigar, y leé cada host hasta
@@ -1983,12 +2010,12 @@ academy:
           adv_suspicious: [2]
           adv_teach: |
             El respaldo de 210MB y la sync de 96MB van a destinos
-            declarados (`backup.test`, `sync.test`) en su horario:
+            esperados (`backup.test`, `sync.test`) en su horario:
             volumen grande solo no es ataque. La de 480MB va a un
-            host SIN historial a las 03:14. El tell no es el tamaño:
+            host SIN historial a las 03:14. La pista no es el tamaño:
             es tamaño + destino nuevo + hora rara, los tres juntos.
 
-        # Unidad: el tell son los destinos — dos grandes declarados
+        # Unidad: la pista son los destinos — dos grandes esperados
         # y uno sin historial a deshoras.
         - snippet:
             - "sal 443 → backup.test  350MB  · 02:00  · respaldo"
@@ -2002,9 +2029,9 @@ academy:
           teach: |
             Los 350MB y 190MB van a `backup.test` con horario de
             respaldo y los 88MB a `sync.test` en hora laboral:
-            grandes, pero declarados. La de 480MB va a 10.66.9.44 —
+            grandes, pero esperados. La de 480MB va a 10.66.9.44 —
             un destino que no aparece en el historial — a las 03:22.
-            El tell no es el bytes: es EL DESTINO.
+            La pista no es el bytes: es EL DESTINO.
           junior:
             question: "¿Qué convierte el gran volumen en ataque?"
             options: ["Que backup.test reciba 350MB de madrugada",
@@ -2027,7 +2054,7 @@ academy:
             Hay cuatro líneas grandes: dos respaldos a `backup.test`
             (02:00 y 02:03) y dos syncs a `sync.test` — destinos con
             historial y horario propio. La de 10.66.9.44 es la única
-            sin historial y a deshoras. El tell se movió: el tamaño
+            sin historial y a deshoras. La pista se movió: el tamaño
             quedó empatado; lo que decide es a DÓNDE va.
 
         # Unidad exigente: la exfiltración va en chunks chicos hacia
@@ -2042,11 +2069,11 @@ academy:
             - "sal 80 → app.test  2MB  · 14:33  · normal"
           suspicious: [2]
           teach: |
-            Los grandes van a dominios declarados (`backup.test`,
+            Los grandes van a dominios esperados (`backup.test`,
             `sync.test`). La sospechosa pesa sólo 14MB — parecen
             normales — pero son 48 chunks que suman ~672MB a las
             03:31, y el host es `sync.test` EN MEDIO de otro dominio:
-            el raíz es `mirror-host.test`. El tell no es el tamaño
+            el raíz es `mirror-host.test`. La pista no es el tamaño
             ni el nombre: es el dominio RAÍZ + la suma de los chunks.
           junior:
             question: "¿Qué delata la línea de los chunks?"
@@ -2055,7 +2082,7 @@ academy:
                       "El respaldo de 210MB de backup.test",
                       "El 3MB que entra desde app.test"]
             answer: 1
-          # Avanzado: los benignos siguen grandes y declarados; la
+          # Avanzado: los benignos siguen grandes y esperados; la
           # sospechosa chica se disfraza del sync oficial.
           adv_snippet:
             - "sal 443 → app.test  12MB  · 14:22  · normal"
@@ -2068,10 +2095,10 @@ academy:
           adv_suspicious: [2]
           adv_teach: |
             Dos respaldos y un sync a sus dominios — grandes y
-            declarados. La de 14MB parece la más chica de todas, pero
+            esperados. La de 14MB parece la más chica de todas, pero
             son 48 chunks (~672MB en total) a las 03:31 y su host
             lleva `sync.test` en medio: seguí leyendo hasta el raíz
-            (`mirror-host.test`). El tell se afinó: leé el dominio
+            (`mirror-host.test`). La pista se afinó: leé el dominio
             entero y SUMÁ los chunks antes de descartar.
 
         # Unidad variante (round 6): la fuga sale por el canal de las
@@ -2088,7 +2115,7 @@ academy:
             Las salidas por el puerto 25 pesan KB y salen en horario
             de envío — newsletters y alertas de sistema. La línea 3
             usa el MISMO canal con 22MB y un `.zip` a las 23:47: una
-            lista de difusión no adjunta una base. El tell no es el
+            lista de difusión no adjunta una base. La pista no es el
             canal (el correo de la empresa suele salir por su relay,
             puerto 25 o 587): es el VOLUMEN y el
             adjunto dentro de él, a deshoras.
@@ -2114,9 +2141,9 @@ academy:
             Los dos correos benignos (2KB y 4KB) son el canal
             natural de las alertas: chicos y en horario. El respaldo
             de 210MB es más grande, pero va por 443 a su destino
-            declarado en su hora. La línea 4 combina los tres: 22MB
-            + `.zip` + 23:47 por el MISMO canal que las alertas. El
-            tell no es "por 25" ni "es grande" (el respaldo es más):
+            esperado en su hora. La línea 4 combina los tres: 22MB
+            + `.zip` + 23:47 por el MISMO canal que las alertas. La
+            pista no es "por 25" ni "es grande" (el respaldo es más):
             es grande DENTRO del correo y a deshoras.
 
         # Unidad variante (round 6): low & slow — cada envío parece
@@ -2134,13 +2161,13 @@ academy:
             tráfico normal. La línea 5 pesa sólo 2MB — parece la
             sync de siempre — pero dice "12ª hoy": doce envíos del
             MISMO tamaño en un día a un destino que sincroniza una
-            vez por la mañana. El tell no es el bytes de la línea:
+            vez por la mañana. La pista no es el bytes de la línea:
             es la CUÁNTA VEZ se repite el mismo envío.
           junior:
             question: "¿Qué convierte este 2MB en exfiltración?"
             options: ["Que sea la 12ª vez que sube el mismo tamaño hoy",
                       "Que vaya por el puerto 443",
-                      "Que sync.test esté declarado",
+                      "Que sync.test esté esperado",
                       "Que pese menos que el respaldo"]
             answer: 0
           # Avanzado: la sync real de la mañana y un respaldo
@@ -2160,7 +2187,7 @@ academy:
             respaldo 210MB en su horario: picos únicos, tamaño
             distinto cada vez. Las líneas 5 y 7 pesan 2MB IGUALES y
             van "11ª" y "12ª" en el mismo día — nadie sincroniza
-            doce veces con el mismo contenido. El tell no es el
+            doce veces con el mismo contenido. La pista no es el
             tamaño (empata con el normal): es la REPETICIÓN sin
             variación hacia el mismo destino.
 
@@ -2173,7 +2200,8 @@ academy:
       diagram: diagrams/mfa-fatigue.svg
       what_it_is: |
         Con la contraseña ya en mano, el atacante dispara desafíos
-        MFA sin parar. La víctima rechaza nueve, y al décimo —
+        MFA sin parar: cada uno es un **push**, el aviso «¿Aprobar
+        inicio de sesión?» en el celular. La víctima rechaza nueve, y al décimo —
         cansada— aprueba. El segundo factor queda salteado.
       how_it_looks: |
         Ráfaga de desafíos MFA denegados en minutos, seguida de una
@@ -2206,7 +2234,7 @@ academy:
                       "MFA Fatigue", "Credential Stuffing"]
             answer: 2
           # Avanzado: un push normal de la mañana compite con la
-          # ráfaga — el tell son los denegados previos.
+          # ráfaga — la pista son los denegados previos.
           adv_snippet:
             - "MFA approved · l.vega@empresa.test · 09:14 (1er intento)"
             - "MFA denied · l.vega@empresa.test · 14:02 (×3)"
@@ -2220,7 +2248,7 @@ academy:
             El approved de 09:14 es un login normal: primer intento,
             sin denegados previos. La secuencia de las 14:02-14:05
             son tres minutos de denegados (×3 cada uno) y el approved "tras 9
-            denegados" con sign-in desde IP nueva. El tell no es el
+            denegados" con sign-in desde IP nueva. La pista no es el
             approved: son los DENEGADOS PREVIOS en la misma ventana.
 
         # Unidad: pushes legítimos a primera compiten con la ráfaga
@@ -2239,8 +2267,8 @@ academy:
             — primer intento, hora laboral, login normal. El denied
             de 10:12 es un rechazo suelto: la víctima no reconoció
             el push y listo. La ráfaga 14:02-14:03 seguida de
-            approved "tras 6 denegados" e IP nueva sí es fatigue. El
-            tell no es "hay denegados": es DENEGADOS EN RÁFAGA +
+            approved "tras 6 denegados" e IP nueva sí es fatigue. La
+            pista no es "hay denegados": es DENEGADOS EN RÁFAGA +
             aprobación inmediata.
           junior:
             question: "¿Qué distingue al ataque?"
@@ -2265,7 +2293,7 @@ academy:
             (m.rios) y un denied esporádico de 10:12. La secuencia
             de l.vega es otra cosa — seis denegados (×2) en tres
             minutos consecutivos, approved "tras 6 denegados" y sign-in
-            desde IP nueva. El tell es la SECUENCIA completa, no
+            desde IP nueva. La pista es la SECUENCIA completa, no
             ninguna línea suelta.
 
         # Unidad exigente: el ataque va lento — denegados repartidos
@@ -2285,7 +2313,7 @@ academy:
             repartidos en horas para no saltar la ventana corta. El
             approved de 16:02 dice "tras 5 denegados repartidos" y
             llega el sign-in desde IP nueva: el atacante insistió
-            todo el día hasta que cedió. El tell: ventana LARGA
+            todo el día hasta que cedió. La pista: ventana LARGA
             también cuenta — contá por cuenta, no por minuto.
           junior:
             question: "¿Por qué este ataque pasa desapercibido?"
@@ -2310,7 +2338,7 @@ academy:
             legítimo (primer intento). La historia sigue siendo de
             l.vega: cinco denegados repartidos entre 09:12 y 14:33,
             approved "tras 5 denegados repartidos" y sign-in IP nueva
-            — y hasta p.sosa rechaza uno sin consecuencias. El tell
+            — y hasta p.sosa rechaza uno sin consecuencias. La pista
             se afinó: agrupá POR CUENTA a lo largo del día, no por
             ventana de minutos.
 
@@ -2329,7 +2357,7 @@ academy:
             m.rios y p.sosa no usan la app a la vez ni rechazan
             juntas — alguien está repartiendo el mismo empujón a
             todo el equipo. A las 10:13-10:15 la ráfaga se
-            concentra en l.vega y cede. El tell no es la ráfaga de
+            concentra en l.vega y cede. La pista no es la ráfaga de
             una cuenta: es DENEGADOS DE CUENTAS DISTINTAS en la
             misma ventana.
           junior:
@@ -2355,7 +2383,7 @@ academy:
             10:12 suelto sería ruido (no reconoció un push y listo).
             Pero cae en el MISMO minuto que el denied de p.sosa: son
             DOS cuentas distintas en un minuto, y la tercera
-            (l.vega) empieza a la siguiente. El tell no es el
+            (l.vega) empieza a la siguiente. La pista no es el
             approved de 09:31 ni un denied suelto: es la
             CONCENTRACIÓN de cuentas distintas en la misma ventana.
 
@@ -2375,7 +2403,7 @@ academy:
             después del approved apresurado aparece un método MFA
             NUEVO con un número que la víctima no registró. El
             atacante asegura la cuenta para volver sin depender del
-            empujón. El tell no es el approved: es el CAMBIO DE
+            empujón. La pista no es el approved: es el CAMBIO DE
             MÉTODO inmediatamente después.
           junior:
             question: "¿Qué confirma que el ataque siguió tras el approved?"
@@ -2399,8 +2427,8 @@ academy:
             m.rios también agregó un método — pero dos minutos tras
             un approved A PRIMERA, con una app que ella instaló y
             sin denegados: alta propia. El de l.vega llega tras 6
-            denegados y desde la sesión que entró con IP nueva. El
-            tell no es "se agregó un método" (cambiar de celular es
+            denegados y desde la sesión que entró con IP nueva. La
+            pista no es "se agregó un método" (cambiar de celular es
             normal): es DESPUÉS DE QUÉ y desde qué sesión.
 
     - id: cred-dump
@@ -2411,10 +2439,11 @@ academy:
       mitre: T1003.001
       diagram: diagrams/cred-dump.svg
       what_it_is: |
-        Una herramienta de volcado extrae la memoria de `lsass.exe`,
-        donde Windows guarda credenciales. Sysmon es el registro de
-        eventos de Windows que traza procesos y accesos (el ID 10 =
-        acceso a memoria). Un hash es la contraseña
+        Una herramienta de volcado extrae la memoria de `lsass.exe`, el
+        proceso de Windows que guarda quién inició sesión y con qué
+        credencial: volcarlo es llevarse las claves de todos los que
+        entraron. Sysmon registra esos accesos (el ID 10 = acceso a
+        memoria de otro proceso). Un hash es la contraseña
         convertida en huella: con él se autentica sin saberla, y
         así sigue el movimiento lateral — de máquina en máquina
         con esas credenciales.
@@ -2480,10 +2509,10 @@ academy:
             alcanza para condenar. `volcador.exe` corre desde
             `C:\Users\Public`, no está en la lista de procesos que
             abren lsass en la red y pide `0x1010` (incluye leer
-            memoria). El tell no es "alguien leyó lsass" — es QUIÉN
+            memoria). La pista no es "alguien leyó lsass" — es QUIÉN
             lo leyó: ¿está en tu lista de procesos conocidos?
 
-        # Unidad: el tell son los lectores — dos conocidos vs uno que
+        # Unidad: la pista son los lectores — dos conocidos vs uno que
         # no está en la lista, con ruta fuera de las carpetas del sistema.
         - snippet:
             - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
@@ -2527,7 +2556,7 @@ academy:
             `Program Files`, y el antivirus y el EDR piden `0x1410`
             (incluye leer memoria). El permiso quedó empatado y ya no
             distingue nada: el único fuera de esas carpetas y de la
-            lista de conocidos sigue siendo `kbgdumper.exe`. El tell
+            lista de conocidos sigue siendo `kbgdumper.exe`. La pista
             se movió: filtrá por QUIÉN (ruta y lista de conocidos),
             no por el permiso.
 
@@ -2549,7 +2578,7 @@ academy:
             `0x1fffff` (todos los permisos) sobre lsass, y corre desde
             `C:\ProgramData`, fuera de `Program Files` y de
             `System32`: es volcado de credenciales con el nombre
-            disfrazado. El tell no es el acceso: es QUIÉN lo pide
+            disfrazado. La pista no es el acceso: es QUIÉN lo pide
             (una ruta que no está en tu lista de conocidos) detrás de
             un nombre de herramienta.
           junior:
@@ -2576,10 +2605,10 @@ academy:
             memoria. `auditool.exe` imita el nombre de una
             herramienta, pero no está en la lista de procesos
             conocidos y corre desde `C:\ProgramData` pidiendo
-            `0x1fffff`. El tell se afinó: ni el nombre de herramienta
+            `0x1fffff`. La pista se afinó: ni el nombre de herramienta
             ni el permiso alcanzan solos — queda QUIÉN es.
 
-        # Unidad variante (round 6): el tell ya no es quién lee
+        # Unidad variante (round 6): la pista ya no es quién lee
         # lsass — es QUÉ archivo se crea y DÓNDE cae el volcado.
         - snippet:
             - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2601.dmp · 256KB'
@@ -2595,7 +2624,7 @@ academy:
             `C:\Windows\Minidump` con tamaños de KB y `cache.bin` es
             caché de la app. `C:\Temp\lsass.dmp` pesa 84MB y está en
             Temp: es el volcado COMPLETO de la memoria de lsass, la
-            que guarda las contraseñas. El tell no es "se creó un
+            que guarda las contraseñas. La pista no es "se creó un
             .dmp": es QUÉ proceso volcó, DÓNDE y de cuánto.
           junior:
             question: "¿Qué delata esta creación de archivo?"
@@ -2619,7 +2648,7 @@ academy:
             Los dos dumps de Minidump (256KB y 384KB) son cortes de
             procesos caídos: misma carpeta de Windows, tamaños de
             KB. El de Temp pesa 84MB — un orden de magnitud más —
-            en una carpeta donde nadie depura. El tell no es "hay
+            en una carpeta donde nadie depura. La pista no es "hay
             dumps" (siempre los hay): es el TAMAÑO y la UBICACIÓN
             del volcado de lsass.
 
@@ -2644,7 +2673,7 @@ academy:
             Windows 10 1803 viene apagado por defecto: los archivos
             aparecen en 0 KB o no aparecen, salvo que alguien active
             `EnablePeriodicBackup`.) La línea 3 vuelca el MISMO SAM a
-            `C:\Temp`: destino que nadie legítimo usa. El tell no es
+            `C:\Temp`: destino que nadie legítimo usa. La pista no es
             "existe una copia del SAM": es el DESTINO. Con el
             respaldo apagado, cualquier `SAM` o `SYSTEM` creado fuera
             de `System32\config` ya es sospechoso de por sí.
@@ -2671,6 +2700,6 @@ academy:
             respaldo: las copias del respaldo del registro (cuando
             está activado), con sus nombres y rutas. La línea 5
             vuelca el MISMO SAM a C:\Temp — igual tamaño, fuera de
-            lugar. El tell no es "hay una copia del SAM" (con el
+            lugar. La pista no es "hay una copia del SAM" (con el
             respaldo activo, la hay): es el DESTINO. Temp no es donde
             Windows respalda nada.
