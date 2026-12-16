@@ -40,6 +40,7 @@ from pathlib import Path
 import yaml
 
 import sigma_steps  # noqa: E402  (training/: jueces de Práctica Sigma)
+import text_match  # noqa: E402  (training/: corrección por palabras clave)
 
 YAML_PATH = Path(__file__).resolve().parent / "mixed-exercises.yaml"
 
@@ -461,21 +462,44 @@ def grade_lines(item, line):
             "teach": item.get("teach") or ""}
 
 
+def _texto_visible(item):
+    """
+    Lo que el alumno ya tiene a la vista en un ejercicio de texto: título,
+    contexto, enunciado, correo y log. Una clave que está ahí no suma
+    (text_match): copiar el enunciado no aprueba.
+    """
+    partes = [item.get("title"), item.get("context"),
+              (item.get("advanced") or {}).get("question")]
+    correo = item.get("email")
+    if isinstance(correo, dict):
+        partes += list(correo.values())
+    log = item.get("log")
+    if isinstance(log, list):
+        partes += log
+    return "\n".join(str(p) for p in partes if p)
+
+
 def grade_text(item, text):
     """
     Corrige el modo AVANZADO sin opciones (escenario y phishing):
     grupos de palabras clave — cada grupo es una lista de sinónimos
     (se acepta cualquiera) y se exigen TODOS los grupos.
-    Case-insensitive y sin acentos (_norm). KISS: sin LLM, testeable.
+
+    Semántica de `text_match` (la misma de los exámenes): minúsculas y
+    sin acentos, la clave matchea al inicio de una palabra (`conten`
+    matchea "contención"; `ir` ya no matchea "dirección"), y una clave que
+    ya aparece en el texto visible del ejercicio no suma. KISS: sin LLM,
+    testeable.
     """
     if not isinstance(text, str) or not text.strip():
         raise ValueError("text debe ser una respuesta no vacía (str).")
     grupos = ((item.get("advanced") or {}).get("answer")) or []
     if not isinstance(grupos, list) or not grupos:
         raise ValueError("el ejercicio no tiene respuesta por grupos.")
-    t = _norm(text)
-    correct = all(any(_norm(w) in t for w in g) for g in grupos)
-    return {"correct": correct, "teach": item.get("teach") or ""}
+    alcanzados, _ = text_match.grupos_alcanzados(
+        text, grupos, visible=_texto_visible(item))
+    return {"correct": alcanzados == len(grupos),
+            "teach": item.get("teach") or ""}
 
 
 # ── Práctica Sigma: grade_rule / grade_decision (spec B6 §7) ────────────

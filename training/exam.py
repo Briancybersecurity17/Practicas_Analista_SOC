@@ -22,6 +22,7 @@ from pathlib import Path
 import yaml
 
 import sigma_steps
+import text_match
 import track
 
 # Los siete bloques del camino, en el orden en que se rinden, y el
@@ -37,9 +38,20 @@ KINDS = ("mc", "query", "text", "rule")
 # Preguntas por módulo: diez. La mezcla la declara cada bloque: la
 # estándar es 4 opción múltiple + 4 query + 2 escritura libre, y B6
 # cambia a 3 + 3 + 2 rule + 2 (spec B6 §6, D7).
+#
+# Tres bloques se apartan de la estándar porque lo que enseñan no es
+# sintaxis (revisión didáctica A-01, A-23): B0 es orientación y no enseñó
+# ni `where` (8 mc + 2 text, sin queries); B4 es criterio y B5 es
+# decisión, así que dejan sólo las 2 queries que revelan información
+# (alcance, quién lanzó a quién) y ganan preguntas de situación.
 PER_MODULE = 10
 MEZCLA_DEFAULT = {"mc": 4, "query": 4, "text": 2}
-MEZCLA = {"B6": {"mc": 3, "query": 3, "rule": 2, "text": 2}}
+MEZCLA = {
+    "B0": {"mc": 8, "text": 2},
+    "B4": {"mc": 6, "query": 2, "text": 2},
+    "B5": {"mc": 6, "query": 2, "text": 2},
+    "B6": {"mc": 3, "query": 3, "rule": 2, "text": 2},
+}
 
 # Umbral de aprobación. Módulo: 7 de 10. Final: 49 de 70 abren el
 # camino, 63 de 70 dan la distinción (los porcentajes 70/90 intactos).
@@ -58,6 +70,7 @@ CLAVE_PRINCIPAL = {"mc": "question", "query": "task", "text": "task",
                    "rule": "task"}
 
 BANK = Path(__file__).resolve().parent / "exam-bank.yaml"
+BLOCKS_YAML = Path(__file__).resolve().parent / "blocks.yaml"
 
 
 def load_bank(path=None):
@@ -69,6 +82,31 @@ def load_bank(path=None):
     """
     destino = Path(path) if path else BANK
     return yaml.safe_load(destino.read_text(encoding="utf-8"))
+
+
+def fichas():
+    """
+    Las fichas del camino: `{id: {"title", "block", "text"}}`.
+
+    Sale de blocks.yaml (una sola fuente): el título es lo que el alumno
+    ve en el camino, y `block` es el bloque donde la ficha aparece, que
+    es lo que dice desde qué examen se la puede mencionar. `text` es el
+    cuerpo + el takeaway, para los tests de alineación.
+    """
+    doc = yaml.safe_load(BLOCKS_YAML.read_text(encoding="utf-8")) or {}
+    cartas = {c["id"]: c for c in doc.get("cards") or []}
+    salida = {}
+    for b in doc.get("blocks") or []:
+        for it in b.get("items") or []:
+            if it.get("kind") == "card" and it.get("id") in cartas:
+                c = cartas[it["id"]]
+                salida[c["id"]] = {
+                    "title": c.get("title") or c["id"],
+                    "block": b["id"],
+                    "text": (c.get("body") or "") + "\n"
+                            + (c.get("takeaway") or ""),
+                }
+    return salida
 
 
 def validate(bank=None):
@@ -351,6 +389,9 @@ def _corrige(q, value, engine):
         "module": q.get("module"),
         "type": tipo,
         "why": q.get("why") or "",
+        # A-38: qué fichas repasar, por TÍTULO (el id interno no le dice
+        # nada al alumno). Se resuelve contra blocks.yaml al corregir.
+        "review": _titulos(q.get("ficha")),
     }
 
     if tipo == "mc":
@@ -364,6 +405,10 @@ def _corrige(q, value, engine):
                     ok=elegido is not None and elegido == q.get("answer"))
     elif tipo == "query":
         item.update(_corrige_query(q, value, engine))
+        # Una solución en el lenguaje que el alumno rindió (KQL o SPL):
+        # se muestra recién al corregir, igual que el `why`.
+        stack = getattr(engine, "stack", "kql")
+        item["model"] = str((q.get("solution") or {}).get(stack) or "").strip()
     elif tipo == "text":
         item.update(_corrige_texto(q, value))
     elif tipo == "rule":
@@ -375,6 +420,17 @@ def _corrige(q, value, engine):
                     problems=[f"tipo de pregunta desconocido: {tipo!r}"])
 
     return item
+
+
+def _titulos(ids):
+    """Los títulos de las fichas `ids`; un id que no existe no rompe nada."""
+    if not ids:
+        return []
+    try:
+        todas = fichas()
+    except (OSError, yaml.YAMLError):
+        return []
+    return [todas[i]["title"] for i in ids if i in todas]
 
 
 def _corrige_query(q, value, engine):
@@ -409,22 +465,33 @@ def _corrige_texto(q, value):
     Cuenta GRUPOS de sinónimos alcanzados, no palabras sueltas: si la
     respuesta dice "scope", el grupo ["alcance", "scope"] cuenta uno.
 
-    Mayúsculas y acentos no importan (todo se compara en minúsculas).
+    Usa `text_match` (la misma semántica que los ejercicios mixtos):
+    mayúsculas y acentos no importan, una clave matchea al inicio de una
+    palabra, y una clave que ya está en el enunciado no suma — copiar la
+    pregunta no aprueba (A-05).
+
+    Si no aprobó, `missing` trae una frase por cada idea que faltó, la que
+    el banco escribió como pista (`hints`, una por grupo): sin dar la
+    respuesta palabra por palabra.
     """
-    texto = ("" if value is None else str(value)).lower()
     keywords = q.get("keywords") or []
-    hits = sum(1 for grupo in keywords
-               if any(str(k).lower() in texto for k in grupo))
+    hits, faltaron = text_match.grupos_alcanzados(
+        value, keywords, visible=q.get("task") or "")
 
     # Nunca 0: sin grupos declarados no se podría aprobar de pedo.
     min_hits = q.get("min_hits") or ceil(len(keywords) / 2) or 1
+    ok = hits >= min_hits
 
+    hints = q.get("hints") or []
     return {
         "your": value,
         "model": "",
-        "ok": hits >= min_hits,
+        "ok": ok,
         "hits": hits,
         "min_hits": min_hits,
+        "missing": ([] if ok else
+                    [hints[i] for i in faltaron
+                     if i < len(hints) and hints[i]]),
     }
 
 
@@ -518,6 +585,8 @@ def _valide_pregunta(bloque, q, vistos):
         # pregunta corrige pero no enseña.
         problemas.append(f"{qid}: falta why")
 
+    problemas += _valide_ficha(bloque, qid, q)
+
     if "scaffold" in q:
         # El andamiaje revela pistas y en un examen no las hay.
         problemas.append(f"{qid}: una pregunta de examen no puede traer scaffold")
@@ -543,12 +612,51 @@ def _valide_mc(qid, q):
     return problemas
 
 
+def _valide_ficha(bloque, qid, q):
+    """
+    `ficha`: qué fichas repasa el alumno si falla (A-38), por id.
+
+    Tiene que existir y ser de ESTE bloque o de uno anterior: mandar a
+    repasar una ficha que el alumno todavía no vio es mandarlo a un lugar
+    donde no estuvo.
+    """
+    ids = q.get("ficha")
+    if not isinstance(ids, list) or not ids \
+            or any(not isinstance(i, str) or not i for i in ids):
+        return [f"{qid}: falta ficha (lista de ids de las fichas que se "
+                f"repasan si la respuesta falla)"]
+    try:
+        todas = fichas()
+    except (OSError, yaml.YAMLError) as e:
+        return [f"{qid}: no se pudo leer blocks.yaml para validar ficha ({e})"]
+    problemas = []
+    for i in ids:
+        f = todas.get(i)
+        if f is None:
+            problemas.append(
+                f"{qid}: la ficha {i!r} no existe (o no está en ningún "
+                f"bloque de blocks.yaml)")
+        elif bloque in BLOCKS and BLOCKS.index(f["block"]) > BLOCKS.index(bloque):
+            problemas.append(
+                f"{qid}: la ficha {i} es de {f['block']}, después del "
+                f"examen de {bloque}: no se puede mandar a repasar algo "
+                f"que todavía no se vio")
+    return problemas
+
+
 def _valide_query(qid, q):
-    """task + un expect que el motor entiende, y jamás scaffold."""
+    """task + un expect que el motor entiende + solución en los dos stacks."""
     problemas = []
     if not q.get("task"):
         problemas.append(f"{qid}: una query necesita task")
     problemas += _valide_expect(qid, q.get("expect"))
+    sol = q.get("solution")
+    if not isinstance(sol, dict) or any(
+            not isinstance(sol.get(s), str) or not sol[s].strip()
+            for s in ("kql", "spl")):
+        problemas.append(
+            f"{qid}: la query necesita solution con kql y spl (se muestra "
+            f"al corregir, en el lenguaje del alumno)")
     return problemas
 
 
@@ -640,6 +748,8 @@ def _valide_text(qid, q):
     if any(not isinstance(g, list) or not g for g in keywords):
         problemas.append(f"{qid}: keywords con grupos vacios")
 
+    problemas += _valide_hints(qid, q)
+
     min_hits = q.get("min_hits")
     if min_hits is None:
         return problemas
@@ -650,6 +760,33 @@ def _valide_text(qid, q):
             f"{qid}: min_hits {min_hits} sobre {len(keywords)} grupos")
     elif min_hits < 1:
         problemas.append(f"{qid}: min_hits {min_hits} debe ser al menos 1")
+    return problemas
+
+
+def _valide_hints(qid, q):
+    """
+    `hints`: una frase por grupo de `keywords`, en el mismo orden. Es lo
+    que se muestra cuando falta esa idea. Y ningún grupo puede estar
+    hecho sólo de palabras del enunciado: `text_match` no las cuenta, así
+    que nadie podría alcanzarlo (el enunciado de la variante también).
+    """
+    keywords = q.get("keywords")
+    problemas = []
+    hints = q.get("hints")
+    if not isinstance(hints, list) or len(hints) != len(keywords) \
+            or any(not isinstance(h, str) or not h.strip() for h in hints):
+        problemas.append(
+            f"{qid}: hints tiene que ser una frase por grupo de keywords "
+            f"({len(keywords)} grupos)")
+    for texto in (q.get("task"), (q.get("variant") or {}).get("task")):
+        if not texto:
+            continue
+        for n, grupo in enumerate(keywords, 1):
+            if isinstance(grupo, list) and grupo \
+                    and not text_match.grupo_alcanzable(grupo, texto):
+                problemas.append(
+                    f"{qid}: el grupo {n} de keywords repite el enunciado "
+                    f"y nadie podría alcanzarlo")
     return problemas
 
 

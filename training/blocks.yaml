@@ -126,14 +126,14 @@ blocks:
     title: Pivotear
     question: ¿Cómo conecto dos fuentes de datos?
     teaches: |
-      `join` para correlacionar, `bin()` para agrupar por ventanas de tiempo y
-      ver beaconing, `dcount()` para contar distintos.
+      `bin()` para agrupar por ventanas de tiempo y ver beaconing, `join`
+      para correlacionar, `dcount()` para contar distintos.
     note: |
       Éste es el umbral de L2. Un L1 responde la alerta que le llegó; un L2
       pregunta "¿qué más pasó alrededor?", y eso se hace pivoteando.
     items:
-      - { kind: card,     id: C-join }
       - { kind: card,     id: C-bin }
+      - { kind: card,     id: C-join }
       - { kind: card,     id: C-distintos }
       - { kind: exercise, id: T2-1 }
       - { kind: exercise, id: T2-2 }
@@ -168,6 +168,7 @@ blocks:
       sigo" suele valer más que una certeza que llega 40 minutos tarde.
     items:
       - { kind: card,       id: C-evidencia }
+      - { kind: card,       id: C-matriz }
       - { kind: drill,      id: D-01 }
       - { kind: drill,      id: D-02 }
       - { kind: drill,      id: D-03 }
@@ -236,9 +237,9 @@ blocks:
       regla parece perfecta.
     items:
       - { kind: card,     id: C-sigma-que }
+      - { kind: card,     id: C-sigma-anatomia }
       - { kind: rule,     id: SX-01 }
       - { kind: rule,     id: SX-02 }
-      - { kind: card,     id: C-sigma-anatomia }
       - { kind: rule,     id: SX-03 }
       - { kind: rule,     id: SX-04 }
       - { kind: card,     id: C-sigma-ciclo }
@@ -301,8 +302,12 @@ cards:
   - id: C-tablas
     title: Las tablas de este laboratorio
     body: |
-      Este simulador tiene cinco tipos de evento de endpoint. Cómo se llaman
-      depende del stack, y por eso los ejercicios existen en los dos:
+      Este simulador usa dos lenguajes de consulta, y los ejercicios existen
+      en los dos: **KQL** (el de Microsoft: Defender, Sentinel) y **SPL**
+      (el de Splunk). Los eventos salen de los **endpoints** (las PCs y
+      servidores de la organización), donde **Sysmon** —un programa
+      gratuito de Microsoft— anota cada proceso, conexión y archivo. Hay
+      cinco tipos de evento de endpoint, y cada lenguaje los llama distinto:
 
       | Qué pasó | KQL (Defender) | SPL (Splunk) |
       |---|---|---|
@@ -314,8 +319,9 @@ cards:
 
       Mirá la tercera fila. **Defender no tiene una tabla de DNS**: las
       consultas viven dentro de `DeviceNetworkEvents`. Splunk sí tiene un
-      sourcetype propio. Es la diferencia entre stacks que más errores de
-      conteo causa — y tiene su propio ejercicio al final del bloque.
+      **sourcetype** propio (el nombre con que Splunk rotula cada tipo de
+      evento, como `Sysmon:DnsQuery`). Es la diferencia que más errores de
+      conteo causa, y tiene su ejercicio al final del bloque.
 
       Y tres tablas más que vas a ver en los ejercicios de Kerberos y M365,
       del bloque 1 en adelante. Estas viven en Sentinel, no en Defender:
@@ -326,16 +332,13 @@ cards:
       | Alguien inició sesión en Entra ID | `AADNonInteractiveUserSignInLogs` | `azure:monitor:aad` |
       | Se hizo una operación de buzón (Exchange) | `OfficeActivity` | `o365:management:activity` |
 
-      Una aclaración sobre la columna de Splunk: acá cada tipo tiene su
-      sourcetype porque el nombre dice qué contiene, que es cómodo para
-      aprender. En un Splunk real con el add-on oficial de Sysmon, el
-      sourcetype suele ser uno solo
-      (`XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`) y el tipo de
-      evento se distingue por `EventCode` (1=proceso, 3=red, 11=archivo,
-      13=registro, 22=DNS). Si alguna vez escribís SPL en un SOC, preguntá
-      cómo está indexado Sysmon antes de asumir el nombre del sourcetype.
-      El detalle de cada tipo Sysmon —qué campos trae y qué significa
-      cada uno— está en ◆ Referencias → Windows → Sysmon.
+      Ojo con la columna de Splunk: un Splunk real con el add-on de Sysmon
+      suele tener un solo sourcetype
+      (`XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`) y distingue
+      el tipo por `EventCode` (1=proceso, 3=red, 11=archivo, 13=registro,
+      22=DNS). Antes de escribir SPL en un SOC, preguntá cómo está
+      indexado. Los campos de cada tipo Sysmon están en ◆ Referencias →
+      Windows → Sysmon.
     takeaway: Cinco tablas de endpoint y tres de identidad/cloud. DNS no tiene tabla propia en Defender; las columnas de todas, en ◆ Referencias → Campos del lab.
 
   - id: C-evento
@@ -415,6 +418,11 @@ cards:
       es una decisión defendible. Aislarlo por un supuesto es una decisión que
       no vas a poder justificar cuando te pregunten.
 
+      Aislar es una forma de **contener**: cortar el daño sin borrar
+      evidencia. Son reversibles aislar el host de la red, deshabilitar la
+      cuenta o bloquear la IP. Reinstalar el equipo también corta el daño,
+      pero perdés el rastro.
+
       La regla práctica al escribir: si no podés señalar la fila, no es
       evidencia. Decilo igual, pero decilo como lo que es.
 
@@ -427,6 +435,43 @@ cards:
       Referencias → Arquitectura de telemetría muestra de dónde sale
       cada log y por qué suele faltar.
     takeaway: Si no podés señalar la fila que lo prueba, no es evidencia. Escribilo como inferencia.
+
+  - id: C-matriz
+    title: La matriz de acción — confianza y precisión
+    body: |
+      Ante una señal, la **matriz de acción** te dice cuánta fuerza usar.
+      Se estima con dos preguntas:
+
+      - **Confianza**: ¿es real? Cuán seguro estás de que es malicioso.
+        Alta: lo ves pasar o lo confirman varias fuentes (el EDR muestra
+        comandos corriendo ahora mismo en un equipo). Baja: una pista
+        débil y sola (un único log raro).
+      - **Precisión**: si actuás sobre esta señal, ¿cuánto benigno te
+        llevás puesto? Alta: apunta casi solo a lo malicioso (el dominio
+        de una campaña de phishing ya confirmada). Baja: lo malicioso
+        viene mezclado con mucho legítimo (bloquear el puerto 443 de
+        salida frena el malware y también toda la navegación).
+
+      Con las dos estimaciones, la acción sale sola:
+
+      | Confianza | Precisión | Qué hacés |
+      |---|---|---|
+      | alta | alta | **bloquear y cazar**: cortás el indicador y buscás lo mismo en el resto del entorno |
+      | alta | baja | **contener y escalar**: aislás el activo puntual y avisás a **IR** (el equipo de respuesta a incidentes); no aplicás un control amplio |
+      | media | alta | **alertar y cazar**: dejás una alerta y buscás cuántos casos hay |
+      | baja | cualquiera | **vigilar y enriquecer**: juntás contexto antes de actuar |
+
+      Los niveles del medio mezclan: cuanto menos seguro y menos exacto,
+      más suave la acción.
+
+      La regla que ordena todo: control fuerte con evidencia débil es
+      riesgo alto de cortar algo legítimo. Bloquear con confianza baja es
+      el error que más cuesta, porque tirar producción por un falso
+      positivo te quita la credibilidad que necesitás para bloquear la
+      próxima vez. Y hay dos excepciones: con un adversario activo en la
+      red, o con credenciales comprometidas, no bloqueás: contenés y
+      escalás.
+    takeaway: Confianza = ¿es real? Precisión = ¿cuánto benigno arrastro si actúo? Con las dos, la acción sale sola; control fuerte con evidencia débil es el error caro.
 
   - id: C-alcance
     title: Alcance — investigar no es comprometido
@@ -461,8 +506,8 @@ cards:
   - id: C-escalar
     title: Cuándo escalar, y qué no alcanza
     body: |
-      Escalar a respuesta a incidentes no es pedir ayuda porque el caso es
-      difícil. Es transferir una decisión que no te corresponde tomar.
+      Escalar a respuesta a incidentes (IR) no es pedir ayuda porque el caso
+      es difícil. Es transferir una decisión que no te corresponde tomar.
 
       **Dispara escalado:**
 
@@ -487,13 +532,17 @@ cards:
         verificado. Un caso así se resuelve, no se escala.
       - Que haya mucho volumen. Cientos de alertas idénticas de una misma
         fuente suelen ser una regla mal afinada, no un incidente — eso se
-        arregla con tuning, no escalando. El volumen *se siente* como
+        arregla con tuning (ajustar la regla para que deje de saltar con
+        lo normal), no escalando. El volumen *se siente* como
         gravedad y no lo es.
 
       Un disparador más, aparte de los de arriba: **que el runbook lo diga.**
-      En un SOC con SLA hay escalados que no se deciden con criterio, están
-      en la matriz de severidad del contrato o en el playbook — "DC
-      comprometido → escalar, siempre" es procedimiento, no criterio. El
+      El **runbook** es el procedimiento escrito del SOC: qué hacer ante
+      cada tipo de caso. En un SOC con SLA (tiempos de respuesta pactados
+      con el cliente) hay escalados que no se deciden con criterio, están
+      en la matriz de severidad del contrato o en el playbook — "controlador
+      de dominio comprometido → escalar, siempre" es procedimiento, no
+      criterio. El
       criterio de esta ficha es para lo que el runbook no cubre, que suele
       ser la mayoría de los casos interesantes, pero no todos. Preguntá cuál
       es tu runbook el primer día.
@@ -662,10 +711,20 @@ cards:
       | contiene | `⟨campo⟩ contains "valor"` | `⟨campo⟩="*valor*"` |
       | empieza por | `⟨campo⟩ startswith "valor"` | `⟨campo⟩="valor*"` |
       | termina en | `⟨campo⟩ endswith "valor"` | `⟨campo⟩="*valor"` |
+      | negar | `⟨campo⟩ != "valor"` o `not(⟨condición⟩)` | `⟨campo⟩!="valor"` |
+      | las dos a la vez (`and`) | `⟨cond1⟩ and ⟨cond2⟩` | las dos en la búsqueda, separadas por espacio |
+      | alguna de las dos (`or`) | `⟨cond1⟩ or ⟨cond2⟩` | `OR` en un Splunk real; este lab no lo corre |
 
       **En KQL** el filtro va después del `|`. **En SPL** va en la búsqueda
       base, sin operador: `index=endpoint ⟨campo⟩="valor"`. Los wildcards
       (`*`) hacen de `contains`.
+
+      Combinar es pedir cosas distintas. "PowerShell **y** que NO lo
+      haya corrido `usuario.demo`":
+      `⟨campo⟩ contains "powershell" and ⟨otro⟩ != "usuario.demo"`.
+      "Una cuenta **o** la otra":
+      `⟨campo⟩ == "ana" or ⟨campo⟩ == "luis"`. Si mezclás `and` con
+      `or`, usá paréntesis.
 
       Tres detalles que cuestan intentos:
 
@@ -824,8 +883,9 @@ cards:
     body: |
       Una simulación es lo que llega en un turno: una situación con
       varias alertas a la vez y nada que te diga qué hacer. A la
-      izquierda hay MÁS pasos de los que necesitás; a la derecha,
-      cuatro casilleros.
+      izquierda hay MÁS pasos de los que necesitás, cada uno un **chip**
+      (una tarjeta que movés a un casillero); a la derecha, cuatro
+      casilleros.
 
       - **Elegís 4 de 8.** Descartar es parte del criterio: la lista
         trae pasos de más — tardíos, irrelevantes, o directamente
@@ -852,8 +912,9 @@ cards:
       preguntas:
 
       1. **¿Dónde está el daño ahora?** Si algo está pasando en este
-         minuto, primero va lo que frena el daño — contener es la
-         acción reversible y barata. Después se investiga.
+         minuto, primero va lo que frena el daño — contener (cortar el
+         daño sin borrar evidencia) es la acción reversible y barata.
+         Después se investiga.
       2. **¿Qué me falta saber para actuar?** El paso que REVELA
          información va antes que el que ACTÚA: actuar sin saber qué
          corrió o cómo entró es tirar a ciegas, y a veces corta el
@@ -896,32 +957,49 @@ cards:
   - id: C-sigma-anatomia
     title: Anatomía de una regla
     body: |
-      Una regla tiene secciones obligatorias y opcionales:
+      Una regla es un texto YAML con pocas secciones. La más chica que
+      funciona (lo que sigue a cada `#` la explica):
 
-      - **Obligatorias**: `title` (qué detecta, en una frase),
-        `logsource` (`category` + `product`: qué telemetría necesita)
-        y `detection`, con al menos una selección de campos y una
-        `condition` que la combina (`condition: parent and child`).
-      - **Opcionales pero importantes**: `falsepositives` (qué
-        actividad legítima podría dispararla — se documenta de
-        entrada, no después de que alguien se queje) y `level`
-        (informational/low/medium/high/critical, para priorizar).
+      ```yaml
+      title: Enumeración de privilegios con whoami  # qué detecta, en una frase
+      logsource:             # de qué telemetría salen los eventos
+        category: process_creation
+        product: windows
+      detection:
+        selection:           # una selección: campos y valores
+          Image|endswith: '\whoami.exe'
+          CommandLine|contains:   # tras el | va un modificador
+            - '/priv'
+            - '/all'
+        condition: selection     # cómo se combinan las selecciones
+      falsepositives:        # qué actividad legítima podría dispararla
+        - Un administrador revisando sus propios permisos
+      level: low             # para priorizar (de informational a critical)
+      ```
 
-      Dentro de una selección, los campos llevan **modificadores**
-      después del pipe:
+      **Obligatorias**: `title`, `logsource` (`category` + `product`) y
+      `detection`, con al menos una selección y una `condition` que las
+      combina (`condition: parent and child`). **Opcionales pero
+      importantes**: `falsepositives` — se documenta de entrada, no
+      después de que alguien se queje — y `level`.
 
-      | Modificador | Qué hace |
-      |---|---|
-      | `contains` | el valor aparece en cualquier parte del campo |
-      | `startswith` / `endswith` | el valor está al principio o al final |
-      | `all` | la lista entera tiene que cumplirse |
-      | `re` | expresión regular |
+      Los **modificadores** van después del pipe, y cada uno con un
+      ejemplo:
 
-      Nuestro compilador soporta esos cinco y las condiciones con
-      `and`, `or`, `not`, paréntesis, `1 of filtro_*` y `all of`.
-      Cualquier otro modificador **falla con un error explícito** que
-      nombra el problema — nunca se traduce en silencio a algo
-      distinto de lo que pediste.
+      - `contains`: el valor aparece en cualquier parte del campo.
+        `CommandLine|contains: 'whoami'`.
+      - `startswith` / `endswith`: está al principio o al final.
+        `Image|endswith: '\cmd.exe'`.
+      - `all`: tienen que estar todos los de la lista; sin `all`, alcanza
+        con uno. `CommandLine|contains|all: ['-enc', '-nop']` exige las
+        dos cosas.
+      - `re`: expresión regular. `CommandLine|re: 'whoami\s+/priv'`.
+
+      El compilador soporta esos cinco y las condiciones con `and`, `or`,
+      `not`, paréntesis, `1 of filtro_*` y `all of`. Cualquier otro
+      modificador **falla con un error explícito** que nombra el
+      problema — nunca se traduce en silencio a algo distinto de lo que
+      pediste.
     takeaway: "Obligatorias: title, logsource, detection con condition. Modificadores: contains, startswith, endswith, all, re — lo demás es error explícito, no traducción silenciosa."
 
   - id: C-sigma-ciclo
@@ -929,7 +1007,13 @@ cards:
     body: |
       Escribir la regla es la parte fácil. Que no genere cientos de
       falsos positivos el lunes a la mañana es la parte que se
-      entrena, y se entrena con un ciclo de tres pasos que se repite:
+      entrena, y se entrena con un ciclo de tres pasos que se repite. Dos
+      siglas que vas a leer todo el tiempo: un **TP** (verdadero
+      positivo) es cuando la regla salta y había ataque — 3 TP contra el
+      dataset del incidente es que detectó las 3 ejecuciones. Un **FP**
+      (falso positivo) es cuando salta y era actividad normal — 40 FP son
+      40 alertas sobre trabajo legítimo de oficina. Cada ejercicio fija un
+      **límite de FP** que tolera (casi siempre 0).
 
       1. **Escribir** la regla a partir de la técnica que querés
          detectar — casi siempre empieza amplia, sobre el
@@ -945,6 +1029,13 @@ cards:
       Después se vuelve a medir — el ciclo no termina en una vuelta.
       Endurecer de más introduce falsos negativos: si la regla dejó de
       detectar el ataque, retrocedé un paso.
+
+      **Si una regla que andaba dejó de saltar**, el orden es el mismo
+      ciclo: primero medila contra el ataque (si el TP cayó, perdiste
+      cobertura), después contra el benigno (si el FP subió, hay ruido
+      nuevo) y recién al final mirá el entorno —¿cambió la versión de un
+      programa, un hábito, la forma de loguear?—. Medir primero separa el
+      síntoma de la causa; adivinar, no.
 
       El error más común es saltarse el paso 2 o hacerlo solo contra
       el ataque: una regla que "nunca se probó fallar" pasó la prueba
