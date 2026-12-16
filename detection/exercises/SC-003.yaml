@@ -11,21 +11,29 @@
 #
 # El ciclo: escribir → probar (ejecución doble) → endurecer → re-medir.
 
+# `task` y `hints` los entrega la pestaña Regla (/api/rule/task y
+# /api/rule/hint) MIENTRAS EL CASO ESTÁ ABIERTO: no pueden nombrar la
+# técnica, el host, la cuenta ni el valor que el analista tiene que
+# descubrir investigando; remiten a "lo que identificaste". Mismo esquema
+# en los seis (task + 3 hints). Pista 3: apunta, no entrega la regla.
+
 scenario: SC-003
 title: Detectar el downgrade a RC4 sin ahogarse en las excepciones
 
-briefing: |
-  Ya investigaste SC-003. Ahora escribí una regla Sigma sobre el 4769 que
-  habría marcado el pedido sospechoso sin depender de la correlación que
-  disparó la alerta.
+task: |
+  Ya investigaste este caso. Escribí una regla Sigma que habría marcado el
+  pedido sospechoso que identificaste, mirando UN solo evento y sin
+  depender de lo que disparó la alerta. La pregunta es: ¿qué tiene de
+  anómalo ese evento, mirado solo?
 
   Tu regla se mide dos veces:
-    · contra el dataset del escenario                 → true positives
-    · contra 7 días del log de Seguridad del DC sano  → falsos positivos
+    · contra el dataset del caso         → verdaderos positivos (TP)
+    · contra 7 días de actividad normal  → falsos positivos (FP)
 
-  Este motor mide reglas de un solo evento: no puede contar "cuántos
-  servicios distintos en 10 minutos". Eso es otra capa (ver la lección al
-  final). Acá la pregunta es: ¿qué tiene de anómalo UN ticket, mirado solo?
+  Una regla con muchos FP no se despliega: nadie la mira al tercer día.
+  El `logsource.category` lo elegís vos, según la fuente en la que viste la
+  actividad (si elegís una que no existe en este lab, el error te lista las
+  disponibles).
 
 target:
   chain_event: evt-0002
@@ -34,21 +42,26 @@ target:
     normalmente recibe AES (downgrade dentro de la ráfaga)
   attck: [T1558.003]
 
-# Pistas progresivas — no dan la regla
+# Pistas progresivas (a pedido, de a una) — apuntan, no dan la regla
 hints:
   - level: 1
     text: |
-      ¿Qué valor de TicketEncryptionType es RC4? ¿Y qué Status tiene un
-      ticket que el DC efectivamente emitió?
+      Abrí el evento sospechoso de tu investigación y mirá sus campos de a
+      uno: ¿cuáles dicen QUÉ se pidió y cuáles dicen CÓMO se resolvió el
+      pedido (parámetros de seguridad, resultado)? Varios valores son códigos
+      en hexadecimal: su significado está en la documentación del Event ID,
+      en Microsoft Learn (buscá el ID del evento que viste).
   - level: 2
     text: |
-      Medí "todo 4769 con RC4" y mirá de dónde vienen los FP. ¿Es una cuenta
-      que recibe RC4 SIEMPRE, todos los días, desde muchos usuarios?
+      Medí la condición más simple que se te ocurra y mirá de dónde vienen
+      los FP. ¿Es una cuenta que produce esto SIEMPRE, todos los días, para
+      muchos usuarios distintos? Si es así, es comportamiento normal del
+      entorno, no un ataque.
   - level: 3
     text: |
-      Una excepción documentada es línea base escrita a mano. Excluila por
-      nombre exacto — y después pensá qué le pasa a tu regla si el atacante
-      elige justo esa cuenta.
+      Una excepción documentada es línea base escrita a mano: se excluye por
+      nombre exacto. Después pensá qué le pasa a tu regla si el atacante elige
+      justo esa cuenta, y qué pasa el día que IT la migra.
 
 # ── Regla de referencia ───────────────────────────────────────────────
 reference_rule: |

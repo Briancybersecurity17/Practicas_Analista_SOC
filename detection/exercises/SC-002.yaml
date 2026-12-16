@@ -10,20 +10,32 @@
 #
 # El ciclo: escribir → probar (ejecución doble) → endurecer → re-medir.
 
+# `task` y `hints` los entrega la pestaña Regla (/api/rule/task y
+# /api/rule/hint) MIENTRAS EL CASO ESTÁ ABIERTO: no pueden nombrar la
+# técnica, el host, la cuenta ni el valor que el analista tiene que
+# descubrir investigando; remiten a "lo que identificaste". Mismo esquema
+# en los seis (task + 3 hints). Pista 3: apunta, no entrega la regla.
+
 scenario: SC-002
 title: Detectar el web shell por el proceso que lo delata
 
-briefing: |
-  Ya investigaste SC-002. Ahora el objetivo es que la próxima vez no dependa
-  de que el EDR tenga una regla buena: escribí una regla Sigma que habría
-  detectado los comandos que el atacante ejecutó a través del servidor web.
+task: |
+  Ya investigaste este caso. Ahora el objetivo es que la próxima vez no
+  dependa de que el EDR tenga una regla buena: escribí una regla Sigma que
+  habría detectado lo que el atacante ejecutó, sin nombrar hosts ni
+  usuarios del caso.
 
   Tu regla se mide dos veces:
-    · contra el dataset del escenario          → true positives
-    · contra 7 días de un servidor Linux sano  → falsos positivos
+    · contra el dataset del caso         → verdaderos positivos (TP)
+    · contra 7 días de actividad normal  → falsos positivos (FP)
 
-  Ojo: en ese servidor sano el proceso PHP también lanza un shell, todos
-  los días, por una razón legítima. Una regla que no lo distinga no se
+  Una regla con muchos FP no se despliega: nadie la mira al tercer día.
+  El `logsource.category` lo elegís vos, según la fuente en la que viste la
+  actividad (si elegís una que no existe en este lab, el error te lista las
+  disponibles).
+
+  Ojo: en la actividad normal hay algo legítimo que se parece a lo que
+  encontraste, y pasa todos los días. Una regla que no lo distinga no se
   despliega.
 
 target:
@@ -33,21 +45,25 @@ target:
     distintos de la invocación de sendmail de PHP mail()
   attck: [T1505.003, T1059.004]
 
-# Pistas progresivas — no dan la regla
+# Pistas progresivas (a pedido, de a una) — apuntan, no dan la regla
 hints:
   - level: 1
     text: |
-      ¿Cómo se llama EXACTAMENTE el binario padre en este servidor? Mirá el
-      campo de la ruta del padre, no el nombre que esperás que tenga.
+      ¿Cómo se llama EXACTAMENTE el proceso padre en este entorno? Mirá el
+      campo de la ruta del padre en los eventos de tu investigación, no el
+      nombre que esperás que tenga: una condición con el nombre equivocado no
+      matchea ni el ataque ni lo legítimo.
   - level: 2
     text: |
-      Medí "php-fpm lanza un shell" y mirá de dónde vienen los FP. ¿Qué hace
-      ese comando legítimo? ¿Por qué lo lanza PHP y no un humano?
+      Medí la regla más simple (solo el padre) y mirá de dónde vienen los
+      FP. ¿Qué hace ese comando legítimo? ¿Quién lo lanza: una persona, o la
+      propia aplicación a propósito?
   - level: 3
     text: |
-      Para sacar el FP tenés dos caminos: excluir todo lo que "contenga"
-      sendmail, o excluir solo la línea de comandos EXACTA que PHP usa.
-      Pensá cuál de los dos le deja una puerta al atacante.
+      Para sacar ese FP tenés dos caminos: excluir todo lo que "contenga" la
+      palabra del comando legítimo, o excluir solo la línea de comandos EXACTA
+      que usa la aplicación. Pensá cuál de los dos le deja una puerta abierta
+      al atacante.
 
 # ── Regla de referencia ───────────────────────────────────────────────
 reference_rule: |

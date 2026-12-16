@@ -8,19 +8,54 @@
 # Números de la lección MEDIDOS con engine/sigma/measure.py (KQL y SPL dan
 # lo mismo), no asumidos: engine/sigma/test_reference_rules.py los fija.
 
+# `task` y `hints` los entrega la pestaña Regla (/api/rule/task y
+# /api/rule/hint) MIENTRAS EL CASO ESTÁ ABIERTO: no pueden nombrar la
+# técnica, el host, la cuenta ni el valor que el analista tiene que
+# descubrir investigando; remiten a "lo que identificaste". Mismo esquema
+# en los seis (task + 3 hints). Pista 3: apunta, no entrega la regla.
+
 id: DET-SC-004
 scenario: SC-004
 title: Regla de bandeja que esconde correo
 
 task: |
-  Escribí una regla Sigma sobre la auditoría de Exchange Online
-  (logsource category: mailbox_audit) que detecte una regla de bandeja
-  creada o modificada para ESCONDER correo — sin alertar por cada regla
-  que la gente crea para ordenar su buzón.
+  Ya investigaste este caso. Escribí una regla Sigma que habría detectado
+  lo que el atacante dejó configurado en el buzón, sin alertar por lo que
+  la gente configura a diario en el suyo.
+
+  Tu regla se mide dos veces:
+    · contra el dataset del caso         → verdaderos positivos (TP)
+    · contra 7 días de actividad normal  → falsos positivos (FP)
+
+  Una regla con muchos FP no se despliega: nadie la mira al tercer día.
+  El `logsource.category` lo elegís vos, según la fuente en la que viste la
+  actividad (si elegís una que no existe en este lab, el error te lista las
+  disponibles).
 
 target:
   chain_event: evt-0017
   technique: T1564.008
+
+# Pistas progresivas (a pedido, de a una) — apuntan, no dan la regla
+hints:
+  - level: 1
+    text: |
+      Abrí en tu investigación los eventos de la auditoría del buzón que
+      dejó el atacante. ¿Qué operación fue, y en qué campo viene lo que
+      configuró? Ojo con la forma: puede ser una lista de valores, no un
+      texto simple.
+  - level: 2
+    text: |
+      Medí primero la condición más amplia (solo la operación) y mirá los
+      FP: la gente configura su buzón todos los días. Lo que distingue al
+      atacante es el EFECTO que busca sobre lo que ve la dueña del buzón.
+      ¿Qué valores de la configuración expresan ese efecto?
+  - level: 3
+    text: |
+      La intención son dos mitades unidas con `and`: una sobre el efecto
+      principal y otra sobre una acción adicional que lo refuerza. Los valores
+      se escriben como figuran en TUS datos (idioma incluido): compará con el
+      evento real antes de copiar una regla pública.
 
 reference_rule: |
   title: Regla de bandeja que mueve correo a una carpeta poco vigilada y lo marca

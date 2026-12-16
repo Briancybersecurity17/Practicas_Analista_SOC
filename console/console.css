@@ -558,6 +558,9 @@ pre.compiled {
 }
 
 #rule { min-height: 300px; white-space: pre; overflow-x: auto; }
+/* Consigna y pistas de la pestaña Regla: respetan los saltos del YAML y
+   parten las palabras largas (logsource.category) en la vertical del celular. */
+.rule-task-text, #rule-hints .bridge-task { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── Timeline ────────────────────────────────────────────────────────── */
 

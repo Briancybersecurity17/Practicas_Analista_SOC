@@ -1142,6 +1142,51 @@ async function measureRule() {
   box.appendChild(block);
 }
 
+/* Qué se pide y las pistas, de a una (revisión didáctica, ola 3, X1).
+   La consigna y las pistas viven en el ejercicio de detección del caso
+   activo; ninguna trae la regla de referencia (esa va por "Ver referencia"). */
+const RULE_TASK = { task: null, total: 0, shown: 0 };
+
+function renderRuleHintButton() {
+  const btn = $("#btn-rule-hint");
+  const left = RULE_TASK.total - RULE_TASK.shown;
+  $("#rule-hints-chip").textContent = `pistas ${RULE_TASK.shown}/${RULE_TASK.total}`;
+  btn.hidden = RULE_TASK.total === 0;
+  btn.disabled = left <= 0;
+  btn.textContent = left > 0
+    ? `Pedir la pista ${RULE_TASK.shown + 1} de ${RULE_TASK.total}`
+    : "No quedan más pistas";
+}
+
+async function loadRuleTask() {
+  const block = $("#rule-task-block");
+  const r = await api("/api/rule/task");
+  if (!r.ok) { block.hidden = true; return; }
+  // Otro caso: las pistas ya mostradas eran del anterior.
+  if (r.task !== RULE_TASK.task) {
+    RULE_TASK.task = r.task;
+    RULE_TASK.total = r.hints_total;
+    RULE_TASK.shown = 0;
+    $("#rule-hints").textContent = "";
+  }
+  $("#rule-task").textContent = r.task;
+  renderRuleHintButton();
+  block.hidden = false;
+}
+
+async function askRuleTaskHint() {
+  const level = RULE_TASK.shown + 1;
+  if (level > RULE_TASK.total) return;
+  const r = await api("/api/rule/hint", { level });
+  if (!r.ok) { toast(r.error, true); return; }
+  RULE_TASK.shown = r.level;
+  const card = el("div", "bridge-ex");
+  card.appendChild(el("div", "bridge-ex-h", `Pista ${r.level} de ${r.total}`));
+  card.appendChild(el("div", "bridge-task", r.text));
+  $("#rule-hints").appendChild(card);
+  renderRuleHintButton();
+}
+
 async function loadRuleReference() {
   const block = $("#rule-ref-block");
   if (!block.hidden) { block.hidden = true; return; }
@@ -1226,6 +1271,8 @@ function showTab(name) {
     if (!$("#rule").value.trim()) $("#rule").value = RULE_TEMPLATE;
     $("#rule-stack-chip").textContent = S.stack.toUpperCase();
   }
+  // La consigna se pide cada vez: el caso activo puede haber cambiado.
+  if (name === "rule") loadRuleTask();
 }
 
 /* ── Arranque ────────────────────────────────────────────────────────── */
@@ -1313,6 +1360,7 @@ function wire() {
     $("#rule").focus();
   });
   $("#btn-rule-ref").addEventListener("click", loadRuleReference);
+  $("#btn-rule-hint").addEventListener("click", askRuleTaskHint);
   $("#rule").addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();

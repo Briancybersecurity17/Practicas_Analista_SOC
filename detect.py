@@ -101,7 +101,7 @@ def show_briefing(stack):
     print(f"  INGENIERÍA DE DETECCIÓN — {ex['scenario']}")
     print(f"  {ex['title']}  ·  stack {stack.upper()}")
     print(f"{'=' * 72}\n")
-    print(wrap(ex["briefing"]))
+    print(wrap(ex["task"]))
 
     print(f"\n  {'─' * 68}")
     print("  EL CICLO")

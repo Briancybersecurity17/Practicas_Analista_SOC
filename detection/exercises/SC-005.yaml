@@ -8,20 +8,53 @@
 # Números de la lección MEDIDOS con engine/sigma/measure.py (KQL y SPL dan
 # lo mismo), no asumidos: engine/sigma/test_reference_rules.py los fija.
 
+# `task` y `hints` los entrega la pestaña Regla (/api/rule/task y
+# /api/rule/hint) MIENTRAS EL CASO ESTÁ ABIERTO: no pueden nombrar la
+# técnica, el host, la cuenta ni el valor que el analista tiene que
+# descubrir investigando; remiten a "lo que identificaste". Mismo esquema
+# en los seis (task + 3 hints). Pista 3: apunta, no entrega la regla.
+
 id: DET-SC-005
 scenario: SC-005
 title: Persistencia en Run escrita desde una carpeta temporal
 
 task: |
-  Escribí una regla Sigma sobre la auditoría de endpoint de Windows
-  (logsource category: registry_set) que detecte la persistencia de este
-  caso: la clave Run de HKCU escrita por un binario que vive en una
-  carpeta temporal del usuario — sin alertar por cada autoarranque
-  legítimo de la flota.
+  Ya investigaste este caso. Escribí una regla Sigma que habría detectado
+  el cambio que el atacante hizo en el equipo, sin alertar por los cambios
+  legítimos equivalentes que la flota hace todos los días.
+
+  Tu regla se mide dos veces:
+    · contra el dataset del caso         → verdaderos positivos (TP)
+    · contra 7 días de actividad normal  → falsos positivos (FP)
+
+  Una regla con muchos FP no se despliega: nadie la mira al tercer día.
+  El `logsource.category` lo elegís vos, según la fuente en la que viste la
+  actividad (si elegís una que no existe en este lab, el error te lista las
+  disponibles).
 
 target:
   chain_event: evt-0035
   technique: T1547.001
+
+# Pistas progresivas (a pedido, de a una) — apuntan, no dan la regla
+hints:
+  - level: 1
+    text: |
+      Describí con tus palabras el cambio que hizo el atacante: qué se
+      modificó, qué proceso lo modificó y desde dónde corre ese proceso. Son
+      tres datos distintos y cada uno puede ser una condición.
+  - level: 2
+    text: |
+      Medí con una sola condición, la del objeto que se modificó, y mirá los
+      FP: es lo que la flota hace legítimamente todos los días. ¿Qué tiene de
+      distinto el proceso que lo hizo en tu caso respecto de los legítimos?
+      Fijate en la ubicación de su archivo.
+  - level: 3
+    text: |
+      La intención es el cruce de dos mitades: QUÉ se modifica y QUIÉN lo
+      modifica. Cuidado con cuánto cubre la mitad de "quién": una ubicación
+      que elige el atacante es algo que cambia gratis la próxima vez. Pensá
+      qué tan amplia o estrecha conviene escribirla.
 
 reference_rule: |
   title: Persistencia en Run escrita por un binario temporal

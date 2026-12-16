@@ -6,41 +6,56 @@
 # Lo que se entrena no es escribir la regla: es bajarle los falsos positivos
 # sin perder la detección.
 
+# `task` y `hints` los entrega la pestaña Regla (/api/rule/task y
+# /api/rule/hint) MIENTRAS EL CASO ESTÁ ABIERTO: no pueden nombrar la
+# técnica, el host, la cuenta ni el valor que el analista tiene que
+# descubrir investigando; remiten a "lo que identificaste". Mismo esquema
+# en los seis (task + 3 hints). Pista 3: apunta, no entrega la regla.
+
 scenario: SC-001
 title: Detectar la cadena macro → LOLBin → C2
 
-briefing: |
-  Ya investigaste SC-001. Ahora el objetivo es que no vuelva a pasar sin que
-  nadie se entere: escribí una regla Sigma que habría detectado esta cadena.
+task: |
+  Ya investigaste este caso. Escribí una regla Sigma que habría detectado
+  la ejecución sospechosa que identificaste, para que la próxima vez no
+  dependa de que alguien la note a mano. La regla tiene que describir el
+  comportamiento, no a esta víctima: sin nombres de host ni de usuario.
 
   Tu regla se mide dos veces:
-    · contra el dataset del escenario  → true positives
-    · contra 7 días de actividad normal → falsos positivos
+    · contra el dataset del caso         → verdaderos positivos (TP)
+    · contra 7 días de actividad normal  → falsos positivos (FP)
 
-  Una regla con muchos FP no se despliega. Nadie la mira al tercer día.
+  Una regla con muchos FP no se despliega: nadie la mira al tercer día.
+  El `logsource.category` lo elegís vos, según la fuente en la que viste la
+  actividad (si elegís una que no existe en este lab, el error te lista las
+  disponibles).
 
 target:
   chain_event: evt-0041
   describe: WINWORD.EXE lanzando rundll32.exe con una DLL desde Temp
   attck: [T1204.002, T1218.011]
 
-# Pistas progresivas — no dan la regla
+# Pistas progresivas (a pedido, de a una) — apuntan, no dan la regla
 hints:
   - level: 1
     text: |
       ¿Qué hizo exactamente el proceso de la alerta? Mirá la relación
-      padre-hijo y la línea de comandos por separado.
+      padre-hijo y la línea de comandos por separado: son dos datos distintos
+      y cada uno cuenta una parte.
   - level: 2
     text: |
-      Si tu regla solo mira "Office lanza X", vas a arrastrar todo lo
-      legítimo que Office lanza. ¿Qué parte de la línea de comandos es
-      específica del ataque y no aparece en el uso normal?
+      Si tu regla solo mira de qué programa viene el proceso (el padre),
+      vas a arrastrar todo lo legítimo que ese mismo padre lanza todos los
+      días. Medila y mirá la tabla de FP. ¿Qué parte de la línea de comandos
+      es específica de lo que encontraste y no aparece en el uso normal?
   - level: 3
     text: |
-      rundll32 es un binario legítimo de Windows: el nombre no es el
-      indicador. Lo sospechoso es QUÉ DLL carga y DESDE DÓNDE. Mirá la ruta
-      de la DLL en la línea de comandos; el nombre del export es un dato
-      más, pero lo elige quien compila.
+      El nombre del programa que se ejecutó no es el indicador: es un
+      binario legítimo de Windows y existe en cualquier PC. Fijate en lo que
+      recibe como argumento: qué carga y desde dónde. De esos datos, uno lo
+      elige quien compila el malware (cambia en cada campaña) y otro le
+      cuesta cambiar, porque necesita escribir en algún lado. Decidí cuál
+      va en tu condición.
 
 # ── Regla de referencia ───────────────────────────────────────────────
 reference_rule: |
