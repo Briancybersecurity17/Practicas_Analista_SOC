@@ -14,7 +14,6 @@ Sólo datos y validación estática: la corrección por medición vive en
 Correr:  python training/test_sigma_steps.py
 """
 
-import re
 import sys
 from math import ceil
 from pathlib import Path
@@ -32,6 +31,8 @@ EXERCISES = HERE / "sigma-exercises.yaml"
 sys.path.insert(0, str(ROOT / "engine" / "sigma"))
 
 from measure import SigmaError, measure  # noqa: E402
+
+import text_match  # noqa: E402  (corrección por palabras clave)
 
 MODES = ("write", "fix", "decision")
 ACTIONS = ("detection", "block", "hunt", "monitor")
@@ -211,15 +212,6 @@ def grade_rule(item, rule_text, stack):
     }
 
 
-def _norm(s):
-    """Minúsculas, sin acentos, espacios colapsados (calco de mixed._norm)."""
-    s = str(s).lower()
-    for a, b in (("á", "a"), ("é", "e"), ("í", "i"), ("ó", "o"),
-                 ("ú", "u"), ("ü", "u"), ("ñ", "n")):
-        s = s.replace(a, b)
-    return re.sub(r"\s+", " ", s).strip()
-
-
 def grade_decision(item, action, justification):
     """
     ¿Regla o no? Puntaje fijo sobre 100: la acción correcta vale 60 y
@@ -247,12 +239,14 @@ def grade_decision(item, action, justification):
         notes.append(("accion", "mal",
                       f"se esperaba '{key.get('action')}', no '{action}'."))
 
-    # Cuenta GRUPOS de sinónimos alcanzados, no palabras sueltas
-    # (mismo criterio que exam._corrige_texto).
-    texto = _norm(text)
+    # Cuenta GRUPOS de sinónimos alcanzados, no palabras sueltas, con la
+    # semántica común de `text_match` (la misma de los exámenes y de los
+    # ejercicios mixtos): sin acentos, la clave matchea al inicio de una
+    # palabra (`conten` -> "contener"; `ir` ya no matchea "dirección") y
+    # una clave que ya está en el enunciado no suma (copiarlo no aprueba).
     keywords = key.get("keywords") or []
-    hits = sum(1 for grupo in keywords
-               if any(_norm(k) in texto for k in grupo))
+    visible = f"{item.get('title') or ''}\n{item.get('brief') or ''}"
+    hits, _ = text_match.grupos_alcanzados(text, keywords, visible=visible)
     need = ceil(len(keywords) / 2) or 1
     if hits >= need:
         score += 40

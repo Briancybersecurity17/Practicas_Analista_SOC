@@ -1853,6 +1853,33 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
 
 .tr-nav { display: flex; justify-content: flex-end; }
 
+/* Guía de los cuatro controles de una decisión (C-53). Vive en el camino
+   (B6) y en Práctica Sigma: qué significa cada control, con un ejemplo, y
+   la diferencia entre preguntar de triage y de ingeniería. Texto en
+   --fg-dim / --fg (los pares que ya pasan contraste en los dos temas). */
+.dec-guide {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  font: 400 12px/1.55 var(--sans, sans-serif);
+  color: var(--fg-dim, #8b97a6);
+  background: var(--bg-input, #0a0e14);
+  border-left: 3px solid var(--accent, #4da3ff);
+}
+.dec-guide summary {
+  cursor: pointer;
+  font: 700 10px/1.5 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.dec-guide dl { margin: 8px 0 0; }
+.dec-guide dt { margin-top: 8px; color: var(--fg, #d6dde6); font-weight: 600; }
+.dec-guide dd { margin: 2px 0 0; }
+.dec-guide .dec-ex { display: block; margin-top: 2px; font-style: italic; }
+.dec-guide p { margin: 10px 0 0; }
+.dec-guide em { color: var(--fg, #d6dde6); font-style: normal; font-weight: 600; }
+.dec-guide code { font-family: var(--mono, monospace); }
+
 /* ── Markdown de bloque: tablas y listas ─────────────────────────────────
    El cuerpo de una ficha y el `detail` de un Event ID traen tablas de pipes.
    Sin estas reglas, `mdBlock` genera la tabla y el navegador la pinta con el

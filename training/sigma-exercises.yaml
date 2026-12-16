@@ -84,6 +84,17 @@ exercises:
         - attack.execution
         - attack.t1204.002
         - attack.t1218.011
+    teach: |
+      La regla junta tres condiciones y ninguna alcanza sola. Office
+      lanza procesos hijos todo el día: «padre Office» solo marca la
+      oficina entera (ahí están los FP). rundll32 también tiene usos
+      legítimos: «hijo rundll32» solo tampoco. Lo que separa al ataque es la
+      tercera: una línea de comandos que apunta a una carpeta donde el
+      usuario puede escribir (Temp, Roaming, Descargas), o sea una DLL que
+      nadie instaló. Sacar esa condición sube los FP; sacar el padre te
+      deja sin el contexto que hace sospechosa la ruta. Límite: algún
+      instalador legítimo también usa Temp, así que en producción se revisa
+      el caso y se agrega una excepción si hace falta.
 
   - id: SX-02
     mode: write
@@ -149,6 +160,16 @@ exercises:
       tags:
         - attack.execution
         - attack.t1059.001
+    teach: |
+      «powershell» solo no distingue nada: los deploys del servidor lo
+      usan todos los días. Lo que únicamente aparece cuando alguien baja
+      código es un método de descarga del objeto `WebClient`
+      (`DownloadString`, `DownloadFile`) en la línea de comandos, por eso la
+      regla exige el binario Y el método. Descartar el dominio o la hora no
+      sirve: el dominio cambia con cada campaña y la hora no es un campo del
+      evento de proceso. Límite: otras formas de descargar (por ejemplo
+      `Invoke-WebRequest`) no están cubiertas; una regla de producción las
+      sumaría.
 
   - id: SX-03
     mode: write
@@ -214,6 +235,17 @@ exercises:
       tags:
         - attack.credential_access
         - attack.t1003.001
+    teach: |
+      Son dos ejes porque cada uno solo falla. El nombre de la herramienta
+      solo marca los usos legítimos de soporte; «lsass» solo marca a
+      cualquier proceso que lo nombre en su línea (un EDR o un escáner).
+      Juntos —una herramienta de volcado apuntando al proceso de
+      autenticación— queda el volcado de credenciales. `lsass.exe` guarda en
+      memoria las credenciales de las sesiones, por eso volcarlo es la
+      técnica T1003.001 (MITRE ATT&CK, «OS Credential Dumping: LSASS
+      Memory»). Límite: si el atacante usa otra herramienta o renombra el
+      binario, esta regla no lo ve; una de producción cubriría también otros
+      binarios.
 
   - id: SX-04
     mode: write
@@ -286,6 +318,15 @@ exercises:
       tags:
         - attack.execution
         - attack.t1059.001
+    teach: |
+      Office lanzando powershell por sí solo marca los scripts diarios de
+      IT, que tienen la misma relación padre-hijo. Lo que solo trae el
+      ataque es el comando ofuscado en base64: el flag `-enc` o
+      `-EncodedCommand`. Por eso la condición exige las tres cosas: padre
+      Office, powershell y el flag. Los scripts de IT usan `-File`, no
+      cumplen la tercera, y eso baja los FP a cero sin perder el incidente.
+      Límite: el atacante puede ofuscar sin `-enc` (variables, concatenación
+      de cadenas); una regla de producción necesitaría más variantes.
 
   - id: SX-05
     mode: write
@@ -342,6 +383,16 @@ exercises:
       tags:
         - attack.persistence
         - attack.t1547.001
+    teach: |
+      La persistencia por registro vive en una clave concreta:
+      `CurrentVersion\Run`, la que Windows ejecuta al iniciar sesión. La
+      regla mira el evento de escritura en el registro (`registry_set`) y
+      acota por esa parte de la ruta en `TargetObject`, no por el nombre del
+      valor ni del binario, que elige el atacante. El registro legítimo del
+      servidor (el backup, por ejemplo) escribe en otras claves, por eso no
+      hay FP. Límite: Run es una sola de las claves de arranque, y software
+      de usuario legítimo también escribe ahí: en producción se revisa la
+      firma del binario (MITRE T1547.001).
 
   - id: SX-06
     mode: write
@@ -398,6 +449,16 @@ exercises:
       tags:
         - attack.command_and_control
         - attack.t1071.001
+    teach: |
+      El proceso y el puerto (svchost, 443) los comparte con el tráfico
+      normal, así que no sirven para separar. La regla mira a quién habla: el
+      ruido legítimo de esta red sale hacia direcciones internas y el
+      incidente hacia un rango externo que no aparece en ningún evento normal.
+      `startswith` sobre la IP toma el rango entero sin enumerar host por
+      host. Límite importante: una regla por IP es un indicador frágil (el
+      atacante cambia de IP en la próxima campaña) y no detecta el
+      comportamiento. Para eso —conexiones regulares— hace falta una consulta
+      con `bin`, no una regla de evento suelto.
 
   - id: SX-07
     mode: write
@@ -454,6 +515,15 @@ exercises:
       tags:
         - attack.persistence
         - attack.t1547.001
+    teach: |
+      La carpeta de inicio (`Start Menu\Programs\Startup`) es la que
+      Windows ejecuta sola al iniciar sesión; por eso es distinta de Temp o
+      Descargas, donde la oficina escribe todo el día. La regla mira el
+      evento de creación de archivo y acota por la ruta, no por el nombre
+      (que el atacante renombra): cubre cualquier tipo de archivo que caiga
+      ahí, sea .vbs o .lnk. Límite: algunos instaladores legítimos agregan
+      accesos directos a esa carpeta; en producción se revisa quién creó el
+      archivo (MITRE T1547.001).
 
   - id: SX-08
     mode: write
@@ -518,6 +588,15 @@ exercises:
       tags:
         - attack.lateral_movement
         - attack.t1021.002
+    teach: |
+      El mantenimiento diario usa PsExec y WMI, así que apuntar a esas
+      herramientas marcaría lo legítimo. El diferencial es el acto de montar
+      el recurso administrativo: `admin$` en la línea de comandos de
+      `net.exe` o `cmd.exe`. El mantenimiento consulta servicios, no monta
+      shares. Exigir el binario además del texto evita que cualquier línea que
+      mencione `admin$` dispare la regla. Límite: algún script de despliegue
+      legítimo también monta `admin$`; en producción se revisa el origen
+      (MITRE T1021.002).
 
   - id: SX-09
     mode: fix
@@ -607,6 +686,15 @@ exercises:
       tags:
         - attack.persistence
         - attack.t1053.005
+    teach: |
+      La regla rota miraba `ParentImage` = schtasks, pero schtasks es el
+      hijo de cmd: nunca es padre de nada. Por eso daba 0 TP, y también 0 FP:
+      una regla muda parece sana, y nadie se enteró. El proceso a vigilar es
+      el propio `schtasks.exe` con un flag de creación (`/create`; `/tn`
+      nombra la tarea). La lección general: ante 0 TP, revisá qué campo estás
+      mirando antes de cambiar valores. Límite: los administradores también
+      crean tareas; en producción se afina por quién y desde dónde (MITRE
+      T1053.005).
 
   - id: SX-10
     mode: fix
@@ -703,6 +791,15 @@ exercises:
       tags:
         - attack.execution
         - attack.t1204.002
+    teach: |
+      Los 29 FP vienen de powershell con `-File` y de rundll32 de los
+      add-ins: la regla vaga los incluye porque su lista de hijos es amplia.
+      El incidente es wscript lanzado por Office, así que acotar la lista de
+      hijos a los host de scripts (wscript, cscript) quita el ruido y
+      conserva el TP. Ojo con el costo: esa regla deja de cubrir powershell y
+      rundll32 lanzados por Office. En producción conservarías esa cobertura
+      con reglas separadas y más estrechas (por ejemplo powershell con `-enc`,
+      rundll32 con una ruta de usuario), en vez de una sola regla ancha.
 
   - id: SX-11
     mode: fix
@@ -777,6 +874,16 @@ exercises:
       tags:
         - attack.execution
         - attack.t1059
+    teach: |
+      Un hash es un artefacto: el atacante recompila el binario y cambia
+      mañana, y cambiarlo le cuesta casi nada (es el nivel más bajo de la
+      «pirámide del dolor» de David Bianco). El comportamiento cuesta más de
+      cambiar: que un binario corra desde una carpeta donde el atacante puede
+      escribir (`ProgramData`) y donde en este servidor no corre software
+      legítimo. La regla mira `Image|contains` esa ruta. Límite: en
+      producción hay agentes que sí corren desde ProgramData; la regla se
+      afina con firma y excepciones. Acá además el evento de proceso no trae
+      hash: es una limitación de este simulador, no de Sysmon.
 
   - id: SX-12
     mode: fix
@@ -848,6 +955,14 @@ exercises:
       tags:
         - attack.execution
         - attack.t1105
+    teach: |
+      El nombre del archivo lo elige el atacante y cambia en cada entrega;
+      la carpeta desde la que corre tiene que ser una donde el usuario pueda
+      escribir, así que es más estable. La regla mira la ruta del proceso
+      (`Image|contains`) y no el nombre. Límite: instaladores y
+      actualizadores de usuario también corren desde esa carpeta (revisar
+      firma), y el atacante puede cambiar de carpeta; una regla de producción
+      cubre varias rutas escribibles, no una sola (MITRE T1105).
 
   - id: SX-13
     mode: fix
@@ -946,6 +1061,14 @@ exercises:
       tags:
         - attack.execution
         - attack.t1059.001
+    teach: |
+      La regla rota esperaba texto plano (`IEX`, `-c (New-Object`), pero
+      el atacante ofusca: con `-enc` ese texto nunca aparece, por eso daba 0
+      TP. Detectar el flag que delata la ofuscación mantiene la relación
+      sospechosa (PowerShell lanzado por Office) y descarta los scripts
+      diarios de IT, que usan `-File`. Ojo con lo que dejás afuera: exigir
+      `-enc` no cubre un ataque en texto plano; cada regla cubre un
+      comportamiento, y el otro necesita su propia regla.
 
   - id: SX-14
     mode: fix
@@ -1016,6 +1139,15 @@ exercises:
       tags:
         - attack.persistence
         - attack.t1547.001
+    teach: |
+      El nombre cambia en cada entrega; la carpeta del perfil de usuario
+      donde el atacante tiene que dejar el binario no. La regla mira
+      `Image|contains` esa ruta, así que detecta cualquier binario que corra
+      desde ahí sin importar cómo se llame. Límite: el software portátil
+      legítimo también corre desde esa carpeta (revisar firma) y, si el
+      atacante elige otra carpeta de usuario, esta regla no lo ve. Una de
+      producción cubre varias rutas y se acompaña de una regla sobre la
+      escritura de la persistencia.
 
   - id: SX-15
     mode: fix
@@ -1087,6 +1219,14 @@ exercises:
       tags:
         - attack.command_and_control
         - attack.t1071.001
+    teach: |
+      Este simulador no soporta `cidr`, pero la intención «todo el rango»
+      se escribe con `startswith` sobre la IP: el prefijo hasta el último
+      punto toma las 256 direcciones del /24 sin enumerar. Ojo con dos cosas.
+      Primero, solo equivale a rangos alineados con el punto (/8, /16, /24):
+      un /23 o un /25 no se pueden escribir así. Segundo, en un Sigma real el
+      modificador `cidr` sí existe (sigmahq.io, «Value modifiers»); lo que
+      falla acá es el compilador del simulador, no la regla.
 
   - id: SX-16
     mode: decision
@@ -1097,79 +1237,139 @@ exercises:
       servidores de archivos. El CVE tiene parche público desde 2017;
       al revisar, esos servidores no tienen agente EDR instalado y
       nadie sabe si ya fue explotado. Elegí el control y justificalo.
+
+      Nivel de la pregunta: ingeniería (qué control queda armado), no
+      triage de una alerta.
     key:
       action: monitor
       keywords:
-        - - parche
-          - parchear
-          - actualizacion
+        - - parchear
+          - parchea
           - actualizar
-          - cve
+          - actualizacion
+          - vulnerab
+          - remedia
+          - mitig
         - - cobertura
           - telemetria
-          - edr
+          - visibilidad
+          - sensor
+          - ciego
           - inventario
-          - agente
         - - no es una regla
           - no hace falta regla
           - no es deteccion
+          - sin regla
           - se parchea
+          - no sirve una regla
+    teach: |
+      Acá no hay una regla que escribir. El CVE tiene parche desde 2017:
+      corresponde parchearlo (gestión de vulnerabilidades, no detección). El
+      problema de fondo es que esos servidores no tienen agente: sin
+      telemetría, ninguna regla vería nada, y escribir una daría una falsa
+      sensación de protección. El control es de cobertura: inventariar los
+      servidores y sumarlos al monitoreo mientras se parchea, para poder
+      saber si ya fueron explotados.
 
   - id: SX-17
     mode: decision
-    title: El usuario abrió un .js adjunto
+    title: Adjuntos .iso que nadie del negocio usa
     brief: |
-      En estaciones llegan adjuntos .js/.jse que se abren con wscript
-      sin pedir permiso. En el informe de CTI, la cadena de dos meses
-      de intrusión arrancó exactamente ahí: el eslabón que se bloquea
-      vale más que detectar los veinte siguientes. Elegí el control y
-      justificalo.
+      En estaciones llegan por correo adjuntos .iso: Windows los monta
+      como una unidad con un doble clic y adentro viene un ejecutable
+      que arranca la intrusión. Nadie en la empresa recibe .iso por
+      trabajo: el gateway de correo no registró ninguno legítimo en un
+      año. En el informe de CTI, la intrusión de varias semanas empezó
+      con un archivo de este tipo. Elegí el control y justificalo.
+
+      Nivel de la pregunta: ingeniería (qué control permanente), no
+      triage de una alerta.
     key:
       action: block
       keywords:
-        - - bloquear
-          - bloqueo
-          - block
-          - impedir
-          - deshabilitar
+        - - bloque
+          - impedi
+          - deshabilit
+          - prohib
+          - restring
+          - denegar
+          - rechaz
         - - eslabon
           - cadena
           - punto de entrada
-          - arranca
-          - primera
+          - acceso inicial
+          - puerta de entrada
+          - vector
+          - prevenc
+          - antes de que
         - - barato
           - costo
-          - mas barato
-          - mas seguro
+          - economic
+          - simple
+          - facil
+          - menor esfuerzo
+          - ahorr
+    teach: |
+      Bloquear gana porque es la entrada de la intrusión: si el adjunto no
+      llega, no hay nada después que detectar. Una política en el gateway de
+      correo que rechaza `.iso` cuesta poco y se aplica a todos; detectar cada
+      paso posterior cuesta una regla por paso, y alcanza con que uno se
+      escape. Bloquear es razonable justamente porque nadie del negocio recibe
+      ese tipo de archivo: el costo para el negocio es casi cero. Si el
+      negocio sí los usara, la decisión cambiaría (permitir con excepciones y
+      detectar). Dato: los archivos de imagen de disco (.iso, .vhd) se usan
+      para entregar malware sin la marca «viene de Internet» (MITRE T1553.005,
+      Mark-of-the-Web Bypass).
 
   - id: SX-18
     mode: decision
-    title: Credenciales en texto plano en un unattend.xml
+    title: Contraseña de servicio en un script del share de despliegue
     brief: |
-      El informe de CTI encontró un unattend.xml con credenciales de
-      administrador en texto plano dentro de un share de despliegue.
-      Ese archivo pudo quedar en el entorno de ACME en cualquier
-      instalación anterior, con independencia de este atacante.
-      Elegí el control y justificalo.
+      Una auditoría de un proveedor encontró, en el share de despliegue
+      de otra empresa del rubro, un script de instalación con la
+      contraseña de una cuenta de servicio escrita a mano. Es una
+      práctica común: el mismo error pudo quedar acá en cualquier
+      instalación anterior, con independencia de un atacante, y hoy
+      ninguna alerta lo marca. Elegí el control y justificalo.
+
+      Nivel de la pregunta: ingeniería, sin alerta de por medio (no es
+      triage).
     key:
       action: hunt
       keywords:
-        - - hunt
-          - cazar
+        - - cazar
+          - caza
+          - hunt
           - buscar
           - barrido
-          - revisar
           - rastrear
+          - revisar
+          - relevamiento
+          - auditar
         - - entorno
           - propio
+          - nuestro
+          - nuestra
           - ya existe
-          - nuestros
-          - instalacion anterior
+          - ya esta
+          - interno
+          - interna
         - - credencial
-          - unattend
           - texto plano
           - clave
           - password
+          - secreto
+          - hardcode
+          - incrustad
+    teach: |
+      No hay alerta ni indicador de un ataque: es una mala práctica que pudo
+      quedar en cualquier instalación pasada. Una regla no ve algo que ya está
+      guardado en un share, y bloquear no sirve contra lo que ya existe. Lo
+      que corresponde es cazar: un barrido proactivo del entorno propio
+      (shares de despliegue, scripts, archivos de configuración) buscando
+      contraseñas en texto plano, y corregir lo que aparezca (rotar la
+      credencial). Después sí conviene una regla o una política para que no
+      vuelva a pasar. Técnica: MITRE T1552.001, Credentials In Files.
 
   - id: SX-19
     mode: decision
@@ -1177,27 +1377,43 @@ exercises:
     brief: |
       Alerta cruda: EST-MKT-31 ejecutó powershell.exe -enc JABzAD0A...
       con padre WINWORD.EXE. Usuario: l.paredes de Marketing, no es
-      admin. Entorno: 2.400 endpoints donde IT usa scripts de
+      admin. Entorno: 1.800 endpoints donde IT usa scripts de
       PowerShell firmados a diario. Elegí el control y justificalo.
+
+      Nivel de la pregunta: ingeniería, no triage: la alerta ya se está
+      atendiendo; acá se elige qué control queda armado para este
+      patrón.
     key:
       action: detection
       keywords:
-        - - detect
-          - deteccion
+        - - deteccion
           - detectar
           - regla
-          - alerta
-        - - no bloquear
-          - no bloques
+          - alertar
+          - sigma
+          - analitica
+        - - no bloque
+          - falso positivo
           - falsos positivos
-          - romperia
           - romper
           - produccion
+          - legitim
         - - cazar
           - cazo
           - alcance
           - investigar
           - profundizar
+          - hunt
+          - otros equipos
+          - otros hosts
+    teach: |
+      Es una alerta cruda en un entorno donde IT usa PowerShell todos los
+      días: bloquear PowerShell rompería producción, y por eso no es el
+      control. Lo que queda armado es una regla de detección específica: padre
+      Office más `-enc`, que es lo que los scripts firmados de IT no hacen.
+      Se acompaña de caza sobre el alcance: cuántos otros equipos ejecutaron
+      lo mismo antes de esta alerta. La alerta cruda es el síntoma; la regla
+      es lo que sigue funcionando mañana.
 
   - id: SX-20
     mode: decision
@@ -1207,24 +1423,40 @@ exercises:
       hace dos días. Sin más contexto: ni payload, ni proceso
       asociado, ni nada en inteligencia de amenazas. Confidence baja,
       precisión baja. Elegí el control y justificalo.
+
+      Nivel de la pregunta: triage (qué hacer con esta señal ahora).
     key:
       action: monitor
       keywords:
         - - monitor
-          - monitorear
           - vigilar
           - observar
           - enriquecer
-        - - contexto
-          - informacion
+          - seguimiento
+          - lista de vigilancia
+        - - informacion
+          - datos
           - poca confianza
-          - no sabes
-          - nada en inteligencia
+          - baja confianza
+          - senal debil
+          - no alcanza
+          - insuficiente
+          - incierto
         - - no hay evidencia
           - sin evidencia
           - prematuro
           - apresurarse
           - todavia no
+          - aun no
+          - esperar
+    teach: |
+      Tres conexiones a un dominio nuevo, sin payload, sin proceso asociado
+      y sin nada en inteligencia: la confianza y la precisión son bajas. Actuar
+      duro (bloquear, regla, escalar) tiene un costo si te equivocás, y lo que
+      sabés no lo justifica. Lo coherente es monitorear: enriquecer (¿quién
+      registró el dominio?, ¿qué proceso hizo las conexiones?), anotarlo y
+      volver a decidir cuando haya evidencia. Ignorarlo tampoco: la señal débil
+      se vigila, no se descarta.
 
   - id: SX-21
     mode: decision
@@ -1235,20 +1467,36 @@ exercises:
       legítimo ejecutado con otro nombre y esa IP no está en ninguna
       lista de la organización. Confidence alta, precisión alta: ese
       host nunca habló con esa IP. Elegí el control y justificalo.
+
+      Nivel de la pregunta: ingeniería. El host se contiene y escala
+      aparte (eso es triage); acá se elige el control permanente.
     key:
       action: detection
       keywords:
-        - - detect
-          - deteccion
+        - - deteccion
           - detectar
           - regla
-          - alerta
-        - - precision
-          - quirurgica
-          - especifica
-          - host nunca
-          - nunca hablo
-        - - beacon
-          - c2
+          - alertar
+          - sigma
+          - analitica
+        - - quirurgic
+          - especific
+          - sin falsos
+          - pocos falsos
+          - falsos positivos
+          - afinad
+          - acotad
+          - exacta
+        - - c2
           - comando y control
-          - periodicidad
+          - periodic
+          - intervalo
+          - regularidad
+    teach: |
+      Confianza alta y precisión alta: ese host nunca habló con esa IP, y la
+      regularidad exacta es la huella del beaconing. Con tanta precisión una
+      regla casi no genera falsos positivos, y deja armado el control para que
+      el próximo host con el mismo patrón avise. Bloquear solo la IP también
+      sirve, pero cubre únicamente esa IP: una regla de comportamiento
+      (periodicidad, servicio con otro nombre) sobrevive al cambio de
+      infraestructura. El host se contiene y escala aparte: eso es triage.

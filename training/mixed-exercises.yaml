@@ -28,15 +28,15 @@ mixed_exercises:
         question: "¿Qué está pasando y cuál es la respuesta correcta?"
         options:
           - "Una operación legítima del proveedor, aprobada por gerencia"
+          - "Un ransomware que cifró el buzón del CEO y pide un pago"
           - "Un fraude que apura la decisión y cambia los datos de pago"
-          - "Un incidente de ransomware en el buzón del CEO"
-          - "Un error del banco al procesar la transferencia"
-        answer: 1
+          - "Un error del banco que duplicó la orden de transferencia"
+        answer: 2
       advanced:
         question: "Explicá con tus palabras qué buscan lograr y por qué el correo resulta creíble."
         answer:
-          - ["urgente", "apura", "apuro", "prisa"]
-          - ["proveedor", "cuenta", "pago", "transferencia"]
+          - ["urgen", "presion", "prisa", "apremi", "contra reloj"]
+          - ["suplant", "impersona", "se hace pasar", "fraude", "estafa", "falsific", "autoridad", "jerarqu", "gerencia"]
       teach: |
         Miraste el contexto: un pedido fuera de horario, con apuro y sin
         paso intermedio. La urgencia artificial es la técnica central —
@@ -56,16 +56,16 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "Un usuario olvidó permisos de lectura en su propia carpeta"
-          - "El sitio entrega archivos del servidor que deberían estar fuera del alcance de la URL"
+          - "El sitio entrega archivos del servidor fuera del alcance de la URL"
+          - "Un usuario con permisos de lectura abrió una carpeta propia"
           - "El foro tuvo un fallo de caché que mezcló contenido de dos sectores"
           - "Un backup público quedó expuesto por una rotación de claves"
-        answer: 1
+        answer: 0
       advanced:
         question: "¿Qué debilidad explotan y qué es lo que la delata?"
         answer:
-          - ["archivos", "configuraci", "servidor"]
-          - ["url", "ruta", "directorio", "alcance"]
+          - ["traversal", "lfi", "local file", "inclusion", "recorrido", "valid", "sanitiz"]
+          - ["ruta", "directorio", "parametro", "path", "carpeta", "sube de nivel", "nivel superior"]
       teach: |
         El síntoma clave: una URL que nadie pidió devuelve el archivo que
         nadie publicó. El sitio confía en lo que el usuario escribe en
@@ -85,15 +85,15 @@ mixed_exercises:
         question: "¿Cuál es la explicación más probable?"
         options:
           - "Un problema de caché que mezcla sesiones de compradores distintos"
-          - "Alguien manipula la consulta que el sitio hace a su base de datos para leer datos de otros"
-          - "El navegador guardó cookies viejas de otra cuenta"
-          - "Un fallo del balanceador que enruta mal las pestañas"
-        answer: 1
+          - "El navegador guardó cookies viejas de otra cuenta y las reutiliza"
+          - "Un fallo del balanceador que enruta mal las pestañas del usuario"
+          - "Alguien manipula la consulta a la base de datos para leer datos ajenos"
+        answer: 3
       advanced:
         question: "¿Qué debilidad explotan y qué observación te lo confirma?"
         answer:
-          - ["consulta", "sql", "inyecci"]
-          - ["comillas", "signos", "errores"]
+          - ["inyecci", "sql", "sqli", "injection", "consulta"]
+          - ["base de datos", "sintaxis", "sentencia", "instruccion", "mensaje de error", "query"]
       teach: |
         El dato que delata todo: los símbolos que escribís en el
         formulario vuelven en el error. Eso significa que el texto se
@@ -112,16 +112,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es lo más probable que haya pasado?"
         options:
-          - "Le robaron la contraseña y el segundo factor en un atraco virtual"
-          - "Un proxy inverso (reverse proxy) del atacante se interpuso en el login, robó la sesión y la reutiliza"
+          - "Marta le pasó el código del app a un falso soporte técnico"
+          - "Un proxy inverso (reverse proxy) capturó la sesión y la reutiliza"
           - "Su equipo tiene el reloj desincronizado, lo que duplica la sesión"
-          - "El app de códigos genera duplicados por un error del fabricante"
+          - "El app de códigos genera códigos repetidos por un error de fábrica"
         answer: 1
       advanced:
         question: "¿Cómo roban la sesión si ella completó todo bien?"
         answer:
-          - ["sesi", "token", "cookie"]
-          - ["proxy", "inverso", "reverse", "delantero", "robaron", "login"]
+          - ["token", "cookie", "secuestro", "hijack"]
+          - ["proxy", "reverse", "aitm", "intermediario", "en el medio", "pagina falsa", "sitio falso", "clon", "imita", "phishing"]
       teach: |
         Ella hizo todo bien: contraseña y código correctos. El engaño no
         ataca la credencial, se pone en el medio del login: el empleado
@@ -141,16 +141,16 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando?"
         options:
-          - "El usuario olvidó la contraseña y su navegador reintenta solo"
           - "Ataque de fuerza bruta probando contraseñas contra una cuenta"
+          - "El usuario olvidó la contraseña y su navegador reintenta solo"
           - "Un script de monitoreo verificando credenciales cada minuto"
           - "Una actualización del portal que revalida todas las sesiones"
-        answer: 1
+        answer: 0
       advanced:
         question: "¿Qué patrón delimita el ataque y por qué no es un fallo del sistema?"
         answer:
-          - ["fuerza bruta", "brute", "diccionario", "fuerza"]
-          - ["intentos", "prueba", "prueban", "reintento"]
+          - ["fuerza bruta", "brute", "diccionario", "adivin", "botnet", "distribuido"]
+          - ["automat", "bots", "script", "rafaga", "humano", "dispers", "herramienta", "coordinad", "masiv"]
       teach: |
         El volumen y la dispersión lo dicen todo: 900 intentos en tres
         minutos desde decenas de orígenes contra UNA cuenta. Un fallo
@@ -170,15 +170,15 @@ mixed_exercises:
         question: "¿Qué técnica usaron para entrar?"
         options:
           - "Su teléfono se sincronizó mal y duplicó las notificaciones"
-          - "Le insistieron con avisos hasta que aceptó una aprobación que no pidió"
-          - "El app de códigos mandó alertas a todos los empleados por un error"
+          - "El app de códigos mandó alertas a varios empleados por un error"
           - "Ella aprobó su propio login y el sistema lo registró dos veces"
-        answer: 1
+          - "Le insistieron con avisos hasta que aprobó uno que no pidió"
+        answer: 3
       advanced:
         question: "¿Por qué el segundo factor no frenó el acceso?"
         answer:
-          - ["notificaci", "avisos", "push", "insistencia"]
-          - ["acept", "aprob"]
+          - ["fatiga", "bombardeo", "push", "insistencia", "spam", "satur", "hartazgo", "agota"]
+          - ["contrasena", "credencial", "ingenieria social", "humano", "victima", "engan", "cede"]
       teach: |
         El ataque no rompe nada: usa la paciencia. Mientras el atacante
         mantiene el login abierto con la contraseña, el empleado recibe
@@ -198,16 +198,16 @@ mixed_exercises:
       junior:
         question: "¿Qué ocurrió en realidad?"
         options:
-          - "Un keylogger instalado en la máquina de mlopez"
-          - "Credenciales filtradas en otro lado y reutilizadas contra nuestro portal"
+          - "Un keylogger instalado en la estación de mlopez que copió la clave"
+          - "Claves filtradas en otro sitio y reutilizadas contra el portal"
           - "Un ataque al servidor de correo que alteró las contraseñas"
           - "Un error de la base de datos que expuso las claves cifradas"
         answer: 1
       advanced:
         question: "¿Cuál es la cadena completa del incidente?"
         answer:
-          - ["contrase", "credencial", "filtrad"]
-          - ["reutiliz", "mismo", "foro"]
+          - ["filtr", "leak", "brecha", "breach", "dump", "expuest"]
+          - ["reutiliz", "reuso", "stuffing", "relleno de credenciales", "misma clave", "misma contrasena", "otro servicio", "otro sitio"]
       teach: |
         Miraste las dos piezas: el listado en el foro y el acceso con
         esas mismas credenciales. Nada fue hackeado acá — la clave se
@@ -229,16 +229,16 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
+          - "Un cifrado masivo que además borró las copias de seguridad"
           - "Una actualización del sistema que renombró los archivos"
           - "Un error de disco que corrompió los archivos de la semana"
-          - "Un cifrado masivo de archivos que además borró las copias de seguridad"
           - "Un problema del servidor de archivos que perdió permisos"
-        answer: 2
+        answer: 0
       advanced:
         question: "¿Qué buscan lograr y qué dos movimientos lo confirman?"
         answer:
-          - ["cifra", "cifrado", "bloqueado", "rescate"]
-          - ["copia", "backup", "instant", "borr"]
+          - ["ransomware", "cifra", "cifrad", "extorsi", "secuestro"]
+          - ["copia", "backup", "sombra", "vss", "elimin", "destru", "irrecuper", "imposibilit", "restaur"]
       teach: |
         Miraste el patrón doble: archivos renombrados en masa Y copias
         destruidas. El cifrado sólo es negocio si no podés volver atrás,
@@ -258,16 +258,16 @@ mixed_exercises:
       junior:
         question: "¿Cuál es la explicación más probable?"
         options:
-          - "El proveedor de internet con consultas fallidas"
-          - "Un scanner revisando todos los dominios conocidos de la empresa"
-          - "Alguien usa el DNS —casi nunca se bloquea— para llevar y traer datos con un servidor externo"
-          - "Un navegador consultando muchos sitios a la vez"
+          - "El proveedor de internet reintentando consultas fallidas"
+          - "Un scanner revisando los dominios conocidos de la empresa"
+          - "Alguien usa el DNS para llevar y traer datos con un servidor externo"
+          - "Un navegador consultando muchos sitios a la vez en segundo plano"
         answer: 2
       advanced:
         question: "¿Qué debilidad explotan y qué observación lo delata?"
         answer:
-          - ["dns", "resoluci", "túnel", "tunnel"]
-          - ["aleator", "subdomin", "constante", "ritmo"]
+          - ["dns", "tunel", "tunnel", "exfiltr", "canal encubierto", "c2"]
+          - ["automat", "generad", "maquina", "algoritm", "dga", "sin intervencion", "no lo escribe"]
       teach: |
         Miraste dos cosas: los nombres no los escribe ninguna persona
         (son generados) y el ritmo no lo produce ningún usuario (es una
@@ -287,15 +287,15 @@ mixed_exercises:
         question: "¿Qué está pasando acá?"
         options:
           - "Un error de permisos que heredó la carpeta de expedientes"
-          - "Un ataque externo que robó la sesión de la usuaria"
-          - "Un acceso que puede ser legítimo pero rompe el patrón, con indicios de llevarse datos"
-          - "La rutina de respaldo nocturna que copia todo"
-        answer: 2
+          - "Un acceso que puede ser legítimo pero rompe su patrón habitual"
+          - "Un ataque externo que robó la sesión de la usuaria de RRHH"
+          - "La rutina de respaldo nocturna que copia esas carpetas a diario"
+        answer: 1
       advanced:
         question: "¿Qué tres datos juntos hacen sospechar y de quién es el riesgo?"
         answer:
-          - ["fuera de horario", "patrón", "22:00", "noche"]
-          - ["baja", "renuncia", "expediente", "se lleva"]
+          - ["anomal", "inusual", "nocturn", "noche", "patron", "madrugada"]
+          - ["insider", "amenaza interna", "interno", "renunci", "se va", "saliente", "fuga", "exfiltr", "robo de informacion", "se lleva"]
       teach: |
         Miraste el cruce de tres señales: acceso a lo que no es de su
         área, a horas que no usa, y un calendario de salida cercano.
@@ -317,15 +317,15 @@ mixed_exercises:
         question: "¿Cuál es la explicación más probable?"
         options:
           - "Un virus del navegador infectó el instalador después de bajarlo"
-          - "La herramienta siempre se comunicó con ese destino"
-          - "El paquete de actualización fue intervenido antes de llegar a la máquina"
-          - "El sitio oficial publicó mal el hash por un error"
-        answer: 2
+          - "La herramienta usa un servidor nuevo que el vendedor no documentó"
+          - "El sitio oficial publicó un hash equivocado por un error"
+          - "El paquete de actualización fue alterado antes de instalarse"
+        answer: 3
       advanced:
         question: "¿Por qué es grave y qué delata la manipulación?"
         answer:
-          - ["actualiz", "proveedor", "cadena", "confianza"]
-          - ["hash", "documentaci", "destino", "coincide"]
+          - ["cadena de suministro", "supply chain", "suministro", "proveedor", "tercero", "comprometid", "troyaniz", "intervenid", "manipulad", "alterad", "adulterad"]
+          - ["backdoor", "puerta trasera", "malicios", "malware", "troyan", "confia", "legitim", "confianza", "control remoto", "c2"]
       teach: |
         Miraste la cadena de confianza: el archivo llegó por el canal
         oficial y igual terminó distinto a lo publicado. Ese desfasaje
@@ -346,15 +346,15 @@ mixed_exercises:
         question: "¿Qué está pasando acá?"
         options:
           - "Un error del visor de seguridad que muestra datos viejos"
-          - "La cuenta es administradora desde siempre"
           - "Algo elevó los permisos de una cuenta común sin autorización"
-          - "El navegador necesita permisos elevados para funcionar"
-        answer: 2
+          - "La cuenta fue creada como administradora desde el inicio"
+          - "El navegador pide permisos elevados para poder funcionar"
+        answer: 1
       advanced:
         question: "¿Qué debilidad explotan y cómo se consolida el control?"
         answer:
-          - ["eleva", "privilegio", "administrador", "permisos"]
-          - ["depur", "debug", "token", "proceso"]
+          - ["escalad", "escalacion", "eleva", "elevac", "escalation", "sube de nivel", "suben de nivel", "privesc", "uac"]
+          - ["token", "debug", "lsass", "inyec", "persist", "instal", "credencial", "dump", "volcad"]
       teach: |
         Miraste la distancia entre el rol y el privilegio: una cuenta
         de usuario común con un privilegio de depuración encendido es
@@ -374,16 +374,17 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "Un macro legítimo de la plantilla de compras"
-          - "La actualización automática del editor de textos"
           - "Un documento que descarga y ejecuta código al habilitar contenido"
-          - "El antivirus que aísla el archivo para analizarlo"
-        answer: 2
+          - "Una macro legítima de la plantilla de compras que se actualizó"
+          - "Una actualización automática del editor que baja un componente"
+          - "El antivirus aislando el archivo mientras lo analiza en la nube"
+        answer: 0
       advanced:
         question: "¿Qué dos pasos encadena el ataque y cuál es el engaño previo?"
         answer:
-          - ["macro", "habilitar", "documento", "ejecuta"]
-          - ["descarga", "url", "baja", "adjunto"]
+          - ["macro", "vba", "script", "codigo embebido"]
+          - ["descarg", "payload", "segunda etapa", "malware", "dropper", "downloader"]
+          - ["phishing", "ingenieria social", "pretexto", "suplant", "falso proveedor", "impersona", "se hace pasar"]
       teach: |
         Miraste la escalera completa: el correo da el contexto (el
         pedido), el documento pide habilitar contenido, y ahí recién
@@ -403,16 +404,16 @@ mixed_exercises:
       junior:
         question: "¿Cuál es la explicación más probable?"
         options:
-          - "El respaldo nocturno que comprime archivos"
-          - "Un render largo del equipo de diseño"
-          - "Un minero de criptomonedas instalado que usa la máquina sin permiso"
+          - "El respaldo nocturno comprimiendo los archivos de diseño"
+          - "Un render muy largo del equipo de diseño que satura el procesador"
+          - "Un minero de criptomonedas que usa la máquina sin permiso"
           - "Una actualización del sistema corriendo en segundo plano"
         answer: 2
       advanced:
         question: "¿Qué delata el uso no autorizado de la máquina?"
         answer:
-          - ["cpu", "procesador", "100", "recursos"]
-          - ["puerto", "conexión externa", "minero", "vuelve"]
+          - ["minero", "mineria", "minado", "cripto", "cryptominer", "cryptojack", "xmrig", "pool"]
+          - ["persist", "reaparec", "reinici", "resucit", "se reinstala", "autoinici", "se relanza"]
       teach: |
         Miraste tres indicios juntos: recursos al tope sin tarea
         conocida, un puerto externo raro y un proceso que resucita. El
@@ -430,16 +431,16 @@ mixed_exercises:
       junior:
         question: "¿Qué está pasando acá?"
         options:
-          - "El navegador con una pestaña abierta"
-          - "El monitoreo interno consultando un servicio caído"
-          - "Un reloj sincronizando la hora con un servidor externo"
+          - "Un navegador con una pestaña de correo que se refresca sola"
+          - "El monitoreo interno consultando cada minuto a un servicio caído"
           - "Una comunicación periódica y regular con un servidor de atacante"
-        answer: 3
+          - "Un servicio de hora sincronizando el reloj con un servidor externo"
+        answer: 2
       advanced:
         question: "¿Qué dos características del tráfico la delatan?"
         answer:
-          - ["periódic", "cada 60", "regular", "constante"]
-          - ["dominio", "registr", "externo", "desconocido"]
+          - ["periodic", "regular", "constante", "intervalo", "metronom", "ritmo fijo", "beacon"]
+          - ["reciente", "nuevo", "joven", "fresco", "desconocido", "reputacion"]
       teach: |
         Miraste el pulso: cada 60 segundos, mismo tamaño, sin importar
         qué haga la persona. Nada legítimo tiene ese reloj tan
@@ -469,11 +470,11 @@ mixed_exercises:
       junior:
         question: "Mirando las consultas DNS, ¿cuál es la maliciosa y por qué?"
         options:
-          - "La de 09:05:12: un CDN no debería resolverse dentro de la red"
-          - "La de 09:02:11: los pagos nunca deberían resolverse desde el DNS interno"
-          - "La de 09:04:03: cualquier NXDOMAIN es siempre un indicio de compromiso"
-          - "La de 09:03:22: el dominio tiene un nombre aleatorio que no corresponde a ningún servicio conocido"
-        answer: 3
+          - "La de 09:05:12: el dominio del CDN se resuelve dentro de la red"
+          - "La de 09:03:22: nombre aleatorio que no corresponde a ningún servicio conocido"
+          - "La de 09:04:03: la respuesta NXDOMAIN indica que el dominio es malicioso"
+          - "La de 09:02:11: el servicio de pagos se consulta más veces que los demás"
+        answer: 1
       teach: |
         La señal es la forma del nombre, no el error: «q7m2x9f4k2la» es
         ruido generado, y el hecho de que vuelva a aparecer a los
@@ -499,9 +500,9 @@ mixed_exercises:
       junior:
         question: "¿Qué tráfico del bloque es el que hay que investigar?"
         options:
-          - "La de 12:33: los archivos Excel nunca deben salir del navegador"
-          - "La de 14:47: bajar un manual de 1.2 MB es tráfico sospechoso"
-          - "La de 09:14: cualquier POST al CDN está bloqueado por política"
+          - "La de 12:33: se descarga una planilla Excel desde un servicio interno"
+          - "La de 14:47: se baja un manual de 1.2 MB, un archivo bastante grande"
+          - "La de 09:14: la primera petición del día va a un CDN y no a la intranet"
           - "La de 23:41: una subida de 40 MB a un servicio externo a deshoras"
         answer: 3
       teach: |
@@ -528,11 +529,11 @@ mixed_exercises:
       junior:
         question: "¿Cuál de estos correos entra en la lista de revisión?"
         options:
-          - "El de 14:22: ningún correo interno puede ir a la lista de usuarios"
-          - "El de 08:14: los boletines internos siempre van a todo el personal"
-          - "El de 11:38: los avisos de despacho no deberían llegar al depósito"
-          - "El de 09:17: un remitente que imita facturación con adjunto .html y sujeto de vencimiento"
-        answer: 3
+          - "El de 09:17: un remitente que imita facturación con adjunto .html"
+          - "El de 14:22: un correo interno enviado a la lista general de usuarios"
+          - "El de 08:14: un boletín semanal de un dominio externo hacia RRHH"
+          - "El de 11:38: un aviso de despacho que llega al área de depósito"
+        answer: 0
       teach: |
         El gateway dice «clean» en todas: el filtro no es la pista. Las
         tres piezas en una sola línea son el combo clásico — dominio que
@@ -558,11 +559,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea del access log es la que hay que investigar?"
         options:
-          - "La de 10:05:58: el favicon nunca debería pedirse dos veces"
-          - "La de 10:02:07: buscar por texto plano siempre es una falla de seguridad"
-          - "La de 10:04:47: cualquier segunda búsqueda repite el intento anterior"
-          - "La de 10:03:12: la URL trae instrucciones de base de datos armadas en la query"
-        answer: 3
+          - "La de 10:05:58: pide el favicon al final de la navegación"
+          - "La de 10:02:07: una búsqueda con texto plano en el parámetro q"
+          - "La de 10:03:12: el parámetro q trae sentencias de base de datos"
+          - "La de 10:04:47: una segunda búsqueda de un producto distinto"
+        answer: 2
       teach: |
         La línea mala no se esconde: la query de búsqueda contiene
         palabras que pertenecen a la consulta interna de la base —
@@ -590,11 +591,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea rompe lo que el sitio debería permitir?"
         options:
-          - "La de 11:24: los .docx nunca deberían estar en la raíz"
-          - "La de 11:20: cualquier PDF servido desde /archivos es externo al sitio"
-          - "La de 11:23: descargar la guía dos veces denota automatización"
-          - "La de 11:21: pide un archivo del sistema con secuencias «..» codificadas en la URL para subir de directorio"
-        answer: 3
+          - "La de 11:24: pide un .docx desde la carpeta de archivos del sitio"
+          - "La de 11:20: sirve un PDF desde /archivos a un cliente interno"
+          - "La de 11:21: pide un archivo del sistema con «..» codificados en la URL"
+          - "La de 11:23: pasa el nombre del archivo por el parámetro «archivo»"
+        answer: 2
       teach: |
         El parámetro «archivo» trae «..%2f» repetido: «..» significa
         «subí un directorio» y %2f es la barra «/» codificada. Se
@@ -623,11 +624,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea delata que el sitio ejecuta código ajeno?"
         options:
-          - "La de 15:04: el app.js se pide tarde, lo que delata un script oculto"
-          - "La de 14:11: toda petición POST al formulario de contacto es riesgosa"
-          - "La de 14:33: las imágenes deberían pedirse solo con GET, nunca servirse"
-          - "La de 14:26: un POST a un .php dentro de la carpeta de subidas, con respuesta mínima"
-        answer: 3
+          - "La de 15:04: el app.js se pide tarde, al final de la sesión"
+          - "La de 14:26: un POST a un .php dentro de la carpeta de subidas"
+          - "La de 14:11: un POST al formulario de contacto desde un puesto interno"
+          - "La de 14:33: una imagen servida desde otra carpeta del sitio"
+        answer: 1
       teach: |
         Tres pistas juntas en una línea: el destino es un archivo .php
         parado en la carpeta donde se suben imágenes (ahí no debería
@@ -655,11 +656,11 @@ mixed_exercises:
       junior:
         question: "¿Qué evento del firewall escala a investigación?"
         options:
-          - "El de 03:14: 842 paquetes de una IP externa contra el puerto 22 de un servidor interno"
-          - "El de 03:11: el tráfico de SMB entre dos servidores internos es anómalo"
-          - "El de 03:17: nadie debería conectarse por RDP en horario laboral"
-          - "El de 03:16: una IP externa con 51 paquetes viola la política de salida"
-        answer: 0
+          - "El de 03:11: tráfico SMB entre dos servidores de la red interna"
+          - "El de 03:17: una conexión RDP entre dos equipos de la red interna"
+          - "El de 03:16: 51 paquetes de una IP externa hacia el puerto 443"
+          - "El de 03:14: 842 paquetes de una IP externa al puerto 22 interno"
+        answer: 3
       teach: |
         De las líneas visibles, la más fuerte es la de 03:14: 842
         paquetes de una IP externa contra tcp/22 (SSH, el acceso remoto
@@ -697,10 +698,10 @@ mixed_exercises:
       junior:
         question: "¿Qué línea hay que investigar primero y por qué?"
         options:
-          - "La de 03:02:11: un comando que borra todas las instantáneas dejan al equipo sin vuelta atrás"
-          - "La de 03:01:02: svchost.exe aparece en todo arranque de Windows"
-          - "La de 03:04:22: un respaldo de 2.1 GB es tamaño normal"
-          - "La de 08:00:44: abrir Excel a primera hora es rutina"
+          - "La de 03:02:11: borra las copias de sombra, sin vuelta atrás"
+          - "La de 03:01:02: lanza svchost.exe con una cuenta de servicio"
+          - "La de 03:04:22: una copia de 2.1 GB, más grande que la del día anterior"
+          - "La de 08:00:44: abre Excel recién iniciada la jornada de ventas"
         answer: 0
       teach: |
         Miraste la intención del comando, no el ruido: leer y escribir
@@ -727,11 +728,11 @@ mixed_exercises:
       junior:
         question: "¿Qué consulta del bloque es la que hay que investigar?"
         options:
-          - "La de 09:14:09: un TXT de nombre aleatorio enorme no corresponde a ningún servicio conocido"
-          - "La de 09:14:02: las consultas a pagos nunca deberían resolverse por DNS"
-          - "La de 09:14:14: el boletín semanal genera tráfico sospechoso"
-          - "La de 09:14:24: cualquier consulta repetida es un indicio"
-        answer: 0
+          - "La de 09:14:02: consulta el dominio de pagos con respuesta NOERROR"
+          - "La de 09:14:14: consulta el dominio del boletín semanal de RRHH"
+          - "La de 09:14:09: una consulta TXT con un nombre aleatorio muy largo"
+          - "La de 09:14:24: repite una consulta que ya se hizo hace segundos"
+        answer: 2
       teach: |
         Miraste la forma y el tamaño: un subdominio de puro ruido
         aleatorio con una consulta TXT de 512 bytes (el máximo
@@ -758,11 +759,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea hay que investigar y por qué?"
         options:
-          - "La de 22:48: lee expedientes de otra sección, fuera del horario habitual de la usuaria"
-          - "La de 21:59: iniciar sesión tarde es siempre un incidente"
-          - "La de 10:31: leer expedientes es la tarea diaria del área"
-          - "La de 18:47: el acceso de diseño a sus plantillas es raro"
-        answer: 0
+          - "La de 21:59: inicia sesión fuera del horario de la jornada"
+          - "La de 22:48: lee 96 archivos de otra área en horario nocturno"
+          - "La de 10:31: lee expedientes de contratos de su propia área"
+          - "La de 18:47: una cuenta de diseño lee plantillas de su área"
+        answer: 1
       teach: |
         Miraste el cruce de dos ejes: qué carpeta y a qué hora. Leer
         expedientes del propio área a las 10:31 es el trabajo; leer 96
@@ -789,11 +790,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea confirma que algo se tocó en el camino?"
         options:
-          - "La de 09:18:55: el hash ejecutado no coincide con el publicado por el vendedor"
-          - "La de 09:14:03: toda descarga de actualización es sospechosa"
-          - "La de 09:15:47: la firma digital nunca se debería verificar"
-          - "La de 09:21:02: conectarse al sitio del vendedor es anómalo"
-        answer: 0
+          - "La de 09:14:03: descarga una actualización desde el sitio del vendedor"
+          - "La de 09:15:47: verifica la firma digital de la actualización"
+          - "La de 09:21:02: abre una conexión hacia el sitio del vendedor"
+          - "La de 09:18:55: el hash ejecutado no coincide con el publicado"
+        answer: 3
       teach: |
         Miraste la prueba material: la firma dio correcta (el canal
         parecía legítimo) pero el hash ejecutado difiere del publicado.
@@ -820,10 +821,10 @@ mixed_exercises:
       junior:
         question: "¿Qué línea marca el incidente?"
         options:
-          - "La de 09:44:08: una cuenta sin administración recibe privilegios especiales en plena sesión"
-          - "La de 09:03:15: abrir el navegador genera eventos 4688"
-          - "La de 10:17:44: el proceso de diseño es de la usuaria del área"
-          - "La de 12:30:07: el servicio de respaldo corre como servicio"
+          - "La de 09:44:08: una cuenta común recibe privilegios especiales"
+          - "La de 09:03:15: abre el navegador al comenzar la sesión de ventas"
+          - "La de 10:17:44: ejecuta un programa de diseño con la cuenta de diseño"
+          - "La de 12:30:07: arranca el agente de respaldo como servicio"
         answer: 0
       teach: |
         Miraste la distancia entre el rol y el privilegio: la cuenta
@@ -850,11 +851,11 @@ mixed_exercises:
       junior:
         question: "¿Qué línea muestra que el documento bajó código?"
         options:
-          - "La de 10:02:11: winword.exe es el proceso normal al abrir un documento"
-          - "La de 10:02:38: wscript.exe puede corresponder a un componente del sistema"
-          - "La de 10:02:44: powershell bajando un archivo desde una URL corta es la descarga"
-          - "La de 10:31:40: excel.exe en horario laboral es rutina"
-        answer: 2
+          - "La de 10:02:11: Word abre un documento .docm adjunto del pedido"
+          - "La de 10:02:44: powershell oculto descarga desde una URL corta"
+          - "La de 10:02:38: wscript.exe puede ser un componente del sistema"
+          - "La de 10:31:40: excel.exe se abre más tarde en la misma sesión"
+        answer: 1
       teach: |
         Miraste la cadena completa: documento → contenido habilitado →
         script → descarga → ejecución. La línea que confirma el bajón
@@ -881,11 +882,11 @@ mixed_exercises:
       junior:
         question: "¿Qué conexión delata el uso no autorizado de la máquina?"
         options:
-          - "La de 02:16:10: el puerto 3333 es clásico de los pools de minado, no de servicios internos"
-          - "La de 02:14:07: toda conexión saliente por 443 es sospechosa"
-          - "La de 02:15:44: un render de madrugada explica el uso de CPU"
-          - "La de 02:18:02: el respaldo nocturno corre como servicio"
-        answer: 0
+          - "La de 02:14:07: abre una conexión saliente por el puerto 443"
+          - "La de 02:15:44: la CPU sube al 98% mientras corre el render"
+          - "La de 02:16:10: se conecta al puerto 3333, típico de pools de minado"
+          - "La de 02:18:02: lanza el agente de respaldo en plena madrugada"
+        answer: 2
       teach: |
         Miraste el destino, no el volumen: el 443 a la misma IP es
         tráfico de trabajo y el render de madrugada cabe en el
@@ -912,10 +913,10 @@ mixed_exercises:
       junior:
         question: "¿Qué línea hay que investigar?"
         options:
-          - "La de 03:14:08: un POST de 18 bytes a una página .aspx a las 3 de la mañana desde una IP que nunca apareció"
-          - "La de 09:47:02: el formulario de contacto recibe POSTs"
-          - "La de 08:14:33: el catálogo se pide varias veces por sesión"
-          - "La de 14:22:09: el banner de 310 KB es tráfico pesado"
+          - "La de 03:14:08: un POST de 18 bytes a un .aspx a las 3 de la mañana"
+          - "La de 09:47:02: un POST al formulario de contacto desde una IP conocida"
+          - "La de 08:14:33: la lista de productos se pide dos veces en la jornada"
+          - "La de 14:22:09: se sirve un banner de 310 KB, un archivo pesado"
         answer: 0
       teach: |
         Miraste tres rarezas en la misma línea: horario sin usuarios,
@@ -949,16 +950,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: los avisos de seguridad siempre son urgentes"
-          - "Phishing por urgencia"
-          - "Phishing por autoridad"
           - "Phishing por premio"
-        answer: 1
+          - "Legítimo: aviso de seguridad con plazo"
+          - "Phishing por autoridad"
+          - "Phishing por urgencia"
+        answer: 3
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["urgencia", "24 horas", "apuro"]
-          - ["enlace", "verific", "datos", "link"]
+          - ["urgen", "apremi", "presion", "apur", "prisa", "amenaza", "miedo"]
+          - ["dominio", "remitente", "suplant", "falsific", "no coincide", "canal", "sospechos", "spoof", "link", "url"]
       teach: |
         Miraste tres cosas: el remitente no es nuestro dominio, el plazo
         es artificial («24 horas» o «suspensión permanente») y todo se
@@ -987,16 +988,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: un pedido directo de la gerencia es rutina"
-          - "Phishing por urgencia"
+          - "Legítimo: pedido directo de gerencia"
           - "Phishing por autoridad"
+          - "Phishing por urgencia"
           - "Phishing por premio"
-        answer: 2
+        answer: 1
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["autoridad", "gerencia", "ceo", "direcci"]
-          - ["confidencial", "comite", "no consultes", "urgente"]
+          - ["autoridad", "jerarqu", "gerente", "gerencia", "rango", "suplant", "impersona", "se hace pasar", "bec"]
+          - ["circuito", "proceso de", "verificacion", "confirmacion", "secreto", "sigilo", "saltar", "saltea", "omit"]
       teach: |
         El correo apela al rango: «lo aprobé yo» y «no consultes a
         nadie». Eso no es gestión, es la técnica de autoridad buscando
@@ -1022,16 +1023,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: una campaña interna de higiene de contraseñas"
-          - "Phishing por urgencia"
           - "Phishing por prueba social"
+          - "Phishing por urgencia"
+          - "Legítimo: campaña interna de claves"
           - "Phishing por personalización"
-        answer: 2
+        answer: 0
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["prueba social", "10 de cada", "mayoria", "estadistic"]
-          - ["contrase", "cambi", "actualiz"]
+          - ["prueba social", "mayoria", "estadistic", "porcentaje", "los demas", "manada", "rebano"]
+          - ["dominio", "remitente", "externo", "tercero", "no es interno", "canal interno", "falso", "suplant", "sospechos"]
       teach: |
         La frase «10 de cada 100» es la técnica de prueba social: la
         decisión se apoya en lo que supuestamente hacen los demás, y
@@ -1058,16 +1059,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: la empresa premia a clientes seleccionados"
-          - "Phishing por premio o escasez"
           - "Phishing por autoridad"
+          - "Legítimo: premio de fidelidad"
+          - "Phishing por premio o escasez"
           - "Phishing por prueba social"
-        answer: 1
+        answer: 2
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["sorteo", "premio", "ganaste", "regalo"]
-          - ["plazo", "quedan", "escas", "24 hs"]
+          - ["escasez", "recompensa", "cebo", "anzuelo", "senuelo", "gancho", "gratis", "codicia", "incentivo"]
+          - ["participa", "inscrib", "dominio", "remitente", "sospechos", "robo", "robar", "identidad", "captur", "recolect"]
       teach: |
         Dos palancas en el mismo cuerpo: el premio no ganado (nadie te
         pidió participar) y la escasez fabricada («solo quedan 3»). El
@@ -1093,16 +1094,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: el área de TI avisa sobre incidentes del equipo"
-          - "Phishing por miedo"
-          - "Phishing por urgencia"
           - "Phishing por premio"
-        answer: 1
+          - "Phishing por urgencia"
+          - "Legítimo: aviso del área de TI"
+          - "Phishing por miedo"
+        answer: 3
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["miedo", "ransomware", "cifrado", "infectado"]
-          - ["descarg", "herramienta", "parche", "remediacion"]
+          - ["miedo", "panico", "alarma", "amenaza", "temor", "susto", "intimid"]
+          - ["ejecutable", "malware", "troyan", "soporte", "canal", "dominio", "remitente", "instal"]
       teach: |
         El correo no pide interés, pide pánico: ransomware en tu máquina
         y una ventana de una hora para «evitar el cifrado irreversible».
@@ -1129,16 +1130,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: un remito con nuestros datos reales no puede ser fraude"
           - "Phishing por personalización"
+          - "Legítimo: factura con datos reales"
           - "Phishing por premio"
           - "Phishing por autoridad"
-        answer: 1
+        answer: 0
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["personaliz", "nombre", "datos propios", "mencionan"]
-          - ["portal", "enlace", "ingres"]
+          - ["personaliz", "datos propios", "datos reales", "conoce", "informacion previa", "filtrad", "spear", "dirigido", "a medida", "conocen", "mencionan"]
+          - ["dominio", "remitente", "sospechos", "suplant", "enlace", "link", "url", "verific"]
       teach: |
         El correo trae tus datos: nombre completo, factura, dirección del
         depósito — parece imposible de inventar, y justamente por eso
@@ -1171,16 +1172,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: las cobranzas siempre apuran así"
           - "Phishing por autoridad"
           - "Phishing por urgencia"
+          - "Legítimo: aviso de cobranzas"
           - "Phishing por premio"
-        answer: 2
+        answer: 1
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["urgenci", "apuro", "vence", "inmediato"]
-          - ["recargo", "suspensi", "cierre", "plazo"]
+          - ["urgen", "apremi", "presion", "apur", "prisa", "contra reloj", "miedo", "amenaza"]
+          - ["plazo", "castigo", "sancion", "penaliz", "dominio", "remitente", "sospechos", "no consult", "sin tiempo", "verific", "falso"]
       teach: |
         Miraste el reloj y la amenaza pegada: una fecha que cierra hoy
         y un castigo automático si no pagás ya. El material te dijo
@@ -1211,15 +1212,15 @@ mixed_exercises:
         question: "¿Qué es este correo y con qué técnica?"
         options:
           - "Phishing por premio"
-          - "Legítimo: la aduana avisa antes de destruir"
-          - "Phishing por autoridad"
+          - "Legítimo: aviso de la aduana"
           - "Phishing por miedo"
-        answer: 3
+          - "Phishing por autoridad"
+        answer: 2
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["miedo", "destru", "amenaza", "plazo"]
-          - ["enlace", "portal", "pag", "dominio"]
+          - ["miedo", "amenaza", "intimid", "temor", "coaccion", "presion", "autoridad", "suplant", "urgen"]
+          - ["dominio", "oficial", "remitente", "enlace", "link", "sospechos", "verific", "falso", "url"]
       teach: |
         Miraste el castigo prometido: destrucción en 24 horas y sin
         reclamo posible. El material te dijo que el miedo apura la
@@ -1250,16 +1251,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: RRHH siempre consulta al equipo"
-          - "Phishing por premio"
-          - "Phishing por urgencia"
           - "Phishing por prueba social"
-        answer: 3
+          - "Phishing por premio"
+          - "Legítimo: encuesta de RRHH"
+          - "Phishing por urgencia"
+        answer: 0
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["prueba social", "300", "respond", "mayoría"]
-          - ["enlace", "externo", "dominio", "cierre"]
+          - ["prueba social", "mayoria", "los demas", "rebano", "manada", "conformidad", "presion de grupo", "estadistic"]
+          - ["dominio", "externo", "remitente", "falso", "suplant", "sospechos", "ajeno", "no pertenece", "otro dominio"]
       teach: |
         Miraste la presión del rebaño: 300 respuestas y un 87% que ya
         opinó por vos. El material te dijo que la prueba social te
@@ -1288,16 +1289,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Phishing por urgencia"
-          - "Legítimo: los parches se instalan siempre ahorita"
+          - "Legítimo: parche del área de TI"
           - "Phishing por premio"
           - "Phishing por autoridad"
-        answer: 0
+          - "Phishing por urgencia"
+        answer: 3
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["urgenci", "2 horas", "automático", "apuro"]
-          - ["enlace", "parche", "descarg", "externo"]
+          - ["urgen", "apur", "apremi", "presion", "amenaza", "miedo", "prisa", "autoridad"]
+          - ["gestor", "canal", "mantenimiento", "dominio", "remitente", "sospechos", "malware", "ejecutable"]
       teach: |
         Miraste el plazo imposible: dos horas para instalar algo que
         nadie te avisó que existía. El material te dijo que los
@@ -1326,16 +1327,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: los bancos avisan antes de suspender"
-          - "Phishing por miedo"
+          - "Legítimo: aviso del banco"
           - "Phishing por autoridad"
+          - "Phishing por miedo"
           - "Phishing por prueba social"
-        answer: 1
+        answer: 2
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["miedo", "suspens", "fondos", "estado"]
-          - ["enlace", "verific", "datos", "dominio"]
+          - ["miedo", "amenaza", "temor", "panico", "intimid", "coaccion", "urgen", "autoridad", "presion"]
+          - ["dominio", "oficial", "canal", "remitente", "suplant", "sospechos", "credencial", "robo"]
       teach: |
         Miraste la amenaza patrimonial: te quedás sin cuenta y con
         los fondos retenidos si no actuás hoy. El material te dijo
@@ -1364,16 +1365,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: los clientes ganan sorteos"
-          - "Phishing por urgencia"
+          - "Legítimo: sorteo para clientes"
           - "Phishing por premio"
+          - "Phishing por urgencia"
           - "Phishing por miedo"
-        answer: 2
+        answer: 1
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["premio", "ganaste", "sorteo", "recompensa"]
-          - ["datos bancarios", "confirmar", "48 horas", "enlace"]
+          - ["recompensa", "cebo", "anzuelo", "senuelo", "gratis", "gancho", "codicia", "escasez", "urgen", "plazo"]
+          - ["inscrib", "participa", "dominio", "remitente", "sospechos", "robo", "fraude", "estafa", "clave"]
       teach: |
         Miraste la ganancia y el precio: un premio enorme cuyos
         datos bancarios tenés que «confirmar» para cobrar. El material
@@ -1404,15 +1405,15 @@ mixed_exercises:
         question: "¿Qué es este correo y con qué técnica?"
         options:
           - "Phishing por urgencia"
-          - "Legítimo: las becas se confirman con un trámite"
+          - "Legítimo: trámite de una beca"
           - "Phishing por autoridad"
           - "Phishing por premio"
         answer: 3
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["premio", "beca", "ganar", "seleccion"]
-          - ["pago", "trámite", "inscripción", "24 horas"]
+          - ["premio", "recompensa", "cebo", "anzuelo", "gratis", "gancho", "escasez", "urgen"]
+          - ["pago", "adelantad", "cobra", "dinero", "plata", "fraude", "estafa", "dominio", "remitente", "sospechos"]
       teach: |
         Miraste el premio envuelto en un trámite: una beca valiosa
         que sólo tenés si pagás «la inscripción» ya. El material te
@@ -1442,16 +1443,16 @@ mixed_exercises:
       junior:
         question: "¿Qué es este correo y con qué técnica?"
         options:
-          - "Legítimo: soporte siempre pide credenciales"
           - "Phishing por premio"
-          - "Phishing por prueba social"
           - "Phishing por autoridad"
-        answer: 3
+          - "Phishing por prueba social"
+          - "Legítimo: pedido de soporte"
+        answer: 1
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["autoridad", "soporte", "técnico", "revisar"]
-          - ["credencial", "clave", "usuario", "pedir"]
+          - ["autoridad", "suplant", "impersona", "se hace pasar", "ingenieria social", "falso soporte", "disfraz", "pretexto"]
+          - ["credencial", "contrasena", "password", "robar", "robo", "canal oficial"]
       teach: |
         Miraste el disfraz del rol: un «soporte» que te escribe para
         pedirte usuario y clave temporal. El material te dijo que la
@@ -1481,15 +1482,15 @@ mixed_exercises:
         question: "¿Qué es este correo y con qué técnica?"
         options:
           - "Phishing por personalización"
-          - "Legítimo: conocen mis datos, es real"
+          - "Legítimo: pedido de un cliente"
           - "Phishing por urgencia"
           - "Phishing por autoridad"
         answer: 0
       advanced:
         question: "¿Por qué es phishing? Nombrá la técnica y el detalle que lo delata."
         answer:
-          - ["personaliz", "nombre", "pedido", "datos propios"]
-          - ["enlace", "portal", "confirmar", "dominio"]
+          - ["personaliz", "datos propios", "datos reales", "conoce", "filtrad", "spear", "dirigido", "conocen", "a medida", "precis"]
+          - ["dominio", "remitente", "sospechos", "suplant", "enlace", "link", "url", "verific"]
       teach: |
         Miraste los datos tuyos en el cuerpo: nombre, número de
         pedido, fecha y dirección. El material te dijo que esa
@@ -2500,11 +2501,18 @@ mixed_exercises:
           las líneas de comandos de los eventos del incidente.
         S2:
           template: |
+            title: <título de la regla>
+            logsource:
+              category: process_creation
+              product: windows
             detection:
-              sel:
+              wevtutil:
                 Image|endswith: '\wevtutil.exe'
-                CommandLine|contains: 'epl'
-              condition: sel
+                CommandLine|contains: <el subcomando que limpia un registro>
+              clearlog:
+                Image|endswith: <la otra herramienta que limpia registros>
+                CommandLine|contains: <el cmdlet de limpieza>
+              condition: wevtutil or clearlog
       reference_rule: |
         title: Limpieza De Registros Con Wevtutil
         id: 9f4b7e26-5a03-4d61-8c95-1d7b2e6a0c34
@@ -2564,9 +2572,14 @@ mixed_exercises:
           nada, lo lanzan. ¿Qué campo tiene que mirar la regla?
         S2:
           template: |
+            title: <título de la regla>
+            logsource:
+              category: process_creation
+              product: windows
             detection:
               sel:
-                ParentImage|endswith: '\sc.exe'
+                <campo del proceso>|endswith: '\sc.exe'
+                CommandLine|contains: <el verbo que crea el servicio>
               condition: sel
       reference_rule: |
         title: Servicio Nuevo Creado Con Sc
@@ -2625,10 +2638,15 @@ mixed_exercises:
           qué pasa si lo sacás?
         S2:
           template: |
+            title: <título de la regla>
+            logsource:
+              category: process_creation
+              product: windows
             detection:
               sel:
                 Image|endswith: '\regsvr32.exe'
-              condition: not sel
+                CommandLine|contains: <el argumento que carga el scriptlet remoto>
+              condition: <¿con o sin "not"?> sel
       reference_rule: |
         title: Regsvr32 Cargando Un Scriptlet Remoto
         id: 6b2e8c47-9f15-4a38-b7d0-4e6a1f9c5b82
@@ -2688,9 +2706,19 @@ mixed_exercises:
           cuando wmic lanza un proceso nuevo?
         S2:
           template: |
+            title: <título de la regla>
+            logsource:
+              category: process_creation
+              product: windows
             detection:
               sel:
                 Image|endswith: '\wmic.exe'
+                # |all = la línea tiene que contener TODAS las palabras de
+                # la lista (no alcanza con una)
+                CommandLine|contains|all:
+                  - <palabra de la línea de comandos>
+                  - <palabra de la línea de comandos>
+                  - <palabra de la línea de comandos>
               condition: sel
       reference_rule: |
         title: Wmic Lanzando Un Proceso Nuevo
@@ -2753,9 +2781,14 @@ mixed_exercises:
           la DLL?
         S2:
           template: |
+            title: <título de la regla>
+            logsource:
+              category: process_creation
+              product: windows
             detection:
               sel:
                 Image|endswith: '\rundll32.exe'
+                CommandLine|contains: <la carpeta desde la que carga la DLL>
               condition: sel
       reference_rule: |
         title: Rundll32 Con Dll Desde Una Ruta De Usuario
@@ -2813,9 +2846,14 @@ mixed_exercises:
           ¿Cómo termina el nombre del binario en esa línea?
         S2:
           template: |
+            title: <título de la regla>
+            logsource:
+              category: process_creation
+              product: windows
             detection:
               sel:
-                CommandLine|contains: 'net use'
+                Image|endswith: <el binario que monta el recurso>
+                CommandLine|contains: <el recurso remoto que se monta>
               condition: sel
       reference_rule: |
         title: Montaje De Recurso Remoto Con Net
@@ -2854,24 +2892,30 @@ mixed_exercises:
         un LEEME.txt que exige pago en 48 horas. El cifrado sigue
         en curso y el share está montado en 30 puestos. Elegí el
         control y justificalo.
+
+        Nivel de la pregunta: triage (hay un incidente en curso y
+        hay que decidir qué hacer ahora).
       key:
         action: block
         keywords:
           - - aislar
-            - bloquear
-            - bloqueo
+            - bloque
             - cortar
             - contener
-          - - se propaga
-            - propagacion
-            - en curso
-            - urgente
-            - ya
-          - - share
-            - compartido
-            - 30 puestos
-            - montado
-            - file server
+            - frenar
+            - detener
+          - - propag
+            - se extiende
+            - cada minuto
+            - inmediat
+            - urgen
+            - antes de que
+          - - recurso compartido
+            - desmontar
+            - desconectar
+            - otros equipos
+            - otras maquinas
+            - segment
       scaffold:
         S1: |
           Pensá en el orden: mientras el cifrado sigue, cada minuto
@@ -2893,27 +2937,41 @@ mixed_exercises:
       title: Los indicadores del informe de CTI
       brief: |
         Un informe de CTI publicó indicadores de una intrusión de
-        dos meses: dominios, IPs y hashes que ese grupo usa para
+        varias semanas: dominios, IPs y hashes que ese grupo usa para
         sus bajadas. En el entorno no hay ninguna alerta propia
         todavía; nadie sabe si ya pasó por acá. Elegí el control y
         justificalo.
+
+        Nivel de la pregunta: ingeniería, sin alerta de por medio
+        (no es triage).
       key:
         action: hunt
         keywords:
           - - buscar
             - rastrear
-            - retrotraer
+            - cazar
+            - caza
+            - hunt
+            - retro
+            - barrido
             - revisar
             - indagar
           - - ioc
-            - indicadores
-            - dominios
-            - hashes
+            - compromiso
+            - observables
+            - artefactos
+            - feed
+            - lista
           - - historial
+            - historico
             - logs
-            - retroceso
-            - busqueda
-            - tiempo pasado
+            - registros
+            - telemetria
+            - pasado
+            - hacia atras
+            - retroactiv
+            - dns
+            - proxy
       scaffold:
         S1: |
           No hay alerta que perseguir, pero sí hay una lista de qué
@@ -2921,14 +2979,15 @@ mixed_exercises:
           pasando o en lo que ya pasó?
         S2:
           template: |
-            Corresponde <buscar/retrotraer> porque <qué indica que
-            no hay alertas> y <por qué ahora>: <dónde conviene
-            revisar>.
+            Corresponde <buscar hacia atrás (retro-hunt)> porque <qué
+            indica que no hay alertas> y <por qué ahora>: <dónde
+            conviene revisar>.
       teach: |
         La acción correcta es hunt: sin alertas propias, el trabajo
-        es retrotraer los indicadores del informe contra el
-        historial (logs, DNS, proxy) para saber si la intrusión ya
-        entró. Vigilar en vivo no sirve si el indicador ya pasó.
+        es buscar hacia atrás (retro-hunt: pasar los indicadores
+        nuevos por datos viejos) contra el historial (logs, DNS,
+        proxy) para saber si la intrusión ya entró. Vigilar en vivo
+        no sirve si el indicador ya pasó.
 
     - id: mx-sg15
       mode: decision
@@ -2939,21 +2998,35 @@ mixed_exercises:
         intrusión. En el entorno nadie tiene alerta sobre eso: si
         alguien crea un usuario hoy, nadie se entera hasta el
         próximo incidente. Elegí el control y justificalo.
+
+        Nivel de la pregunta: ingeniería, no triage (no hay un
+        incidente que atender).
       key:
         action: detection
         keywords:
           - - regla
-            - alerta
             - deteccion
+            - detectar
+            - sigma
             - monitoreo
+            - monitorear
+            - analitica
           - - vigilar
             - sumar
             - levantar
             - crear
-          - - nadie vigila
-            - sin alerta
+            - armar
+            - implementar
+            - escribir
+            - agregar
+            - construir
+          - - sin alerta
+            - sin visibilidad
+            - punto ciego
+            - hueco
             - no se monitorea
             - nadie monitorea
+            - cobertura
       scaffold:
         S1: |
           No pasó nada todavía: no hay incidente que cazar ni daño
