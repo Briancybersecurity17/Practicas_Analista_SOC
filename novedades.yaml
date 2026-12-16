@@ -40,3 +40,10 @@ entradas:
       - "Revisamos el material de estudio: se corrigieron errores técnicos en fichas, ejercicios y la Academia (por ejemplo, cómo se detecta el robo de credenciales y qué es el jitter)."
       - "Las fichas de consulta y los ejercicios ya no adelantan datos de los casos que todavía no jugaste."
       - "La guía para instalar en Android ahora explica paso a paso, desde cero, cómo usar la terminal."
+  - version: 8
+    fecha: "2026-12-15"
+    notas:
+      - "Los exámenes ahora toman solo lo que el camino ya te enseñó, y se sumó una ficha que explica la matriz de confianza y precisión antes de los drills."
+      - "Si una respuesta escrita del examen no aprueba, te dice qué ideas te faltaron. Copiar el enunciado ya no alcanza para aprobar."
+      - "Simulaciones y drills dicen qué se pide y por qué no sirve cada opción descartada; los drills y casos de escalado ya muestran su explicación al corregir."
+      - "La pestaña Regla muestra qué se pide y te da pistas de a una, cuando las pedís."
