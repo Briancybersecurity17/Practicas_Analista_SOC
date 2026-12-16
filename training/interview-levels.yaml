@@ -17,9 +17,11 @@
 # existe en el banco o si ya entra por el `base` (sería un duplicado
 # silencioso). No se filtra en silencio nada.
 #
-# Conteo de las pools (banco de 18):
-#   junior   9  -> concepto 3 · situacional 3 · trampa 3   (las 7 L1 + 2)
-#   advanced 11 -> concepto 3 · situacional 6 · trampa 2   (las 11 L2)
+# Conteo de las pools (banco de 25, ola 4 de la revisión didáctica):
+#   junior   15 -> concepto 5 · situacional 7 · trampa 3   (las 13 L1 + 2)
+#   advanced 12 -> concepto 4 · situacional 6 · trampa 2   (las 12 L2)
+# Q-13 pasó a L2 (cuándo bloquear un IOC y cuándo escribir una detección es
+# criterio de detección) y Q-19..Q-25 son las preguntas clásicas de L1.
 # Los 6 pares nivel x tipo tienen al menos 1 pregunta: ningún filtro
 # deja un hueco vacío en el select de la consola.
 

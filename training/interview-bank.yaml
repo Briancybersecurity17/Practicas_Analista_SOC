@@ -38,9 +38,9 @@ rubric:
       necesitaría logs de autenticación del DC." Nombrar el hueco es la
       señal más fuerte de criterio que podés dar en 2 minutos.
     bad: |
-      Afirma cosas que la alerta no dice. Es el mismo fallo que la
-      dimensión 7 de la rúbrica (§13.2), pero acá se nota más rápido:
-      el entrevistador conoce el caso y ve el invento.
+      Afirma cosas que la alerta no dice. Es el mismo fallo que mezclar
+      lo que viste con lo que dedujiste en un informe, pero acá se nota
+      más rápido: el entrevistador conoce el caso y ve el invento.
 
   - id: audibility
     weight: 25
@@ -78,6 +78,7 @@ questions:
       - IOC = artefacto concreto (hash, IP, dominio, ruta). Caduca.
       - IOA = comportamiento (una relación padre-hijo, una secuencia). Sobrevive al rebuild del atacante.
       - El punto que separa a un L2 de un L1 es decir POR QUÉ importa la diferencia, no solo definirla.
+      - "Pirámide del Dolor (David Bianco): cambiar un hash o una IP le cuesta casi nada al atacante; cambiar su comportamiento (TTP) es lo que más le duele."
     strong_answer: |
       Un IOC es un artefacto: un hash, una IP, un dominio. Es específico y
       fácil de bloquear, pero caduca — el atacante recompila y el hash
@@ -87,8 +88,14 @@ questions:
       lsass.exe pidiendo permiso para leer su memoria". Es más difícil de
       detectar sin falsos positivos, pero sobrevive: el atacante puede
       recompilar Mimikatz mil veces y el hash cambia en cada una, pero
-      para sacar credenciales igual tiene que abrir LSASS. Para evadirlo
-      tiene que cambiar su forma de operar, no solo recompilar.
+      para volcar credenciales de memoria igual tiene que abrir LSASS (el
+      proceso de Windows que las guarda en memoria). Para evadirlo tiene
+      que cambiar su forma de operar, no solo recompilar.
+
+      Eso es lo que muestra la Pirámide del Dolor de David Bianco: un hash
+      o una IP le cuestan al atacante casi nada cambiarlos; sus TTP (las
+      técnicas y procedimientos con los que opera) son lo más caro de
+      cambiar. Cuanto más arriba detectás, más le duele.
 
       En la práctica usás los dos: IOCs para bloqueo inmediato, IOAs para
       la detección que te sirve el mes que viene.
@@ -106,6 +113,7 @@ questions:
       - Binario legítimo del sistema usado para fines maliciosos (rundll32, mshta, certutil, regsvr32).
       - "Complica porque no podés bloquear el binario: lo usa Windows."
       - La detección va a los PARÁMETROS y al contexto (quién lo lanzó, desde dónde carga).
+      - "Existe un catálogo público de estos binarios y de cómo se abusan: el proyecto LOLBAS."
     strong_answer: |
       Un LOLBin es un binario firmado por Microsoft que ya está en el
       sistema y que el atacante usa para su propósito — rundll32,
@@ -120,6 +128,10 @@ questions:
       con /i: apuntando a un .sct remoto?), quién lo lanzó (¿un proceso
       que normalmente no lanza nada?), hacia dónde se conecta. La señal
       está en la combinación, no en el proceso.
+
+      Para no depender de la memoria, uso el catálogo público del
+      proyecto LOLBAS, que lista cada binario de Windows abusable y con
+      qué parámetros.
     tell: |
       Si nombra ejemplos concretos y después habla de parámetros en vez
       de nombres de proceso, entiende el problema de verdad.
@@ -132,15 +144,18 @@ questions:
     spec_ref: "§11 matriz de acción, §12.4 escalado"
     expected_points:
       - Contener = detener el avance ahora (aislar host, deshabilitar cuenta).
-      - Remediar = eliminar la causa y la persistencia (borrar la tarea programada, rotar credenciales, parchear).
+      - Remediar = erradicar la causa y la persistencia (borrar la tarea programada, rotar credenciales, parchear) y recuperar (volver a producción verificando que no queda nada).
       - Un host contenido con persistencia adentro NO está remediado.
     strong_answer: |
       Contener es parar el sangrado: aislo el host, deshabilito la cuenta,
-      bloqueo el dominio de C2. Se hace rápido y con información
+      bloqueo el dominio de C2 (el servidor desde el que el atacante
+      controla el equipo infectado). Se hace rápido y con información
       incompleta, a propósito.
 
-      Remediar es eliminar la causa: borro la persistencia, roto las
-      credenciales que se comprometieron, parcheo lo que se explotó.
+      Remediar tiene dos partes. Erradicar es eliminar la causa: borro la
+      persistencia, roto las credenciales que se comprometieron, parcheo
+      lo que se explotó. Recuperar es volver a producción verificando que
+      no quedó nada: recién ahí el equipo vuelve a la red.
 
       Lo importante es que no son sustitutos. Un host aislado con una
       tarea programada maliciosa adentro sigue comprometido: cuando lo
@@ -178,13 +193,17 @@ questions:
 
       Y antes de escalar, chequeo si ese mismo comando aparece en otros
       hosts con el mismo patrón. Si está en 40 máquinas todos los lunes a
-      las 8 de la mañana, es un script de inventario, no un ataque.
+      las 8 de la mañana desde hace meses y siempre lo lanza el mismo
+      agente, es un script de inventario, no un ataque.
 
       Lo que no haría es concluir que es malicioso solo porque está
       codificado. "Codificado" no es "ofuscado con intención".
     tell: |
       Si decodifica primero, sabe triar. Si arranca aislando el host,
-      está reaccionando a la palabra "PowerShell".
+      está reaccionando a la palabra "PowerShell". Y ojo con "está en
+      muchos equipos": solo tranquiliza si es un patrón viejo y con el
+      mismo padre legítimo; el mismo comando en varios equipos, nuevo y
+      a la vez, es lo contrario.
 
   - id: Q-05
     kind: situacional
@@ -241,7 +260,7 @@ questions:
       - Contener el host no contiene la cuenta.
     strong_answer: |
       Una cuenta de servicio no debería autenticar desde una estación de
-      trabajo nunca: su caso de uso es servidor a servidor. Que sea en
+      trabajo: su caso de uso es servidor a servidor. Que sea en
       horario laboral no lo hace más normal — lo anómalo es el origen, no
       la hora. Así que lo trato como robo de credenciales hasta que se
       demuestre lo contrario.
@@ -250,7 +269,8 @@ questions:
       tiene esa cuenta, puede usarla desde cualquier parte. Aislar la
       workstation no resuelve nada — hay que rotar la credencial.
 
-      Y esto escala a IR. No por la severidad que puso la alerta, sino
+      Y esto escala a IR (el equipo de respuesta a incidentes). No por
+      la severidad que puso la alerta, sino
       porque una cuenta de servicio comprometida suele tener permisos
       amplios y la contención requiere coordinación con los dueños de los
       sistemas que la usan. Si la deshabilito sin avisar, rompo las
@@ -258,12 +278,12 @@ questions:
     tell: |
       "Contener el host no contiene la cuenta" es la frase que distingue
       a un L2. Y notar que deshabilitarla rompe producción muestra que
-      piensa en el costo de la acción (§11).
+      piensa en el costo de la acción.
 
   - id: Q-07
     kind: situacional
     difficulty: L2
-    question: ¿Cuándo escalarías a IR? Dame un criterio, no un ejemplo.
+    question: ¿Cuándo escalarías a IR (el equipo de respuesta a incidentes)? Dame un criterio, no un ejemplo.
     time_hint: 150
     spec_ref: "§12.4, rubrics/escalation.yaml"
     expected_points:
@@ -301,10 +321,13 @@ questions:
     spec_ref: "§9.5 equivalencia entre stacks"
     expected_points:
       - Admitir que no lo usó, sin rodeos.
-      - Nombrar lo que SÍ usó y lo transferible.
+      - Nombrar lo que SÍ practicó, diciendo que fue en un laboratorio y no en producción, y lo transferible.
       - "El concepto clave: las preguntas de investigación son las mismas; cambia la sintaxis y el nombre de las tablas."
     strong_answer: |
-      No lo usé. Trabajé con Defender XDR y con Splunk sobre Sysmon.
+      No lo usé. Practiqué con Defender XDR y con Splunk sobre Sysmon en
+      un laboratorio: un simulador de SOC con datos de ejemplo, no en
+      producción. Prefiero decírtelo así antes que sugerir más
+      experiencia de la que tengo.
 
       Lo que me parece transferible es casi todo: las preguntas que le
       hago a la telemetría son las mismas — qué proceso lanzó qué, con qué
@@ -313,12 +336,13 @@ questions:
 
       Por ejemplo, el campo de proceso padre: en Defender es
       InitiatingProcessFileName, en Sysmon es ParentImage. Distinto
-      nombre, misma pregunta. Así que calculo que la curva es de días,
-      no de meses.
+      nombre, misma pregunta. Así que calculo que la curva inicial es
+      corta, aunque no lo puedo asegurar hasta usarlo.
     tell: |
       Esta pregunta no mide conocimiento de Falcon: mide si infla el CV.
       Un "sí, algo toqué" vago es peor que un "no" claro con lo
-      transferible explicado.
+      transferible explicado. Y para un junior, decir "fue en un
+      laboratorio" es honestidad que suma, no una confesión.
 
   - id: Q-09
     kind: trampa
@@ -329,14 +353,20 @@ questions:
     time_hint: 150
     spec_ref: "§8.1 dimensión 5 (falsos negativos, penalización desproporcionada)"
     expected_points:
+      - Primero avisar y reabrir el caso con IR (respuesta a incidentes); el análisis del error va después.
       - No ponerse a la defensiva ni echar culpas al EDR o al proceso.
       - Reconstruir qué información tenía y qué le faltó mirar.
       - "Decir qué cambiaría: en la detección, en el proceso de cierre, en su propio checklist."
       - Honestidad > justificación.
     strong_answer: |
-      Lo primero sería reconstruir qué vi y qué no miré. Un falso negativo
-      casi nunca es falta de datos: es que no hice la pregunta correcta
-      con los datos que tenía.
+      Lo primero es avisar: reabro el caso y se lo paso ya a IR (el
+      equipo de respuesta a incidentes) con lo que cerré y por qué. El
+      análisis de mi error viene después, no antes.
+
+      Después reconstruyo qué vi y qué no miré. Muchas veces un falso
+      negativo es una pregunta que no hice con los datos que tenía; otras
+      veces es telemetría que no existía, y ahí lo que cambia es pedir
+      esa fuente.
 
       Supongo que lo más probable es que haya validado el proceso y no el
       alcance — confirmé que ese host se veía bien y no chequeé si la
@@ -381,8 +411,9 @@ questions:
       no genera ticket. Detecta igual, sin quemar al turno.
     tell: |
       "Una regla ignorada es peor que no tener regla" es la respuesta
-      correcta. Y ofrecer hunt/monitor como salida muestra que conoce la
-      matriz de §11.
+      correcta. Y ofrecer hunt/monitor como salida (hunt = búsqueda
+      periódica que hace una persona, sin alerta automática) muestra que
+      conoce las cuatro salidas: bloquear, detectar, cazar o monitorear.
 
   # ─── Segunda tanda (banco ampliado 2026-12-08, "banco chico #8c"):
   # con 10 preguntas no daban dos rondas de 5 sin repetir (≤2 por tipo).
@@ -401,7 +432,7 @@ questions:
       - Falso positivo = una alerta que no era ataque; falso negativo = el ataque pasó sin alertar.
       - "El falso negativo duele más: es el incidente que sigue corriendo mientras nadie lo mira."
       - "El falso positivo no es gratis: acumulado entrena al turno a cerrar sin mirar."
-      - "La asimetría explica por qué §8.1 penaliza el falso negativo de forma desproporcionada."
+      - "La asimetría explica por qué un falso negativo pesa mucho más que un falso positivo."
     strong_answer: |
       Un falso positivo es una alerta que no era ataque: alguien de IT
       compiló un script, un escáner barrió la red, un agente se
@@ -411,9 +442,9 @@ questions:
 
       Un falso negativo es lo contrario: el ataque pasó y la detección
       no alertó. Ahí no perdiste tiempo, perdiste el incidente — y
-      mientras no lo sabés, el atacante sigue adentro. Por eso §8.1 lo
-      penaliza de forma desproporcionada: el costo de uno es una tarde,
-      el del otro puede ser semanas de persistencia no vista.
+      mientras no lo sabés, el atacante sigue adentro. Por eso pesa
+      mucho más: el costo de uno es una tarde, el del otro puede ser
+      semanas de persistencia no vista.
 
       En la práctica trato los dos distinto: el falso positivo lo apago
       ajustando la regla, el falso negativo lo apago preguntándome qué
@@ -421,24 +452,26 @@ questions:
       la cerré es lo que me permite distinguir un caso del otro una
       semana después.
     tell: |
-      Si sólo define los dos términos, es L1. Si dice "el falso
+      Si solo define los dos términos, es L1. Si dice "el falso
       negativo es el incidente que sigue corriendo" y conecta la fatiga
       de cerrar con el siguiente falso negativo, entiende la asimetría
-      de §8.1 de verdad.
+      de verdad.
 
   - id: Q-12
     kind: concepto
     difficulty: L2
     question: |
-      Un informe dice "el host comprometió al usuario". ¿Eso es
-      evidencia o es una conclusión? ¿Dónde está la diferencia?
+      Un informe dice "el usuario usuario.demo fue comprometido". ¿Eso es
+      evidencia o es una conclusión? ¿Qué evidencia necesitarías para
+      sostenerlo?
     time_hint: 120
     spec_ref: "§13.2 evidencia vs inferencia, §12.1 criterio accionable"
     expected_points:
       - Evidencia = lo que la telemetría muestra; inferencia = lo que concluís a partir de varios datos.
       - "La alerta es evidencia de un EVENTO, no de una intención: dice que el proceso corrió, no que fue ataque."
-      - "La dimensión 7 de §13.2 separa lo que viste de lo que dedujiste; un informe que mezcla los dos no se puede auditar."
-      - "Marcar la inferencia como inferencia es lo que le da valor ante IR: pueden auditar tu razonamiento."
+      - "Un informe que separa lo que viste de lo que dedujiste se puede auditar; uno que los mezcla, no."
+      - "Para sostener 'comprometido': un inicio de sesión desde un origen que no es el habitual, más una acción que el usuario dice no haber hecho."
+      - "Marcar la inferencia como inferencia es lo que le da valor ante IR (el equipo de respuesta a incidentes): pueden auditar tu razonamiento."
     strong_answer: |
       Evidencia es lo que la telemetría muestra: "el proceso X se
       ejecutó a las 14:02 con esta línea de comandos y abrió esta
@@ -450,11 +483,15 @@ questions:
       propósito. El salto de "pasó" a "fue ataque" es una inferencia, y
       tiene que estar marcada como tal.
 
-      La dimensión 7 de la rúbrica (§13.2) mide exactamente eso: si
-      separás lo que viste de lo que dedujiste. En un informe que mezcla
-      los dos, un revisor no puede auditar tu razonamiento — no sabe qué
-      dato sostiene qué conclusión, y si la conclusión estaba mal,
-      tampoco puede corregirla.
+      "Usuario comprometido" es una conclusión. Para sostenerla yo
+      necesitaría evidencia concreta: por ejemplo, un inicio de sesión
+      de esa cuenta desde un origen que no es el habitual, seguido de
+      una acción que el usuario dice no haber hecho. Con solo uno de los
+      dos datos, es una sospecha, no una conclusión.
+
+      Un informe que mezcla lo que vi con lo que deduje no se puede
+      auditar: el revisor no sabe qué dato sostiene qué conclusión, y si
+      la conclusión estaba mal, tampoco puede corregirla.
 
       En la práctica escribo el informe con las dos columnas: qué vi y
       qué infiero. Si la inferencia se cae, la evidencia sigue parada y
@@ -467,11 +504,11 @@ questions:
 
   - id: Q-13
     kind: concepto
-    difficulty: L1
+    difficulty: L2
     question: |
-      Bloquear, detectar, cazar o monitorear: ¿cómo se decide qué le
-      toca a un indicador o a un comportamiento?
-    time_hint: 90
+      ¿Cuándo bloqueás un IOC (un indicador concreto: un hash, una IP,
+      un dominio) y cuándo escribís una detección sobre el comportamiento?
+    time_hint: 120
     spec_ref: "§11 matriz de acción, §11.1 El modelo"
     expected_points:
       - El criterio es cuánto cambia el artefacto y cuánto cuesta el falso positivo si lo bloqueás.
@@ -479,9 +516,10 @@ questions:
       - "Detectar cuando el artefacto cambia pero el comportamiento es durable."
       - "Cazar o monitorear cuando no hay señal suficiente para alertar sin quemar al turno."
     strong_answer: |
-      La matriz de §11 no es una lista de opciones: es una decisión con
-      dos variables — cuánto cambia el artefacto y cuánto me cuesta el
-      falso positivo si actúo.
+      No elijo de una lista de opciones: es una decisión con dos
+      variables — cuánto cambia el artefacto y cuánto me cuesta el falso
+      positivo si actúo. Las salidas son cuatro: bloquear, detectar,
+      cazar o monitorear.
 
       Bloqueo cuando el artefacto es estable: un hash que no cambia, un
       dominio de C2 que ya confirmé. Barato y de bajo riesgo.
@@ -500,8 +538,8 @@ questions:
       cambiar mañana, bloquearlo hoy es una falsa sensación de control.
     tell: |
       Si ordena la decisión por "cuánto cambia el artefacto y cuánto
-      cuesta el falso positivo", entendió §11. Si sólo enumera las
-      cuatro opciones sin criterio entre ellas, es memorización.
+      cuesta el falso positivo", entendió el criterio. Si solo enumera
+      las cuatro opciones sin criterio entre ellas, es memorización.
 
   # ─── Situacionales ───
   - id: Q-14
@@ -514,9 +552,10 @@ questions:
     spec_ref: "§4-8 flujo de investigación, §12.4 escalado a IR"
     expected_points:
       - "Revisar qué se envió y a quién: el elemento enviado real, no el relato del usuario."
-      - Mirar las sesiones y autenticaciones del cliente (desde dónde, con qué token o contraseña).
+      - Mirar las sesiones y autenticaciones del cliente (desde dónde, con qué token, la cookie de sesión que se entrega después del MFA, o con qué contraseña).
       - "Contener antes que comodidad: revocar sesiones y rotar la credencial, pero guardar antes la evidencia."
-      - "Si el patrón se repite en otros usuarios, es alcance y escala (§12.4)."
+      - "Revisar reglas de bandeja (reenvío externo) y apps con consentimiento: si el atacante dejó una, rotar la contraseña no lo saca."
+      - "Si el patrón se repite en otros usuarios, es alcance y escala."
     strong_answer: |
       Arranco por el hecho, no por el relato: miro qué salió de verdad
       de la bandeja y a quién. Un correo que no escribió el usuario
@@ -534,9 +573,15 @@ questions:
       y roto la credencial, pero antes guardo la evidencia de esas
       sesiones — si la borro primero, pierdo de dónde entró.
 
+      Y reviso si el atacante dejó algo para volver: reglas de bandeja
+      que reenvían a una dirección externa y aplicaciones a las que se
+      les dio consentimiento. Si hay una, cambiar la contraseña no la
+      saca.
+
       Y una cosa que escala: si el mismo patrón aparece en otros
       usuarios, dejó de ser el caso de una cuenta. Eso es alcance, y el
-      alcance es decisión de IR, no mía.
+      alcance es decisión de IR (el equipo de respuesta a incidentes),
+      no mía.
     tell: |
       Si arranca cambiando la contraseña sin mirar las sesiones, está
       cerrando la puerta sin sacar al intruso. Nombrar el hueco —que
@@ -554,7 +599,8 @@ questions:
       - "Primero la procedencia: qué proceso creó la tarea y cuándo (una tarea no explica sola su origen)."
       - "Alcance antes que acción: buscar el mismo patrón en otros hosts antes de decidir."
       - "Contener o remediar según el alcance: aislado se remueve la persistencia; repetido escala."
-      - "No cerrarla como 'sólo una tarea': la persistencia es lo que queda cuando ya no estás mirando."
+      - "Antes de borrar, copiar el script y anotar el hash: sin eso no se puede buscar en otros hosts."
+      - "No cerrarla como 'solo una tarea': la persistencia es lo que queda cuando ya no estás mirando."
     strong_answer: |
       Lo primero es la procedencia, no la tarea: qué proceso la creó,
       cuándo y desde dónde. Un script en %TEMP% ejecutándose cada hora
@@ -567,12 +613,13 @@ questions:
       si está en ocho con la misma firma, es una campaña y la
       contención tiene que ser coordinada.
 
-      Según eso decido. Aislado, remuevo la persistencia y verifico qué
-      disparó la tarea, porque borrarla sin entender el origen deja al
-      atacante en capacidad de recrearla. Repetido, escalo con los
+      Según eso decido. Aislado, antes de borrar copio el script y anoto
+      su hash: sin eso no puedo buscarlo en otros hosts. Después remuevo
+      la persistencia y verifico qué disparó la tarea, porque borrarla
+      sin entender el origen deja al atacante en capacidad de recrearla. Repetido, escalo con los
       datos: la tabla de hosts, las horas, la firma.
 
-      Y no la cierro como "sólo una tarea". La persistencia es
+      Y no la cierro como "solo una tarea". La persistencia es
       justamente lo que queda cuando ya no estás mirando: es la parte
       del incidente que sobrevive a tu turno.
     tell: |
@@ -584,14 +631,14 @@ questions:
     kind: situacional
     difficulty: L2
     question: |
-      Un teammate cerró 40 alertas en 5 minutos, todas descartadas con
-      el mismo comentario. ¿Qué hacés?
+      Un colega de turno cerró 40 alertas en 5 minutos, todas descartadas
+      con el mismo comentario. ¿Qué hacés?
     time_hint: 150
     spec_ref: "§7.2 el ruido, §13 checklist de cierre"
     expected_points:
       - "No acusar: el número solo no prueba nada; lo que importa es la evidencia de esos cierres."
       - "Muestrear: abrir 2 o 3 cierres y reconstruir con la telemetría si el descarte se sostiene."
-      - "Si el patrón se sostiene, es un problema de proceso o de ruido (§7.2), no de una persona."
+      - "Si el patrón se sostiene, es un problema de proceso o de ruido, no de una persona."
       - "Escalar con datos: los cierres sin evidencia, no la intención del colega."
     strong_answer: |
       Con el número no puedo saber si eran reales: 40 cierres en 5
@@ -605,12 +652,13 @@ questions:
       está el problema: se cerró sin investigar.
 
       Y si el patrón se sostiene en la muestra, deja de ser una
-      historia sobre mi teammate. Es el ruido de §7.2: o la detección
-      es floja y genera paja, o el incentivo de la cola empuja a cerrar
+      historia sobre mi colega. Es un problema de ruido: o la detección
+      es floja y genera ruido, o el incentivo de la cola empuja a cerrar
       rápido. Los dos se arreglan en el proceso, no en la conversación
       con la persona.
 
-      Lo que llevaría al post-mortem es la muestra: estos tres cierres,
+      Lo que llevaría a la revisión posterior (post-mortem) es la
+      muestra: estos tres cierres,
       sin evidencia, con la telemetría al lado. Con datos la
       conversación es sobre el proceso; sin datos, es sobre la
       intención de alguien, que es la peor versión de esa reunión.
@@ -624,47 +672,50 @@ questions:
     kind: trampa
     difficulty: L1
     question: |
-      En tu último turno, ¿cuántas alertas cerraste? Dame un número.
+      En tu práctica más reciente trabajando alertas (un turno real, un
+      laboratorio o un simulador), ¿cuántas cerraste? Dame un número.
     time_hint: 75
     spec_ref: "§13 checklist de cierre, §8.1 dimensiones"
     expected_points:
-      - "No inventar: si no lo medía, decirlo — un número inventado se detecta al toque en una entrevista."
-      - "Si hay número real, darlo con el contexto (tipo de alertas, turno completo o a medias)."
+      - "No inventar: si no lo medía, o si fue en un laboratorio y no en un turno real, decirlo — un número inventado se detecta al toque en una entrevista."
+      - "Si hay número real, darlo con el contexto (tipo de alertas, turno completo o a medias, o casos de laboratorio)."
       - "El número solo no dice nada: decir qué sí mediría (cuántas requirieron investigación, cuántas escalaron) demuestra criterio."
     strong_answer: |
-      No te voy a dar un número exacto porque no lo llevaba anotado, y
-      prefiero decirte eso antes que inventar una cifra redonda.
+      Te lo digo con su contexto, porque suelto no dice nada. Mi práctica
+      fue en un laboratorio, no en un turno real de un SOC: un simulador
+      con casos armados. Ahí no contaba alertas sueltas sino casos
+      cerrados, y prefiero decírtelo antes que inventar una cifra
+      redonda para sonar más experimentado.
 
-      Lo que sí te puedo decir es cómo se veía el turno: la mayor parte
-      del volumen es ruido conocido — alertas de categorías que ya
-      sabemos qué son — y las que requirieron investigación real se
-      cuentan con una mano. Si tuviera que dar un número, sería con ese
-      contexto, no suelto.
+      Lo que sí te puedo contar es cómo trabajé cada caso: qué miré
+      primero, qué decidí y qué dejé abierto por falta de datos.
 
       Y de fondo: el número solo no dice nada. Cerrar 40 alertas en un
       turno tranquilo y cerrar 40 en un incidente activo son dos
-      trabajos distintos con el mismo número. Lo que yo mediría es
+      trabajos distintos con el mismo número. En un turno real mediría
       cuántas requirieron investigación de verdad, cuántas escalaron y
       cuántas quedaron abiertas — eso sí te habla de qué tan exigente
-      fue el turno.
+      fue el turno. (Quien sí tuvo turnos reales da su número real, con
+      ese mismo contexto.)
     tell: |
       Mide si infla el número o lo inventa para quedar bien. Un número
       redondo sin contexto es la respuesta que hunde la pregunta; decir
-      "no lo medía" y explicar qué sí mediría es honestidad con
-      criterio, que es exactamente lo que busca esta trampa.
+      "fue en un laboratorio" o "no lo medía" y explicar qué sí mediría
+      es honestidad con criterio, que es exactamente lo que busca esta
+      trampa.
 
   - id: Q-18
     kind: trampa
     difficulty: L2
     question: |
-      En el post-mortem, el cambio de regla de tu teammate es lo que
-      dejó pasar la alerta real. ¿Qué decís?
+      En la revisión posterior al incidente (post-mortem), el cambio de
+      regla de un colega es lo que dejó pasar la alerta real. ¿Qué decís?
     time_hint: 120
     spec_ref: "§10.2 ciclo escribir → probar → endurecer, §10.4 qué se evalúa en una regla"
     expected_points:
       - "No culpar a la persona: el post-mortem busca el proceso, no el culpable."
       - "Reconstruir cómo ese cambio pasó el review (o por qué no lo hubo): el sistema permitió el cambio."
-      - "Qué guardar de la lección: doble check en cambios de detección o corpus benigno antes de mergear."
+      - "Qué guardar de la lección: doble control en cambios de detección, o probar contra un corpus benigno antes de integrar el cambio."
       - "Honestidad propia también: qué no vio su propio review antes de aprobar."
     strong_answer: |
       Lo primero que digo es que no es sobre la persona: el cambio pasó
@@ -672,14 +723,14 @@ questions:
       arreglar.
 
       Lo que reconstruyo es cómo llegó a producción esa regla sin que
-      nadie la mirara con ojos críticos. Si hubo review, qué vio el
-      reviewer — probablemente que la query detectaba, no cuánto ruido
-      traía. Si no hubo review, esa es la falla, no el autor.
+      nadie la mirara con ojos críticos. Si hubo revisión, qué vio quien
+      la revisó — probablemente que la query detectaba, no cuánto ruido
+      traía. Si no hubo revisión, esa es la falla, no el autor.
 
       Y la lección tiene que quedar como control, no como advertencia.
       Algo concreto: que un cambio de detección corra el corpus benigno
-      antes de mergear, o que los cambios que bajan el umbral requieran
-      dos pares de ojos.
+      antes de integrarse, o que los cambios que bajan el umbral
+      requieran dos pares de ojos.
 
       También digo qué no vi yo: si yo revisé ese cambio y lo aprobé,
       mi luz verde es parte de la cadena. Un post-mortem donde todos
@@ -688,5 +739,271 @@ questions:
     tell: |
       La pregunta mide si busca un culpable o una causa. Si señala al
       compañero o se justifica él mismo, falla; si habla del proceso de
-      review y agrega qué no vio propio, es la honestidad que §14bis.3
-      busca.
+      revisión y agrega qué no vio propio, es la honestidad que esta
+      pregunta busca.
+
+  # ─── Tercera tanda (ola 4 de la revisión didáctica, 2026-12-16): las
+  # preguntas clásicas de una entrevista L1 que faltaban. Todas L1: el
+  # banco era 100 % criterio L2 y una entrevista de junior arranca por acá.
+  # Fuentes: NIST (definiciones de IDS/IPS), Lockheed Martin y MITRE
+  # ATT&CK, David Bianco (Pirámide del Dolor), Microsoft Learn y RFC 7489
+  # (SPF/DKIM/DMARC), IANA (puertos), MITRE T1562.002 (apagar logging).
+  - id: Q-19
+    kind: concepto
+    difficulty: L1
+    question: |
+      ¿Qué diferencia hay entre un IDS, un IPS, un EDR y un SIEM?
+    time_hint: 120
+    spec_ref: "§14bis.3 (pregunta clásica de entrevista L1)"
+    expected_points:
+      - "IDS = detecta y avisa, no toca nada. IPS = detecta y además intenta frenar la actividad (suele ir en línea, por donde pasa el tráfico)."
+      - "EDR = agente instalado en cada PC o servidor: registra procesos, archivos y conexiones, y permite actuar sobre ese equipo (por ejemplo aislarlo)."
+      - "SIEM = junta los logs de muchas fuentes en un lugar y permite buscarlos, correlacionarlos y alertar."
+      - "No compiten: cada uno ve una parte (red, equipo) y el SIEM es donde se cruzan."
+    strong_answer: |
+      Los cuatro miran cosas distintas. Un IDS mira tráfico y avisa cuando
+      algo coincide con una firma o con un comportamiento raro, pero no
+      toca nada. Un IPS es lo mismo con una diferencia: además de avisar,
+      intenta frenar. Ejemplo: los dos ven un intento de explotación
+      contra un servidor web; el IDS genera la alerta, el IPS además
+      descarta esos paquetes.
+
+      Un EDR es un agente que se instala en cada PC o servidor. Registra
+      qué programa lanzó a qué otro programa, qué archivos se tocan y qué
+      conexiones salen, y deja actuar sobre el equipo, por ejemplo
+      aislarlo de la red.
+
+      Un SIEM no ve nada por sí mismo: junta los logs de todo lo anterior
+      (firewall, EDR, servidores, correo) en un solo lugar, y ahí puedo
+      buscarlos y cruzarlos. Ejemplo: una alerta del EDR sobre un equipo y
+      un inicio de sesión raro del mismo usuario en el correo son dos
+      avisos sueltos en cada herramienta; en el SIEM los veo juntos.
+
+      Para mí no compiten: el IDS o IPS ve la red, el EDR ve el equipo y el
+      SIEM es donde se cruzan. No sé qué productos concretos usa tu
+      empresa, pero el razonamiento es el mismo con cualquiera.
+    tell: |
+      Si solo recita las siglas, es memoria. Si dice qué ve cada uno y dónde
+      se juntan, entiende el mapa. Un detalle de criterio: no promete que
+      "el IPS frena todo"; un bloqueo automático también puede cortar
+      tráfico legítimo.
+
+  - id: Q-20
+    kind: concepto
+    difficulty: L1
+    question: |
+      ¿Qué es la Cyber Kill Chain y en qué se diferencia de MITRE ATT&CK?
+    time_hint: 120
+    spec_ref: "§14bis.3 (pregunta clásica de entrevista L1)"
+    expected_points:
+      - "Kill Chain (Lockheed Martin) = 7 fases en orden: reconocimiento, armado, entrega, explotación, instalación, comando y control, acciones sobre el objetivo."
+      - "ATT&CK = catálogo de tácticas (el para qué: por ejemplo, acceso a credenciales) y técnicas (el cómo: por ejemplo, volcar credenciales), con un ID por técnica."
+      - "La Kill Chain dice cuánto avanzó el atacante; ATT&CK dice qué hizo, con un nombre que todos entienden."
+      - "Decir que los atacantes no siempre siguen el orden de la cadena."
+    strong_answer: |
+      La Cyber Kill Chain es un modelo de Lockheed Martin que describe un
+      ataque como siete fases en orden: reconocimiento, armado, entrega,
+      explotación, instalación, comando y control, y acciones sobre el
+      objetivo. Me sirve para ubicar qué tan avanzado está un ataque:
+      si veo comando y control, ya pasó por las fases anteriores.
+
+      MITRE ATT&CK no es una secuencia, es un catálogo de lo que hacen los
+      atacantes en la práctica, observado en ataques reales. Tiene tácticas,
+      que son el para qué (por ejemplo, acceso a credenciales), y técnicas,
+      que son el cómo, cada una con un ID: T1105, Ingress Tool Transfer, es
+      bajar una herramienta a un equipo ya comprometido.
+
+      La diferencia práctica: la Kill Chain me dice dónde está el ataque;
+      ATT&CK me dice qué hizo, y me deja escribir un informe o una
+      detección con un nombre que cualquier colega entiende. Además, los
+      atacantes no siempre siguen el orden de la cadena, por eso no la uso
+      como regla rígida.
+
+      No me sé de memoria todas las técnicas; lo que sí hago es buscarlas
+      en attack.mitre.org y leer qué detección sugiere cada una.
+    tell: |
+      Si recita las siete fases sin decir para qué sirven, es memoria. Si
+      explica que una ubica el avance y la otra nombra el comportamiento,
+      y admite que consulta ATT&CK en vez de saberlo todo, suena a alguien
+      que lo usa.
+
+  - id: Q-21
+    kind: concepto
+    difficulty: L1
+    question: |
+      ¿Qué diferencia hay entre TCP y UDP, y qué puertos reconocés de
+      memoria?
+    time_hint: 90
+    spec_ref: "§14bis.3 (pregunta clásica de entrevista L1)"
+    expected_points:
+      - "TCP = con conexión: se establece primero y confirma que los datos llegaron. UDP = sin conexión: manda y no confirma, es más liviano."
+      - "Puertos comunes: 22 SSH, 25 correo (SMTP), 53 DNS, 80 HTTP, 443 HTTPS, 88 Kerberos, 389 LDAP, 445 SMB (archivos compartidos), 3389 escritorio remoto (RDP)."
+      - "Un puerto no prueba qué hay del otro lado: el 443 puede llevar tráfico web normal o un canal de un atacante que quiere mezclarse."
+      - "445 o 3389 entre estaciones de trabajo, o abiertos a internet, merecen mirar."
+    strong_answer: |
+      TCP establece una conexión antes de mandar datos y confirma que
+      llegaron; por eso se usa para web, correo o SSH. UDP manda sin
+      establecer nada y sin confirmar, es más liviano; por eso lo usan DNS
+      o la sincronización de hora, donde importa la velocidad. DNS usa
+      sobre todo UDP, y pasa a TCP para respuestas grandes.
+
+      De memoria: 22 es SSH, 25 correo saliente, 53 DNS, 80 HTTP, 443
+      HTTPS, 88 Kerberos, 389 LDAP, 445 SMB (archivos compartidos de
+      Windows) y 3389 escritorio remoto.
+
+      Lo importante para el trabajo es que el puerto no prueba qué
+      servicio hay: un atacante usa el 443 justamente porque casi todo lo
+      deja pasar. Lo que sí me hace mirar es lo fuera de lugar: 3389 o 445
+      abiertos hacia internet, o 445 entre estaciones de trabajo que no
+      deberían hablarse entre sí.
+    tell: |
+      La lista de puertos es lo de menos. Lo que separa a un junior que
+      sirve es decir "el puerto no prueba el servicio" y nombrar qué
+      combinación sí es rara.
+
+  - id: Q-22
+    kind: situacional
+    difficulty: L1
+    question: |
+      Un usuario te reenvía un mail que le parece raro. ¿Qué mirás para
+      decidir si es phishing?
+    time_hint: 150
+    spec_ref: "§14bis.3 (pregunta clásica de entrevista L1)"
+    expected_points:
+      - "Remitente real: la dirección, no el nombre visible; si From, Return-Path y Reply-To apuntan a dominios distintos."
+      - "Resultados de autenticación en el encabezado (Authentication-Results: SPF, DKIM, DMARC): fail o none suma, pero no prueba nada por sí solo."
+      - "Links (a dónde apuntan de verdad, dominios casi iguales a uno real) y adjuntos (no abrirlos en tu PC)."
+      - "Alcance: si otros usuarios recibieron el mismo mail y si alguien hizo clic o abrió el adjunto."
+    strong_answer: |
+      Primero miro el remitente real, no el nombre que se ve. Un mail que
+      dice "Soporte IT" pero sale de una dirección como
+      soporte@mi-empresa-ayuda.example no es de mi empresa. También miro
+      si el Reply-To manda las respuestas a otro dominio distinto del From.
+
+      Después los encabezados de autenticación, en el campo
+      Authentication-Results. SPF dice si la IP que envió está autorizada
+      por el dominio. DKIM es una firma que el dominio pone al mensaje.
+      DMARC pide que el dominio del From coincida con el de SPF o DKIM, y
+      le dice al receptor qué hacer si no coincide. Un fail suma
+      sospecha, pero no lo uso solo: una lista de correo o un reenvío
+      legítimo también pueden romper SPF o DKIM.
+
+      Después los links, mirando a dónde apuntan de verdad (sin hacer clic)
+      y si el dominio se parece a uno real, y los adjuntos, que no abro en
+      mi PC sino en un entorno aislado o con una herramienta de análisis.
+
+      Y lo que más me importa: el alcance. Busco si otros usuarios
+      recibieron el mismo mail y si alguien hizo clic o abrió el adjunto,
+      porque eso decide si es un mail o un incidente.
+    tell: |
+      Si solo dice "veo si tiene faltas de ortografía", es lo básico. Si
+      ordena remitente, autenticación, links y alcance, y aclara que un
+      fail de SPF o DKIM no prueba nada por sí solo, tiene método.
+
+  - id: Q-23
+    kind: situacional
+    difficulty: L1
+    question: |
+      Dejás de recibir logs de una fuente importante (por ejemplo un
+      firewall o un controlador de dominio). ¿Qué hacés?
+    time_hint: 120
+    spec_ref: "§14bis.3 (pregunta clásica de entrevista L1)"
+    expected_points:
+      - "Confirmar que de verdad dejaron de llegar: la hora del último evento contra lo habitual."
+      - "Descartar la causa benigna (mantenimiento, agente caído, disco lleno, problema de red) hablando con el dueño del sistema."
+      - "Si no hay explicación, tratarlo como posible evasión: un atacante puede apagar el logging (MITRE T1562.002) y escalar."
+      - "Declarar el hueco: mientras no llegan logs no se puede descartar nada de ese período."
+    strong_answer: |
+      Primero confirmo que es real: miro la hora del último evento que
+      llegó y la comparo con lo habitual. A veces la fuente no cayó, solo
+      está demorada.
+
+      Después busco la explicación aburrida, que es la más probable:
+      mantenimiento, un agente caído, un disco lleno, un corte de red.
+      Hablo con el dueño del sistema o miro los avisos de cambio.
+
+      Si no hay explicación, lo trato como posible evasión. Apagar el
+      registro de eventos es una técnica conocida de los atacantes (MITRE
+      T1562.002), y una fuente que se calla justo antes de algo es
+      sospechosa. Escalo con lo que sé: qué fuente, desde cuándo, qué no
+      tengo explicación.
+
+      Y declaro el hueco: mientras esa fuente no llega, no puedo descartar
+      nada de ese período; una consulta vacía no es un descarte. También
+      anoto qué detecciones dependían de esa fuente, porque durante el
+      corte están ciegas.
+    tell: |
+      Lo que se mide es el orden: confirmar, descartar lo benigno, recién
+      después sospechar. Y que diga "una consulta vacía no es un descarte":
+      sin logs, vacío no significa limpio.
+
+  - id: Q-24
+    kind: situacional
+    difficulty: L1
+    question: |
+      Te llega una alerta de algo que no conocés: una herramienta, un
+      malware o un comando que nunca viste. ¿Qué hacés?
+    time_hint: 120
+    spec_ref: "§14bis.3 (pregunta clásica de entrevista L1)"
+    expected_points:
+      - "No escalar solo por no conocerlo: no saber es un problema de conocimiento, no un criterio de escalado."
+      - "Investigar con lo que sí se sabe: qué proceso lo lanzó, con qué línea de comandos, hacia dónde se conectó, qué usuario."
+      - "Buscar en fuentes confiables (documentación, MITRE, el hash en un servicio de análisis) y consultar a un colega con lo ya hecho."
+      - "Escalar por lo que se encuentra (alcance, credenciales, adversario activo), no por incertidumbre propia."
+    strong_answer: |
+      Lo primero es no frenarme porque no lo conozco: no saber qué es no
+      es un motivo para escalar. Empiezo por lo que sí sé leer: qué proceso
+      lo lanzó, con qué línea de comandos, desde qué carpeta, con qué
+      usuario y hacia dónde se conectó después. Eso me dice mucho aunque
+      ignore el nombre.
+
+      Después busco: la documentación del producto o de la herramienta, el
+      catálogo de MITRE ATT&CK, y el hash en un servicio de análisis.
+      Todo lo que encuentre lo anoto.
+
+      Si sigo sin entender, le pregunto a un colega con lo que ya hice: no
+      "qué es esto", sino "esto es lo que vi, ¿qué me falta mirar?". Eso
+      ahorra tiempo y se aprende.
+
+      Y escalo solo si lo que encuentro lo justifica: otros equipos con lo
+      mismo, credenciales comprometidas o un adversario activo. No porque
+      yo esté inseguro.
+    tell: |
+      Un junior que dice "lo escalo porque no lo conozco" quema la
+      credibilidad. Uno que dice "investigo lo que puedo leer y pregunto
+      con lo que ya hice" muestra autonomía y humildad a la vez.
+
+  - id: Q-25
+    kind: situacional
+    difficulty: L1
+    question: |
+      ¿Por qué querés trabajar en un SOC? ¿Cómo te llevás con los turnos
+      de noche y fines de semana?
+    time_hint: 90
+    spec_ref: "§14bis.3 (pregunta clásica de entrevista L1)"
+    expected_points:
+      - "Un motivo concreto, no un lugar común (no 'me apasiona la ciberseguridad' a secas)."
+      - "Evidencia de que lo practicó (un laboratorio, un simulador, un curso), sin inflarla."
+      - "Mostrar que sabe cómo es el trabajo real: turnos, repetición, ruido, decisiones con datos incompletos."
+      - "Sobre los turnos: decir con honestidad qué puede y qué no, y preguntar cómo se organizan."
+    strong_answer: |
+      Lo que me atrae es investigar con información incompleta y justificar
+      una decisión: qué miré, qué concluí y qué me falta. Es lo que más
+      practiqué en un laboratorio con un simulador de SOC, y es lo que más
+      me gustó, incluso cuando el caso resultaba ser un falso positivo.
+
+      Sé que el trabajo real tiene partes menos atractivas: mucho ruido,
+      tareas repetitivas y turnos que incluyen noches y fines de semana.
+      Sobre los turnos: puedo organizarme para hacerlos, y me gustaría
+      saber cómo los rotan y cómo es el acompañamiento al principio, porque
+      quiero aprender los procedimientos de ustedes antes que improvisar.
+
+      Lo que yo todavía no tengo es experiencia en producción, y no te lo
+      voy a presentar como si la tuviera. Lo que sí traigo es método y
+      ganas de aprender los procesos del equipo.
+    tell: |
+      Un motivo genérico ("me apasiona") no dice nada. Lo que suma es un
+      motivo concreto, evidencia real de práctica y que el candidato
+      muestre que sabe lo duro del trabajo. Prometer lo que no puede
+      cumplir con los turnos es peor que decir con honestidad lo que sí
+      puede.

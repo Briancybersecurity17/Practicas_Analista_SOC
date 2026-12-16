@@ -285,7 +285,7 @@ def show_model(question, given):
     print(f"\n  --- Qué mira el entrevistador ---\n")
     print(wrap(question["tell"], indent=6))
 
-    print(f"\n  Referencia en el spec: {question['spec_ref']}\n")
+    print()
 
     # Auto-chequeo contra los 4 criterios. No lo califica el script: lo
     # califica el analista, porque la brecha entre lo que cree que

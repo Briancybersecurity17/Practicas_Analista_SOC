@@ -8993,7 +8993,6 @@ function ivRenderModel(mode, r, model) {
                ivParas(r.strong_answer, "iv-prose iv-strong"));
   model.append(node("h4", "iv-h", "Qué mira el entrevistador"),
                ivParas(r.tell, "iv-prose"));
-  model.append(node("p", "iv-ref", `Referencia en el spec: ${r.spec_ref}`));
 
   model.append(node("h4", "iv-h", "Auto-chequeo"));
   model.append(node("p", "iv-note",

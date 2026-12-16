@@ -14,10 +14,14 @@ version: 1.0
 signals:
   - id: D-01
     signal: |
-      Hash de un payload confirmado malicioso por el proveedor de EDR y por
-      3 motores de VirusTotal. Ejecutado en 1 endpoint hace 4 minutos.
+      Hash (la huella digital de un archivo: si cambia un byte, cambia el
+      hash) de un payload (el programa malicioso en sí) confirmado malicioso
+      por el proveedor de EDR (el agente de seguridad instalado en cada
+      equipo) y por 3 motores de VirusTotal (un sitio que pasa un archivo
+      por decenas de antivirus). Ejecutado en 1 endpoint hace 4 minutos.
     context: |
-      2.400 endpoints. El hash no aparece en ningún otro host.
+      2.400 endpoints (PC y servidores con el agente instalado). El hash no
+      aparece en ningún otro host.
       Primera detección de este archivo en el entorno.
     key:
       confidence: alta
@@ -32,18 +36,22 @@ signals:
 
   - id: D-02
     signal: |
-      Una IP de un CDN grande apareció una vez en los logs del proxy,
-      marcada por un feed de threat intel gratuito como "asociada a malware".
+      Una IP de un CDN (red de servidores que sirve miles de sitios web
+      desde las mismas direcciones; ej.: Cloudflare) apareció una vez en los
+      logs del proxy (el servidor por el que pasa la navegación de la
+      empresa), marcada por un feed de threat intel (lista de IPs y dominios
+      que alguien reportó como maliciosos; este es gratuito) como "asociada
+      a malware".
     context: |
-      La IP es 104.18.x.x (Cloudflare). Un solo hit, de un navegador, en
-      horario laboral. El feed no dice qué familia ni cuándo se observó.
+      La IP es 104.18.x.x (Cloudflare). Una sola aparición, de un navegador,
+      en horario laboral. El feed no dice qué familia ni cuándo se observó.
     key:
       confidence: baja
       precision: baja
       action: MONITOR / ENRICH
       reasoning: >
         Las IPs de CDN son compartidas por millones de sitios legítimos.
-        Un hit desde un navegador en horario laboral es tráfico normal, y
+        Una aparición desde un navegador en horario laboral es tráfico normal, y
         el feed no aporta nada verificable.
       error_cost: >
         Bloquear una IP de Cloudflare rompe cientos de sitios legítimos de
@@ -54,12 +62,17 @@ signals:
 
   - id: D-03
     signal: |
-      WINWORD.EXE lanzó powershell.exe con el flag -enc y una cadena
-      base64. Host de Finanzas, usuario sin privilegios de admin.
+      WINWORD.EXE (Word; es el proceso padre, el que lanza) lanzó
+      powershell.exe (el proceso hijo, el lanzado) con el flag -enc
+      (PowerShell recibe el comando codificado en base64, un texto ilegible
+      a simple vista pero que se puede decodificar; ej.: "SGVsbG8=" es
+      "Hello") y una cadena base64. Host de Finanzas, usuario sin
+      privilegios de admin.
     context: |
       IT corre scripts de PowerShell firmados desde \\fs01\scripts a
-      diario. Ninguno usa -enc. Finanzas usa macros de Excel legítimas
-      para los cierres mensuales.
+      diario. Ninguno usa -enc. Finanzas usa macros (programas pequeños
+      dentro de un documento de Office; ej.: el que arma una planilla de
+      cierre) de Excel, legítimas, para los cierres mensuales.
     key:
       confidence: alta
       precision: media
@@ -74,14 +87,18 @@ signals:
         Bloquear powershell.exe en Finanzas podría romper mail merge y
         los cierres mensuales. Alertar y cazar primero.
       teaches: >
-        La relación padre-hijo sola no alcanza. Lo que da confidence es
+        La relación padre-hijo sola no alcanza. Lo que da confianza es
         la INTENCIÓN en la línea de comandos.
 
   - id: D-04
     signal: |
-      Un host creó una tarea programada que ejecuta una DLL desde
-      C:\Users\<user>\AppData\Roaming\, y 30 segundos después inició
-      conexiones periódicas a una IP externa en el puerto 443.
+      Un host creó una tarea programada (una orden que Windows ejecuta sola,
+      por ejemplo cada vez que alguien inicia sesión; sirve de persistencia:
+      el programa del atacante vuelve a correr tras un reinicio) que ejecuta
+      una DLL (una biblioteca de código que otro programa carga y ejecuta)
+      desde C:\Users\<user>\AppData\Roaming\, y 30 segundos después inició
+      conexiones periódicas a una IP externa en el puerto 443 (el de la web
+      cifrada: el tráfico se mezcla con la navegación normal).
     context: |
       El dominio destino se registró hace 6 días. El host es una laptop
       de un comercial. No hay software corporativo que instale tareas
@@ -92,12 +109,14 @@ signals:
       action: CONTAIN + ESCALATE
       modifier: active_adversary
       reasoning: >
-        Persistencia + C2 + dominio recién registrado es una cadena
+        Persistencia + C2 (el servidor desde el que un atacante da órdenes al
+        equipo infectado) + dominio recién registrado es una cadena
         completa, no un indicador suelto. Hay un adversario activo ahora
         mismo con un canal de control abierto.
       error_cost: >
         Aislar una laptop cuesta una llamada al usuario. No aislarla
-        cuesta movimiento lateral.
+        cuesta movimiento lateral (el atacante saltando de un equipo a otros
+        de la red).
       teaches: >
         Cuando hay C2 activo, la acción no es solo bloquear: hay que
         contener y escalar, porque el adversario puede reaccionar. Es el
@@ -106,12 +125,14 @@ signals:
 
   - id: D-05
     signal: |
-      Un dominio recién registrado (4 días) aparece en los logs de DNS.
-      Cero hits de conexión posterior: nadie resolvió y después conectó.
+      Un dominio recién registrado (4 días) aparece en los logs de DNS (el
+      servicio que traduce un nombre, como ejemplo.com, en la IP a la que
+      hay que conectarse). Cero conexiones posteriores: nadie resolvió el
+      nombre y después se conectó.
     context: |
       La consulta vino de un solo host, una vez. El dominio no está en
-      ningún feed de amenazas. Se parece al nombre de un proveedor real
-      de la empresa.
+      ningún feed de threat intel (lista de IPs y dominios reportados como
+      maliciosos). Se parece al nombre de un proveedor real de la empresa.
     key:
       confidence: media
       precision: media
@@ -119,23 +140,31 @@ signals:
       reasoning: >
         Un dominio joven es sospechoso pero no es evidencia. Sin conexión
         posterior no hay actividad que contener. Podría ser typosquatting
-        contra el proveedor — o el proveedor estrenando dominio.
+        (registrar un dominio casi igual al de una empresa real para
+        engañar; ej.: proveedor-pagos.com contra proveedorpagos.com) contra
+        el proveedor — o el proveedor estrenando dominio.
       error_cost: >
         Bloquear el dominio de un proveedor real rompe una relación
         comercial. Primero verificá con el proveedor.
       teaches: >
         "Recién registrado" es un dato de contexto, no un veredicto.
-        Ponelo en watchlist y enriquecé.
+        Ponelo en una watchlist (lista de cosas para vigilar) y enriquecé
+        (buscá más datos: quién lo registró, desde cuándo, qué más lo usa).
 
   - id: D-06
     signal: |
       Un servidor de producción estableció 340 conexiones salientes al
       mismo destino en 6 horas, con intervalos de ~60 segundos y jitter
-      (la variación del intervalo — acá es casi nula).
+      (la variación del intervalo — acá es casi nula). Ese patrón se llama
+      beaconing (conexiones periódicas, como un latido; el malware lo usa
+      para preguntarle a su servidor si hay órdenes).
     context: |
       Es SRV-APP-02, servidor de la aplicación de facturación. El destino
-      es un proveedor de monitoreo SaaS. El equipo de infraestructura
-      instaló un agente APM hace dos semanas.
+      es un proveedor de monitoreo SaaS (un servicio que se usa por
+      internet, sin instalar un servidor propio; ej.: un panel web de
+      métricas). El equipo de infraestructura instaló un agente APM (un
+      programa que mide cómo rinde una aplicación y manda los datos a un
+      servicio externo) hace dos semanas.
     key:
       confidence: baja
       precision: media
@@ -158,8 +187,9 @@ signals:
 
   - id: D-07
     signal: |
-      Un escaneo de puertos desde un host interno hacia 260 destinos en
-      el rango 10.20.3.x, en 30 minutos.
+      Un escaneo de puertos (probar uno por uno qué puertos acepta un
+      equipo, como golpear puertas para ver cuáles se abren) desde un host
+      interno hacia 260 destinos en el rango 10.20.3.x, en 30 minutos.
     context: |
       El origen es SRV-APP-02. Hoy es martes. No tenés acceso al
       calendario de escaneos autorizados en este momento.
@@ -183,13 +213,17 @@ signals:
 
   - id: D-08
     signal: |
-      Cuenta de servicio svc_backup inició sesión interactiva en una
-      estación de trabajo de Finanzas a las 09:47.
+      Cuenta de servicio (una cuenta que usa un programa y no una persona;
+      ej.: la que corre los backups) svc_backup inició sesión interactiva
+      (alguien frente al equipo o conectado por escritorio remoto, no un
+      programa en segundo plano) en una estación de trabajo de Finanzas a
+      las 09:47.
     context: |
-      svc_backup normalmente solo hace logon tipo 5 (servicio) en
-      servidores, a las 03:00. Nunca antes inició sesión en una
-      workstation. La cuenta tiene acceso de lectura a todos los
-      recursos compartidos.
+      svc_backup normalmente solo hace logon tipo 5 (el que Windows
+      registra cuando arranca un servicio, sin nadie delante) en
+      servidores, a las 03:00. Nunca antes inició sesión en una estación de
+      trabajo. La cuenta tiene acceso de lectura a todos los recursos
+      compartidos.
     key:
       confidence: alta
       precision: alta
@@ -202,29 +236,37 @@ signals:
       error_cost: >
         Deshabilitar svc_backup rompe los backups — por eso es
         CONTAIN + ESCALATE y no BLOCK: la decisión de romper backups es
-        de IR, no de un L2.
+        de IR (el equipo de respuesta a incidentes), no de un L2 (analista
+        de segundo nivel: investiga y decide dentro de su autoridad).
       teaches: >
         El escalado no es solo por gravedad: también es porque la
         contención correcta excede tu autoridad (criterio de autoridad).
 
   - id: D-09
     signal: |
-      Un usuario recibió 47 prompts de MFA en 20 minutos. Aprobó el
-      último.
+      Un usuario recibió 47 prompts (avisos que piden aprobar o rechazar un
+      inicio de sesión) de MFA (el segundo paso para entrar, además de la
+      contraseña; ej.: aprobar una notificación en el celular) en 20
+      minutos. Aprobó el último.
     context: |
       El usuario está de vacaciones según RRHH. Los intentos vienen de
-      una IP en otro país. La cuenta tiene acceso a la VPN corporativa.
+      una IP en otro país. La cuenta tiene acceso a la VPN (conexión
+      cifrada para entrar a la red de la empresa desde afuera)
+      corporativa.
     key:
       confidence: alta
       precision: alta
       action: CONTAIN + ESCALATE
       modifier: credentials_compromised
       reasoning: >
-        MFA fatigue exitoso. El "aprobó el último" es la diferencia entre
+        MFA fatigue (el atacante, con la contraseña robada, dispara avisos
+        sin parar hasta que el usuario aprueba uno por cansancio) exitoso.
+        El "aprobó el último" es la diferencia entre
         un intento fallido y un compromiso confirmado: el adversario ya
         tiene sesión válida.
       error_cost: >
-        Revocar las sesiones de un usuario de vacaciones no le cuesta
+        Revocar las sesiones (cerrar los inicios de sesión ya abiertos) de
+        un usuario de vacaciones no le cuesta
         nada a nadie. No hacerlo le cuesta la VPN a la empresa.
       teaches: >
         El volumen de intentos es la señal; la aprobación es el
@@ -232,8 +274,9 @@ signals:
 
   - id: D-10
     signal: |
-      Un ejecutable firmado por Microsoft (certutil.exe) descargó un
-      archivo desde una URL externa.
+      Un ejecutable firmado por Microsoft, certutil.exe (herramienta de
+      Windows para manejar certificados que además sabe bajar archivos de
+      internet), descargó un archivo desde una URL externa.
     context: |
       El host es de IT. El usuario es t.admin. La URL es un repositorio
       de GitHub de una herramienta de administración conocida. certutil
@@ -243,10 +286,13 @@ signals:
       precision: media
       action: DETECT + HUNT
       reasoning: >
-        certutil como downloader es un LOLBin clásico (T1105), pero el
-        contexto apunta a un admin usando una herramienta legítima de
-        forma poco ortodoxa. Confidence media: el comportamiento es
-        sospechoso, el contexto lo atenúa.
+        certutil como herramienta de descarga es un LOLBin (programa
+        legítimo de Windows que un atacante puede usar para sus fines; ej.:
+        certutil para bajar archivos) clásico, la técnica T1105 (Ingress
+        Tool Transfer: bajar una herramienta a un equipo; así la llama el
+        catálogo MITRE ATT&CK), pero el contexto apunta a un admin usando
+        una herramienta legítima de forma poco ortodoxa. Confianza media: el
+        comportamiento es sospechoso, el contexto lo atenúa.
       error_cost: >
         Bloquear certutil.exe rompe la gestión de certificados de todo
         el dominio. Es un binario del sistema con usos legítimos.
