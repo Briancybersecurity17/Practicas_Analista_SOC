@@ -21,7 +21,7 @@ cases:
       reasoning: >
         Un host, contenido, sin credenciales comprometidas, alcance
         verificado. Sos el dueño del caso — eso es exactamente lo que se
-        espera de un L2 (§8.3).
+        espera de un L2.
       teaches: >
         Lo importante acá es que VERIFICASTE el alcance antes de decidir.
         Sin esa verificación, "un solo host" es una suposición, no un hecho.
@@ -41,7 +41,7 @@ cases:
       reasoning: >
         Una cuenta de servicio comprometida deja de ser un incidente de un
         host: esa cuenta toca todo lo que toca. Y deshabilitarla rompe los
-        backups, lo cual no lo decide un L2.
+        backups, lo cual no lo decide un L2 (criterio de autoridad).
       teaches: >
         La diferencia con E-01 es un solo evento. Ese evento cambia el
         alcance potencial de un endpoint a toda la organización.
@@ -74,8 +74,8 @@ cases:
         un incidente.
       teaches: >
         Esto se resuelve con detection engineering: una allowlist del script
-        firmado (§10.2). Escalar ruido de detección a IR es pasarle tu
-        problema de tuning.
+        firmado. Escalar ruido de detección a IR es pasarle tu problema
+        de tuning.
 
   - id: E-05
     case: |
@@ -91,7 +91,9 @@ cases:
         acelerar, o moverse antes de que termines.
       teaches: >
         "Puedo contenerlo yo" no cierra la pregunta cuando hay un operador
-        humano del otro lado. La velocidad del adversario es un criterio.
+        humano del otro lado. La velocidad del adversario es un criterio:
+        con un adversario operando ahora no se espera a verificar más
+        (criterio de verificación previa).
 
   - id: E-06
     case: |
@@ -106,13 +108,15 @@ cases:
         Y la persistencia en un activo crítico requiere coordinar el downtime.
       teaches: >
         Acá no escalás porque no sepas qué hacer — sabés perfectamente que
-        hay que sacarlo. Escalás porque la decisión no es tuya.
+        hay que sacarlo. Escalás porque la decisión no es tuya (criterio
+        de autoridad).
 
   - id: E-07
     case: |
       Detectaste una transferencia de 4 GB desde un file server hacia un
       servicio de almacenamiento cloud personal, fuera de horario, por una
-      cuenta de un empleado que renunció la semana pasada y sigue activa.
+      cuenta de usuario común de un empleado que renunció la semana
+      pasada y sigue activa.
     key:
       escalate: true
       triggers: [exfiltration]
@@ -149,7 +153,9 @@ cases:
   - id: E-09
     case: |
       Tres workstations de tres áreas distintas ejecutaron el mismo binario
-      en 20 minutos. No encontraste el vector de entrada todavía.
+      en 20 minutos. IT confirma que no lo desplegó ni lo conoce, y el
+      análisis en sandbox del EDR lo marca como malicioso. No encontraste
+      el vector de entrada todavía.
     key:
       escalate: true
       triggers: [multiple_hosts]
@@ -160,7 +166,10 @@ cases:
         No hace falta entender todo para escalar. "Tres hosts y no sé por
         dónde entró" es información suficiente y urgente: lo mínimo que IR
         necesita es cuántos hosts, qué binario y desde cuándo. El vector lo
-        buscan juntos.
+        buscan juntos. Eso sí: antes de escalar por varios hosts, descartá
+        lo legítimo. Tres equipos con el mismo binario pueden ser un
+        despliegue de IT; acá IT lo desmiente y el sandbox lo marca, por
+        eso el umbral de hosts confirmados se cumple.
 
   - id: E-10
     case: |
@@ -174,4 +183,6 @@ cases:
         y la respuesta excede a un analista solo.
       teaches: >
         Escalás Y contenés en paralelo, no en secuencia. Acá no hay tiempo
-        de esperar respuesta: aislá el host mientras avisás.
+        de esperar respuesta: aislá el host mientras avisás. Es el
+        criterio de verificación previa: con el daño avanzando no se
+        verifica antes, se contiene y se escala en paralelo.

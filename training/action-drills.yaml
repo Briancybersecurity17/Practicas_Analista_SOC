@@ -100,7 +100,9 @@ signals:
         cuesta movimiento lateral.
       teaches: >
         Cuando hay C2 activo, la acción no es solo bloquear: hay que
-        contener y escalar, porque el adversario puede reaccionar.
+        contener y escalar, porque el adversario puede reaccionar. Es el
+        criterio de verificación previa del lado del daño en curso: con un
+        adversario operando ahora no se espera a verificar más.
 
   - id: D-05
     signal: |
@@ -175,7 +177,9 @@ signals:
       teaches: >
         Cuando te falta un dato verificable (el calendario de escaneos),
         la acción es conseguirlo — no adivinar. "No sé todavía" es una
-        respuesta válida de L2 si viene con el plan para saberlo.
+        respuesta válida de L2 si viene con el plan para saberlo. Es el
+        criterio de verificación previa: sin daño avanzando, primero se
+        verifica.
 
   - id: D-08
     signal: |
@@ -201,7 +205,7 @@ signals:
         de IR, no de un L2.
       teaches: >
         El escalado no es solo por gravedad: también es porque la
-        contención correcta excede tu autoridad (SPEC §12.4).
+        contención correcta excede tu autoridad (criterio de autoridad).
 
   - id: D-09
     signal: |

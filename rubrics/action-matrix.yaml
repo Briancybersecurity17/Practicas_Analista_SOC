@@ -7,12 +7,79 @@
 version: 1.0
 
 model:
+  # `scale` (D1, ola 3): qué significa cada extremo, con un ejemplo. Sin esto
+  # la precisión admitía dos lecturas ("¿alta es mucho benigno o poco?") y
+  # vale 30% de la nota. Los ejemplos son genéricos: no son ninguna señal
+  # de los drills.
   confidence:
     asks: ¿Es real? — qué tan seguro estás de que esto es malicioso
+    scale:
+      alta: >
+        Lo ves pasar o lo confirman varias fuentes independientes. Ej.: el
+        EDR muestra a alguien ejecutando comandos en un equipo ahora mismo.
+      baja: >
+        Es una pista débil o está sola. Ej.: un único log raro, sin nada más
+        que lo respalde.
     levels: [baja, media, media-alta, alta]
   precision:
-    asks: ¿Cuánto me llevo puesto si actúo? — cuánto benigno arrastra la señal
+    asks: >
+      ¿Qué tan exacta es la señal? — si actuás sobre ella, ¿cuánto benigno
+      te llevás puesto?
+    scale:
+      alta: >
+        Exacta: apunta casi solo a lo malicioso, así que actuar arrastra
+        poco o nada de benigno. Ej.: una huella digital en la escena de un
+        robo señala a una sola persona; en un SOC, es un indicador que solo
+        aparece en lo malicioso.
+      baja: >
+        Difusa: lo malicioso viene mezclado con mucho legítimo, así que
+        actuar arrastra mucho benigno. Ej.: «el sospechoso es alto» señala a
+        medio pueblo; en un SOC, bloquear el puerto 443 de salida para
+        frenar un malware tumba toda la navegación web.
     levels: [baja, media, media-alta, alta]
+
+# Qué significa cada acción (D2, ola 3). La pantalla del drill la muestra en
+# un desplegable: `name` en castellano, el código inglés es la clave. Los
+# ejemplos son genéricos, no son ninguna señal de los drills.
+action_guide:
+  "BLOCK + HUNT":
+    name: Bloquear y cazar
+    means: >
+      Cortar el indicador en los controles (EDR, proxy, firewall) y cazar:
+      buscar activamente ese mismo indicador en el resto del entorno, sin
+      esperar a que salte una alerta. Solo cuando estás seguro y bloquear no
+      arrastra nada legítimo.
+    example: >
+      Bloquear en el firewall la dirección de un servidor que un proveedor
+      de inteligencia confirmó como usado solo por atacantes, y buscar qué
+      otros equipos se conectaron a ella.
+  "DETECT + HUNT":
+    name: Alertar y cazar
+    means: >
+      No bloquear, porque arrastraría legítimo. Dejar una alerta puesta
+      sobre el comportamiento y cazar: buscar ese comportamiento en los
+      datos para ver cuántos casos hay.
+    example: >
+      Alertar cuando un programa copia muchos archivos a un pendrive USB
+      fuera de horario, y revisar si pasó algo parecido la última semana.
+  "CONTAIN + ESCALATE":
+    name: Contener y escalar
+    means: >
+      Contener el activo puntual (aislar un equipo de la red, revocar las
+      sesiones de una cuenta) y avisar a IR, el equipo de respuesta a
+      incidentes, para que decida el resto.
+    example: >
+      Aislar de la red un equipo donde alguien está ejecutando comandos
+      ahora mismo, y avisar a IR con lo que ya verificaste.
+  "MONITOR / ENRICH":
+    name: Vigilar y enriquecer
+    means: >
+      No actuar todavía. Dejar el hallazgo en vigilancia y juntar contexto
+      (de quién es el activo, qué proceso lo originó, si hay una explicación
+      legítima) hasta poder estimar mejor.
+    example: >
+      Anotar un hallazgo suelto, preguntarle al dueño del equipo qué
+      proceso lo generó y volver a mirarlo con esa respuesta.
 
 # conf × prec → acción
 matrix:
@@ -68,14 +135,18 @@ modifiers:
 
   - id: beyond_authority
     when: La contención correcta excede la autoridad de un L2
+    # El criterio completo (criterio de autoridad) vive en
+    # rubrics/escalation.yaml → decision_rules: la misma redacción para
+    # simulaciones, drills y casos de escalado.
     examples:
       - Deshabilitar una cuenta de servicio (rompe procesos de negocio)
       - Apagar o aislar un servidor de producción
       - Bloquear un dominio de un proveedor real
     effect: cualquier acción → + ESCALATE
     why: >
-      No es por gravedad: es porque la decisión no es tuya. Un L2 que
-      ejecuta algo fuera de su autoridad crea un problema distinto.
+      Es el criterio de autoridad: no es por gravedad, es porque la
+      decisión no es tuya. Un L2 que ejecuta algo fuera de su autoridad
+      crea un problema distinto.
 
   - id: credentials_compromised
     when: Hay credenciales o tokens comprometidos, no solo un endpoint
@@ -121,8 +192,12 @@ dimensions:
   - id: error_cost
     name: Costo del error
     weight: 20
-    asks: ¿Dijiste qué se rompe si te equivocás?
-    note: Un L2 presupuesta el impacto colateral antes de actuar.
+    asks: >
+      ¿Dijiste qué se rompe si actuás y era legítimo, y qué pasa si no
+      actuás y era un ataque real?
+    note: >
+      Un L2 presupuesta el impacto colateral antes de actuar, y también el
+      de no actuar: el error cuesta en las dos direcciones.
 
 penalties:
   - id: block_on_low_confidence

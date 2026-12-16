@@ -19,6 +19,16 @@
 # elegir. El resto son distractores: irrelevantes, tardíos, o
 # directamente malos (como cerrar el ticket sin investigar).
 #
+# `why_not` (S2, ola 3) es un "por qué no" por CADA opción que no está en
+# `relevant`, con su clase: `irrelevant` (no aporta a esta situación),
+# `late` (sirve, pero después o no entre estos 4) o `bad` (daña o salta la
+# investigación). La pantalla lo muestra al corregir, junto a la clave.
+#
+# CRITERIOS COMPARTIDOS (S3/S5): el razonamiento cita con estos nombres
+# exactos los dos criterios que definen rubrics/escalation.yaml
+# (`decision_rules`) y que también citan los drills y los casos de
+# escalado: «criterio de autoridad» y «criterio de verificación previa».
+#
 # 🔒 AISLAMIENTO: este archivo tiene el enunciado Y la clave juntos,
 # igual que action-drills.yaml y escalation-cases.yaml. El servidor
 # manda `situation`+`options` sin `key`; `key` sale recién en la
@@ -53,6 +63,33 @@ situations:
         - [cmdline, isolate_ws]
         - [dc_origin, disable_acct]
       relevant: [cmdline, isolate_ws, dc_origin, domain_rep]
+      why_not:
+        disable_acct:
+          kind: late
+          text: >
+            Sin saber de qué origen vienen los fallos, no sabés si
+            atacan una cuenta o muchas, y deshabilitar una sola es contener
+            sin saber contra qué. Se hace después de mirar el origen.
+        notify_ir:
+          kind: late
+          text: >
+            Todavía no sabés qué es cada alerta. Avisar a IR con
+            «hay tres alertas» no le da nada concreto; primero mirá la
+            cmdline y el origen de los fallos, así el aviso, si corresponde,
+            llega con contenido.
+        restart_ws:
+          kind: bad
+          text: >
+            Reiniciar borra la memoria y los procesos en ejecución,
+            justo lo que muestra qué hizo el .hta. Para cortar la red existe
+            el aislamiento, que deja el equipo encendido.
+        close_tix:
+          kind: bad
+          text: >
+            Cerrar como falso positivo sin mirar qué ejecutó mshta ni
+            de dónde vienen los fallos es descartar tres alertas sin
+            evidencia. Si eran reales, el caso queda cerrado y nadie lo
+            vuelve a mirar.
       reasoning: |
         El DC con 847 fallos supera en impacto a la alerta de endpoint:
         priorizar su origen va antes que actuar sobre WS-COMP-02. Pero
@@ -92,6 +129,33 @@ situations:
         - [decode_b64, block_hash]
         - [check_macro, isolate_host]
       relevant: [decode_b64, check_macro, isolate_host, block_hash]
+      why_not:
+        call_user:
+          kind: late
+          text: >
+            Llamar al usuario sirve para contrastar lo que ya viste
+            (qué documento abrió y de dónde lo recibió). «Antes que nada» es
+            preguntar sin saber qué preguntar, y el usuario puede no
+            recordarlo o no saberlo.
+        escalate_ir:
+          kind: late
+          text: >
+            Es una sola alerta de severidad media y todavía no sabés
+            qué ejecutó. Sin evidencia ni disparador cumplido, escalar quema
+            credibilidad ante IR. Si lo decodificado resulta grave, ahí sí.
+        close_benign:
+          kind: bad
+          text: >
+            Office lanzando PowerShell con un comando codificado casi
+            nunca es rutina de IT. Cerrar sin decodificar es afirmar algo
+            que no verificaste, cuando verificarlo lleva un minuto.
+        full_av_scan:
+          kind: irrelevant
+          text: >
+            Un escaneo completo tarda mucho y responde otra
+            pregunta («¿hay algo conocido en el disco?»). Acá importa qué
+            ejecutó este comando y si el vector fue una macro, y eso el
+            antivirus no lo dice.
       reasoning: |
         No se puede bloquear un hash que todavía no se extrajo: decodificar
         viene antes que bloquear. Y antes de aislar el host, conviene saber
@@ -123,15 +187,42 @@ situations:
         - [check_shell_cmd, isolate_web]
         - [check_webshell, delete_shell]
       relevant: [check_shell_cmd, check_webshell, isolate_web, notify_oncall]
+      why_not:
+        restart_iis:
+          kind: bad
+          text: >
+            Reiniciar el servicio mata el proceso web y borra su
+            memoria, que es donde queda lo que ejecutó la shell. Además el
+            archivo de la shell sigue ahí: no cerraste nada y perdiste
+            evidencia.
+        check_cpu_hist:
+          kind: irrelevant
+          text: >
+            Por ahora no importa: el pico de CPU es una alerta baja y no
+            cambia qué hacer con la shell. Se mira después, para dimensionar
+            qué más corrió el atacante.
+        patch_now:
+          kind: late
+          text: >
+            Parchear cierra la puerta por donde entraron, pero
+            hacerlo antes de contener y guardar evidencia cambia archivos
+            del servidor que todavía no analizaste. Va después, como cambio
+            coordinado.
+        delete_shell:
+          kind: late
+          text: >
+            Borrar la shell antes de analizarla pierde la única
+            copia del artefacto. Primero se la encuentra y se la preserva;
+            recién después se elimina.
       reasoning: |
         Un server web comprometido de madrugada en fin de semana es alto
         impacto: ver qué corrió la shell antes de aislar decide si aislar
         corta algo en curso o solo cierra la puerta ya usada. Encontrar el
         webshell antes de borrarlo preserva la muestra para análisis — y
         avisar al on-call corresponde: aislar un server de producción
-        corta el servicio al negocio, y cuando la contención correcta
-        excede tu autoridad (criterio del módulo de escalado) no se
-        decide solo.
+        corta el servicio al negocio, y eso cae bajo el criterio de
+        autoridad: una contención que rompe algo del negocio no se
+        decide solo, se coordina.
       error_cost: |
         Borrar el webshell antes de analizarlo pierde la única copia del
         artefacto. Aislar sin ver los comandos de la shell puede ser
@@ -158,6 +249,33 @@ situations:
         - [check_process, isolate_laptop]
         - [check_process, check_network]
       relevant: [check_process, check_network, isolate_laptop, check_other_recipients]
+      why_not:
+        delete_email:
+          kind: late
+          text: >
+            Sacar el correo de las otras bandejas es una buena
+            remediación, pero va después de medir el alcance: así sabés a
+            quiénes buscar y qué abrió cada uno.
+        reset_password:
+          kind: late
+          text: >
+            No hay indicio de que se hayan robado credenciales. Si
+            el proceso resulta ser un ladrón de contraseñas, se resetea
+            después de confirmarlo y de aislar el equipo: con la laptop
+            todavía comprometida, la contraseña nueva se roba igual.
+        reply_sender:
+          kind: bad
+          text: >
+            Responderle al remitente no te da ningún dato confiable (el
+            atacante puede contestar cualquier cosa), y la guía de CISA
+            para mensajes sospechosos es no responder. Lo que sí aclara
+            qué es el adjunto es mirar qué hizo en el equipo.
+        scan_usb:
+          kind: irrelevant
+          text: >
+            El vector ya lo tenés (un correo con un adjunto
+            abierto hace minutos). Revisar USB responde una pregunta que
+            esta alerta no plantea.
       reasoning: |
         Antes de aislar o de mirar la red hay que confirmar que el .exe
         corrió de verdad — un adjunto abierto no siempre ejecuta nada.
@@ -191,6 +309,36 @@ situations:
         - [check_what_files, escalate_dpo]
         - [check_user_role, isolate_dev]
       relevant: [check_what_files, check_user_role, check_data_class, isolate_dev]
+      why_not:
+        escalate_dpo:
+          kind: late
+          text: >
+            Escalar al oficial de protección de datos sin saber qué
+            archivos salieron es un aviso sin contenido. Primero hay que ver
+            qué se subió y si tiene datos sensibles; con eso, el escalado
+            dice qué pasó.
+        block_upload:
+          kind: late
+          text: >
+            Defendible, pero queda fuera de los cuatro: es una contención
+            más liviana que aislar, y el ejercicio cuenta una sola
+            contención. Como aislar, solo se hace después de confirmar que
+            la subida no tiene un motivo legítimo (un backup, un deploy). Y
+            corta un solo servicio: el equipo puede sacar datos por otro
+            lado.
+        shutdown_host:
+          kind: bad
+          text: >
+            Apagar el equipo destruye la memoria volátil (procesos,
+            conexiones) que explica qué subió los archivos, y no hace falta:
+            aislarlo de la red corta la subida y lo deja encendido.
+        call_legal:
+          kind: late
+          text: >
+            Legal entra cuando hay hechos que evaluar (qué archivos
+            salieron, si tenían datos personales). «Antes de cualquier otra
+            cosa» es llamar sin tener nada para contarles, y no frena una
+            subida que sigue en curso.
       reasoning: |
         Escalar a protección de datos sin saber qué archivos se subieron
         es un escalado sin contenido. Y aislar sin chequear si el usuario
@@ -223,21 +371,52 @@ situations:
         - [check_cmd_svc, notify_ir]
         - [check_backup_jobs, disable_svc]
       relevant: [check_cmd_svc, check_logon_src, check_backup_jobs, disable_svc]
+      why_not:
+        rotate_creds:
+          kind: late
+          text: >
+            Rotar las credenciales corta el uso de la contraseña
+            vieja, pero rompe los mismos jobs que deshabilitar la cuenta
+            (dependen de esa contraseña), así que cae bajo el mismo criterio
+            de autoridad. Y antes de rotar tenés que saber desde dónde y
+            cómo se usó.
+        notify_ir:
+          kind: late
+          text: >
+            No es una mala idea, es el paso que sigue: avisar a IR es correcto y viene enseguida, pero
+            el ejercicio cuenta cuatro pasos y mide cómo llegás a esa
+            decisión (qué corrió, desde dónde, si los backups dependen de la
+            cuenta, y de quién es la contención). Elegirlo en lugar de uno
+            de esos cuatro es avisar con menos contenido.
+        ignore_alert:
+          kind: bad
+          text: >
+            «Las cuentas de servicio dan falsos positivos» es una
+            suposición, y acá hay dos señales sobre la misma cuenta, una
+            fuera de su función. Una cuenta de servicio se comporta de forma
+            muy predecible: por eso lo que se sale de lo habitual vale más,
+            no menos.
+        restart_backup_svc:
+          kind: irrelevant
+          text: >
+            Reiniciar el servicio de backup no responde nada
+            sobre la cuenta (qué comando corrió, desde dónde) y puede
+            interrumpir un backup en curso.
       reasoning: |
         Una cuenta de servicio con un logon interactivo y un comando fuera
         de su función es, por definición, credenciales privilegiadas con
-        uso anómalo — eso dispara escalado (ficha de escalado), pero
-        recién después de ver qué comando corrió: es un minuto de trabajo
-        y es lo mínimo para que IR reciba algo concreto. Esa espera vale
+        uso anómalo — eso dispara escalado (ficha «Cuándo escalar, y qué
+        no alcanza»), pero recién después de ver qué comando corrió: es
+        un minuto de trabajo y es lo mínimo para que IR reciba algo
+        concreto. Esa espera es el criterio de verificación previa: vale
         porque acá no hay daño visible avanzando; si lo hubiera (cifrado
         activo, un adversario operando), se escala en paralelo, sin
         esperar, como en la simulación del ransomware. Confirmar los jobs
-        es lo que decide de quién es la decisión de deshabilitar: si
-        ningún backup depende de la cuenta, contenerla es tuyo; si
-        dependen, deshabilitarla rompe producción y deja de ser decisión
-        de un L2 (la contención correcta excede tu autoridad): no la
-        deshabilitás, escalás, y le contás a IR que no lo hiciste y por
-        qué.
+        es lo que decide de quién es la decisión de deshabilitar, según
+        el criterio de autoridad: si ningún backup depende de la cuenta,
+        contenerla es tuyo; si dependen, deshabilitarla rompe producción
+        y deja de ser decisión de un L2: no la deshabilitás, escalás, y
+        le contás a IR que no lo hiciste y por qué.
       error_cost: |
         Deshabilitar svc_backup sin chequear los jobs puede tirar abajo los
         backups de la noche. Avisar a IR sin saber qué comando corrió es un
@@ -263,13 +442,43 @@ situations:
         - [isolate_now, identify_family]
         - [isolate_now, check_backups]
       relevant: [isolate_now, check_spread, escalate_ir_now, check_backups]
+      why_not:
+        identify_family:
+          kind: late
+          text: >
+            Saber la familia ayuda a decidir qué más buscar, pero
+            con el cifrado en curso cada minuto cuenta: primero se frena la
+            propagación. La familia se identifica con el equipo ya aislado.
+        negotiate:
+          kind: bad
+          text: >
+            Contactar a quien dejó la nota no es una decisión de un
+            analista. La negociación, si existe, la deciden la dirección,
+            Legal e IR, y escribirle abre un canal con el atacante sin que
+            nadie lo haya decidido.
+        full_report:
+          kind: bad
+          text: >
+            Escribir el informe completo antes de actuar deja que el
+            cifrado avance mientras escribís. El informe se hace después,
+            con lo que ya contuviste.
+        reimage_now:
+          kind: bad
+          text: >
+            Reimagear destruye la evidencia forense (cómo entró, qué
+            ejecutó) antes de que IR la analice. Se hace al final, cuando IR
+            da el visto bueno.
       reasoning: |
         Con cifrado EN CURSO, aislar es lo primero — es la única acción
         reversible y barata que de verdad para el daño mientras se
         investiga el resto. Ransomware con cifrado activo dispara escalado
-        siempre (ficha de escalado, §3.6): eso no espera a que termine el
-        triage. Identificar la familia y revisar backups importan, pero
-        después de haber cortado la propagación.
+        siempre (ficha «Cuándo escalar, y qué no alcanza»): eso no espera
+        a que termine el triage, es el criterio de verificación previa
+        del otro lado: con daño avanzando no se verifica antes, se
+        contiene y se escala en paralelo. Aislar una workstation sí es
+        tuyo (criterio de autoridad): no rompe nada del negocio.
+        Identificar la familia y revisar backups importan, pero después
+        de haber cortado la propagación.
       error_cost: |
         No aislar primero deja que el cifrado siga avanzando mientras se
         identifica la familia. Reimagear antes de que IR intervenga
@@ -296,10 +505,37 @@ situations:
         - [check_script_sig, tune_rule]
         - [check_source_host, tune_rule]
       relevant: [check_script_sig, check_source_host, tune_rule, notify_it_team]
+      why_not:
+        escalate_volume:
+          kind: bad
+          text: >
+            El volumen no es gravedad. 340 alertas iguales de un mismo
+            agente conocido suelen ser una regla mal afinada; escalar por
+            cantidad le pasa a IR tu trabajo de ajuste y quema credibilidad.
+        isolate_all:
+          kind: bad
+          text: >
+            Aislar todos los hosts que dispararon corta equipos que
+            están trabajando con normalidad, sin evidencia de que haya algo
+            malo. Es el control más fuerte sobre la evidencia más débil.
+        disable_it_agent:
+          kind: bad
+          text: >
+            Deshabilitar el agente de IT interrumpe tareas de
+            administración legítimas en toda la red, y no es decisión de un
+            analista. El problema no es el agente, es la regla.
+        close_as_fp:
+          kind: bad
+          text: >
+            «Sin más» es cerrar sin confirmar la firma ni el origen.
+            Si es un falso positivo, tenés que poder demostrarlo; y si
+            alguien se escondiera detrás de un script firmado, el caso
+            quedaría cerrado igual.
       reasoning: |
         Mucho volumen del mismo script firmado, de un agente conocido, es
-        una regla mal afinada, no un incidente — la ficha de escalado lo
-        dice explícito: el volumen se siente como gravedad y no lo es.
+        una regla mal afinada, no un incidente — la ficha «Cuándo
+        escalar, y qué no alcanza» lo dice explícito: el volumen se siente
+        como gravedad y no lo es.
         Pero afinar la regla a ciegas (sin confirmar la firma y el origen)
         puede abrir un hueco real si alguien falsificara esa firma después.
       error_cost: |

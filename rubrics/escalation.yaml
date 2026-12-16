@@ -45,12 +45,42 @@ triggers:
     text: Adversario activo en el entorno
     why: Alguien mirando en tiempo real puede reaccionar a tu contención
 
+# ── Dos criterios que se repiten (S3/S5, ola 3) ───────────────────────
+# Simulaciones, drills y casos de escalado los citan con ESTOS nombres y esta
+# redacción; la consola los muestra en un desplegable de cada una de las tres
+# pantallas. Si cambia uno, cambia acá y en ningún otro lado. Los ejemplos
+# son genéricos: no son ningún caso de las tres unidades.
+decision_rules:
+  - id: authority
+    name: criterio de autoridad
+    rule: >
+      Una contención es tuya si lo único que corta es el equipo o la cuenta
+      de un usuario común. Deja de ser tuya si rompe algo del negocio (una
+      cuenta de servicio de la que dependen procesos, un servidor de
+      producción, el dominio de un proveedor real): no la ejecutás, escalás,
+      y le contás a IR qué no hiciste y por qué.
+    example: >
+      Aislar la laptop de un vendedor: tuyo. Apagar el servidor de la
+      intranet de toda la empresa: lo decide el negocio con IR.
+  - id: verify_first
+    name: criterio de verificación previa
+    rule: >
+      Si no hay daño avanzando, verificá primero (un minuto: qué se ejecutó,
+      en cuántos equipos, si hay una explicación legítima): así IR recibe
+      algo concreto y no cortás lo que andaba bien. Si hay daño avanzando
+      ahora (cifrado en curso, un adversario operando), no esperás: contenés
+      y escalás en paralelo.
+    example: >
+      Una cuenta que falló la contraseña tres veces y nada más: revisás si
+      fue el propio usuario antes de avisar. Archivos cifrándose en este
+      momento: aislás y avisás a la vez.
+
 # ── Lo que NO justifica escalar por sí solo ───────────────────────────
 # Entrenar esto importa tanto como los triggers: escalar de más tiene costo.
 not_sufficient:
   - id: single_host_contained
     text: Un solo host, contenido, sin credenciales comprometidas
-    instead: Cerralo vos. Sos el dueño del caso (SPEC §8.3).
+    instead: Cerralo vos. Sos el dueño del caso.
 
   - id: high_severity_alert
     text: La alerta vino con severidad "Crítica" del EDR
@@ -68,7 +98,7 @@ not_sufficient:
     text: Hay muchas alertas del mismo tipo
     instead: >
       Volumen no es gravedad. Puede ser una regla mal afinada: eso se
-      resuelve con detection engineering (§10), no escalando.
+      resuelve con detection engineering (ajustar la regla), no escalando.
 
   - id: uncertainty
     text: No estás seguro de si es malicioso

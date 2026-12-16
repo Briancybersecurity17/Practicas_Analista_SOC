@@ -83,6 +83,32 @@ def shuffled_options(sim_id, options, key=None):
         shuffled = shuffle_with(f"{sim_id}::{attempt}")
 
 
+# Las tres clases de opción descartada (S2). El id viaja en la clave; el
+# nombre en castellano es lo que ve el alumno.
+WHY_NOT_KIND_NAMES = {
+    "irrelevant": "irrelevante",   # no aporta a esta situación
+    "late": "tardía",              # sirve, pero después o no entre estos 4
+    "bad": "mala",                 # daña o salta la investigación
+}
+
+
+def why_not_text(key, option_id):
+    """El "por qué no" de una opción descartada, con su clase al frente.
+
+    Devuelve "" si la clave no tiene entrada para esa opción (una clave
+    anterior a S2, o una opción relevante): quien llama cae en la nota
+    genérica, no revienta.
+    """
+    entry = (key.get("why_not") or {}).get(option_id)
+    if not isinstance(entry, dict):
+        return ""
+    text = " ".join(str(entry.get("text", "")).split())
+    if not text:
+        return ""
+    kind = WHY_NOT_KIND_NAMES.get(entry.get("kind"), "")
+    return f"({kind}) {text}" if kind else text
+
+
 def grade(answer, key, labels=None):
     """
     answer: lista ordenada de ids elegidos por el alumno (hasta 4).
@@ -200,8 +226,14 @@ def grade(answer, key, labels=None):
         per_slot = 30 / max(len(distinct), 1)
         for d in distractors:
             score -= per_slot
-            notes.append(("distractor", "distractor",
-                          f"{fmt(d)} no era uno de los pasos relevantes "
-                          f"de esta situación."))
+            text = (f"{fmt(d)} no era uno de los pasos relevantes "
+                    f"de esta situación.")
+            # S2 (ola 3): si la clave trae el "por qué no" de esta opción,
+            # la nota dice de qué clase de descarte se trataba y por qué.
+            # Sin esa entrada, la nota queda genérica como antes.
+            why = why_not_text(key, d)
+            if why:
+                text += f" Por qué no — {why}"
+            notes.append(("distractor", "distractor", text))
 
     return max(0, min(100, round(score))), notes
