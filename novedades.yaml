@@ -47,3 +47,8 @@ entradas:
       - "Si una respuesta escrita del examen no aprueba, te dice qué ideas te faltaron. Copiar el enunciado ya no alcanza para aprobar."
       - "Simulaciones y drills dicen qué se pide y por qué no sirve cada opción descartada; los drills y casos de escalado ya muestran su explicación al corregir."
       - "La pestaña Regla muestra qué se pide y te da pistas de a una, cuando las pedís."
+  - version: 9
+    fecha: "2026-12-16"
+    notas:
+      - "Cada término técnico (KQL, beaconing, C2, LOLBin, TP/FP y muchos más) ahora se explica con un ejemplo la primera vez que aparece."
+      - "El banco de entrevista suma 7 preguntas clásicas de nivel 1 y sus respuestas están pensadas para alguien junior, sin inventar experiencia."
