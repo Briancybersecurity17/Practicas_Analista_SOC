@@ -828,32 +828,48 @@
             <p class="tr-signal-v" id="tr-drill-context"></p>
           </div>
 
+          <!-- Los dos criterios que se repiten (autoridad y verificación
+               previa): los pinta `ruleBox`, igual que en escalado y
+               simulación. Cerrado por defecto. -->
+          <div class="tr-rules" id="tr-drill-rules"></div>
+
           <form class="tr-form" id="tr-drill-form">
             <div class="tr-field">
               <span class="tr-label" id="tr-d-conf-l">Confianza</span>
               <p class="tr-asks" id="tr-d-conf-asks"></p>
+              <p class="tr-asks" id="tr-d-conf-scale"></p>
               <div class="opt-choices" id="tr-d-conf" role="radiogroup"
                    aria-labelledby="tr-d-conf-l"></div>
             </div>
             <div class="tr-field">
               <span class="tr-label" id="tr-d-prec-l">Precisión</span>
               <p class="tr-asks" id="tr-d-prec-asks"></p>
+              <p class="tr-asks" id="tr-d-prec-scale"></p>
               <div class="opt-choices" id="tr-d-prec" role="radiogroup"
                    aria-labelledby="tr-d-prec-l"></div>
             </div>
             <div class="tr-field tr-field-wide">
               <span class="tr-label" id="tr-d-act-l">Acción</span>
               <p class="tr-asks">Qué tan fuerte podés actuar <em>dado</em> lo
-                que estimaste arriba.</p>
+                que estimaste arriba. Algunas señales piden más que la
+                matriz (un adversario adentro, credenciales comprometidas,
+                una decisión que no es tuya): mirá «Ver modificadores»
+                antes de elegir.</p>
+              <details class="mx-hint tr-help">
+                <summary>Qué significa cada acción</summary>
+                <div id="tr-d-act-guide"></div>
+              </details>
               <div class="opt-choices" id="tr-d-act" role="radiogroup"
                    aria-labelledby="tr-d-act-l"></div>
             </div>
             <div class="tr-field tr-field-wide">
               <label class="tr-label" for="tr-d-cost">Costo del error</label>
-              <p class="tr-asks">¿Qué se rompe concretamente si te equivocás?
+              <p class="tr-asks">Se equivoca en dos direcciones: ¿qué se rompe
+                si actuás y era legítimo? ¿Y qué pasa si no actuás y era un
+                ataque real?
                 <span class="tr-req" id="tr-d-cost-req">mínimo 20 caracteres</span></p>
               <textarea id="tr-d-cost" rows="3" spellcheck="false"
-                        placeholder="Si bloqueo esto y era legítimo, se cae…"></textarea>
+                        placeholder="Si actúo y era legítimo, se cae… Si no actúo y era real, el adversario…"></textarea>
             </div>
             <div class="tr-actions">
               <button type="submit" class="primary" id="btn-tr-drill-answer">Responder</button>
@@ -885,6 +901,8 @@
             <span class="tr-signal-k">el caso</span>
             <p class="tr-signal-v" id="tr-esc-case"></p>
           </div>
+
+          <div class="tr-rules" id="tr-esc-rules"></div>
 
           <form class="tr-form" id="tr-esc-form">
             <div class="tr-field tr-field-wide">
@@ -930,13 +948,38 @@
             <p class="tr-signal-v" id="tr-sim-situation"></p>
           </div>
 
+          <!-- S1 (ola 3): lo que se pide, antes del tablero. El N lo pone
+               renderSimulation (hay situaciones de 8 y podría haber de 10). -->
+          <div class="tr-signal" data-sub="1" id="tr-sim-ask">
+            <span class="tr-signal-k">qué se pide</span>
+            <p class="tr-asks">Ordená los 4 pasos que harías, en el orden en
+              que los harías. Hay <span id="tr-sim-n">8</span> opciones:
+              elegí 4 y descartá el resto — no hace falta usarlas todas.</p>
+            <p class="tr-asks">El orden no cuenta entre todos los pasos, solo
+              entre algunos pares («este antes que aquel»). Como en una
+              receta: pelar antes de freír importa; poner la mesa antes o
+              después de pelar, no. Al corregir te mostramos qué pares
+              contaban y por qué.</p>
+            <details class="mx-hint tr-help" id="tr-sim-score">
+              <summary>Cómo se puntúa</summary>
+              <div>
+                <p class="tr-asks"><strong>40 puntos</strong>: el orden de los
+                  pares que contaban. <strong>30</strong>: haber elegido los
+                  pasos que importaban. <strong>30</strong>: no haber elegido
+                  pasos de más (cada uno resta). Con 60 aprobás.</p>
+              </div>
+            </details>
+          </div>
+
+          <div class="tr-rules" id="tr-sim-rules"></div>
+
           <div class="tr-sim-board">
             <div class="tr-sim-col">
               <p class="tr-label">Opciones disponibles</p>
               <div class="tr-sim-pool" id="tr-sim-pool"></div>
             </div>
             <div class="tr-sim-col">
-              <p class="tr-label">Tu secuencia — arrastrá acá, en orden</p>
+              <p class="tr-label">Tu secuencia — arrastrá o tocá cada paso, en orden</p>
               <ol class="tr-sim-slots" id="tr-sim-slots">
                 <li class="tr-sim-slot" data-slot="0"></li>
                 <li class="tr-sim-slot" data-slot="1"></li>
@@ -1369,6 +1412,24 @@
 
     <!-- REGLA SIGMA (§10) -->
     <section class="panel" data-panel="rule" role="tabpanel">
+      <!-- Qué se pide (revisión didáctica, ola 3, X1): la consigna del caso
+           activo y las pistas de a una, a pedido. Sale de /api/rule/task y
+           /api/rule/hint; ninguna trae la regla de referencia. -->
+      <div class="block" id="rule-task-block" hidden>
+        <div class="block-h">
+          Qué se pide
+          <span class="right"><span class="chip" id="rule-hints-chip"></span></span>
+        </div>
+        <div class="block-b">
+          <p class="prose rule-task-text" id="rule-task" style="margin-top:0"></p>
+          <div id="rule-hints"></div>
+          <div class="editor-bar">
+            <button class="small" id="btn-rule-hint">Pedir una pista</button>
+            <span class="hint-text">Las pistas no afectan la nota; la última apunta, no da la regla.</span>
+          </div>
+        </div>
+      </div>
+
       <div class="block">
         <div class="block-h">
           Editor de reglas Sigma
@@ -1382,7 +1443,10 @@
             El ciclo es <b>escribir → medir → endurecer</b>. Cada medición
             corre la regla dos veces: contra el dataset del incidente (TP) y
             contra un corpus benigno de 7 días (FP). Una regla que detecta
-            pero genera cientos de FP no se puede desplegar.
+            pero genera cientos de FP no se puede desplegar. Este motor mide
+            reglas de <b>un solo evento</b>: no cuenta ocurrencias en una
+            ventana de tiempo (por ejemplo, «más de 5 inicios de sesión fallidos en 10 minutos»);
+            eso es otra capa.
           </p>
           <label class="sr-only" for="rule">Regla Sigma</label>
           <textarea id="rule" spellcheck="false" rows="16"></textarea>

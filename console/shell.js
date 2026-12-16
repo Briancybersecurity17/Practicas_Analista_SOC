@@ -2005,6 +2005,13 @@ function examResultado(st) {
       for (const p of (q.problems || [])) {
         fila.append(node("p", "exam-item-prob", `· ${p}`));
       }
+      // Una solución en el lenguaje que rindió (KQL o SPL): recién acá,
+      // post-respuesta, igual que el `why`. Otra query puede llegar al
+      // mismo resultado: se corrige el resultado, no el texto.
+      if (q.model) {
+        fila.append(node("p", "exam-item-model", "una solución posible:"));
+        fila.append(node("pre", "exam-item-code", q.model));
+      }
     } else if (q.type === "rule") {
       // La regla se MIDIO (TP/FP contra el par del banco), no se
       // compara el texto: el pre conserva el YAML tal cual lo escribió.
@@ -2021,9 +2028,22 @@ function examResultado(st) {
     } else {
       fila.append(node("p", "exam-item-your", q.your || "(sin responder)"));
       fila.append(node("p", "exam-item-hits",
-        `grupos alcanzados: ${q.hits}/${q.min_hits}`));
+        `ideas que tocaste: ${q.hits} (hacían falta ${q.min_hits})`));
+      // Qué idea faltó, una frase por grupo: señala hacia dónde pensar,
+      // sin dar la respuesta palabra por palabra. Sólo si no aprobó.
+      if (!q.ok && (q.missing || []).length) {
+        fila.append(node("p", "exam-item-your", "Ideas que faltaron:"));
+        for (const m of q.missing) {
+          fila.append(node("p", "exam-item-prob", `· ${m}`));
+        }
+      }
     }
     if (q.why) fila.append(node("p", "exam-item-why", q.why));
+    // A-38: qué fichas repasar, por TÍTULO (el id interno no dice nada).
+    if ((q.review || []).length) {
+      fila.append(node("p", "exam-item-why exam-item-review",
+        `Repasá: ${q.review.map((t) => `«${t}»`).join(" · ")}`));
+    }
     lista.append(fila);
   }
   box.append(lista);
@@ -2313,15 +2333,75 @@ function renderDrill(r) {
 
   q("#tr-d-conf-asks").textContent = r.model.confidence.asks;
   q("#tr-d-prec-asks").textContent = r.model.precision.asks;
+  // D1: qué es ALTA y qué es BAJA en cada eje, con un ejemplo por extremo.
+  renderScale(q("#tr-d-conf-scale"), r.model.confidence.scale);
+  renderScale(q("#tr-d-prec-scale"), r.model.precision.scale);
   pickRow(q("#tr-d-conf"), r.model.confidence.levels);
   pickRow(q("#tr-d-prec"), r.model.precision.levels);
   pickRow(q("#tr-d-act"), r.actions);
+  // D2: qué significa cada acción, en castellano y con el código técnico.
+  renderActionGuide(q("#tr-d-act-guide"), r.action_guide, r.actions);
+  // S3: los dos criterios compartidos (autoridad y verificación previa).
+  ruleBox(q("#tr-drill-rules"), r.decision_rules);
 
   q("#tr-d-cost").value = "";
   costCounter();
   q("#tr-drill-feedback").replaceChildren();
   q("#tr-drill-form").hidden = false;
   q("#btn-tr-drill-next").hidden = true;
+}
+
+/* D1 (ola 3): el sentido de cada extremo de la escala. Sin esto, "precisión
+ * alta" admitía dos lecturas (¿arrastra mucho benigno o poco?) y vale el 30%
+ * de la nota. El texto sale de rubrics/action-matrix.yaml → model.*.scale. */
+function renderScale(host, scale) {
+  host.replaceChildren();
+  host.hidden = !scale;
+  if (!scale) return;
+  for (const [label, key] of [["Alta", "alta"], ["Baja", "baja"]]) {
+    const line = node("span");
+    line.style.display = "block";
+    line.append(node("strong", null, label + ": "),
+                document.createTextNode(String(scale[key] || "").trim()));
+    host.append(line);
+  }
+}
+
+/* D2 (ola 3): una línea por acción — nombre en castellano, el código técnico
+ * en `código`, qué significa y un ejemplo. El orden es el de los botones. */
+function renderActionGuide(host, guide, order) {
+  host.replaceChildren();
+  for (const a of order || []) {
+    const g = (guide || {})[a];
+    if (!g) continue;
+    const row = node("p", "tr-asks");
+    row.append(node("strong", null, g.name), document.createTextNode(" ("),
+               node("code", null, a),
+               document.createTextNode("). " + g.means + " "),
+               node("em", null, "Ej.: " + g.example));
+    host.append(row);
+  }
+}
+
+/* S3/S5 (ola 3): los dos criterios que repiten simulaciones, drills y casos
+ * de escalado — autoridad y verificación previa. Una sola redacción, de
+ * rubrics/escalation.yaml → decision_rules; cerrado por defecto para no
+ * empujar la consigna fuera de la pantalla del celular. */
+function ruleBox(host, rules) {
+  host.replaceChildren();
+  if (!rules || !rules.length) return;
+  const d = node("details", "mx-hint tr-help");
+  d.append(node("summary", null, "Dos criterios que se repiten acá"));
+  const body = node("div");
+  for (const r of rules) {
+    const p = node("p", "tr-asks");
+    p.append(node("strong", null, r.name + ". "),
+             document.createTextNode(r.rule + " "),
+             node("em", null, "Ej.: " + r.example));
+    body.append(p);
+  }
+  d.append(body);
+  host.append(d);
 }
 
 /* El mínimo de 20 caracteres se dice ANTES de que el server lo rechace. Un
@@ -2383,9 +2463,33 @@ function drillKeyBox(key) {
   if (key.action)     row("acción", key.action);
   box.append(grid);
 
-  if (key.why) {
+  // D1: el sentido de la escala, repetido donde se compara tu estimación con
+  // la clave (la diferencia que más se confunde es la de precisión).
+  const model = SH.judge && SH.judge.model;
+  const scale = model && model.precision && model.precision.scale;
+  if (scale) {
+    const cut = (s) => String(s || "").split(" Ej.")[0].trim();
+    box.append(node("p", "tr-asks",
+      `Recordá: precisión alta = ${cut(scale.alta)} Precisión baja = ${cut(scale.baja)}`));
+  }
+
+  // D14: si la señal solo se resolvía con un modificador, se nombra acá.
+  const mods = (SH.judge && SH.judge.modifiers) || [];
+  const mod = (Array.isArray(mods) ? mods : Object.values(mods))
+    .find((m) => key.modifier && m.id === key.modifier);
+  if (mod) {
+    box.append(node("p", "tr-reveal-h", "el modificador que aplicaba"));
+    const mw = node("div", "tr-reveal-why");
+    mw.innerHTML = mdBlock(`${mod.when}. ${mod.effect || ""}`);
+    box.append(mw);
+  }
+
+  // La clave de un drill trae `reasoning` y `teaches` (no `why`): leer
+  // ese campo inexistente dejaba la explicación sin mostrar.
+  if (key.reasoning) {
+    box.append(node("p", "tr-reveal-h", "por qué, según la clave"));
     const why = node("div", "tr-reveal-why");
-    why.innerHTML = mdBlock(key.why);
+    why.innerHTML = mdBlock(key.reasoning);
     box.append(why);
   }
   if (key.error_cost) {
@@ -2393,6 +2497,12 @@ function drillKeyBox(key) {
     const ec = node("div", "tr-reveal-why");
     ec.innerHTML = mdBlock(key.error_cost);
     box.append(ec);
+  }
+  if (key.teaches) {
+    box.append(node("p", "tr-reveal-h", "la lección"));
+    const te = node("div", "tr-reveal-why");
+    te.innerHTML = mdBlock(key.teaches);
+    box.append(te);
   }
   return box;
 }
@@ -2437,6 +2547,7 @@ function renderEscalation(r) {
   const st = r.state || {};
   SH.judge = { kind: "escalation", id: c.id, triggers: r.triggers };
 
+  ruleBox(q("#tr-esc-rules"), r.decision_rules);
   q("#tr-esc-id").textContent = c.id;
   q("#tr-esc-case").textContent = c.case;
   updateJudgeBadge(q("#tr-esc-badge"), { state: st });
@@ -2497,15 +2608,30 @@ function escKeyBox(key) {
   grid.append(node("span", "tr-key-k", "escalar"));
   grid.append(node("span", "tr-key-v", key.escalate ? "sí" : "no"));
   if (key.triggers && key.triggers.length) {
+    // El texto del disparador, no su id interno (`privileged_credentials`).
+    const all = (SH.judge && SH.judge.triggers) || [];
+    const textOf = (id) => {
+      const f = all.find((t) => t.id === id);
+      return f ? f.text : id;
+    };
     grid.append(node("span", "tr-key-k", "disparadores"));
-    grid.append(node("span", "tr-key-v", key.triggers.join(", ")));
+    grid.append(node("span", "tr-key-v", key.triggers.map(textOf).join(", ")));
   }
   box.append(grid);
 
-  if (key.why) {
+  // La clave trae `reasoning` y `teaches` (no `why`): el escalado es el
+  // ejercicio que mejor explica, y leer un `why` que no existe no mostraba nada.
+  if (key.reasoning) {
+    box.append(node("p", "tr-reveal-h", "por qué, según la clave"));
     const why = node("div", "tr-reveal-why");
-    why.innerHTML = mdBlock(key.why);
+    why.innerHTML = mdBlock(key.reasoning);
     box.append(why);
+  }
+  if (key.teaches) {
+    box.append(node("p", "tr-reveal-h", "la lección"));
+    const te = node("div", "tr-reveal-why");
+    te.innerHTML = mdBlock(key.teaches);
+    box.append(te);
   }
   return box;
 }
@@ -2527,6 +2653,9 @@ function renderSimulation(r) {
 
   q("#tr-sim-id").textContent = s.id;
   q("#tr-sim-situation").textContent = s.situation;
+  // S1: "Hay N opciones" — el N sale de la situación, no del HTML.
+  q("#tr-sim-n").textContent = String(s.options.length);
+  ruleBox(q("#tr-sim-rules"), r.decision_rules);
 
   const badge = q("#tr-sim-badge");
   if (st.passed) {
@@ -2689,6 +2818,38 @@ function simKeyBox(key) {
     const ul = node("ul", "md-list");
     for (const id of key.relevant) ul.append(node("li", null, labelOf(id)));
     box.append(ul);
+
+    // S1: qué pares del orden contaban (el resto de las posiciones no).
+    if (key.required_before && key.required_before.length) {
+      box.append(node("p", "tr-reveal-h", "los pares de orden que contaban"));
+      const pairs = node("ul", "md-list");
+      for (const [a, b] of key.required_before) {
+        pairs.append(node("li", null, `${labelOf(a)}  →  ${labelOf(b)}`));
+      }
+      box.append(pairs);
+    }
+  }
+
+  // S2 (ola 3): un "por qué no" por cada opción descartada, con su clase.
+  // El mismo texto sale también en la nota de las que elegiste; acá están
+  // todas, para que el descarte se entienda aunque no lo hayas pisado.
+  if (key.why_not) {
+    const opts = (SH.judge && SH.judge.options) || [];
+    const chosen = new Set(SIM_BOARD.slots.filter(Boolean));
+    const KIND = { irrelevant: "irrelevante", late: "tardía", bad: "mala" };
+    box.append(node("p", "tr-reveal-h", "por qué no las otras opciones"));
+    const wl = node("ul", "md-list");
+    for (const o of opts) {
+      const w = key.why_not[o.id];
+      if (!w) continue;
+      const li = node("li");
+      li.append(node("strong", null, o.label),
+                document.createTextNode(
+                  ` — ${KIND[w.kind] || w.kind}${chosen.has(o.id) ? ", la elegiste" : ""}. `
+                  + String(w.text || "").trim()));
+      wl.append(li);
+    }
+    box.append(wl);
   }
 
   box.append(node("p", "tr-reveal-h", "razonamiento de referencia"));
@@ -2718,6 +2879,64 @@ function simKeyBox(key) {
  * público del producto, no clave: la clave es qué control corresponde en
  * CADA escenario, y esa sale del server recién al responder. */
 const DECISION_ACTIONS = ["detection", "block", "hunt", "monitor"];
+
+/* Qué significa cada control, con un ejemplo, y a qué nivel se pregunta
+ * (revisión didáctica C-53/C-45). Vocabulario público: los ejemplos son
+ * genéricos y no corresponden a ningún ejercicio ni caso. Una sola guía
+ * para el camino (B6) y para Práctica Sigma: lo que se define acá vale en
+ * los dos lugares. */
+const DECISION_GUIDE = [
+  { code: "detection", name: "Detección",
+    what: "Escribir o ajustar una regla o alerta que avise cuando el "
+      + "patrón aparezca.",
+    ex: "avisar cuando una cuenta de administrador abre sesión fuera "
+      + "del horario de mantenimiento." },
+  { code: "block", name: "Bloqueo",
+    what: "Impedir que algo ocurra: una política, una regla de "
+      + "firewall, deshabilitar un servicio.",
+    ex: "deshabilitar el servicio Telnet de un servidor donde nadie "
+      + "lo usa." },
+  { code: "hunt", name: "Caza",
+    what: "Buscar a propósito, en el historial y en el entorno propio, "
+      + "algo que podría estar ya ahí aunque nada haya alertado.",
+    ex: "revisar 90 días de logs de un servidor buscando conexiones "
+      + "desde equipos que nunca lo usaron." },
+  { code: "monitor", name: "Monitoreo",
+    what: "No actuar todavía: observar y juntar contexto hasta que haya "
+      + "evidencia para otro control.",
+    ex: "un intento fallido de inicio de sesión desde un país nuevo, "
+      + "sin más señales: anotarlo en una lista de vigilancia y volver "
+      + "a mirar mañana." },
+];
+
+function decisionGuideHtml() {
+  const filas = DECISION_GUIDE.map((g) =>
+    `<dt>${acEsc(g.name)} <code>${acEsc(g.code)}</code></dt>`
+    + `<dd>${acEsc(g.what)} <span class="dec-ex">Ej: ${acEsc(g.ex)}`
+    + `</span></dd>`).join("");
+  return '<details class="dec-guide" data-dec-guide open>'
+    + "<summary>Los cuatro controles y el nivel de la pregunta</summary>"
+    + `<dl>${filas}</dl>`
+    + "<p><strong>Nivel.</strong> <em>Triage</em>: hay una alerta abierta "
+    + "y la pregunta es qué hacés con ella ahora. <em>Ingeniería</em>: "
+    + "no hay nada abierto y la pregunta es qué control dejás armado "
+    + "para el próximo caso. Cada enunciado dice cuál es en la línea "
+    + "«Nivel de la pregunta». Ojo: bloquear como control permanente "
+    + "no es lo mismo que contener un host, que es triage.</p>"
+    + "</details>";
+}
+
+/* El «por qué» de una solución, después de responder (C-64): el mismo
+ * recuadro para la regla aprobada y para la decisión. */
+function teachBox(text, titulo) {
+  const box = node("div", "tr-bridge");
+  box.dataset.teach = "1";
+  box.append(node("p", "tr-bridge-h", titulo));
+  const body = node("div", "tr-bridge-why");
+  body.innerHTML = mdBlock(text);
+  box.append(body);
+  return box;
+}
 
 function renderRule(r) {
   const ex = r.exercise;
@@ -2828,6 +3047,12 @@ async function measureStepRule() {
     host.append(...fpSourcesNodes(res));
   }
 
+  // El porqué sólo viaja si la regla pasó (el server no lo manda si no):
+  // explica la solución, y no hay otro escalón que la pista y la plantilla.
+  if (r.teach) {
+    host.append(teachBox(r.teach, "por qué esta condición y no otra"));
+  }
+
   updateJudgeBadge(q("#tr-rule-badge"), r);
   labelNext(q("#btn-tr-rule-next"));
   loadPath(true);
@@ -2899,7 +3124,13 @@ function renderDecision(r) {
 
   // Las cuatro a la vista, como en el drill: elegir y después comparar
   // con la clave es el punto — un <select> escondría las alternativas.
-  pickRow(q("#tr-dec-act"), DECISION_ACTIONS);
+  // La guía va ENTRE la consigna y los botones: antes de elegir hay que
+  // saber qué significa cada control (C-53).
+  const filaAcciones = q("#tr-dec-act");
+  filaAcciones.parentElement.querySelectorAll("[data-dec-guide]")
+    .forEach((n) => n.remove());
+  filaAcciones.insertAdjacentHTML("beforebegin", decisionGuideHtml());
+  pickRow(filaAcciones, DECISION_ACTIONS);
 
   const badge = q("#tr-dec-badge");
   if (st.passed) {
@@ -2955,6 +3186,10 @@ async function answerStepDecision() {
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
 
   renderJudgeResult(q("#tr-dec-feedback"), r, decisionKeyBox);
+  if (r.teach) {
+    q("#tr-dec-feedback").append(
+      teachBox(r.teach, "por qué este control y no otro"));
+  }
   updateJudgeBadge(q("#tr-dec-badge"), r);
   labelNext(q("#btn-tr-dec-next"));
   loadPath(true);
@@ -5833,6 +6068,7 @@ function renderMixedRule(item) {
     // Las cuatro a la vista (molde del drill): un <select> escondería
     // las alternativas.
     parts.push('<p class="ac-sec">¿Qué control aplicás?</p>');
+    parts.push(decisionGuideHtml());
     parts.push('<div class="opt-choices" id="mx-rule-act" '
       + 'role="radiogroup" aria-label="Acción"></div>');
     parts.push('<p class="ac-sec">Justificación <span class="tr-req" '

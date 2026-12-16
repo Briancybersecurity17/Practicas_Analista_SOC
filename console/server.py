@@ -1030,6 +1030,29 @@ def _matrix_rubric():
         (ROOT / "rubrics" / "action-matrix.yaml").read_text(encoding="utf-8"))
 
 
+def _decision_rules():
+    """Los dos criterios que repiten simulaciones, drills y escalado.
+
+    Una sola fuente (`rubrics/escalation.yaml` → `decision_rules`) para que
+    las tres pantallas los muestren con la misma redacción. Es material de
+    referencia, no clave: saber que existe un "criterio de autoridad" no
+    dice si ESTE caso lo activa.
+    """
+    doc = yaml.safe_load(
+        (ROOT / "rubrics" / "escalation.yaml").read_text(encoding="utf-8"))
+    return [{"id": r["id"], "name": r["name"], "rule": r["rule"].strip(),
+             "example": r["example"].strip()}
+            for r in doc.get("decision_rules", [])]
+
+
+def _action_guide(rubric):
+    """Qué significa cada acción (nombre, definición, ejemplo), sin marcar
+    cuál corresponde a una señal."""
+    return {a: {"name": g["name"], "means": g["means"].strip(),
+                "example": g["example"].strip()}
+            for a, g in (rubric.get("action_guide") or {}).items()}
+
+
 def api_drill_get(payload):
     """Una señal del drill, SIN su clave."""
     drills = _drills()
@@ -1048,6 +1071,7 @@ def api_drill_get(payload):
         "model": rubric["model"],
         "actions": sorted({a for row in rubric["matrix"].values()
                            for a in row.values()}),
+        "action_guide": _action_guide(rubric),
         "modifiers": rubric.get("modifiers", {}),
     }
 
@@ -1081,8 +1105,10 @@ def api_drill_answer(payload):
         return {"ok": False, "error": "Elegí una acción."}
     if len(answer["error_cost"]) < 20:
         return {"ok": False,
-                "error": "Falta el costo del error. ¿Qué se rompe "
-                         "concretamente si te equivocás? Vale 20 puntos."}
+                "error": "Falta el costo del error (mínimo 20 caracteres). "
+                         "¿Qué se rompe si actuás y era legítimo? ¿Y qué "
+                         "pasa si no actuás y era un ataque real? Vale 20 "
+                         "puntos."}
 
     key = drills[idx]["key"]
     # Misma función que usa drill.py: la consola es otra cara del mismo
@@ -1181,6 +1207,55 @@ def api_rule_reference(_payload):
         "evasion": ex["evaluation"]["evasion"],
         "hardening_lesson": ex["hardening_lesson"],
     }
+
+
+def _rule_exercise():
+    """El ejercicio de detección del escenario activo, o None si no hay."""
+    path = LAB.exercise_path()
+    if not path.exists():
+        return None
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def api_rule_task(_payload):
+    """
+    Qué se pide en la pestaña Regla (revisión didáctica, ola 3, X1).
+
+    Entrega SOLO `task` y cuántas pistas hay: ni la regla de referencia, ni
+    `target`, ni las pistas (esas salen de a una por `api_rule_hint`). La
+    pestaña se usa con el caso abierto, así que el `task` de cada ejercicio
+    se escribe sin técnica ni datos del caso; el test
+    `console/test_rule_task_http.py` lo verifica derivando la cadena real
+    del motor.
+    """
+    ex = _rule_exercise()
+    if ex is None or not str(ex.get("task") or "").strip():
+        return {"ok": False, "error": "Falta el ejercicio de detección."}
+    return {"ok": True, "task": ex["task"].strip(),
+            "hints_total": len(ex.get("hints") or [])}
+
+
+def api_rule_hint(payload):
+    """
+    Una pista del ejercicio de detección, a pedido (andamiaje: de a una).
+
+    Sin estado: el cliente pide el nivel 1, después el 2... La pista 3
+    apunta, no entrega la regla. No toca el progreso.
+    """
+    ex = _rule_exercise()
+    hints = (ex or {}).get("hints") or []
+    if not hints:
+        return {"ok": False, "error": "Este ejercicio no tiene pistas."}
+    level = payload.get("level")
+    if isinstance(level, bool) or not isinstance(level, int):
+        return {"ok": False,
+                "error": f"Pedí la pista con su número (1 a {len(hints)})."}
+    if not 1 <= level <= len(hints):
+        return {"ok": False,
+                "error": f"Este ejercicio tiene {len(hints)} pistas; "
+                         f"pediste la {level}."}
+    return {"ok": True, "level": level, "total": len(hints),
+            "text": str(hints[level - 1]["text"]).strip()}
 
 
 def api_checklist(_payload):
@@ -1550,6 +1625,8 @@ def api_training_step(payload):
             "model": rubric["model"],
             "actions": sorted({a for row in rubric["matrix"].values()
                                for a in row.values()}),
+            "action_guide": _action_guide(rubric),
+            "decision_rules": _decision_rules(),
             "modifiers": rubric.get("modifiers", {}),
             "state": prog.judgment_state(step_id),
         }
@@ -1570,6 +1647,7 @@ def api_training_step(payload):
             # adivinar vocabulario en vez de aplicar criterio.
             "triggers": [{"id": t["id"], "text": t["text"]}
                          for t in criteria["triggers"]],
+            "decision_rules": _decision_rules(),
             "state": prog.judgment_state(step_id),
         }
 
@@ -1592,6 +1670,7 @@ def api_training_step(payload):
                 "options": [{"id": o["id"], "label": o["label"]}
                             for o in shuffled],
             },
+            "decision_rules": _decision_rules(),
             "state": prog.judgment_state(step_id),
         }
 
@@ -1664,8 +1743,10 @@ def api_training_judge(payload):
             return {"ok": False, "error": "Elegí una acción."}
         if len(answer["error_cost"]) < 20:
             return {"ok": False,
-                    "error": "Falta el costo del error. ¿Qué se rompe "
-                             "concretamente si te equivocás? Vale 20 puntos."}
+                    "error": "Falta el costo del error (mínimo 20 "
+                             "caracteres). ¿Qué se rompe si actuás y era "
+                             "legítimo? ¿Y qué pasa si no actuás y era un "
+                             "ataque real? Vale 20 puntos."}
 
         score, notes = grade_drill(answer, found["key"], rubric)
         state = prog.record_judgment(step_id, score, 100, {"answer": answer})
@@ -1772,7 +1853,12 @@ def api_training_rule(payload):
     state = _progress().record_judgment(
         step_id, 100 if result["passed"] else 0, 100,
         {"rule": text, "stack": _training_stack(payload)})
-    return {"ok": True, "kind": "rule", "result": result, "state": state}
+    # El teach ("por qué esta condición y no otra") explica la solución:
+    # sale recién al APROBAR. Con una regla que no pasa regalaría la
+    # referencia, y la regla no tiene otro escalón que S1/S2.
+    teach = (found.get("teach") or "").strip() if result["passed"] else ""
+    return {"ok": True, "kind": "rule", "result": result, "state": state,
+            "teach": teach}
 
 
 def api_training_decision(payload):
@@ -1815,7 +1901,11 @@ def api_training_decision(payload):
             "score": score, "max": 100,
             "notes": [{"area": a, "verdict": v, "text": t}
                       for a, v, t in notes],
-            "key": found.get("key"), "state": state}
+            "key": found.get("key"),
+            # Junto con la clave: la acción correcta ya sale en esta
+            # respuesta, así que el porqué también.
+            "teach": (found.get("teach") or "").strip(),
+            "state": state}
 
 
 def api_training_reference(_payload):
@@ -3369,6 +3459,8 @@ ROUTES = {
     "/api/matrix": api_matrix,
     "/api/rule/measure": api_rule_measure,
     "/api/rule/reference": api_rule_reference,
+    "/api/rule/task": api_rule_task,
+    "/api/rule/hint": api_rule_hint,
     # v2.1 — entrenamiento
     "/api/training/track": api_training_track,
     "/api/training/exercise": api_training_exercise,
@@ -3466,7 +3558,7 @@ ROUTES = {
 # `/api/training/step` NO está acá aunque parezca una lectura: abrir una ficha
 # la marca como leída, y eso escribe el progreso.
 READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
-             "/api/matrix", "/api/rule/reference",
+             "/api/matrix", "/api/rule/reference", "/api/rule/task",
              "/api/training/track", "/api/training/blocks",
              "/api/training/reference", "/api/alert/status",
              "/api/training/atomics", "/api/training/telemetry",
