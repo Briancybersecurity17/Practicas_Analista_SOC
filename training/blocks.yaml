@@ -19,7 +19,7 @@
 #   card      una ficha de lectura (definida acá, en `cards`)
 #   exercise  un ejercicio de exercises.yaml o de event-ids.yaml, por ID
 #   drill     una señal de action-drills.yaml, por ID (D-01..D-10)
-#   escalation  un caso de escalation-cases.yaml, por ID (E-01..E-10)
+#   escalation  un caso de escalation-cases.yaml, por ID (E-01..E-11)
 #
 # `blocks.py` resuelve cada ID contra su archivo. Un ID que no existe es un
 # error de carga, no un ítem que se ignora en silencio: un bloque al que le
@@ -46,11 +46,13 @@ blocks:
       Si ya trabajaste con un SIEM, las cuatro fichas te van a costar dos
       minutos. Saltealas: los ejercicios están al final del bloque.
 
-      ◆ Referencias (el botón de la barra superior) tiene seis ventanas:
-      Windows —con sus pestañas Event IDs, Sysmon y PowerShell—, Campos
-      del lab, Linux, Atomic Red Team, Arquitectura de telemetría y
-      Triage forense. Está para aprender más: abrila cuando un nombre,
-      un Event ID o una columna no te suene.
+      ◆ Referencias (el botón de la barra superior) está para aprender
+      más: abrila cuando un nombre, un Event ID o una columna no te
+      suene. Trae seis ventanas, en tres grupos:
+      - **Windows**, con sus pestañas Event IDs, Sysmon y PowerShell.
+      - **Campos del lab** y **Linux**.
+      - **Atomic Red Team**, **Arquitectura de telemetría** y **Triage
+        forense**.
     items:
       - { kind: card,     id: C-siem }
       - { kind: card,     id: C-tablas }
@@ -126,8 +128,10 @@ blocks:
     title: Pivotear
     question: ¿Cómo conecto dos fuentes de datos?
     teaches: |
-      `bin()` para agrupar por ventanas de tiempo y ver beaconing, `join`
-      para correlacionar, `dcount()` para contar distintos.
+      `bin()` para agrupar por ventanas de tiempo y ver **beaconing**
+      (conexión periódica sostenida a la misma dirección: una cada 60 s,
+      durante horas), `join` para correlacionar, `dcount()` para contar
+      distintos.
     note: |
       Éste es el umbral de L2. Un L1 responde la alerta que le llegó; un L2
       pregunta "¿qué más pasó alrededor?", y eso se hace pivoteando.
@@ -222,8 +226,10 @@ blocks:
     teaches: |
       Reglas Sigma en formato neutral: logsource, detection, condition y
       modificadores. El ciclo escribir → medir → endurecer con ejecución
-      doble (TP contra el ataque, FP contra el benigno), las fuentes
-      típicas de FP y el endurecimiento por patrón. Qué artefacto es
+      doble: **TP** (verdadero positivo: la regla detecta el ataque)
+      contra el ataque, **FP** (falso positivo: marca algo normal)
+      contra el benigno; las fuentes típicas de FP y el endurecimiento
+      por patrón. Qué artefacto es
       frágil y cuál aguanta, cómo se evita la evasión, y la decisión de
       si una señal merece regla, bloqueo, caza o monitoreo.
     note: |
@@ -386,7 +392,7 @@ cards:
       | **4624** | Inicio de sesión exitoso. El **LogonType** dice cómo entró: 2=en el teclado del equipo, 3=por red (a una carpeta compartida), 10=RDP (escritorio remoto) |
       | **4688** | Proceso creado. El equivalente nativo de Sysmon 1 |
       | **4672** | Privilegios especiales. Ruidoso: cada logon de SYSTEM lo dispara |
-      | **1102** | El log de auditoría fue borrado. **Esto siempre es una señal** |
+      | **1102** | El log de auditoría fue borrado. **Siempre merece mirarse: preguntá quién y por qué** |
 
       No los memorices por número: memorizá qué pregunta responde cada uno.
 
@@ -409,7 +415,7 @@ cards:
       Las tres se parecen cuando escribís un informe, y no valen lo mismo.
 
       - **Evidencia** es lo que viste en los datos. "El proceso
-        `rundll32.exe` se conectó a 185.x.x.x a las 09:42" — hay una fila que
+        `rundll32.exe` se conectó a 203.0.113.5 a las 09:42" — hay una fila que
         lo dice.
       - **Inferencia** es lo que se deduce de la evidencia. "Esa conexión es
         un **C2**" (command and control: el servidor del atacante al que
@@ -515,58 +521,46 @@ cards:
   - id: C-escalar
     title: Cuándo escalar, y qué no alcanza
     body: |
-      Escalar a respuesta a incidentes (IR) no es pedir ayuda porque el caso
-      es difícil. Es transferir una decisión que no te corresponde tomar.
+      Escalar a respuesta a incidentes (IR) no es pedir ayuda: es
+      transferir una decisión que no te corresponde tomar.
 
-      **Dispara escalado:**
+      **Qué dispara escalado:**
 
       - Credenciales privilegiadas comprometidas (una cuenta de servicio, un
         admin de dominio). Esa cuenta toca todo lo que toca.
-      - Una acción de contención que rompe producción (backups,
-        facturación, correo): esa decisión no la toma un L2 solo.
-      - Exfiltración de datos en curso.
-      - Ransomware con cifrado activo.
+      - Una contención que rompe producción (backups,
+        facturación, correo): eso no lo decide un L2 solo.
+      - Exfiltración de datos en curso, o ransomware con cifrado activo.
       - Alcance más allá de tu autoridad: varios sitios, varios dominios.
+      - **Que el runbook lo diga.** El **runbook** es el procedimiento
+        escrito del SOC: «controlador de dominio comprometido → escalar,
+        siempre» es procedimiento, no criterio — preguntá cuál es el tuyo
+        el primer día. En un SOC con **SLA** (tiempos de respuesta
+        pactados) los escalados ya están en el contrato.
 
-      **No alcanza por sí solo:**
+      **Qué no alcanza por sí solo:**
 
-      - Que la alerta sea de severidad crítica. La severidad la puso una regla,
-        no una investigación.
-      - Que el caso sea complicado o te dé inseguridad. Eso se resuelve
-        preguntando, no escalando — y no entender todavía un binario no
-        justifica escalar: el desconocimiento propio es un problema de
-        conocimiento, no un criterio de decisión, y se resuelve
-        investigando o pidiendo análisis.
-      - Que haya malware confirmado en un endpoint, contenido y con alcance
-        verificado. Un caso así se resuelve, no se escala.
-      - Que haya mucho volumen. Cientos de alertas idénticas de una misma
-        fuente suelen ser una regla mal afinada, no un incidente — eso se
-        arregla con **tuning** (ajustar la regla para que deje de saltar
-        con lo normal, ej.: excluir el script de backup que la dispara
-        cada noche), no escalando. El volumen *se siente* como
-        gravedad y no lo es.
+      - Que la alerta sea de severidad crítica: la severidad la puso una
+        regla, no una investigación.
+      - Que el caso sea complicado o te dé inseguridad: se resuelve
+        preguntando. No entender todavía un binario es un problema de
+        conocimiento, no un criterio de decisión.
+      - Malware confirmado, contenido y con alcance verificado:
+        un caso así se resuelve, no se escala.
+      - Que haya mucho volumen: cientos de alertas idénticas suelen ser
+        una regla mal afinada, y eso se arregla con **tuning** (ajustar
+        la regla para que deje de saltar con lo normal, ej.: excluir el
+        backup de cada noche). El volumen *se siente* como gravedad y no
+        lo es.
 
-      Un disparador más, aparte de los de arriba: **que el runbook lo diga.**
-      El **runbook** es el procedimiento escrito del SOC: qué hacer ante
-      cada tipo de caso. En un SOC con **SLA** (tiempos de respuesta
-      pactados con el cliente, ej.: «alerta crítica atendida en 15
-      minutos») hay escalados que no se deciden con criterio, están
-      en la matriz de severidad del contrato o en el playbook — "controlador
-      de dominio comprometido → escalar, siempre" es procedimiento, no
-      criterio. El
-      criterio de esta ficha es para lo que el runbook no cubre, que suele
-      ser la mayoría de los casos interesantes, pero no todos. Preguntá cuál
-      es tu runbook el primer día.
-
-      El costo del error va en las dos direcciones, y no es simétrico. No
-      escalar con un trigger cumplido deja un incidente corriendo. Escalar sin
-      trigger quema credibilidad: **al tercer falso escalado dejan de
+      El costo del error va en las dos direcciones, y no es simétrico: no
+      escalar con un trigger cumplido deja un incidente corriendo; escalar
+      sin uno quema credibilidad — **al tercer falso escalado dejan de
       atenderte rápido, y eso te cuesta el escalado que sí importaba.**
 
-      Y si escalás, llevá cuatro cosas: qué pasó (evidencia), qué contuviste
-      ya, qué verificaste y qué no, y **qué le pedís a IR**. Si no podés
-      completar la cuarta, probablemente todavía no es un escalado — es una
-      pregunta.
+      **Qué llevar:** qué pasó (evidencia), qué contuviste ya, qué
+      verificaste y qué no, y **qué le pedís a IR**. Sin la cuarta
+      probablemente todavía no es un escalado: es una pregunta.
     takeaway: Escalás cuando la decisión no es tuya, no cuando el caso es difícil.
 
 # ── B2: la parte teórica ─────────────────────────────────────────────
@@ -605,7 +599,10 @@ cards:
         es un grupo con su conteo. Un host con 400 procesos cuando el
         resto tiene 20 es el que abrís primero.
       - **¿cuántos de cada uno?** es contar con `by`. **¿cuáles
-        aparecen?** es `distinct`: lista sin repetir y sin contar.
+        aparecen?** es `distinct`: lista sin repetir y sin contar. En
+        SPL, `dedup` deja el evento completo en la tabla (no solo la
+        columna): si querés solo la columna, encadená
+        `dedup ⟨campo⟩ | table ⟨campo⟩`.
 
       Los nombres de columna — tanto los que agrupás como los que
       después proyectás — están en ◆ Referencias → Campos del lab.
@@ -863,9 +860,9 @@ cards:
 
       | Qué preguntás | KQL | SPL |
       |---|---|---|
-      | ¿cuántos en total? | `summarize count() by ⟨campo⟩` | `stats count by ⟨campo⟩` |
+      | ¿cuántos por grupo? | `summarize count() by ⟨campo⟩` | `stats count by ⟨campo⟩` |
       | ¿cuántos distintos? | `summarize dcount(⟨campo⟩)` | `stats dc(⟨campo⟩)` |
-      | las dos juntas | `summarize Total = count(), Únicos = dcount(⟨campo⟩) by ⟨grupo⟩` | `stats count, dc(⟨campo⟩) by ⟨grupo⟩` |
+      | las dos juntas | `summarize Total = count(), Unicos = dcount(⟨campo⟩) by ⟨grupo⟩` | `stats count, dc(⟨campo⟩) by ⟨grupo⟩` |
 
       - **Las dos en un mismo summarize** es el truco: si `count` queda
         mucho mayor que `dcount`, algo se repite — el mismo destino, la
@@ -1023,14 +1020,14 @@ cards:
     title: El ciclo escribir → medir → endurecer
     body: |
       Escribir la regla es la parte fácil. Que no genere cientos de
-      falsos positivos el lunes a la mañana es la parte que se
-      entrena, y se entrena con un ciclo de tres pasos que se repite. Dos
-      siglas que vas a leer todo el tiempo: un **TP** (verdadero
+      falsos positivos el lunes a la mañana se entrena con un ciclo de
+      tres pasos que se repite. Dos siglas que vas a leer todo el tiempo:
+      un **TP** (verdadero
       positivo) es cuando la regla salta y había ataque — 3 TP contra el
       dataset del incidente es que detectó las 3 ejecuciones. Un **FP**
       (falso positivo) es cuando salta y era actividad normal — 40 FP son
-      40 alertas sobre trabajo legítimo de oficina. Cada ejercicio fija un
-      **límite de FP** que tolera (casi siempre 0).
+      40 alertas sobre trabajo normal. Cada ejercicio fija un
+      **límite de FP** (casi siempre 0).
 
       1. **Escribir** la regla a partir de la técnica que querés
          detectar — casi siempre empieza amplia, sobre el
@@ -1038,25 +1035,25 @@ cards:
       2. **Medir con ejecución doble**: contra el dataset del ataque
          → TP; contra el corpus benigno → FP. Las dos mediciones
          importan igual.
-      3. **Endurecer** según lo que la medición reveló: entendés la
-         CAUSA de cada FP (¿qué tiene en común esa actividad legítima
-         con el patrón?) y ajustás la condición para excluirlo sin
-         dejar de capturar el ataque.
+      3. **Endurecer** según lo que reveló la medición: entendés la
+         CAUSA de cada FP (¿qué tienen en común esas actividades
+         legítimas?) y ajustás la condición para excluirlas sin dejar de
+         capturar el ataque.
 
-      Después se vuelve a medir — el ciclo no termina en una vuelta.
-      Endurecer de más introduce falsos negativos: si la regla dejó de
+      Después se vuelve a medir: el ciclo no termina en una vuelta.
+      Endurecer de más introduce falsos negativos — si la regla dejó de
       detectar el ataque, retrocedé un paso.
 
       **Si una regla que andaba dejó de saltar**, el orden es el mismo
       ciclo: primero medila contra el ataque (si el TP cayó, perdiste
       cobertura), después contra el benigno (si el FP subió, hay ruido
-      nuevo) y recién al final mirá el entorno —¿cambió la versión de un
-      programa, un hábito, la forma de loguear?—. Medir primero separa el
+      nuevo) y recién al final mirá el entorno: ¿cambió la versión de un
+      programa, un hábito, cómo se loguea? Medir primero separa el
       síntoma de la causa; adivinar, no.
 
-      El error más común es saltarse el paso 2 o hacerlo solo contra
-      el ataque: una regla que "nunca se probó fallar" pasó la prueba
-      fácil y nadie verificó la difícil — no molestar con lo normal.
+      El error más común es saltarse el paso 2: una regla que nunca se
+      probó contra lo difícil pasó la prueba fácil — no molestar con lo
+      normal.
     takeaway: Escribir es fácil; medir contra ataque Y benigno es el trabajo. Endurecer, re-medir, iterar — endurecer de más también rompe la regla.
 
   - id: C-sigma-buena
@@ -1123,7 +1120,10 @@ cards:
 
       1. **Allowlist por patrón**: `CommandLine|contains` con la ruta
          del script conocido o el prefijo de instalación — generaliza
-         a los casos futuros iguales.
+         a los casos futuros iguales. Ejemplo: el FP es
+         `C:\IT\deploy.ps1` lanzado desde Excel todos los días →
+         se agrega `filter_it: CommandLine|contains: 'C:\IT\'`
+         (el prefijo de la carpeta, no la ruta exacta del archivo).
       2. **Contexto**: parent + cmdline juntos, o el signer del
          binario, en vez de un solo campo.
       3. **Valor exacto** (la cuenta `X`, el host `Y`): sirve como

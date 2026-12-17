@@ -99,6 +99,9 @@ questions:
 
       En la práctica usás los dos: IOCs para bloqueo inmediato, IOAs para
       la detección que te sirve el mes que viene.
+    weak_answer: |
+      Define IOC e IOA bien pero no dice por qué importa la diferencia: queda en
+      vocabulario sin criterio. Si falta la Pirámide del Dolor o el 'caduca vs sobrevive', es L1.
     tell: |
       Si solo da las definiciones, es L1. Si dice "el IOC caduca y el IOA
       no, por eso la regla la escribo sobre el comportamiento", es L2.
@@ -132,6 +135,9 @@ questions:
       Para no depender de la memoria, uso el catálogo público del
       proyecto LOLBAS, que lista cada binario de Windows abusable y con
       qué parámetros.
+    weak_answer: |
+      Se queda en 'es un binario legítimo, por eso complica' sin nombrar LOLBAS ni un
+      ejemplo con sus parámetros. Suena a definición de libro, no a alguien que detectó una.
     tell: |
       Si nombra ejemplos concretos y después habla de parámetros en vez
       de nombres de proceso, entiende el problema de verdad.
@@ -162,6 +168,9 @@ questions:
       devolvés a la red, el implante vuelve a conectarse. Y si el atacante
       robó credenciales, aislar el host no te sirve de nada — la cuenta
       funciona desde cualquier parte.
+    weak_answer: |
+      Mezcla las dos: 'contengo y remedio el host' sin separar parar el sangrado de sacar
+      la causa. Si no dice que un host aislado con el atacante adentro no está remediado, falta.
     tell: |
       El último párrafo es lo que diferencia a alguien que lo vivió de
       alguien que leyó la definición.
@@ -198,6 +207,9 @@ questions:
 
       Lo que no haría es concluir que es malicioso solo porque está
       codificado. "Codificado" no es "ofuscado con intención".
+    weak_answer: |
+      Arranca aislando el host porque 'EncodedCommand es de atacante', sin decodificar ni
+      mirar el proceso padre. Concluye antes de verificar, el error exacto que busca la pregunta.
     tell: |
       Si decodifica primero, sabe triar. Si arranca aislando el host,
       está reaccionando a la palabra "PowerShell". Y ojo con "está en
@@ -238,6 +250,9 @@ questions:
       Así que la regularidad me hace mirar, pero lo que decide es el
       proceso, el destino y su historia: si es nuevo en este host o si
       siempre estuvo.
+    weak_answer: |
+      Dice 'es un beacon, lo bloqueo' usando solo el intervalo. Ni proceso, ni dominio, ni
+      historia: confunde una sospecha con un veredicto, que es lo que la pregunta mide.
     tell: |
       Lo que distingue a un L2: no cae en "intervalo exacto = legítimo" ni
       en "intervalo exacto = C2". Saber que el default de Cobalt Strike es
@@ -255,30 +270,40 @@ questions:
     spec_ref: "rubrics/escalation.yaml"
     expected_points:
       - Una cuenta de servicio autenticando desde una workstation es anómalo por diseño.
-      - "Hipótesis principal: robo de credenciales o de token."
-      - "Esto SÍ escala: una cuenta de servicio tiene alcance que una de usuario no."
+      - "Primero confirmo el dato: 4624 con LogonType 2 (o 10), no me fío del resumen de la alerta."
+      - "Después pregunto: dueño de la cuenta o ticket de cambio, en 15 minutos."
+      - "Recién sin explicación, escalo: una cuenta de servicio tiene alcance que una de usuario no."
       - Contener el host no contiene la cuenta.
     strong_answer: |
-      Una cuenta de servicio no debería autenticar desde una estación de
-      trabajo: su caso de uso es servidor a servidor. Que sea en
-      horario laboral no lo hace más normal — lo anómalo es el origen, no
-      la hora. Así que lo trato como robo de credenciales hasta que se
-      demuestre lo contrario.
+      Primero confirmo el dato en vez de creer el resumen: busco el 4624
+      y miro Logon Type — 2 (o 10, escritorio remoto) — para asegurarme
+      de que el logon interactivo pasó de verdad y desde qué host.
+      También chequeo si hay ticket de cambio: un admin que usó la cuenta
+      para salir del paso es la explicación benigna más común.
 
-      Lo que me preocupa no es el host, es el alcance: si el atacante
-      tiene esa cuenta, puede usarla desde cualquier parte. Aislar la
-      workstation no resuelve nada — hay que rotar la credencial.
+      Después pregunto: le escribo al dueño de la cuenta o reviso el
+      ticket, y le doy 15 minutos. Una cuenta de servicio no debería
+      iniciar sesión en una estación — su caso de uso es servidor a
+      servidor — pero "nunca" es una palabra fuerte y la mayoría de las
+      veces hay una razón humana atrás.
 
-      Y esto escala a IR (el equipo de respuesta a incidentes). No por
-      la severidad que puso la alerta, sino
-      porque una cuenta de servicio comprometida suele tener permisos
-      amplios y la contención requiere coordinación con los dueños de los
-      sistemas que la usan. Si la deshabilito sin avisar, rompo las
-      integraciones y los jobs de producción que dependen de ella.
+      Si no hay explicación, escalo a IR
+      (el equipo de respuesta a incidentes): una cuenta de servicio
+      comprometida suele tener permisos amplios, y contenerla requiere
+      coordinar con los dueños de los sistemas que la usan. Si la
+      deshabilito sin avisar, rompo las
+      integraciones y los jobs de producción que dependen de ella. Lo que
+      me falta para cerrar el caso es esa respuesta del dueño: sin ella,
+      es una sospecha, no un incidente.
+    weak_answer: |
+      Se lanza directo a 'robo de credenciales, escalo' sin confirmar el 4624 ni preguntar
+      al dueño. Salteó el orden: verificar el dato, consultar, recién ahí escalar.
     tell: |
-      "Contener el host no contiene la cuenta" es la frase que distingue
-      a un L2. Y notar que deshabilitarla rompe producción muestra que
-      piensa en el costo de la acción.
+      El orden (confirmo el dato, pregunto, recién ahí escalo) es el
+      criterio de verificación previa: verificar antes de escalar, y es
+      lo que distingue a un L2. "Contener el host no contiene la cuenta"
+      sigue siendo la frase fuerte, y nombrar el 4624 con Logon Type
+      muestra que sabe dónde se mira esto de verdad.
 
   - id: Q-07
     kind: situacional
@@ -306,6 +331,9 @@ questions:
       propia es lo que quema la credibilidad — al tercer falso escalado,
       IR deja de atenderte rápido, y ese costo lo paga el incidente
       siguiente.
+    weak_answer: |
+      Da ejemplos sueltos ('una ransomware, obvio') en vez de un criterio. Si no separa lo
+      que escala de lo que no, con un caso nuevo no tiene red donde apoyarse.
     tell: |
       Que diga qué NO justifica escalar es lo más valioso de esta
       respuesta. Casi nadie lo menciona.
@@ -338,6 +366,9 @@ questions:
       InitiatingProcessFileName, en Sysmon es ParentImage. Distinto
       nombre, misma pregunta. Así que calculo que la curva inicial es
       corta, aunque no lo puedo asegurar hasta usarlo.
+    weak_answer: |
+      Contesta 'sí, un poco, en el trabajo' sin concretar nada. Inflar el CV es lo que esta
+      pregunta mide: un 'no, practiqué en un laboratorio' claro vale mucho más.
     tell: |
       Esta pregunta no mide conocimiento de Falcon: mide si infla el CV.
       Un "sí, algo toqué" vago es peor que un "no" claro con lo
@@ -377,6 +408,9 @@ questions:
       accionable. Sería tener un criterio explícito de cierre, tipo "no
       cierro sin haber buscado la señal en el resto del entorno". Un
       checklist, no una actitud.
+    weak_answer: |
+      Se pone a justificar por qué su falso positivo original estaba bien en vez de arrancar
+      por avisar. El error no fue la hipótesis equivocada: fue cerrar sin revisar.
     tell: |
       Buscar la causa en su propio método, y no en el EDR ni en la carga
       de trabajo, es la señal. Y "un checklist, no una actitud" muestra
@@ -409,6 +443,9 @@ questions:
       Y si no se puede endurecer sin perder la detección, la bajo a hunt o
       a monitoreo: queda la query guardada para revisión periódica, pero
       no genera ticket. Detecta igual, sin quemar al turno.
+    weak_answer: |
+      Defiende la regla porque 'detecta de verdad' y propone silenciar los falsos positivos.
+      Sin endurecer, bajarla a cacería o medir, el ruido queda en pie y no lo está resolviendo.
     tell: |
       "Una regla ignorada es peor que no tener regla" es la respuesta
       correcta. Y ofrecer hunt/monitor como salida (hunt = búsqueda
@@ -451,6 +488,9 @@ questions:
       no pregunté. Y cuando cierro una alerta, la evidencia de por qué
       la cerré es lo que me permite distinguir un caso del otro una
       semana después.
+    weak_answer: |
+      Se queda con las definiciones y no dice cómo trata los dos distinto. Sin el impacto
+      (uno quema tiempo, el otro deja el ataque adentro) es vocabulario, no criterio.
     tell: |
       Si solo define los dos términos, es L1. Si dice "el falso
       negativo es el incidente que sigue corriendo" y conecta la fatiga
@@ -496,6 +536,9 @@ questions:
       En la práctica escribo el informe con las dos columnas: qué vi y
       qué infiero. Si la inferencia se cae, la evidencia sigue parada y
       sé exactamente qué me falta conseguir.
+    weak_answer: |
+      Responde 'sí, es evidencia' o 'no, es conclusión' sin pedir qué falta para sostenerlo.
+      La buena nombra la evidencia concreta que convertiría la frase en hecho demostrable.
     tell: |
       Que diga "la alerta es evidencia de un evento, no de una
       intención" separa un L2 de alguien que repite el workflow. La
@@ -536,6 +579,9 @@ questions:
 
       Y lo que no hago es elegir de memoria: si el artefacto va a
       cambiar mañana, bloquearlo hoy es una falsa sensación de control.
+    weak_answer: |
+      Dice 'bloqueo todo lo que encuentro' o elige de memoria sin justificar. Si no ordena la
+      decisión por cuánto cambia el artefacto, detrás no hay criterio, hay receta.
     tell: |
       Si ordena la decisión por "cuánto cambia el artefacto y cuánto
       cuesta el falso positivo", entendió el criterio. Si solo enumera
@@ -582,6 +628,9 @@ questions:
       usuarios, dejó de ser el caso de una cuenta. Eso es alcance, y el
       alcance es decisión de IR (el equipo de respuesta a incidentes),
       no mía.
+    weak_answer: |
+      Arranca cambiando la contraseña sin mirar sesiones ni reglas de bandeja. Sin reenvíos
+      ni apps con consentimiento, deja la persistencia en pie, que es el chequeo que distingue.
     tell: |
       Si arranca cambiando la contraseña sin mirar las sesiones, está
       cerrando la puerta sin sacar al intruso. Nombrar el hueco —que
@@ -622,6 +671,9 @@ questions:
       Y no la cierro como "solo una tarea". La persistencia es
       justamente lo que queda cuando ya no estás mirando: es la parte
       del incidente que sobrevive a tu turno.
+    weak_answer: |
+      La borra enseguida para 'limpiar' sin preguntar quién la creó ni copiar la evidencia.
+      Sin hash ni búsqueda en otros hosts, no sabe si cerró el caso o movió el problema.
     tell: |
       Si la borra y sigue de largo, no entiende qué es persistencia.
       Preguntar "quién la creó" antes de "qué hago con ella" y mirar
@@ -662,6 +714,9 @@ questions:
       sin evidencia, con la telemetría al lado. Con datos la
       conversación es sobre el proceso; sin datos, es sobre la
       intención de alguien, que es la peor versión de esa reunión.
+    weak_answer: |
+      Acusa al colega de mala fe con el solo número de cierres. Si no abre una muestra y la
+      reconstruye con telemetría, confunde una sospecha con un hallazgo.
     tell: |
       La pregunta mide si busca un culpable o una causa. Si acusa al
       compañero con el número en la mano, es defensiva de equipo; si
@@ -697,6 +752,9 @@ questions:
       cuántas quedaron abiertas — eso sí te habla de qué tan exigente
       fue el turno. (Quien sí tuvo turnos reales da su número real, con
       ese mismo contexto.)
+    weak_answer: |
+      Inventa o redondea un número de alertas para quedar bien. El número suelto no dice
+      nada: mejor explicar cómo trabajó cada caso y qué miró antes de cerrarlo.
     tell: |
       Mide si infla el número o lo inventa para quedar bien. Un número
       redondo sin contexto es la respuesta que hunde la pregunta; decir
@@ -736,6 +794,9 @@ questions:
       mi luz verde es parte de la cadena. Un post-mortem donde todos
       señalan al último eslabón no mejora nada — la próxima vez el
       error va a estar un eslabón más arriba y nadie lo va a ver.
+    weak_answer: |
+      Señala al que escribió la regla como culpable. Si la lección no queda como control
+      (correr el corpus benigno antes de desplegar), se aprende una advertencia, no un cambio.
     tell: |
       La pregunta mide si busca un culpable o una causa. Si señala al
       compañero o se justifica él mismo, falla; si habla del proceso de
@@ -782,6 +843,9 @@ questions:
       Para mí no compiten: el IDS o IPS ve la red, el EDR ve el equipo y el
       SIEM es donde se cruzan. No sé qué productos concretos usa tu
       empresa, pero el razonamiento es el mismo con cualquiera.
+    weak_answer: |
+      Recita las siglas sin decir qué ve cada uno ni dónde se cruzan. Es memoria pura: le
+      falta la frase que cierra, 'no compiten, se complementan'.
     tell: |
       Si solo recita las siglas, es memoria. Si dice qué ve cada uno y dónde
       se juntan, entiende el mapa. Un detalle de criterio: no promete que
@@ -821,6 +885,9 @@ questions:
 
       No me sé de memoria todas las técnicas; lo que sí hago es buscarlas
       en attack.mitre.org y leer qué detección sugiere cada una.
+    weak_answer: |
+      Enumera las siete fases de memoria sin decir para qué sirven. Sin la diferencia
+      práctica (dónde está el ataque vs qué hizo), no demuestra que la usó alguna vez.
     tell: |
       Si recita las siete fases sin decir para qué sirven, es memoria. Si
       explica que una ubica el avance y la otra nombra el comportamiento,
@@ -856,6 +923,9 @@ questions:
       deja pasar. Lo que sí me hace mirar es lo fuera de lugar: 3389 o 445
       abiertos hacia internet, o 445 entre estaciones de trabajo que no
       deberían hablarse entre sí.
+    weak_answer: |
+      Se queda en la lista de puertos. Si no dice que el puerto no prueba qué corrió ni
+      cómo lo confirma con telemetría, es trivia de libro, no conocimiento de analista.
     tell: |
       La lista de puertos es lo de menos. Lo que separa a un junior que
       sirve es decir "el puerto no prueba el servicio" y nombrar qué
@@ -895,6 +965,9 @@ questions:
       Y lo que más me importa: el alcance. Busco si otros usuarios
       recibieron el mismo mail y si alguien hizo clic o abrió el adjunto,
       porque eso decide si es un mail o un incidente.
+    weak_answer: |
+      Se fija en la ortografía y el logo, y termina ahí. Sin remitente real,
+      Authentication-Results (SPF/DKIM/DMARC) ni alcance, no distingue phishing de mail mal escrito.
     tell: |
       Si solo dice "veo si tiene faltas de ortografía", es lo básico. Si
       ordena remitente, autenticación, links y alcance, y aclara que un
@@ -932,6 +1005,9 @@ questions:
       nada de ese período; una consulta vacía no es un descarte. También
       anoto qué detecciones dependían de esa fuente, porque durante el
       corte están ciegas.
+    weak_answer: |
+      Dice 'lo escalo, nos están atacando' sin confirmar si la fuente cayó de verdad ni
+      preguntar al dueño. O al revés: 'es una caída técnica' y cierra sin declarar el hueco.
     tell: |
       Lo que se mide es el orden: confirmar, descartar lo benigno, recién
       después sospechar. Y que diga "una consulta vacía no es un descarte":
@@ -968,6 +1044,9 @@ questions:
       Y escalo solo si lo que encuentro lo justifica: otros equipos con lo
       mismo, credenciales comprometidas o un adversario activo. No porque
       yo esté inseguro.
+    weak_answer: |
+      Se queda en 'no lo conozco, le pregunto a un colega' sin buscar documentación ni
+      anotar lo que encontró. Escalar sin qué ya investigó es pasarle el problema a otro.
     tell: |
       Un junior que dice "lo escalo porque no lo conozco" quema la
       credibilidad. Uno que dice "investigo lo que puedo leer y pregunto
@@ -1001,6 +1080,9 @@ questions:
       Lo que yo todavía no tengo es experiencia en producción, y no te lo
       voy a presentar como si la tuviera. Lo que sí traigo es método y
       ganas de aprender los procesos del equipo.
+    weak_answer: |
+      'Me apasiona la ciberseguridad y quiero crecer en el rubro', sin nada concreto
+      detrás. Si promete estar siempre disponible y no pregunta cómo rotan los turnos, vende.
     tell: |
       Un motivo genérico ("me apasiona") no dice nada. Lo que suma es un
       motivo concreto, evidencia real de práctica y que el candidato

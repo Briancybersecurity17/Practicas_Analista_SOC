@@ -33,18 +33,25 @@ academy:
         expuesta a internet (T1190). A lo largo de las fichas le
         llamamos **pista** a la señal que delata el ataque.
       how_it_looks: |
-        Un parámetro con `../../` y una respuesta 200 que devuelve el
-        contenido crudo del archivo. En los logs: una petición con
-        `../` en el parámetro y un tamaño raro.
-        Cada línea de un log es: IP del cliente · método (GET lee,
-        POST envía, PUT sube) · ruta con sus parámetros ·
-        código de estado · bytes de respuesta.
+        Cómo se lee una línea de este log: IP del cliente · método
+        (GET lee, POST envía, PUT sube) · ruta con sus parámetros ·
+        código de estado · bytes de respuesta. Ejemplo anotado:
+        `10.66.4.15  GET /api/productos?orden=nombre  200  3477`
+        → IP · método · ruta · estado · bytes.
+
+        Cómo se ve el ataque: un parámetro con `../../` y una
+        respuesta 200 que devuelve el contenido crudo del archivo.
+        En los logs: una petición con `../` en el parámetro y un
+        tamaño raro.
+
         Los códigos que vas a ver:
         200: ok
         201: creado
         204: ok sin cuerpo
         302: redirige
         401: sin autorización
+        403: prohibido (el servidor bloqueó el acceso)
+        404: no existe
         500: error del servidor
         504: no respondió a tiempo
       what_to_search: |
@@ -279,7 +286,7 @@ academy:
             options: ["El método HTTP de la petición",
                       "El parámetro plantilla, con traversal codificado",
                       "El código de estado 200 de la respuesta",
-                      "El tamaño de la respuesta del banner"]
+                      "El tamaño de la respuesta de /img/logo.png (8421)"]
             answer: 1
           # Avanzado: TRES líneas van codificadas con `%` y sólo una
           # es maliciosa — las otras dos son codificación normal de
@@ -321,14 +328,25 @@ academy:
         debió ver. El WHERE es el filtro de la query —trae sólo
         las filas que cumplen—; al anularlo, vuelven todas.
       how_it_looks: |
-        Comillas o `OR 1=1` en un parámetro y una respuesta con mucha
-        más filas que la esperada — o un 500 con error `SQLSTATE`.
-        También el retardo a medida: `WAITFOR DELAY` o `SLEEP` en el
-        payload hace que la respuesta tarde exactamente lo pedido
-        (`WAITFOR DELAY` es de SQL Server, `SLEEP(n)` de MySQL): la
-        respuesta es normal, un 200, pero tarda justo esos segundos
-        (si pasa el límite del proxy, éste devuelve un 504). En los
-        logs: payloads SQL en la query string.
+        Comillas o `OR 1=1` (una condición que siempre se cumple:
+        `WHERE id=5 OR 1=1` devuelve todas las filas) en un parámetro
+        y una respuesta con mucha más filas que la esperada — o un 500
+        con error `SQLSTATE` (el código de error de la base de datos:
+        aparece cuando la query está rota) y su `stacktrace` (el
+        volcado que la app imprime al reventar). El `payload` es el
+        texto malicioso que viaja en el parámetro, ej.:
+        `1' OR '1'='1`; viaja en la **query string** (la parte de la
+        URL después de `?`). Otra forma: `UNION SELECT` — pegarle a tu
+        consulta otra del atacante, para que le devuelva también lo
+        que no debías ver. También el retardo a medida: `WAITFOR
+        DELAY` o `SLEEP` en el payload hace que la respuesta tarde
+        exactamente lo pedido (`WAITFOR DELAY` es de SQL Server,
+        `SLEEP(n)` de MySQL): la respuesta es normal, un 200, pero
+        tarda justo esos segundos; si tarda más de lo que el proxy
+        tolera (timeout), éste devuelve un 504. En los logs: payloads
+        SQL en la query string. Y una aclaración de formato: en estas
+        fichas el log trae además cuántas filas devolvió la query
+        (`· 37 filas`) — dato de la app, no del servidor web.
       what_to_search: |
         Buscá comillas, `UNION SELECT`, `OR '1'='1` y
         `WAITFOR DELAY`/`SLEEP` en parámetros. Alertá ante respuestas
@@ -442,7 +460,7 @@ academy:
             options: ["El método HTTP de la petición",
                       "El parámetro id, con comillas codificadas en %27",
                       "El código de estado 200 de la respuesta",
-                      "El tamaño de la respuesta del informe"]
+                      "El tamaño de la respuesta de /api/salud (96)"]
             answer: 1
           # Avanzado: CUATRO líneas traen % y sólo una es ataque —
           # las otras son codificación normal de URL.
@@ -849,7 +867,10 @@ academy:
             idéntico y la contraseña viaja al atacante.
           junior:
             question: "¿Qué ataque muestra este registro?"
-            options: ["Scareware", "Vishing", "Watering Hole", "Phishing"]
+            options: ["Scareware (falsa alerta que asusta para que compres)",
+                      "Vishing (phishing por llamada)",
+                      "Watering Hole (sitio legítimo envenenado)",
+                      "Phishing"]
             answer: 3
           # Avanzado: el host sospechoso ya no salta a la vista — es
           # un lookalike de la marca y el POST va al oficial al lado.
@@ -863,12 +884,12 @@ academy:
             - "10.66.4.12  GET /login  host=app.test  200"
           adv_suspicious: [2]
           adv_teach: |
-            `app-support.test` parece oficial y hasta va en HTTPS, pero
-            NO es el dominio de la empresa: un `-` de más y las
-            credenciales viajan al atacante. Ojo con el 302 del final
-            — ese POST al host oficial redirige a la app como corresponde.
-            La pista no es el 200 ni el método: es el HOST al que viajan
-            las credenciales.
+            `app-support.test` parece oficial porque lleva la marca
+            (`app`), pero NO es el dominio de la empresa: el dominio es
+            otro y las credenciales viajan al atacante. Ojo con el 302
+            del final — ese POST al host oficial redirige a la app como
+            corresponde. La pista no es el 200 ni el método: es el HOST
+            al que viajan las credenciales.
 
         # Unidad: dominios nuevos legítimos (sede y proveedor) vs un
         # lookalike que recibe credenciales.
@@ -931,7 +952,9 @@ academy:
             proveedor). `login.app.evil-corp.test` termina en
             `evil-corp.test` — el dominio raíz es ajeno y ahí aterriza
             el POST de login. La pista no es "subdominio largo": es el
-            DOMINIO RAÍZ al final.
+            DOMINIO RAÍZ al final. Ojo al llevarlo a la vida real: en
+            `.com.ar` y `.co.uk` el dominio registrado son dos partes
+            (`empresa.com.ar`, no `com.ar`).
           junior:
             question: "¿Cuál es el dominio raíz que recibe la contraseña?"
             options: ["sede-sur.test (la subsede esperada)",
@@ -1124,7 +1147,7 @@ academy:
 
     - id: aitm
       name: AiTM
-      full: Robo de sesión
+      full: Adversary-in-the-Middle (el intermediario)
       tagline: "Interceptar el login entre la víctima y el portal real"
       plain: "Un intermediario finge ser el sitio de login: la víctima le entrega la clave y hasta el código MFA."
       mitre: T1557
@@ -1138,17 +1161,28 @@ academy:
         queda con la cookie de sesión ya autenticada. La **cookie de
         sesión** es el permiso que el sitio te da tras el login para no
         pedirte la clave en cada página: quien la tiene entra sin
-        clave ni MFA.
+        clave ni MFA. En las líneas de práctica, el **SSO** (single
+        sign-on: un solo login para todas las apps de la empresa)
+        entrega un **token** (el "ticket" que prueba que ya te
+        autenticaste), que vive lo que dice su **TTL** (`TTL 1h` = una
+        hora) y se renueva con un `Token refresh` sin volver a pedir
+        la clave.
       how_it_looks: |
         Login exitoso desde una IP que no se veía, seguido de la
         misma cookie usada desde otro lugar. El dominio puede ser el
-        correcto (proxy transparente) o uno apuntando al atacante.
+        correcto (proxy transparente: un intermediario de red que
+        enruta tu tráfico sin que lo veas) o uno apuntando al
+        atacante. En las líneas, `MX` y `BR` son el PAÍS del
+        sign-in (México, Brasil), no un registro de correo. La señal
+        clásica es el **viaje imposible** (impossible travel): el
+        mismo usuario en dos lugares que no se pueden recorrer en
+        ese tiempo — México y Brasil en 35 s.
       what_to_search: |
         Buscá sesiones que viajen de IP en IP con la misma cookie.
         Contrastá la IP del sign-in con la geolocalización habitual
-        del usuario y leé cada host hasta su dominio raíz:
-        `login-sso.evil-corp.test` lleva el nombre del SSO pero el
-        dominio raíz es otro.
+        del usuario y leé cada host de derecha a izquierda hasta su
+        dominio raíz (el dominio registrado): `login-sso.evil-corp.test`
+        lleva el nombre del SSO pero el dominio raíz es `evil-corp.test`.
       practice:
         - snippet:
             - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
@@ -1166,8 +1200,10 @@ academy:
             intermediario.
           junior:
             question: "¿Qué ataque muestra este registro?"
-            options: ["Session Fixation", "Credential Stuffing",
-                      "Adversary-in-the-Middle", "Kerberoasting"]
+            options: ["Session Fixation (fijar la sesión antes del login)",
+                      "Credential Stuffing (claves robadas probadas en masa)",
+                      "Adversary-in-the-Middle",
+                      "Kerberoasting (crackear tickets de servicio)"]
             answer: 2
           # Avanzado: sign-ins limpios desde IPs conocidas compiten
           # con la cookie que viaja sin login nuevo.
@@ -1388,7 +1424,8 @@ academy:
         spraying: una ráfaga por usuario no lo muestra. En estos
         ejemplos la IP de origen va al principio de cada línea y el
         log es simplificado (en un auth.log real la IP viene después
-        de `from`).
+        de `from`); el remate `· hace 6s` (o `· hace 52 min`) dice
+        hace cuánto pasó cada línea.
       what_to_search: |
         Contá fallos de login por usuario en ventanas de 60 segundos
         y a lo largo del día: el ataque lento esquiva la ventana
@@ -1397,13 +1434,13 @@ academy:
         período apunta a spraying.
       practice:
         - snippet:
-            - "10.66.4.19  GET /api/perfil  200  1204"
-            - "10.66.4.19  POST /login  302  512"
-            - "10.66.4.77  Failed password for admin port 51022 ssh2"
-            - "10.66.4.77  Failed password for admin port 51023 ssh2"
-            - "10.66.4.77  Failed password for admin port 51024 ssh2"
-            - "10.66.4.77  Accepted password for admin port 51025 ssh2"
-            - "10.66.4.19  GET /api/productos  200  3477"
+            - "10.66.4.19  GET /api/perfil  200  1204  · hace 42s"
+            - "10.66.4.19  POST /login  302  512  · hace 40s"
+            - "10.66.4.77  Failed password for admin port 51022 ssh2  · hace 6s"
+            - "10.66.4.77  Failed password for admin port 51023 ssh2  · hace 5s"
+            - "10.66.4.77  Failed password for admin port 51024 ssh2  · hace 4s"
+            - "10.66.4.77  Accepted password for admin port 51025 ssh2  · hace 3s"
+            - "10.66.4.19  GET /api/productos  200  3477  · hace 1s"
           suspicious: [5]
           teach: |
             Tres fallos seguidos del mismo usuario y un éxito en la
@@ -1411,19 +1448,20 @@ academy:
             ráfaga que encontró la correcta.
           junior:
             question: "¿Qué ataque muestra este registro?"
-            options: ["Pass-the-Hash", "Brute Force",
+            options: ["Pass-the-Hash (usar el hash robado en vez de la clave)",
+                      "Brute Force",
                       "Credential Stuffing", "Password Spraying"]
             answer: 1
           # Avanzado: un 401 de healthcheck compite con la ráfaga —
           # la pista es la secuencia, no el 401 suelto.
           adv_snippet:
-            - "10.66.4.19  GET /api/perfil  200  1204"
-            - "10.66.4.21  GET /api/salud  401  0"
-            - "10.66.4.77  Failed password for admin port 51028 ssh2"
-            - "10.66.4.77  Failed password for admin port 51029 ssh2"
-            - "10.66.4.77  Failed password for admin port 51030 ssh2"
-            - "10.66.4.77  Accepted password for admin port 51031 ssh2"
-            - "10.66.4.23  GET /api/productos  200  3477"
+            - "10.66.4.19  GET /api/perfil  200  1204  · hace 45s"
+            - "10.66.4.21  GET /api/salud  401  0  · hace 44s"
+            - "10.66.4.77  Failed password for admin port 51028 ssh2  · hace 6s"
+            - "10.66.4.77  Failed password for admin port 51029 ssh2  · hace 5s"
+            - "10.66.4.77  Failed password for admin port 51030 ssh2  · hace 4s"
+            - "10.66.4.77  Accepted password for admin port 51031 ssh2  · hace 3s"
+            - "10.66.4.23  GET /api/productos  200  3477  · hace 1s"
           adv_suspicious: [5]
           adv_teach: |
             El 401 de `/api/salud` es un healthcheck sin credenciales:
@@ -1436,13 +1474,13 @@ academy:
         # Unidad: la pista son los 401 — unos son healthcheck y otros
         # son la cuenta siendo atacada.
         - snippet:
-            - "10.66.4.21  GET /api/salud  401  0"
-            - "10.66.4.23  GET /api/salud  401  0"
-            - "10.66.4.77  Failed password for ana port 52001 ssh2"
-            - "10.66.4.77  Failed password for ana port 52002 ssh2"
-            - "10.66.4.77  Accepted password for ana port 52003 ssh2"
-            - "10.66.4.21  GET /img/logo.png  200  8421"
-            - "10.66.4.23  POST /api/ajustes  204  0"
+            - "10.66.4.21  GET /api/salud  401  0  · hace 48s"
+            - "10.66.4.23  GET /api/salud  401  0  · hace 47s"
+            - "10.66.4.77  Failed password for ana port 52001 ssh2  · hace 5s"
+            - "10.66.4.77  Failed password for ana port 52002 ssh2  · hace 4s"
+            - "10.66.4.77  Accepted password for ana port 52003 ssh2  · hace 3s"
+            - "10.66.4.21  GET /img/logo.png  200  8421  · hace 2s"
+            - "10.66.4.23  POST /api/ajustes  204  0  · hace 1s"
           suspicious: [4]
           teach: |
             Los dos 401 de `/api/salud` son healthchecks: path fijo,
@@ -1461,13 +1499,13 @@ academy:
           # Avanzado: tres healthchecks idénticos en hosts distintos
           # compiten con la ráfaga real de la cuenta.
           adv_snippet:
-            - "10.66.4.21  GET /api/salud  401  0"
-            - "10.66.4.23  GET /api/salud  401  0"
-            - "10.66.4.25  GET /api/salud  401  0"
-            - "10.66.4.77  Failed password for ana port 52011 ssh2"
-            - "10.66.4.77  Failed password for ana port 52012 ssh2"
-            - "10.66.4.77  Accepted password for ana port 52013 ssh2"
-            - "10.66.4.21  GET /api/inventario  200  5612"
+            - "10.66.4.21  GET /api/salud  401  0  · hace 50s"
+            - "10.66.4.23  GET /api/salud  401  0  · hace 49s"
+            - "10.66.4.25  GET /api/salud  401  0  · hace 48s"
+            - "10.66.4.77  Failed password for ana port 52011 ssh2  · hace 5s"
+            - "10.66.4.77  Failed password for ana port 52012 ssh2  · hace 4s"
+            - "10.66.4.77  Accepted password for ana port 52013 ssh2  · hace 3s"
+            - "10.66.4.21  GET /api/inventario  200  5612  · hace 1s"
           adv_suspicious: [5]
           adv_teach: |
             Tres 401 idénticos en tres hosts: es monitoreo — path
@@ -1527,13 +1565,13 @@ academy:
         # Unidad variante (round 6): spraying — una contraseña para
         # MUCHAS cuentas distintas desde el mismo origen.
         - snippet:
-            - "10.66.4.77  Failed password for ana port 54001 ssh2"
-            - "10.66.4.77  Failed password for luis port 54002 ssh2"
-            - "10.66.4.77  Failed password for mara port 54003 ssh2"
-            - "10.66.4.19  GET /api/perfil  200  1204"
-            - "10.66.4.77  Failed password for tomas port 54004 ssh2"
-            - "10.66.4.77  Accepted password for sofia port 54005 ssh2"
-            - "10.66.4.21  GET /api/salud  200  96"
+            - "10.66.4.77  Failed password for ana port 54001 ssh2  · hace 20s"
+            - "10.66.4.77  Failed password for luis port 54002 ssh2  · hace 18s"
+            - "10.66.4.77  Failed password for mara port 54003 ssh2  · hace 16s"
+            - "10.66.4.19  GET /api/perfil  200  1204  · hace 12s"
+            - "10.66.4.77  Failed password for tomas port 54004 ssh2  · hace 6s"
+            - "10.66.4.77  Accepted password for sofia port 54005 ssh2  · hace 3s"
+            - "10.66.4.21  GET /api/salud  200  96  · hace 1s"
           suspicious: [5]
           teach: |
             Cuatro cuentas DIFERENTES fallaron una tras otra desde
@@ -1547,19 +1585,19 @@ academy:
             question: "¿Qué patrón muestra este registro?"
             options: ["Brute Force: una cuenta, muchas contraseñas",
                       "Password Spraying: una contraseña, muchas cuentas",
-                      "Credential Stuffing de la dark web",
-                      "Pass-the-Hash"]
+                      "Credential Stuffing: claves robadas probadas en masa",
+                      "Pass-the-Hash: usar el hash robado en vez de la clave"]
             answer: 1
           # Avanzado: la cuenta que entra NO había fallado antes —
           # la contraseña del spray le sirvió a una sola.
           adv_snippet:
-            - "10.66.4.77  Failed password for ana port 54011 ssh2"
-            - "10.66.4.77  Failed password for luis port 54012 ssh2"
-            - "10.66.4.77  Accepted password for tomas port 54013 ssh2"
-            - "10.66.4.19  GET /api/perfil  200  1204"
-            - "10.66.4.77  Failed password for mara port 54014 ssh2"
-            - "10.66.4.23  GET /img/logo.png  200  8421"
-            - "10.66.4.21  GET /api/salud  200  96"
+            - "10.66.4.77  Failed password for ana port 54011 ssh2  · hace 22s"
+            - "10.66.4.77  Failed password for luis port 54012 ssh2  · hace 19s"
+            - "10.66.4.77  Accepted password for tomas port 54013 ssh2  · hace 14s"
+            - "10.66.4.19  GET /api/perfil  200  1204  · hace 10s"
+            - "10.66.4.77  Failed password for mara port 54014 ssh2  · hace 5s"
+            - "10.66.4.23  GET /img/logo.png  200  8421  · hace 3s"
+            - "10.66.4.21  GET /api/salud  200  96  · hace 1s"
           adv_suspicious: [2]
           adv_teach: |
             `ana` y `luis` fallan en las líneas 1 y 2 y `tomas`
@@ -1572,13 +1610,13 @@ academy:
         # Unidad variante (round 6): el sondeo de usuarios (Invalid
         # user) que se convierte en ataque contra una cuenta real.
         - snippet:
-            - "10.66.4.77  Invalid user oracle port 55001 ssh2"
-            - "10.66.4.77  Invalid user test port 55002 ssh2"
-            - "10.66.4.77  Failed password for carlos port 55003 ssh2"
-            - "10.66.4.19  GET /api/perfil  200  1204"
-            - "10.66.4.77  Accepted password for carlos port 55004 ssh2"
-            - "10.66.4.21  GET /api/salud  200  96"
-            - "10.66.4.23  GET /img/logo.png  200  8421"
+            - "10.66.4.77  Invalid user oracle port 55001 ssh2  · hace 15s"
+            - "10.66.4.77  Invalid user test port 55002 ssh2  · hace 13s"
+            - "10.66.4.77  Failed password for carlos port 55003 ssh2  · hace 9s"
+            - "10.66.4.19  GET /api/perfil  200  1204  · hace 7s"
+            - "10.66.4.77  Accepted password for carlos port 55004 ssh2  · hace 5s"
+            - "10.66.4.21  GET /api/salud  200  96  · hace 3s"
+            - "10.66.4.23  GET /img/logo.png  200  8421  · hace 1s"
           suspicious: [2]
           teach: |
             `Invalid user` dice que la cuenta NO existe en este
@@ -1599,13 +1637,13 @@ academy:
           # Avanzado: el sondeo sigue con cuentas típicas y hasta un
           # healthcheck compite — la cuenta real es la que avanza.
           adv_snippet:
-            - "10.66.4.77  Invalid user admin port 55011 ssh2"
-            - "10.66.4.77  Invalid user postgres port 55012 ssh2"
-            - "10.66.4.51  GET /api/salud  401  0"
-            - "10.66.4.77  Invalid user oracle port 55013 ssh2"
-            - "10.66.4.77  Failed password for carlos port 55014 ssh2"
-            - "10.66.4.19  GET /api/perfil  200  1204"
-            - "10.66.4.21  GET /img/logo.png  200  8421"
+            - "10.66.4.77  Invalid user admin port 55011 ssh2  · hace 18s"
+            - "10.66.4.77  Invalid user postgres port 55012 ssh2  · hace 16s"
+            - "10.66.4.51  GET /api/salud  401  0  · hace 14s"
+            - "10.66.4.77  Invalid user oracle port 55013 ssh2  · hace 11s"
+            - "10.66.4.77  Failed password for carlos port 55014 ssh2  · hace 7s"
+            - "10.66.4.19  GET /api/perfil  200  1204  · hace 4s"
+            - "10.66.4.21  GET /img/logo.png  200  8421  · hace 1s"
           adv_suspicious: [4]
           adv_teach: |
             Los tres `Invalid user` (admin, postgres, oracle)
@@ -1618,7 +1656,7 @@ academy:
 
     - id: c2
       name: C2
-      full: Beaconing y DNS tunneling
+      full: Command and Control
       tagline: "El malware consulta a su dueño en intervalo regular"
       plain: "El malware instalado avisa a su dueño cada cierto tiempo, como si fuera un reloj."
       mitre: T1071.001
@@ -1651,6 +1689,12 @@ academy:
         largas y raras a un dominio poco común (DNS tunneling: datos
         escondidos en el nombre consultado, ej.: `4f3a9b.evil.test` en
         vez de `www.app.test`).
+        Un apartado de estas fichas son las unidades de
+        **persistencia** (el atacante se queda en la máquina): la
+        **clave Run** es una entrada del registro de Windows que
+        arranca un programa en cada inicio de sesión
+        (`reg add …\Run`), y `net user … /add` crea una cuenta de
+        respaldo para volver.
       what_to_search: |
         Medí el tiempo entre peticiones al mismo destino.
         Intervalos en una banda angosta durante horas = beacon, con
@@ -1924,8 +1968,10 @@ academy:
           suspicious: [0]
           teach: |
             La línea 1: winlogon.exe lanza `cmd.exe /c reg add …\Run`
-            — escribe un valor de autoarranque, el hijo se guarda para
-            la próxima sesión. winlogon sólo gestiona el login; jamás
+            — escribe un valor de autoarranque (una entrada del
+            registro que arranca un programa en cada inicio), es
+            decir **persistencia**: el hijo se guarda para la próxima
+            sesión. winlogon sólo gestiona el login; jamás
             agrega claves de ejecución.
           context: "Situación: el usuario acaba de iniciar sesión en la máquina."
           adv_context: "Situación: el usuario navega por un sitio web."
@@ -1973,9 +2019,11 @@ academy:
         HTTPS.
       what_to_search: |
         Top de bytes salientes por destino y hora. Un destino sin
-        historial con gigabytes = investigar, y leé cada host hasta
-        su dominio raíz: `sync.test` en medio de
-        `mirror-host.test` no es el dominio que espera la empresa.
+        historial con gigabytes = investigar, y leé cada host de
+        derecha a izquierda hasta su dominio raíz: en
+        `sync.test.mirror-host.test`, `sync.test` está en medio y el
+        dominio raíz registrado es `mirror-host.test` (ojo con
+        `.com.ar`: ahí el registrado son dos partes).
         Si el volumen llega en trozos (chunks) chicos, sumá el día
         antes de descartar: 14 MB × 48 salidas = 672 MB; ninguna
         sola llama la atención, todas juntas sí.
@@ -1994,8 +2042,10 @@ academy:
             la exfiltración.
           junior:
             question: "¿Qué ataque muestra este registro?"
-            options: ["Exfiltration", "Discovery",
-                      "Collection", "Defense Evasion"]
+            options: ["Exfiltration (sacar los datos del perímetro)",
+                      "Discovery (reconocer el entorno)",
+                      "Collection (juntar los datos)",
+                      "Defense Evasion (esconder la actividad)"]
             answer: 0
           # Avanzado: respaldos y sincronizaciones grandes compiten —
           # el tamaño solo no delata.
@@ -2031,7 +2081,7 @@ academy:
             respaldo y los 88MB a `sync.test` en hora laboral:
             grandes, pero esperados. La de 480MB va a 10.66.9.44 —
             un destino que no aparece en el historial — a las 03:22.
-            La pista no es el bytes: es EL DESTINO.
+            La pista no es el tamaño: es EL DESTINO.
           junior:
             question: "¿Qué convierte el gran volumen en ataque?"
             options: ["Que backup.test reciba 350MB de madrugada",
@@ -2149,20 +2199,20 @@ academy:
         # Unidad variante (round 6): low & slow — cada envío parece
         # la sync de siempre; lo que delata es cuántas veces repite.
         - snippet:
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
             - "sal 443 → sync.test  2MB  · 09:05  · sincronización"
             - "sal 443 → app.test  12MB  · 14:22  · normal"
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
             - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → sync.test  2MB  · 18:50  · sincronización (12ª hoy)"
             - "sal 80 → app.test  2MB  · 14:33  · normal"
-          suspicious: [4]
+            - "sal 443 → sync.test  2MB  · 18:50  · sincronización (12ª hoy)"
+          suspicious: [5]
           teach: |
             El respaldo es grande y va a su hora; app.test es el
-            tráfico normal. La línea 5 pesa sólo 2MB — parece la
+            tráfico normal. La línea 6 pesa sólo 2MB — parece la
             sync de siempre — pero dice "12ª hoy": doce envíos del
             MISMO tamaño en un día a un destino que sincroniza una
-            vez por la mañana. La pista no es el bytes de la línea:
-            es la CUÁNTA VEZ se repite el mismo envío.
+            vez por la mañana. La pista no es el tamaño de la línea:
+            es CUÁNTAS VECES se repite el mismo envío.
           junior:
             question: "¿Qué convierte este 2MB en exfiltración?"
             options: ["Que sea la 12ª vez que sube el mismo tamaño hoy",
@@ -2174,18 +2224,18 @@ academy:
           # compiten por el volumen — la repetición es la única que
           # no tiene explicación.
           adv_snippet:
+            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
             - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
             - "sal 443 → app.test  12MB  · 14:22  · normal"
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
             - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → sync.test  2MB  · 18:50  · sincronización (12ª hoy)"
             - "sal 80 → app.test  2MB  · 14:33  · normal"
             - "sal 443 → sync.test  2MB  · 14:40  · sincronización (11ª hoy)"
-          adv_suspicious: [6]
+            - "sal 443 → sync.test  2MB  · 18:50  · sincronización (12ª hoy)"
+          adv_suspicious: [5]
           adv_teach: |
             La sync real sube 88MB una vez a la mañana y el
             respaldo 210MB en su horario: picos únicos, tamaño
-            distinto cada vez. Las líneas 5 y 7 pesan 2MB IGUALES y
+            distinto cada vez. Las líneas 6 y 7 pesan 2MB IGUALES y
             van "11ª" y "12ª" en el mismo día — nadie sincroniza
             doce veces con el mismo contenido. La pista no es el
             tamaño (empata con el normal): es la REPETICIÓN sin
@@ -2231,7 +2281,8 @@ academy:
           junior:
             question: "¿Qué ataque muestra este registro?"
             options: ["Adversary-in-the-Middle", "Brute Force",
-                      "MFA Fatigue", "Credential Stuffing"]
+                      "MFA Fatigue",
+                      "Credential Stuffing (claves robadas probadas en masa)"]
             answer: 2
           # Avanzado: un push normal de la mañana compite con la
           # ráfaga — la pista son los denegados previos.
@@ -2488,8 +2539,10 @@ academy:
             memoria.
           junior:
             question: "¿Qué ataque muestra este registro?"
-            options: ["Pass-the-Hash", "OS Credential Dumping",
-                      "Process Injection", "Scheduled Task"]
+            options: ["Pass-the-Hash (usar el hash robado en vez de la clave)",
+                      "OS Credential Dumping",
+                      "Process Injection (meter código en un proceso)",
+                      "Scheduled Task (tarea programada)"]
             answer: 1
           # Avanzado: el antivirus también lee lsass — el permiso solo
           # no decide; decide QUIÉN lo pide.

@@ -72,7 +72,8 @@ def save_answers(data, path=None):
 # ── Lógica pura, compartida entre el CLI y la consola web ─────────────
 
 # Lo que revela la respuesta. Nunca sale antes de que el alumno respondió.
-REVEAL_FIELDS = ("expected_points", "strong_answer", "tell", "spec_ref")
+REVEAL_FIELDS = ("expected_points", "strong_answer", "weak_answer",
+                 "tell", "spec_ref")
 
 KINDS = ("concepto", "situacional", "trampa")
 
@@ -281,6 +282,10 @@ def show_model(question, given):
 
     print(f"  --- Una respuesta fuerte ---\n")
     print(wrap(question["strong_answer"], indent=6))
+
+    if question.get("weak_answer"):
+        print(f"\n  --- Y una respuesta débil, para no sonar así ---\n")
+        print(wrap(question["weak_answer"], indent=6))
 
     print(f"\n  --- Qué mira el entrevistador ---\n")
     print(wrap(question["tell"], indent=6))

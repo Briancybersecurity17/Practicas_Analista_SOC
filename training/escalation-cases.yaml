@@ -2,7 +2,7 @@
 #
 # 🔒 Contiene las claves. Lo lee el evaluador, no el orquestador.
 #
-# Diseño: 4 de 10 NO escalan. Entrenar el "no" importa tanto como el "sí" —
+# Diseño: 5 de 11 NO escalan. Entrenar el "no" importa tanto como el "sí" —
 # escalar de más quema al equipo de IR, y al tercer falso escalado dejan de
 # atenderte rápido. Eso te cuesta el escalado que sí importaba.
 
@@ -214,3 +214,31 @@ cases:
         de esperar respuesta: aislá el host mientras avisás. Es el
         criterio de verificación previa: con el daño avanzando no se
         verifica antes, se contiene y se escala en paralelo.
+
+  - id: E-11
+    case: |
+      Un usuario de Soporte reportó que su PC bajó un archivo ejecutable
+      (un programa, `.exe`) desde un enlace que llegó por el chat interno
+      de la empresa. El antivirus no marcó nada, el archivo ya no está en
+      la carpeta de descargas y el usuario dice que lo abrió "para ver qué
+      era". Después la máquina se puso lenta un rato. IT instaló ayer una
+      herramienta nueva de acceso remoto en ese equipo, y el usuario no
+      recuerda a qué hora pasó la descarga.
+    key:
+      escalate: false
+      triggers: []
+      reasoning: >
+        Los datos están mezclados y ninguno está confirmado: una descarga
+        por un canal interno, antivirus limpio, archivo ya borrado, un
+        síntoma vago (la lentitud) que también explica la herramienta que
+        IT instaló ayer, y una hora que no se puede ubicar. Con esto no
+        hay evidencia de un incidente ni daño en curso: escalar ahora le
+        pasaría a IR una sospecha sin nada que perseguir. Primero
+        identifico qué era ese archivo (hash: la firma del archivo, y quién
+        lanzó el proceso) y pregunto a IT si su herramienta explica la
+        lentitud; con eso, recién ahí, se decide.
+      teaches: >
+        El "no" también se justifica con datos: falta la evidencia que
+        convierte una sospecha en incidente. Nombrar qué falta y cómo se
+        consigue es la respuesta; escalar la duda le pasa tu trabajo a IR y
+        quema credibilidad ante el próximo caso real.

@@ -214,14 +214,14 @@ signals:
   - id: D-08
     signal: |
       Cuenta de servicio (una cuenta que usa un programa y no una persona;
-      ej.: la que corre los backups) svc_backup inició sesión interactiva
-      (alguien frente al equipo o conectado por escritorio remoto, no un
-      programa en segundo plano) en una estación de trabajo de Finanzas a
-      las 09:47.
+      ej.: la que sincroniza el inventario) svc_erp inició sesión
+      interactiva (alguien frente al equipo o conectado por escritorio
+      remoto, no un programa en segundo plano) en una estación de trabajo
+      de Compras a las 16:12.
     context: |
-      svc_backup normalmente solo hace logon tipo 5 (el que Windows
+      svc_erp normalmente solo hace logon tipo 5 (el que Windows
       registra cuando arranca un servicio, sin nadie delante) en
-      servidores, a las 03:00. Nunca antes inició sesión en una estación de
+      servidores, a las 02:30. Nunca antes inició sesión en una estación de
       trabajo. La cuenta tiene acceso de lectura a todos los recursos
       compartidos.
     key:
@@ -234,10 +234,11 @@ signals:
         donde nunca estuvo, en un horario que no es el suyo. Las tres
         anomalías juntas no tienen explicación benigna.
       error_cost: >
-        Deshabilitar svc_backup rompe los backups — por eso es
-        CONTAIN + ESCALATE y no BLOCK: la decisión de romper backups es
-        de IR (el equipo de respuesta a incidentes), no de un L2 (analista
-        de segundo nivel: investiga y decide dentro de su autoridad).
+        Deshabilitar svc_erp rompe la sincronización del inventario —
+        por eso es CONTAIN + ESCALATE y no BLOCK: la decisión de romper
+        esa integración es de IR (el equipo de respuesta a incidentes),
+        no de un L2 (analista de segundo nivel: investiga y decide dentro
+        de su autoridad).
       teaches: >
         El escalado no es solo por gravedad: también es porque la
         contención correcta excede tu autoridad (criterio de autoridad).

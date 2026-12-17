@@ -395,7 +395,7 @@ frágil daría 0 FP y parecería buena.
 ## Escalado a IR
 
 ```bash
-python escalate.py             # 10 casos de decisión
+python escalate.py             # 11 casos de decisión
 python escalate.py --criteria  # los criterios
 python escalate.py --handoff   # plantilla de handoff
 ```
@@ -407,7 +407,7 @@ escala.
 de IR — al tercer falso escalado dejan de atenderte rápido, y eso te cuesta
 el escalado que sí importaba. Escalar de menos deja un incidente corriendo.
 
-Por eso **4 de los 10 casos NO escalan**, y los criterios incluyen una lista
+Por eso **5 de los 11 casos NO escalan**, y los criterios incluyen una lista
 explícita de qué *no* justifica escalar: un host contenido, la severidad que
 puso el EDR, no conocer la familia de malware, volumen de alertas, o tu propia
 incertidumbre.

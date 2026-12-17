@@ -355,22 +355,22 @@ situations:
     situation: |
       Dos alertas sobre la misma cuenta, separadas por días:
 
-        [Media]  Cuenta svc_backup usada para un logon interactivo (type 2) ayer
-        [Alta]   svc_backup ejecutó un comando no relacionado a backups, ahora
+        [Media]  Cuenta svc_sql usada para un logon interactivo (type 2) ayer
+        [Alta]   svc_sql ejecutó un comando no relacionado a la base de datos, ahora
     options:
-      - { id: check_cmd_svc,    label: "Ver qué comando ejecutó svc_backup" }
-      - { id: disable_svc,      label: "Deshabilitar la cuenta svc_backup" }
-      - { id: check_backup_jobs, label: "Confirmar que los backups programados no se rompen al deshabilitarla" }
+      - { id: check_cmd_svc,    label: "Ver qué comando ejecutó svc_sql" }
+      - { id: disable_svc,      label: "Deshabilitar la cuenta svc_sql" }
+      - { id: check_jobs,       label: "Confirmar que los jobs nocturnos de la base no se rompen al deshabilitarla" }
       - { id: check_logon_src,  label: "Ver desde qué host se originó el logon interactivo de ayer" }
-      - { id: rotate_creds,     label: "Rotar las credenciales de svc_backup" }
+      - { id: rotate_creds,     label: "Rotar las credenciales de svc_sql" }
       - { id: notify_ir,        label: "Avisar a IR: cuenta de servicio con uso anómalo" }
       - { id: ignore_alert,     label: "Marcar como ruido: las cuentas de servicio generan falsos positivos" }
-      - { id: restart_backup_svc, label: "Reiniciar el servicio de backup" }
+      - { id: restart_db_svc,   label: "Reiniciar el servicio de base de datos" }
     key:
       required_before:
         - [check_cmd_svc, notify_ir]
-        - [check_backup_jobs, disable_svc]
-      relevant: [check_cmd_svc, check_logon_src, check_backup_jobs, disable_svc]
+        - [check_jobs, disable_svc]
+      relevant: [check_cmd_svc, check_logon_src, check_jobs, disable_svc]
       why_not:
         rotate_creds:
           kind: late
@@ -396,12 +396,12 @@ situations:
             fuera de su función. Una cuenta de servicio se comporta de forma
             muy predecible: por eso lo que se sale de lo habitual vale más,
             no menos.
-        restart_backup_svc:
+        restart_db_svc:
           kind: irrelevant
           text: >
-            Reiniciar el servicio de backup no responde nada
+            Reiniciar el servicio de base de datos no responde nada
             sobre la cuenta (qué comando corrió, desde dónde) y puede
-            interrumpir un backup en curso.
+            interrumpir un proceso nocturno en curso.
       reasoning: |
         Una cuenta de servicio con un logon interactivo y un comando fuera
         de su función es, por definición, credenciales privilegiadas con
@@ -413,14 +413,14 @@ situations:
         activo, un adversario operando), se escala en paralelo, sin
         esperar, como en la simulación del ransomware. Confirmar los jobs
         es lo que decide de quién es la decisión de deshabilitar, según
-        el criterio de autoridad: si ningún backup depende de la cuenta,
-        contenerla es tuyo; si dependen, deshabilitarla rompe producción
-        y deja de ser decisión de un L2: no la deshabilitás, escalás, y
-        le contás a IR que no lo hiciste y por qué.
+        el criterio de autoridad: si ningún job nocturno depende de la
+        cuenta, contenerla es tuyo; si dependen, deshabilitarla rompe
+        producción y deja de ser decisión de un L2: no la deshabilitás,
+        escalás, y le contás a IR que no lo hiciste y por qué.
       error_cost: |
-        Deshabilitar svc_backup sin chequear los jobs puede tirar abajo los
-        backups de la noche. Avisar a IR sin saber qué comando corrió es un
-        escalado sin contenido.
+        Deshabilitar svc_sql sin chequear los jobs puede interrumpir el
+        proceso nocturno de la base. Avisar a IR sin saber qué comando
+        corrió es un escalado sin contenido.
 
   - id: SIM-07
     title: "19:20, martes"

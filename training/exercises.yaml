@@ -1170,6 +1170,11 @@ T2:
       cuentas que abrieron sesión (TGT) en estos datos. Dejá tres
       columnas: quién pidió, el tipo de cifrado y el conteo.
 
+      Un detalle de nombres: en KQL el tipo de cifrado se llama
+      `TicketEncryptionType_CF` — una columna calculada por este
+      laboratorio al ingerir el evento; en Splunk aparece como
+      `TicketEncryptionType`.
+
       El cifrado del ticket es lo que delata a Kerberoasting: **AES** es el
       algoritmo moderno y **RC4**, el viejo, mucho más fácil de romper
       offline. Una cuenta que siempre recibió AES y de golpe recibe RC4

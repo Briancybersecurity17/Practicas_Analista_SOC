@@ -9,10 +9,12 @@ Drill de matriz de acción (SPEC §11).
 Tres pasos por señal:
   1. Te doy la señal CRUDA + contexto del entorno. Nada más.
   2. VOS estimás confidence y precisión, con justificación.   ← 60% del peso
-  3. Elegís la acción y decís qué se rompe si te equivocás.
+  3. Elegís la acción y decís el costo del error en las dos direcciones
+     (si actuás y era legítimo; y si no actuás y era un ataque real).
 
 AISLAMIENTO: las claves de `action-drills.yaml` nunca se imprimen antes de
-que respondas. El paso 2 existe precisamente porque si te diera los niveles,
+que respondas. La guía de la rúbrica te dice qué significa cada extremo
+(igual que la pantalla); no te dice cuál estimó la clave: si lo hiciera,
 la acción sería deducible de la tabla sin saber seguridad (§11.2).
 """
 
@@ -192,14 +194,17 @@ def grade(answer, key, rubric):
     cost = answer.get("error_cost", "")
     if len(cost) >= 60:
         score += 20
-        notes.append(("cost", "ok", "Presupuestaste el impacto colateral."))
+        notes.append(("cost", "ok",
+                      "Presupuestaste el costo del error en las dos "
+                      "direcciones."))
     elif len(cost) >= 20:
         score += 12
         notes.append(("cost", "thin",
                       "El costo del error está pero es superficial. "
-                      "¿Qué se rompe concretamente?"))
+                      "¿Qué se rompe si actuás y qué pasa si no actuás?"))
     else:
-        notes.append(("cost", "missing", "No dijiste qué se rompe si te equivocás."))
+        notes.append(("cost", "missing",
+                      "No dijiste el costo del error en las dos direcciones."))
 
     return max(0, min(100, score)), notes
 
@@ -229,8 +234,14 @@ def run_signal(drill, rubric, index, total):
     if conf_why is None:
         return None
 
-    precision = ask_choice("PRECISIÓN — si actuás sobre esta señal, "
-                           "¿cuánto benigno arrastrás?", LEVELS)
+    _prec = rubric["model"]["precision"]
+    _scale = _prec.get("scale") or {}
+    print(f"\n  PRECISIÓN — {str(_prec['asks']).strip()}")
+    for _lvl in ("alta", "baja"):
+        if _scale.get(_lvl):
+            print(f"    {_lvl.upper()}: {' '.join(str(_scale[_lvl]).split())}")
+    precision = ask_choice("¿Qué tan exacta es esta señal? Elegí el nivel.",
+                           LEVELS)
     if precision is None:
         return None
     prec_why = ask_text("¿Por qué? ¿Qué cosas legítimas caerían con esto?")
@@ -244,7 +255,9 @@ def run_signal(drill, rubric, index, total):
     action = ask_choice("¿Qué hacés?", ACTIONS)
     if action is None:
         return None
-    cost = ask_text("¿Qué se rompe si te equivocás? Sé concreto.", min_len=30)
+    cost = ask_text("Costo del error, en DOS direcciones: ¿qué se rompe si "
+                    "actuás y era legítimo? ¿Y qué pasa si no actuás y era "
+                    "un ataque real? Sé concreto.", min_len=30)
     if cost is None:
         return None
 

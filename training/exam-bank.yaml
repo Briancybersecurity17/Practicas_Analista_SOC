@@ -348,7 +348,7 @@ exams:
 
     - id: E1-05
       type: query
-      task: "Traé todos los eventos de creación de proceso del host PC-VENTAS-01."
+      task: "¿Qué procesos se crearon en PC-VENTAS-01? Traé sólo esos eventos."
       expect: {rows: 4}
       solution:
         kql: |
@@ -361,23 +361,23 @@ exams:
         Cuatro eventos: OUTLOOK.EXE, chrome.exe, WINWORD.EXE y
         powershell.exe. El host se llama DeviceName en KQL y host en SPL.
       variant:
-        task: "¿Qué procesos se crearon en PC-VENTAS-01? Traé sólo esos eventos."
+        task: "Traé todos los eventos de creación de proceso del host PC-VENTAS-01."
 
     - id: E1-06
       type: query
-      task: "Mostrá sólo la hora, el host y la línea de comandos de cada proceso."
-      expect: {rows: 10, columns: 3}
+      task: "Mostrá sólo la hora y la línea de comandos de cada proceso."
+      expect: {rows: 10, columns: 2}
       solution:
         kql: |
           DeviceProcessEvents
-          | project Timestamp, DeviceName, ProcessCommandLine
+          | project Timestamp, ProcessCommandLine
         spl: |
           index=endpoint sourcetype="Sysmon:ProcessCreate"
-          | table _time, host, CommandLine
+          | table _time, CommandLine
       ficha: [C-project]
       why: >-
-        Diez filas y tres columnas: para responder "¿qué corrió y cuándo?"
-        alcanzan tres, el resto es ruido para el que recibe tu respuesta.
+        Diez filas y dos columnas: para responder "¿qué corrió y cuándo?"
+        alcanzan dos, el resto es ruido para el que recibe tu respuesta.
         project (o table en SPL) deja sólo las columnas que nombrás, en el
         orden en que las escribís.
 
@@ -857,7 +857,7 @@ exams:
       ficha: [C-evidencia]
       why: >-
         Evidencia es lo que viste en los datos ("el proceso rundll32.exe se
-        conectó a 185.x.x.x a las 09:42": hay una fila que lo dice). Lo que
+        conectó a 203.0.113.5 a las 09:42": hay una fila que lo dice). Lo que
         se deduce es inferencia, lo que completaste sin mirar es supuesto.
       variant:
         question: "Si no podés señalar la fila que lo prueba, ¿qué es lo que estás escribiendo?"

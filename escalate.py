@@ -285,9 +285,10 @@ def main():
 
     pending = [c for c in data["cases"] if c["id"] not in answers]
     if not pending:
-        print("\n  Ya completaste los 10 casos.\n")
+        print(f"\n  Ya completaste los {len(data['cases'])} casos.\n")
         return show_status()
 
+    _no = sum(1 for c in data["cases"] if not c["key"].get("escalate"))
     print(f"\n{'=' * 72}")
     print("  DECISIÓN DE ESCALADO A IR")
     print(f"{'=' * 72}\n")
@@ -295,7 +296,8 @@ def main():
     print("  La justificación pesa más que el sí/no (25 vs 15). Acertar sin")
     print("  justificar fue suerte — la próxima acertás por la razón")
     print("  equivocada.\n")
-    print("  Ojo: 4 de estos 10 NO escalan. Escalar de más tiene costo.\n")
+    print(f"  Ojo: {_no} de estos {len(data['cases'])} NO escalan. "
+          "Escalar de más tiene costo.\n")
     print(f"  Pendientes: {len(pending)} de {len(data['cases'])}\n")
 
     total = len(data["cases"])
