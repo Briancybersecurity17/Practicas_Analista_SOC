@@ -647,11 +647,12 @@ academy:
           teach: |
             `foto.jpg` y `respaldo.sql.gz` son subidas esperadas: 201
             con el tamaño real del archivo guardado. La que importa
-            es el POST a `panel.php` con `cmd=cat /etc/passwd` — un
-            archivo de servidor en el directorio de uploads, un
-            parámetro de comando y 1789 bytes de salida cruda (el
-            passwd). La pista no es "hubo un upload": es un `.php`
-            que recibe comandos.
+            es el POST a `panel.php` con `cmd=cat /etc/passwd` — el
+            `%20` es un espacio codificado, en la URL va
+            `cat%20/etc/passwd` — un archivo de servidor en el
+            directorio de uploads, un parámetro de comando y 1789
+            bytes de salida cruda (el passwd). La pista no es "hubo
+            un upload": es un `.php` que recibe comandos.
           junior:
             question: "¿Qué línea muestra una web shell?"
             options: ["POST /uploads/foto.jpg (imagen subida)",
@@ -2198,48 +2199,67 @@ academy:
 
         # Unidad variante (round 6): low & slow — cada envío parece
         # la sync de siempre; lo que delata es cuántas veces repite.
+        # Ola 5 (H29): las 12 sync se muestran TODAS, en orden de
+        # hora, para que el alumno las cuente — sin "12ª hoy" escrito.
         - snippet:
             - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
             - "sal 443 → sync.test  2MB  · 09:05  · sincronización"
+            - "sal 443 → sync.test  2MB  · 09:52  · sincronización"
+            - "sal 443 → sync.test  2MB  · 10:41  · sincronización"
+            - "sal 443 → sync.test  2MB  · 11:29  · sincronización"
+            - "sal 443 → sync.test  2MB  · 12:17  · sincronización"
+            - "sal 443 → sync.test  2MB  · 13:06  · sincronización"
             - "sal 443 → app.test  12MB  · 14:22  · normal"
             - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 80 → app.test  2MB  · 14:33  · normal"
-            - "sal 443 → sync.test  2MB  · 18:50  · sincronización (12ª hoy)"
-          suspicious: [5]
+            - "sal 443 → sync.test  2MB  · 14:43  · sincronización"
+            - "sal 443 → sync.test  2MB  · 15:31  · sincronización"
+            - "sal 443 → sync.test  2MB  · 16:20  · sincronización"
+            - "sal 443 → sync.test  2MB  · 17:08  · sincronización"
+            - "sal 443 → sync.test  2MB  · 18:01  · sincronización"
+            - "sal 443 → sync.test  2MB  · 18:50  · sincronización"
+          suspicious: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14]
           teach: |
             El respaldo es grande y va a su hora; app.test es el
-            tráfico normal. La línea 6 pesa sólo 2MB — parece la
-            sync de siempre — pero dice "12ª hoy": doce envíos del
-            MISMO tamaño en un día a un destino que sincroniza una
-            vez por la mañana. La pista no es el tamaño de la línea:
-            es CUÁNTAS VECES se repite el mismo envío.
+            tráfico normal. Contá las sync de 2MB: son DOCE en el
+            mismo día, todas iguales, hacia el mismo destino —
+            nadie sincroniza doce veces con el mismo contenido.
+            La pista no es el tamaño de la línea: es CUÁNTAS VECES
+            se repite el mismo envío.
           junior:
-            question: "¿Qué convierte este 2MB en exfiltración?"
-            options: ["Que sea la 12ª vez que sube el mismo tamaño hoy",
+            question: "¿Qué convierte estos 2MB en exfiltración?"
+            options: ["Que hoy ya subió 12 veces el mismo 2MB",
+                      "Que hoy ya subió 3 veces el mismo 2MB",
                       "Que vaya por el puerto 443",
-                      "Que sync.test esté esperado",
-                      "Que pese menos que el respaldo"]
+                      "Que sync.test sea un destino esperado"]
             answer: 0
-          # Avanzado: la sync real de la mañana y un respaldo
-          # compiten por el volumen — la repetición es la única que
-          # no tiene explicación.
+          # Avanzado: la sync real de 88MB y el respaldo compiten
+          # por el volumen; el 2MB de app.test empata en tamaño —
+          # sólo la repetición, contada, no tiene explicación.
           adv_snippet:
             - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
             - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
-            - "sal 443 → app.test  12MB  · 14:22  · normal"
-            - "ent 443 ← app.test  3MB  · 14:26"
+            - "sal 443 → sync.test  2MB  · 09:50  · sincronización"
+            - "sal 443 → sync.test  2MB  · 10:44  · sincronización"
+            - "sal 443 → sync.test  2MB  · 11:38  · sincronización"
+            - "sal 443 → sync.test  2MB  · 12:32  · sincronización"
+            - "sal 443 → sync.test  2MB  · 13:26  · sincronización"
+            - "sal 443 → sync.test  2MB  · 14:20  · sincronización"
             - "sal 80 → app.test  2MB  · 14:33  · normal"
-            - "sal 443 → sync.test  2MB  · 14:40  · sincronización (11ª hoy)"
-            - "sal 443 → sync.test  2MB  · 18:50  · sincronización (12ª hoy)"
-          adv_suspicious: [5]
+            - "sal 443 → sync.test  2MB  · 15:14  · sincronización"
+            - "sal 443 → sync.test  2MB  · 16:08  · sincronización"
+            - "ent 443 ← app.test  3MB  · 16:40"
+            - "sal 443 → sync.test  2MB  · 17:02  · sincronización"
+            - "sal 443 → sync.test  2MB  · 17:56  · sincronización"
+            - "sal 443 → sync.test  2MB  · 18:07  · sincronización"
+            - "sal 443 → sync.test  2MB  · 18:50  · sincronización"
+          adv_suspicious: [2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15]
           adv_teach: |
             La sync real sube 88MB una vez a la mañana y el
-            respaldo 210MB en su horario: picos únicos, tamaño
-            distinto cada vez. Las líneas 6 y 7 pesan 2MB IGUALES y
-            van "11ª" y "12ª" en el mismo día — nadie sincroniza
-            doce veces con el mismo contenido. La pista no es el
-            tamaño (empata con el normal): es la REPETICIÓN sin
-            variación hacia el mismo destino.
+            respaldo 210MB en su horario: tamaños distintos, cada
+            uno una vez. El 2MB de app.test es tráfico normal —
+            una vez. Contá las sync de 2MB: DOCE, todas iguales, en
+            el mismo día. La pista no es el tamaño: es la REPETICIÓN
+            sin variación hacia el mismo destino.
 
     - id: mfa-fatigue
       name: MFA fatigue
@@ -2756,3 +2776,51 @@ academy:
             lugar. La pista no es "hay una copia del SAM" (con el
             respaldo activo, la hay): es el DESTINO. Temp no es donde
             Windows respalda nada.
+
+        # Unidad nueva (ola 5, H40): el nombre NO habla —
+        # `updater.exe` suena a actualización y hay hasta un
+        # `update.exe` legítimo en la lista; la pista está en otro
+        # campo (permiso y ruta), no en el nombre del proceso.
+        - snippet:
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Users\Public\updater.exe → lsass.exe · GrantedAccess 0x1fffff'
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 11 · file created: C:\Windows\Temp\actualizacion.tmp · 2KB'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+          suspicious: [3]
+          teach: |
+            `updater.exe` suena a actualización y hay hasta un
+            `update.exe` legítimo en la lista: el nombre no delata.
+            Lo que delata el volcado es el permiso — `0x1fffff`, todos
+            los permisos, que ningún actualizador pide sobre lsass —
+            y la ruta `C:\Users\Public`, fuera de `Program Files` y
+            de `System32`. La pista no es el nombre: es QUÉ pide y
+            DÓNDE corre.
+          junior:
+            question: "¿Qué delata al updater.exe?"
+            options: ["Que cree un archivo .tmp de 2KB en Temp",
+                      "El GrantedAccess 0x1fffff sobre lsass desde C:\\Users\\Public",
+                      "Que svchost.exe lea lsass (proceso de Windows)",
+                      "La sesión de red abierta"]
+            answer: 1
+          # Avanzado: el nombre inocente corre desde una ruta de la
+          # casa — ahí la ruta no decide; decide el permiso.
+          adv_snippet:
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Program Files\WinUpd\updater.exe → lsass.exe · GrantedAccess 0x1fffff'
+            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 11 · file created: C:\Windows\Temp\actualizacion.tmp · 2KB'
+          adv_suspicious: [4]
+          adv_teach: |
+            Acá el sospechoso corre desde `C:\Program Files`, la ruta
+            de la casa: la ruta ya no decide. Los lectores conocidos
+            piden `0x1000` (sólo consulta) o `0x1410` (incluye leer
+            memoria, lo que piden el antivirus y el EDR). El
+            `updater.exe` pide `0x1fffff`: TODOS los permisos, que
+            nadie legítimo necesita para actualizarse. La pista se
+            movió: ni nombre ni ruta — queda el PERMISO.

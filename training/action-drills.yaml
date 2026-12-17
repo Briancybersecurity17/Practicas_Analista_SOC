@@ -231,8 +231,11 @@ signals:
       modifier: beyond_authority
       reasoning: >
         Una cuenta de servicio haciendo algo que nunca hizo, en un lugar
-        donde nunca estuvo, en un horario que no es el suyo. Las tres
-        anomalías juntas no tienen explicación benigna.
+        donde nunca estuvo, en un horario que no es el suyo. La
+        explicación benigna más común es un admin usándola para salir del
+        paso: por eso lo primero es verificar — pregunto al dueño de la
+        cuenta (criterio de verificación previa). Recién sin respuesta,
+        las tres anomalías juntas sostienen la decisión.
       error_cost: >
         Deshabilitar svc_erp rompe la sincronización del inventario —
         por eso es CONTAIN + ESCALATE y no BLOCK: la decisión de romper

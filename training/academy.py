@@ -128,13 +128,16 @@ def validate(doc):
             if snip_len < 6:
                 errs.append(f"{uwhere}: snippet con menos de 6 líneas.")
 
-            # v1: exactamente una línea sospechosa, dentro del snippet.
+            # H29 (ola 5): 1 o más líneas sospechosas dentro del
+            # snippet — la exfiltración low & slow se repite 12 veces
+            # y cada repetición es tan sospechosa como la última
+            # (shell.js resalta cada acierto con `indexOf`).
             sus = u.get("suspicious")
-            if (not isinstance(sus, list) or len(sus) != 1
-                    or type(sus[0]) is not int
-                    or not (0 <= sus[0] < snip_len)):
-                errs.append(f"{uwhere}: 'suspicious' debe ser [índice] "
-                            "único dentro del snippet.")
+            if (not isinstance(sus, list) or not sus
+                    or any(type(i) is not int or not (0 <= i < snip_len)
+                           for i in sus)):
+                errs.append(f"{uwhere}: 'suspicious' debe ser [índice...] "
+                            "dentro del snippet.")
 
             if not _text(u.get("teach")):
                 errs.append(f"{uwhere}: falta 'teach'.")
@@ -158,11 +161,12 @@ def validate(doc):
                         errs.append(f"{uwhere}: adv_snippet con menos de "
                                     "6 líneas.")
                     sus_adv = u.get("adv_suspicious")
-                    if (not isinstance(sus_adv, list) or len(sus_adv) != 1
-                            or type(sus_adv[0]) is not int
-                            or not (0 <= sus_adv[0] < len(adv))):
+                    if (not isinstance(sus_adv, list) or not sus_adv
+                            or any(type(i) is not int
+                                   or not (0 <= i < len(adv))
+                                   for i in sus_adv)):
                         errs.append(f"{uwhere}: 'adv_suspicious' debe ser "
-                                    "[índice] único dentro de "
+                                    "[índice...] dentro de "
                                     "adv_snippet.")
                     if not _text(u.get("adv_teach")):
                         errs.append(f"{uwhere}: falta 'adv_teach' "
