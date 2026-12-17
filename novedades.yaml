@@ -66,3 +66,7 @@ entradas:
     fecha: "2026-12-17"
     notas:
       - "Al entregar un examen ya no se revelan las respuestas de las preguntas que quedaron sin responder: la corrección es sólo de lo que intentaste."
+  - version: 12
+    fecha: "2026-12-17"
+    notas:
+      - "La pregunta sobre el orden de los pasos del examen ahora pide también cómo se evita el problema, y un ejemplo contado con otras palabras ya se reconoce como correcto."
