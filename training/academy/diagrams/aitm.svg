@@ -46,7 +46,7 @@
     <text class="pl" x="206" y="266">PISTA: ASÍ SE VE EN LOS LOGS</text>
     <text class="pfile" x="742" y="266">▸ signin.log</text>
     <rect class="loghl" x="202" y="287" width="544" height="15" rx="2"/>
-    <text class="lg " x="206" y="282">Sign-in ok · IP 198.51.100.44 · MX · MFA</text><text class="lg hl" x="206" y="299">Sesión usada · IP 203.0.113.50 · cookie reutilizada</text><text class="lg " x="206" y="316">MFA satisfied · 4 s después del sign-in</text>
+    <text class="lg " x="206" y="282">Sign-in · IP 198.51.100.44 · MX · MFA</text><text class="lg hl" x="206" y="299">Sesión usada · IP 203.0.113.50 · cookie reutilizada</text><text class="lg " x="206" y="316">MFA satisfied · 4 s después del sign-in</text>
     <text class="pn" x="206" y="340">Qué mirar: sesión usada desde IP nueva con una cookie reutilizada (sin sign-in propio)</text>
     <line class="psep" x1="206" y1="354" x2="740" y2="354"/>
     <text class="lootl" x="206" y="376">LO QUE GANA EL ATAQUE:</text>

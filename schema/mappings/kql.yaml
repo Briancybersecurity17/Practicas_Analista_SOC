@@ -18,6 +18,27 @@ common:
   user: AccountName
 
 # ──────────────────────────────────────────────────────────────────────
+# Para qué sirve cada tabla — la frase que muestra "Campos del lab"
+# ──────────────────────────────────────────────────────────────────────
+# Una tabla del lab puede reunir varios tipos (DeviceNetworkEvents =
+# conexión + DNS, SecurityEvent = 4768 + 4769): la frase cubre todo lo
+# que esa pestaña muestra, en una línea y sin datos de escenario.
+# blocks.load_lab_fields() la publica como `desc` — sin acá, la pestaña
+# queda sin descripción (lo chequea training/test_lab_fields.py §7).
+# Agregá una entrada por tabla NUEVA: `desc` es obligatoria.
+
+table_docs:
+  DeviceProcessEvents: "Los procesos que arrancan en los equipos: qué programa corrió, con qué línea de comandos y desde qué proceso padre."
+  DeviceNetworkEvents: "Las conexiones de red de los equipos: qué proceso habló con qué IP y puerto (con las consultas DNS incluidas, por ActionType)."
+  DeviceFileEvents: "Los archivos que se crean en los equipos, con el proceso que los creó y su hash."
+  DeviceRegistryEvents: "Los cambios en el registro de Windows: qué clave escribió cada proceso, con qué nombre y valor."
+  _Im_WebSession: "Las peticiones HTTP que llegan al servidor web propio: método, ruta, código de estado, navegador y bytes."
+  SecurityEvent: "El registro de seguridad de Windows: acá viven los eventos de Kerberos (4768 pide el ticket, 4769 lo entrega)."
+  SigninLogs: "Inicios de sesión INTERACTIVOS en Entra ID: alguien escribió credenciales (o pasó SSO y MFA) en una app."
+  AADNonInteractiveUserSignInLogs: "Inicios de sesión NO interactivos en Entra ID: tokens que se renuevan solos, sin que el usuario escriba nada."
+  OfficeActivity: "Actividad de Microsoft 365: operaciones de Exchange Online sobre buzones, reglas y mensajes."
+
+# ──────────────────────────────────────────────────────────────────────
 # type neutral → tabla KQL + mapeo de campos
 # ──────────────────────────────────────────────────────────────────────
 tables:

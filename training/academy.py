@@ -172,6 +172,18 @@ def validate(doc):
                         errs.append(f"{uwhere}: falta 'adv_teach' "
                                     "(sin él no se explica el ruido del "
                                     "snippet avanzado).")
+                    # H41 (ola 5): el avanzado tiene que SUMAR un
+                    # concepto que el junior no ve. Declarado como
+                    # frase con la clave entre backticks — el test
+                    # además exige que se enseñe en adv_teach y que
+                    # todavía no esté en el material junior.
+                    concepto = u.get("adv_concept")
+                    if (not _text(concepto)
+                            or not re.search(r"`[^`\n]+`", concepto)):
+                        errs.append(f"{uwhere}: falta 'adv_concept' con "
+                                    "la clave entre backticks (H41: el "
+                                    "avanzado debe sumar un concepto "
+                                    "nuevo).")
 
             junior = u.get("junior")
             opts = junior.get("options") if isinstance(junior, dict) else None

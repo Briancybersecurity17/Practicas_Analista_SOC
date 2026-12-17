@@ -231,6 +231,7 @@ def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
     ────────────
     {"tables": [
         {"kql": "DeviceProcessEvents",
+         "desc": "Los procesos que arrancan en los equipos: …",
          "sources": [{"type": "process_creation",
                       "spl": "index=endpoint sourcetype=\"Sysmon:ProcessCreate\"",
                       # además, cuando aplica:
@@ -241,7 +242,9 @@ def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
                    "gloss": "cuándo pasó"}]}]}
 
     En `rows`, `kql` o `spl` puede ser None cuando el otro stack no tiene
-    esa columna mapeada (la UI lo muestra como "—"). La fila `event_id` es
+    esa columna mapeada (la UI lo muestra como "—"). `desc` es la frase
+    "para qué es" de la pestaña (kql.yaml `table_docs`): el alumno elige
+    la tabla sin tener que abrirla. La fila `event_id` es
     sintética: EventID/EventCode (o `category` en cloud) no es un campo de
     `fields`, pero es la columna con la que se distinguen tipos que
     comparten tabla — y los ejercicios de Kerberos la usan.
@@ -260,6 +263,12 @@ def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
     spl = _read(spl_path, ROOT / "schema" / "mappings" / "spl.yaml")
     etypes = _read(types_path, ROOT / "schema" / "event-types.yaml")
 
+    # "Para qué es" de cada pestaña (kql.yaml `table_docs`): una frase
+    # para elegir la tabla sin abrirla. Si falta, la UI pinta la tabla
+    # sin descripción — la cobertura la chequea test_lab_fields §7.
+    docs = {name: (txt or "").strip()
+            for name, txt in (kql.get("table_docs") or {}).items()}
+
     k_tables = kql.get("tables") or {}
     s_tables = spl.get("tables") or {}
     only_k = set(k_tables) - set(s_tables)
@@ -274,7 +283,8 @@ def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
         ss = s_tables[etype]
         name = ks["table"]
         if name not in by_kql:
-            entry = {"kql": name, "sources": [], "rows": []}
+            entry = {"kql": name, "desc": docs.get(name, ""),
+                     "sources": [], "rows": []}
             by_kql[name] = entry
             seen[name] = set()
             tables.append(entry)

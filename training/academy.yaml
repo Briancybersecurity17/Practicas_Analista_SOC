@@ -196,6 +196,9 @@ academy:
             - "10.66.4.19  GET /api/productos  200  3477"
             - "10.66.4.12  GET /img/banner.jpg  200  15330"
           adv_suspicious: [3]
+          # H41/P7: el avanzado tiene que SUMAR un concepto que el junior
+          # no ve — la clave entre backticks es la que verifica el test.
+          adv_concept: "Traversal codificado: `%2e%2e%2f` en vez del ../ literal"
           adv_teach: |
             `/img/../img/` y `/css/../css/` se resuelven DENTRO del
             sitio: el path vuelve al mismo directorio, por eso el 200
@@ -204,6 +207,13 @@ academy:
             bytes de `/etc/passwd`. La pregunta no es "¿hay `../`?"
             sino "¿el `../` está en el path (benigno) o en un
             parámetro que pide un archivo del sistema (LFI)?"
+
+            Concepto nuevo: el traversal también puede venir CODIFICADO.
+            `%2e%2e%2f` es `../` escrito con el punto y la barra en
+            hexadecimal: un filtro que busca el literal `../` no ve
+            nada, y el servidor lo decodifica antes de abrir el archivo.
+            Por eso, además del `../` a la vista, buscá en el
+            parámetro sus versiones codificadas.
 
         # Unidad exigente: la pista `../` aparece 3 veces, pero dos son
         # normalización de rutas de assets (benigna) y sólo una es
@@ -247,6 +257,7 @@ academy:
             - "10.66.4.15  GET /img/banner.jpg  200  15330"
             - "10.66.4.17  GET /api/productos  200  3477"
           adv_suspicious: [5]
+          adv_concept: "Doble codificación: `%252e` pide decodificar dos veces"
           adv_teach: |
             Cuatro líneas traen `../` y las cuatro benignas están en
             el path: `/static/../`, `/js/../` y `/fonts/../` resuelven
@@ -256,6 +267,14 @@ academy:
             avanzado no es "¿aparece `../`?" (aparece en todas):
             es "¿está en el path (benigno) o en un parámetro que
             pide un archivo del sistema (LFI)?"
+
+            Concepto nuevo: la DOBLE codificación. `%252e` es un `%2e`
+            cuyo propio `%` está codificado: hay que decodificar DOS
+            veces para que aparezca el punto. Un filtro que decodifica
+            una sola vez ve `2e` y sigue sin ver el traversal; el
+            servidor, que decodifica hasta el final, abre el archivo.
+            Si en un parámetro ves `%252e%252e%252f`, es `../` con una
+            capa más de barniz.
 
         # Unidad más exigente todavía: el traversal va codificado
         # (%2e%2e%2f) y hay otra línea con `/etc/` legítimo (config del
@@ -302,6 +321,7 @@ academy:
             - "10.66.4.33  GET /cfg?archivo=/etc/hostname  200  118"
             - "10.66.4.31  GET /api/inventario  200  5612"
           adv_suspicious: [2]
+          adv_concept: "Byte nulo `%00`: el nombre del archivo se corta ahí"
           adv_teach: |
             Tres líneas traen `%` y sólo una es ataque. `%20` es un
             espacio: `informe%20anual` es "informe anual" — el
@@ -313,6 +333,13 @@ academy:
             ataque; el ataque es qué DECODIFICA a — un path del
             sistema. Por eso mirá el tamaño: 118 bytes de
             `/etc/hostname` es config esperada, 1789 de shadow no.
+
+            Concepto nuevo: el byte nulo `%00`. En servidores sin
+            parchear, el nombre se cortaba en el primer `%00`: el
+            filtro seguía leyendo `…informe.pdf` y el archivo que se
+            abría era el del parámetro. `/descarga?archivo=/etc/passwd%00.pdf`
+            pasaba limpio. Ya está parcheado, pero en logs viejos
+            aparece y conviene reconocerlo.
 
     - id: sqli
       name: SQL Injection
@@ -358,7 +385,7 @@ academy:
             - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila"
             - "10.66.4.12  GET /api/prod?id=7  200  · 1 fila"
             - "10.66.4.12  GET /api/prod?id=1'%20OR%20'1'='1  200  · 37 filas"
-            - "10.66.4.19  GET /api/perfil  200  · ok"
+            - "10.66.4.19  GET /api/perfil  200"
             - "10.66.4.12  GET /api/prod?id=3  200  · 1 fila"
             - "10.66.4.19  POST /login  302  · redirige"
           suspicious: [2]
@@ -375,13 +402,14 @@ academy:
           # rompe la query; las otras con filas son lecturas normales.
           adv_snippet:
             - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila"
-            - "10.66.4.19  GET /api/perfil  200  · ok"
+            - "10.66.4.19  GET /api/perfil  200"
             - "10.66.4.12  GET /api/prod?orden=precio  200  · 12 filas"
             - "10.66.4.12  GET /api/prod?id=7'  500  · SQLSTATE"
             - "10.66.4.19  POST /login  302  · redirige"
             - "10.66.4.12  GET /api/prod?id=3  200  · 1 fila"
             - "10.66.4.19  GET /api/productos  200  · 48 filas"
           adv_suspicious: [3]
+          adv_concept: "`SQLSTATE`: el 500 lo manda la BASE, no el servidor"
           adv_teach: |
             Sólo una línea rompe la consulta: `id=7'` deja la comilla
             colgando y la app revienta con `SQLSTATE` (500). Las demás
@@ -390,6 +418,14 @@ academy:
             no es "respuesta con filas": es una comilla sin cerrar que
             rompe el WHERE.
 
+            Concepto nuevo: qué es un `SQLSTATE`. Es el código estándar
+            con el que la base de datos le explica al servidor que no
+            pudo entender la consulta — `42000` es error de sintaxis,
+            `23000` una regla de integridad rota. Cuando el 500 lo
+            trae en el cuerpo, el error es de la BASE y no del
+            servidor: la app no se tragó la excepción y te está
+            contando cómo está armada la consulta.
+
         # Unidad: la pista son operadores SQL, pero dos líneas los
         # usan de forma esperada (orden y filtro) y sólo una anula
         # el WHERE.
@@ -397,7 +433,7 @@ academy:
             - "10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas"
             - "10.66.4.23  GET /api/pedidos?estado=pendiente  200  · 9 filas"
             - "10.66.4.21  GET /api/pedidos?id=12' OR '1'='1  200  · 418 filas"
-            - "10.66.4.23  GET /api/salud  200  · ok"
+            - "10.66.4.23  GET /api/salud  200"
             - "10.66.4.21  POST /api/pedidos  201  · creado"
             - "10.66.4.23  GET /api/pedidos?desde=2026-01-01  200  · 76 filas"
           suspicious: [2]
@@ -421,11 +457,12 @@ academy:
             - "10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas"
             - "10.66.4.23  GET /api/inventario?limit=50  200  · 50 filas"
             - "10.66.4.21  GET /api/pedidos?buscar=cliente'  500  · SQLSTATE"
-            - "10.66.4.23  GET /api/salud  200  · ok"
+            - "10.66.4.23  GET /api/salud  200"
             - "10.66.4.21  GET /api/pedidos?estado=pendiente  200  · 9 filas"
             - "10.66.4.23  POST /api/pedidos  201  · creado"
             - "10.66.4.21  GET /api/pedidos?orden=total  200  · 24 filas"
           adv_suspicious: [2]
+          adv_concept: "`stacktrace`: el 500 lista los pasos hasta la query"
           adv_teach: |
             Acá la maliciosa no devuelve filas: `buscar=cliente'`
             deja una comilla colgando y la app revienta con
@@ -435,16 +472,22 @@ academy:
             el 500 con stacktrace después de un parámetro con
             comilla.
 
+            Concepto nuevo: el `stacktrace`. Es el listado de pasos que
+            la aplicación recorrió antes de morir — archivo, línea,
+            función. En un 500 es oro: nombra la tabla, el motor y
+            a veces hasta el campo que falló. El marco que apunta a
+            tu código es el que lanzó la query rota.
+
         # Unidad exigente: la inyección va codificada (%27) y hay
         # otras líneas con % legítimo (espacio, acentos, ruta de
         # Windows) compitiendo por la atención.
         - snippet:
             - "10.66.4.31  GET /buscar?q=informe%20anual  200  · 12 filas"
-            - "10.66.4.33  GET /api/perfil  200  · ok"
+            - "10.66.4.33  GET /api/perfil  200"
             - "10.66.4.31  GET /api/prod?id=5%27%20OR%20%271%27%3D%271  200  · 37 filas"
             - "10.66.4.33  GET /docs?autor=Jos%C3%A9%20P%C3%A9rez  200  · 890"
-            - "10.66.4.31  POST /api/ajustes  204  · ok"
-            - "10.66.4.33  GET /export?destino=C%3A%5Ctemp  200  · ok"
+            - "10.66.4.31  POST /api/ajustes  204"
+            - "10.66.4.33  GET /export?destino=C%3A%5Ctemp  200"
             - "10.66.4.31  GET /api/salud  200  · 96"
           suspicious: [2]
           teach: |
@@ -466,13 +509,14 @@ academy:
           # las otras son codificación normal de URL.
           adv_snippet:
             - "10.66.4.31  GET /buscar?q=informe%20anual  200  · 12 filas"
-            - "10.66.4.33  GET /api/perfil  200  · ok"
+            - "10.66.4.33  GET /api/perfil  200"
             - "10.66.4.31  GET /api/prod?id=5%27%20OR%20%271%27%3D%271  200  · 37 filas"
             - "10.66.4.33  GET /docs?autor=Jos%C3%A9%20P%C3%A9rez  200  · 890"
-            - "10.66.4.31  GET /export?destino=C%3A%5Ctemp  200  · ok"
-            - "10.66.4.33  POST /api/ajustes  204  · ok"
+            - "10.66.4.31  GET /export?destino=C%3A%5Ctemp  200"
+            - "10.66.4.33  POST /api/ajustes  204"
             - "10.66.4.31  GET /api/salud  200  · 96"
           adv_suspicious: [2]
+          adv_concept: "Doble codificación: `%2527` es la comilla con una capa más"
           adv_teach: |
             Cuatro líneas traen `%` y sólo una es ataque. `%20` es
             espacio (informe anual), `%C3%A9` es acento en UTF-8 y
@@ -482,16 +526,24 @@ academy:
             Codificar no es ataque; el ataque es QUÉ decodifica a —
             una consulta que cambia el WHERE.
 
+            Concepto nuevo: la doble codificación. `%2527` es un `%27`
+            cuyo propio `%` está codificado: quien decodifica una vez
+            ve `%27` (un código raro, no un carácter) y sigue
+            tranquilo; quien lo hace dos veces ve la comilla y la
+            consulta se rompe igual que sin codificar. Es el mismo
+            barniz del LFI aplicado al WHERE: buscá en el parámetro
+            cuántas capas hay antes de dar por limpio un valor.
+
         # Unidad variante (round 6): time-based blind — la inyección
         # no devuelve nada, sólo un retorado pedido en el parámetro.
         - snippet:
             - "10.66.4.12  GET /api/prod?id=5  200  · 1 fila (84 ms)"
-            - "10.66.4.19  GET /api/perfil  200  · ok (120 ms)"
+            - "10.66.4.19  GET /api/perfil  200  · 120 ms"
             - "10.66.4.12  GET /api/prod?id=5;WAITFOR%20DELAY%20'0:0:8'  200  · 8.0 s"
             - "10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas (95 ms)"
             - "10.66.4.19  POST /login  302  · redirige (210 ms)"
             - "10.66.4.23  GET /api/inventario?limit=50  200  · 50 filas (140 ms)"
-            - "10.66.4.12  GET /api/salud  200  · ok (30 ms)"
+            - "10.66.4.12  GET /api/salud  200  · 30 ms"
           suspicious: [2]
           teach: |
             Un 200 normal que tarda 8.0 s después de un punto y
@@ -511,14 +563,15 @@ academy:
           # Avanzado: DOS líneas se colgaron — una por congestión del
           # proxy y otra con el retardo calculado en el parámetro.
           adv_snippet:
-            - "10.66.4.19  GET /api/perfil  200  · ok (110 ms)"
+            - "10.66.4.19  GET /api/perfil  200  · 110 ms"
             - "10.66.4.12  GET /export?archivo=informe.pdf  504  · 30.0 s (gateway timeout)"
             - "10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas (88 ms)"
             - "10.66.4.12  GET /api/prod?id=7%3BSLEEP(6)  200  · 6.1 s"
             - "10.66.4.23  GET /api/inventario?limit=50  200  · 50 filas (130 ms)"
             - "10.66.4.19  POST /login  302  · redirige (205 ms)"
-            - "10.66.4.12  GET /api/salud  200  · ok (28 ms)"
+            - "10.66.4.12  GET /api/salud  200  · 28 ms"
           adv_suspicious: [3]
+          adv_concept: "El retardo lo pide el MOTOR: `SLEEP` es MySQL, no SQL Server"
           adv_teach: |
             Dos líneas se colgaron y sólo una calcula su retardo. El
             504 de `/export` con 30.0 s dice "gateway timeout": es el
@@ -529,15 +582,21 @@ academy:
             pedido. La pista no es
             "tardó": es el retardo CALCULADO en el parámetro.
 
+            Concepto nuevo: el retardo lo entiende el MOTOR. El junior
+            vio `WAITFOR DELAY`, que es de SQL Server; `SLEEP()` es el
+            mismo truco en MySQL. El atacante escribe el que le toca a
+            la base de la app, y el número entre paréntesis es el
+            reloj que pidió — por eso 6.1 s y no "cualquier" lentitud.
+
         # Unidad variante (round 6): UNION — la consulta ajena se pega
         # a la propia, y antes se sondea cuántas columnas tiene.
         - snippet:
             - "10.66.4.41  GET /api/notas?id=3  200  · 1 fila"
-            - "10.66.4.42  GET /api/perfil  200  · ok"
+            - "10.66.4.42  GET /api/perfil  200"
             - "10.66.4.41  GET /api/notas?id=3 UNION SELECT usuario,clave,1 FROM usuarios--  200  · 2 filas"
             - "10.66.4.42  GET /api/notas?categoria=eventos  200  · 14 filas"
             - "10.66.4.41  POST /api/notas  201  · creada"
-            - "10.66.4.42  GET /api/salud  200  · ok"
+            - "10.66.4.42  GET /api/salud  200"
             - "10.66.4.41  GET /api/notas?id=7  200  · 1 fila"
           suspicious: [2]
           teach: |
@@ -558,13 +617,14 @@ academy:
           # columnas con ORDER BY numérico, contra el orden esperado.
           adv_snippet:
             - "10.66.4.41  GET /api/notas?orden=titulo  200  · 14 filas"
-            - "10.66.4.42  GET /api/perfil  200  · ok"
+            - "10.66.4.42  GET /api/perfil  200"
             - "10.66.4.41  GET /api/notas?id=3 ORDER BY 4--  500  · SQLSTATE"
             - "10.66.4.42  GET /api/notas?categoria=eventos  200  · 14 filas"
             - "10.66.4.41  POST /api/notas  201  · creada"
             - "10.66.4.42  GET /api/notas?orden=fecha  200  · 14 filas"
-            - "10.66.4.41  GET /api/salud  200  · ok"
+            - "10.66.4.41  GET /api/salud  200"
           adv_suspicious: [2]
+          adv_concept: "Sondeo de columnas: `ORDER BY 4` cuenta antes del UNION"
           adv_teach: |
             `orden=titulo` y `orden=fecha` son SQL esperado: la app
             los convierte en ORDER BY y devuelve las mismas 14 filas.
@@ -573,6 +633,14 @@ academy:
             ordena por un índice que no existe — es el atacante
             sondeando cuántas columnas podrá unir con UNION después.
             La pista es el orden por número que falla.
+
+            Concepto nuevo: el SONDEO previo. Antes de armar el
+            `UNION SELECT`, el atacante necesita saber cuántas
+            columnas tiene la tabla, porque las dos consultas tienen
+            que tener la misma cantidad. Prueba `ORDER BY 1`, `2`,
+            `3`… y el último número que ordena SIN fallar es la
+            cantidad de columnas. Recién ahí escribe el UNION con ese
+            número de campos.
 
     - id: webshell
       name: Web Shell
@@ -626,6 +694,7 @@ academy:
             - "10.66.4.12  GET /uploads/foto.jpg  200  22140"
             - "10.66.4.19  GET /api/perfil  200  1204"
           adv_suspicious: [3]
+          adv_concept: "Status `201`: Created — sólo dice que el archivo entró"
           adv_teach: |
             El upload de `/api/avatars` es legítimo: 201 y 318 bytes
             de confirmación. Lo que delata la shell es el POST CORTO
@@ -633,6 +702,14 @@ academy:
             bytes que no son HTML: es salida cruda de terminal. El
             GET al `.php` sin parámetro sólo lo abre (842 bytes); el
             disparo es el POST con `cmd`.
+
+            Concepto nuevo: leer el STATUS antes que la línea. `201`
+            es Created: el servidor confirma que guardó algo y por
+            eso las subidas legítimas lo traen; `204` es "ok, sin
+            cuerpo" y `302` mueve la sesión. Un `201` nunca condena a
+            nadie — sólo dice que el archivo entró. El veredicto lo
+            da lo que pasa después: qué es el archivo y si alguien lo
+            ejecuta.
 
         # Unidad: dos uploads legítimos (imagen y respaldo) y un
         # POST a un .php que no debió existir en el directorio.
@@ -671,6 +748,7 @@ academy:
             - "10.66.4.23  GET /api/inventario  200  5612"
             - "10.66.4.21  POST /uploads/datos.csv  201  90412"
           adv_suspicious: [2]
+          adv_concept: "`Content-Type`: si la respuesta no es HTML, no es una página"
           adv_teach: |
             Tres subidas al mismo directorio y sólo una no es un
             archivo: `foto.jpg`, `informe.pdf` y `datos.csv` llegan
@@ -679,6 +757,13 @@ academy:
             esté en uploads no lo hace malo — lo malo es que EJECUTA.
             Mirá si la respuesta es HTML/archivo o salida cruda de
             comandos.
+
+            Concepto nuevo: el `Content-Type` de la respuesta. Una
+            página real se declara `text/html` y su cuerpo tiene
+            etiquetas; la shell devuelve texto plano con la salida del
+            comando. Cuando el status es el mismo (200) para todo,
+            el tipo de contenido es lo que separa una página de una
+            terminal.
 
         # Unidad exigente: la shell está oculta en un path de caché
         # con nombre invisible; los benignos suben cosas normales al
@@ -717,6 +802,7 @@ academy:
             - "10.66.4.33  GET /api/inventario  200  5612"
             - "10.66.4.31  POST /uploads/informe.pdf  201  51200"
           adv_suspicious: [2]
+          adv_concept: "`allowlist` de extensiones: el upload valida en el SERVIDOR"
           adv_teach: |
             Hay dos `.php` en la lista: `contacto.php` es una página
             del sitio (GET, 842 bytes de HTML) — un php no es
@@ -724,6 +810,13 @@ academy:
             punto y recibe `cmd=whoami` devolviendo 31 bytes de
             terminal, sí. La pista se afinó: no es "aparece un php",
             es "php en directorio de upload que EJECUTA un comando".
+
+            Concepto nuevo: la `allowlist` de extensiones. El upload
+            tendría que aceptar sólo lo que la app necesita — imágenes,
+            PDF, CSV — y rechazar `.php` EN EL SERVIDOR, sin creer el
+            tipo que manda el navegador. `.index.php` llegó hasta la
+            caché porque esa lista no existía: si el filtro mira el
+            nombre que trae el cliente, no es un filtro.
 
         # Unidad variante (round 6): la shell también se dispara por
         # GET — el parámetro de comando viaja en la query string.
@@ -762,6 +855,7 @@ academy:
             - "10.66.4.42  POST /login  302  512"
             - "10.66.4.41  GET /api/salud  200  96"
           adv_suspicious: [2]
+          adv_concept: "El `body` de un POST no queda en el log de acceso"
           adv_teach: |
             Tres peticiones reciben parámetros por GET: `seccion`,
             `categoria` y `pregunta` son nombres que la app espera y
@@ -770,6 +864,14 @@ academy:
             y devuelve 37 bytes que no son HTML. La pista no es "php
             con query": es QUÉ parámetro llega y QUÉ devuelve la
             respuesta.
+
+            Concepto nuevo: dónde queda registrado el comando. En un
+            GET la query string viaja entera en la URL, y por eso el
+            log la guarda línea por línea — `cmd=id` está a la vista.
+            Si el atacante mueve `cmd` al `body` de un POST, el log
+            sólo dice `POST /uploads/img.php`: el comando no aparece
+            acá, y hace falta un proxy o un WAF que registre el
+            cuerpo para verlo.
 
         # Unidad variante (round 6): doble extensión como disfraz —
         # el upload parece imagen; la ejecución delata a la shell.
@@ -808,6 +910,7 @@ academy:
             - "10.66.4.52  POST /api/ajustes  204  0"
             - "10.66.4.51  GET /api/inventario  200  5612"
           adv_suspicious: [4]
+          adv_concept: "El `SHA256` del archivo no cambia con el disfraz"
           adv_teach: |
             El POST de `img.php.jpg` es sólo el upload: 201 y 84210
             bytes, igual que `foto.jpg` — todavía no ejecuta nada. La
@@ -816,6 +919,13 @@ academy:
             la doble extensión (es el disfraz): es la ejecución
             posterior al upload. Sin ese GET, sólo sería un archivo
             raro guardado.
+
+            Concepto nuevo: el `SHA256`. El nombre es disfraz — mañana
+            puede ser `foto.png` o `index.gif` — pero el hash del
+            contenido es el mismo mientras el archivo no cambie. Una
+            vez identificada la shell, guardá el hash: con eso la
+            buscás en el EDR de todos los equipos y en la
+            inteligencia de amenazas, sin depender del nombre.
 
     - id: phishing
       name: Phishing
@@ -884,6 +994,7 @@ academy:
             - "10.66.4.19  GET /api/ajustes  host=app.test  200"
             - "10.66.4.12  GET /login  host=app.test  200"
           adv_suspicious: [2]
+          adv_concept: "Guion ≠ subdominio: `app-support.test` es otro dominio registrado"
           adv_teach: |
             `app-support.test` parece oficial porque lleva la marca
             (`app`), pero NO es el dominio de la empresa: el dominio es
@@ -891,6 +1002,14 @@ academy:
             del final — ese POST al host oficial redirige a la app como
             corresponde. La pista no es el 200 ni el método: es el HOST
             al que viajan las credenciales.
+
+            Concepto nuevo: el guion no subordina. `app-support.test`
+            es un dominio REGISTRADO aparte — cualquiera lo puede dar
+            de alta con dos letras — y no un subdominio de `app.test`.
+            El lookalike moderno ya no cambia letras (eso era
+            `micros0ft`): le agrega una etiqueta con guion y listo.
+            Contrastá el host contra tu lista de dominios oficiales,
+            no contra el parecido.
 
         # Unidad: dominios nuevos legítimos (sede y proveedor) vs un
         # lookalike que recibe credenciales.
@@ -927,6 +1046,7 @@ academy:
             - "10.66.4.23  POST /login  host=app.test  302"
             - "10.66.4.21  GET /estado  host=proveedor-envios.test  200"
           adv_suspicious: [2]
+          adv_concept: "Allowlist de dominios: el login sólo puede salir a la `allowlist`"
           adv_teach: |
             Los tres dominios nuevos parecen de la empresa, pero sólo
             uno recibe un POST de login: `app-facturacion.test` con 63
@@ -934,6 +1054,14 @@ academy:
             `proveedor-envios` sólo sirven páginas. La pista se movió:
             no es el dominio en sí, es qué LE PASAN al dominio (login
             vs lectura).
+
+            Concepto nuevo: la allowlist de dominios. Antes de mirar
+            nada, armá la lista de hosts que la empresa declaró
+            oficiales y de los que ya conocés (sede, proveedor). Todo
+            lo que recibe un login y NO está en esa lista es
+            sospechoso aunque el dominio sea nuevo y parezca serio: el
+            criterio no es la edad del dominio, es quién lo puso en la
+            lista.
 
         # Unidad exigente: el lookalike es un subdominio largo dentro
         # de un dominio falso — la pregunta es cuál es el dominio
@@ -974,6 +1102,7 @@ academy:
             - "10.66.4.33  POST /login  host=app.test  302"
             - "10.66.4.31  GET /estado  host=envios.proveedor.test  200"
           adv_suspicious: [2]
+          adv_concept: "El enlace miente: el `texto visible` no es el destino"
           adv_teach: |
             `app.test.evil-corp.test` LLEVA el nombre del oficial
             (`app.test`) pero no termina ahí: seguí leyendo hasta el
@@ -982,6 +1111,14 @@ academy:
             dominios esperados (`sede-sur.test`, `proveedor.test`).
             La pista se afinó: no es "tiene el nombre del oficial", es
             "el oficial está en medio y el RAÍZ es otro".
+
+            Concepto nuevo: el texto visible del enlace miente. En el
+            correo el ancla puede decir `app.test` mientras el destino
+            apunta a `evil-corp.test`: el navegador muestra el primero
+            y pisa el segundo cuando pasás el mouse. Por eso lo que
+            viajó en el LOG manda sobre lo que el usuario leyó en
+            pantalla — el candado también es verde en el dominio
+            ajeno.
 
         # Unidad variante (round 6): el remitente se forja, pero el
         # Reply-To no — las respuestas caen en un buzón externo.
@@ -1017,6 +1154,7 @@ academy:
             - "10.66.4.61  SMTP  FROM:soporte@tienda.test  TO:colaborador@empresa.test  250"
             - "10.66.4.62  SMTP  FROM:alertas@empresa.test  TO:secops@empresa.test  250"
           adv_suspicious: [2]
+          adv_concept: "`SPF`: la lista de quién puede mandar en nombre del dominio"
           adv_teach: |
             Los Reply-To de las líneas 1, 2 y 4 devuelven la
             respuesta al MISMO dominio del remitente (soporte@tienda,
@@ -1026,6 +1164,14 @@ academy:
             dominios distintos. La pista no es "trae Reply-To" (casi
             todos lo traen): es un Reply-To en un dominio que no
             coincide con el remitente.
+
+            Concepto nuevo: SPF. El `250` sólo dice que el servidor
+            aceptó el correo — no que salga del dominio que dice ser.
+            SPF es la lista que cada dominio publica en su DNS con los
+            servidores autorizados a mandar en su nombre: si el correo
+            llegó de otro host, el chequeo falla. DKIM firma el
+            contenido y DMARC define qué hacer cuando algo falla; los
+            tres juntos contestan "¿de dónde salió realmente?"
 
         # Unidad variante (round 6): sin typosquatting — el login de
         # la empresa aterriza en un form-builder de terceros.
@@ -1063,6 +1209,7 @@ academy:
             - "10.66.4.72  POST /api/ajustes  host=app.test  204"
             - "10.66.4.71  GET /img/logo.png  host=app.test  200"
           adv_suspicious: [2]
+          adv_concept: "El `endpoint` del formulario decide a dónde viaja la contraseña"
           adv_teach: |
             Tres hosts tocan credenciales o datos: `app.test` es el
             oficial (302 y 204 esperados) y `proveedor-envios.test`
@@ -1072,13 +1219,20 @@ academy:
             se movió: no es "dominio que parece la marca", es
             "destino que no debió recibir el login".
 
+            Concepto nuevo: el endpoint del formulario. El `<form>`
+            declara a dónde manda su `action` y ese destino tendría
+            que ser el propio host de la app. Cuando el POST sale a
+            `formularios-web.test`, el login no se "integró con un
+            servicio": se entregó. Un tercero legítimo recibe
+            trackeo o analítica, jamás la contraseña.
+
         # Round 7 (2026-11-24): árbol de procesos — el junior elige
         # la LÍNEA (MC Línea N + Ninguna) y el avanzado hace clic.
         - snippet:
             - "Sysmon 1 · explorer.exe → WINWORD.EXE · pid=1984 · docx de red"
             - "Sysmon 1 · excel.exe → powershell.exe · pid=4412 · -nop -w hidden -enc UwB0…"
             - "Sysmon 1 · chrome.exe → chrome.exe · pid=2210 · renderer"
-            - "Sysmon 1 · services.exe → SearchIndexer.exe · pid=812 · ok"
+            - "Sysmon 1 · services.exe → SearchIndexer.exe · pid=812"
             - "Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1877 · ventas.xlsx"
             - "Sysmon 1 · svchost.exe → svchost.exe · pid=1204 · netsvcs"
           suspicious: [1]
@@ -1101,19 +1255,27 @@ academy:
             - "Sysmon 1 · chrome.exe → chrome.exe · pid=2233 · renderer"
             - "Sysmon 1 · explorer.exe → EXCEL.EXE · pid=3320 · nomina.xlsx"
             - "Sysmon 1 · services.exe → svchost.exe · pid=702 · netsvcs"
-            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1410 · ok"
+            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1410"
           adv_suspicious: [1]
+          adv_concept: "Recon antes que daño: `whoami` e `ipconfig` sólo preguntan"
           adv_teach: |
             winword.exe lanza `cmd.exe /c whoami & ipconfig`: el docx
             pidió recon (quién sos y qué red tenés) a un intérprete.
             El padre legítimo nunca debió lanzar cmd.exe — la pista no
             es el hijo raro, es el PADRE equivocado lanzándolo.
 
+            Concepto nuevo: la fase de recon. `whoami` contesta qué
+            usuario corre y `ipconfig` qué red ve: son preguntas, no
+            ataques. El atacante mide el terreno antes de tocar nada,
+            así que un hijo de Office que sólo pregunta todavía no
+            ejecutó el payload — pero ya entró, y con eso alcanza para
+            marcarlo.
+
         - snippet:
             - "Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=3871 · recycle"
             - "Sysmon 1 · winword.exe → powershell.exe · pid=6640 · -ep bypass -w hidden"
             - "Sysmon 1 · chrome.exe → chrome.exe · pid=2301 · renderer"
-            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1411 · ok"
+            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1411"
             - "Sysmon 1 · svchost.exe → svchost.exe · pid=1189 · netsvcs"
             - "Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1900 · facturas.xlsx"
           suspicious: [1]
@@ -1136,15 +1298,24 @@ academy:
             - "Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=4010 · recycle"
             - "Sysmon 1 · excel.exe → mshta.exe · pid=6721 · vbscript:Execute"
             - "Sysmon 1 · chrome.exe → chrome.exe · pid=2350 · renderer"
-            - "Sysmon 1 · services.exe → SearchIndexer.exe · pid=815 · ok"
+            - "Sysmon 1 · services.exe → SearchIndexer.exe · pid=815"
             - "Sysmon 1 · services.exe → svchost.exe · pid=711 · netsvcs"
             - "Sysmon 1 · explorer.exe → WINWORD.EXE · pid=2044 · contrato.docx"
           adv_suspicious: [1]
+          adv_concept: "LOLBin: `mshta.exe` está firmado — por eso el EDR no lo mata"
           adv_teach: |
             excel.exe lanza mshta.exe con vbscript: mshta es una
             herramienta de Windows que ejecuta HTML/VBS — un LOLbin.
-            El hijo NO es powershell ni un ejecutable raro: es una
+            El hijo NO es powershell ni un ejecutable raro: es un
             binario legítimo usado para esconder la ejecución.
+
+            Concepto nuevo: por qué duele un LOLBin. `mshta.exe` viene
+            firmado por Microsoft y lo usan instaladores reales: el
+            EDR lo deja pasar. El atacante no escondió un `.exe` raro,
+            escondió la intención detrás de una herramienta de
+            confianza — por eso el detector tiene que mirar el PADRE
+            y los argumentos (`vbscript:Execute`), no la firma del
+            hijo.
 
     - id: aitm
       name: AiTM
@@ -1186,11 +1357,11 @@ academy:
         lleva el nombre del SSO pero el dominio raíz es `evil-corp.test`.
       practice:
         - snippet:
-            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in · IP 10.66.4.12 · MX · MFA"
             - "Sesión usada · IP 10.66.4.44 · cookie reutilizada"
             - "MFA satisfied · 4 s después del sign-in"
             - "Sign-out · IP 10.66.4.12"
-            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "Sign-in · IP 10.66.4.19 · MX · MFA"
             - "Token refresh · IP 10.66.4.12"
           suspicious: [1]
           teach: |
@@ -1209,14 +1380,15 @@ academy:
           # Avanzado: sign-ins limpios desde IPs conocidas compiten
           # con la cookie que viaja sin login nuevo.
           adv_snippet:
-            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
-            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "Sign-in · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in · IP 10.66.4.19 · MX · MFA"
             - "Sesión usada · IP 10.66.4.44 · cookie reutilizada"
             - "Token refresh · IP 10.66.4.12"
             - "Sign-out · IP 10.66.4.19"
             - "MFA satisfied · IP 10.66.4.12 · 3 s después del sign-in"
-            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in · IP 10.66.4.12 · MX · MFA"
           adv_suspicious: [2]
+          adv_concept: "El MFA se paga una vez: `pass-the-cookie` salta el segundo factor"
           adv_teach: |
             Los sign-ins con MFA desde IPs conocidas son la norma y el
             token refresh de 10.66.4.12 sigue la sesión legítima. La
@@ -1225,6 +1397,13 @@ academy:
             alguien reenvió la sesión de la víctima a una IP que no
             autenticó nada. La pista no es la IP nueva sola — es la
             cookie viajando sin login que la origina.
+
+            Concepto nuevo: pass-the-cookie. No hay que romper la
+            contraseña ni el código: se copia la cookie de sesión y se
+            usa tal cual — el sitio la trata como el login completo.
+            Por eso un MFA cumplido a la mañana no detiene nada a la
+            noche: el factor protege el paso de entrada, no lo que
+            queda adentro.
 
         # Unidad: los 302 son la pista compartido — dos van al SSO
         # oficial y uno manda el navegador a un host externo.
@@ -1261,6 +1440,7 @@ academy:
             - "10.66.4.23  GET /api/inventario  200  5612"
             - "10.66.4.21  GET /avisos  302 → sso.test/login  0"
           adv_suspicious: [2]
+          adv_concept: "Redirect `relativo`: sin host en el destino, sigue en tu sitio"
           adv_teach: |
             Hay tres 302: `/docs` va a un subdominio propio
             (`docs.test`), `/login` redirige a `/panel` (relativo,
@@ -1269,6 +1449,13 @@ academy:
             nombre del SSO pero el dominio raíz es otro. La pista se
             afinó: no es "redirige", es "redirige FUERA de los
             dominios esperados".
+
+            Concepto nuevo: relativo vs absoluto. Un destino que
+            empieza con `/panel` no viaja: el navegador lo completa
+            con el host que ya tenía. Uno que trae `https://…` se
+            va al host que dice — y ahí es donde podés caer afuera.
+            Leé siempre el destino del 302 hasta el final, no el
+            primer fragmento.
 
         # Unidad exigente: el proxy copia el esquema de parámetros
         # del oficial; lo que cambia es el host del callback.
@@ -1307,6 +1494,7 @@ academy:
             - "10.66.4.33  GET /docs?seccion=inicio  200  2210"
             - "10.66.4.31  POST /api/ajustes?forzar=1  204  0"
           adv_suspicious: [2]
+          adv_concept: "Cada app registra su `redirect_uri`: el callback no puede ser cualquiera"
           adv_teach: |
             Cinco líneas traen parámetros y todas son legítimas:
             `limit/page`, `lang/theme`, `seccion` y `forzar` son
@@ -1316,15 +1504,23 @@ academy:
             `app-test.evil-corp.test`. Codificar o imitar parámetros
             no es ataque: el ataque es QUIÉN recibe el redirect.
 
+            Concepto nuevo: la redirect_uri registrada. En un flujo
+            OAuth la app declara de antemano las URLs a las que puede
+            volver con el código de autorización, y el servidor sólo
+            acepta coincidencias exactas. `app-test.evil-corp.test/cb`
+            no está en esa lista: si el redirect salió igual, el
+            proxy se coló en el medio del flujo. La lista de callbacks
+            se vigila igual que la de dominios.
+
         # Unidad variante (round 6): el token lo emite el proxy — el
         # emisor del token es tan revelador como el host del redirect.
         - snippet:
             - "Token issued · via sso.test · TTL 1h"
-            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in · IP 10.66.4.12 · MX · MFA"
             - "Token issued · via auth.evil-corp.test · TTL 1h"
             - "Token refresh · via sso.test · IP 10.66.4.12"
             - "Sign-out · IP 10.66.4.12"
-            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "Sign-in · IP 10.66.4.19 · MX · MFA"
           suspicious: [2]
           teach: |
             Todo el sistema emite tokens vía `sso.test`: el primero y
@@ -1342,14 +1538,15 @@ academy:
           # Avanzado: el emisor malo lleva el nombre del SSO — el
           # raíz del dominio sigue siendo el que manda.
           adv_snippet:
-            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in · IP 10.66.4.12 · MX · MFA"
             - "Token issued · via sso.test · TTL 1h"
             - "Token issued · via login-sso.evil-corp.test · TTL 1h"
             - "Token refresh · via sso.test · IP 10.66.4.19"
             - "Sign-out · IP 10.66.4.19"
             - "Token refresh · via sso.test · IP 10.66.4.12"
-            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in · IP 10.66.4.12 · MX · MFA"
           adv_suspicious: [2]
+          adv_concept: "Issuer del token: el `issuer` adentro del token manda sobre la URL"
           adv_teach: |
             Los tokens de las líneas 2, 5 y 6 salen de `sso.test` —
             el emisor oficial — con el mismo TTL. El de la línea 3
@@ -1357,14 +1554,21 @@ academy:
             SSO pero el dominio raíz es otro. El TTL idéntico no lo
             salva: la pista es el EMISOR del token, no su duración.
 
+            Concepto nuevo: el issuer. Todo token firmado trae
+            escrito adentro quién lo emitió y para quién; el servidor
+            que lo valida compara ese `issuer` con el suyo antes de
+            creerlo. Un token de otro emisor no pasa la validación
+            aunque tenga el mismo TTL y la misma forma — el nombre del
+            emisor está dentro del token, no en la URL de al lado.
+
         # Unidad variante (round 6): el login del atacante con el
         # MFA de la víctima — la distancia no se cubre en 35 segundos.
         - snippet:
-            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in · IP 10.66.4.12 · MX · MFA"
             - "Sign-out · IP 10.66.4.12"
-            - "Sign-in ok · IP 10.66.4.77 · BR · MFA · 35 s después del sign-out"
+            - "Sign-in · IP 10.66.4.77 · BR · MFA · 35 s después del sign-out"
             - "Token refresh · IP 10.66.4.12"
-            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "Sign-in · IP 10.66.4.19 · MX · MFA"
             - "MFA satisfied · 4 s después del sign-in"
           suspicious: [2]
           teach: |
@@ -1385,14 +1589,15 @@ academy:
           # Avanzado: los sign-ins seguidos en el MISMO país son
           # normales — sólo la línea que cruza frontera destaca.
           adv_snippet:
-            - "Sign-in ok · IP 10.66.4.12 · MX · MFA"
+            - "Sign-in · IP 10.66.4.12 · MX · MFA"
             - "Sign-out · IP 10.66.4.12"
-            - "Sign-in ok · IP 10.66.4.77 · BR · MFA · 35 s después del sign-out"
+            - "Sign-in · IP 10.66.4.77 · BR · MFA · 35 s después del sign-out"
             - "Token refresh · IP 10.66.4.12"
-            - "Sign-in ok · IP 10.66.4.19 · MX · MFA"
+            - "Sign-in · IP 10.66.4.19 · MX · MFA"
             - "MFA satisfied · 4 s después del sign-in"
             - "Sign-out · IP 10.66.4.19"
           adv_suspicious: [2]
+          adv_concept: "Geo-IP: la `geo-IP` da país y ciudad, no una dirección"
           adv_teach: |
             El sign-in de 10.66.4.19 en MX sigue a los de
             10.66.4.12: mismo país, minutos después, con su MFA —
@@ -1400,6 +1605,13 @@ academy:
             sign-out de MX: dos países en el tiempo de un café. La
             pista no es "aparece una IP nueva": es la DIRECCIÓN y el
             TIEMPO juntos — salta frontera en segundos.
+
+            Concepto nuevo: la geo-IP. Una IP no trae coordenadas:
+            se resuelve contra una base que devuelve país y ciudad,
+            con un error de kilómetros. Por eso acá no se compara
+            "la dirección exacta de un usuario" sino el país y el
+            tiempo entre dos sign-ins — y con eso alcanza: 35 s entre
+            MX y BR no lo explica ningún margen de geo-IP.
 
     - id: bruteforce
       name: Fuerza bruta
@@ -1464,6 +1676,7 @@ academy:
             - "10.66.4.77  Accepted password for admin port 51031 ssh2  · hace 3s"
             - "10.66.4.23  GET /api/productos  200  3477  · hace 1s"
           adv_suspicious: [5]
+          adv_concept: "Tras N fallos llega el `lockout`: por eso el ataque baja el ritmo"
           adv_teach: |
             El 401 de `/api/salud` es un healthcheck sin credenciales:
             un solo intento, path fijo, sin cuenta. La ráfaga es otra
@@ -1471,6 +1684,13 @@ academy:
             password` de `admin` y un `Accepted` que cierra. La pista
             no es "hubo un 401": es la SECUENCIA de fallos de una
             cuenta que termina en éxito.
+
+            Concepto nuevo: el lockout. Muchos servicios bloquean la
+            cuenta tras N fallos seguidos: dejan afuera al atacante
+            pero también al usuario que olvidó la clave. Por eso el
+            brute force clásico vive poco y por eso el atacante
+            baja el ritmo. Mirá si la ráfaga se corta en un número
+            fijo de intentos: eso te dice que el umbral existe.
 
         # Unidad: la pista son los 401 — unos son healthcheck y otros
         # son la cuenta siendo atacada.
@@ -1508,6 +1728,7 @@ academy:
             - "10.66.4.77  Accepted password for ana port 52013 ssh2  · hace 3s"
             - "10.66.4.21  GET /api/inventario  200  5612  · hace 1s"
           adv_suspicious: [5]
+          adv_concept: "401 vs `403`: uno pide credenciales, el otro ya las rechazó"
           adv_teach: |
             Tres 401 idénticos en tres hosts: es monitoreo — path
             fijo, sin cuenta, mismo tamaño. La ráfaga de `ana` viene
@@ -1515,6 +1736,14 @@ academy:
             `Accepted`. La pista se movió: ya no es "hay 401", es
             "¿el 401 es de un healthcheck o de una cuenta con
             secuencia?".
+
+            Concepto nuevo: 401 y 403 no son lo mismo. `401`
+            (Unauthorized) dice "mandame credenciales": es lo que
+            responde un healthcheck que llega sin token. `403`
+            (Forbidden) dice "sé quién sos y no te dejo": ya hubo
+            login y falta permiso. Un 401 repetido en un path fijo es
+            monitoreo; un 403 es alguien logueado pidiendo algo que
+            no puede.
 
         # Unidad exigente: el ataque va lento — fallos separados en
         # minutos y en orígenes distintos, compitiendo con 401.
@@ -1554,6 +1783,7 @@ academy:
             - "10.66.4.52  Accepted password for luis port 53013 ssh2  · hace 12 min"
             - "10.66.4.51  GET /api/inventario  200  5612  · hace 6 min"
           adv_suspicious: [5]
+          adv_concept: "Ataque `distribuido`: una IP por cuenta esquiva el bloqueo por origen"
           adv_teach: |
             Tres healthchecks 401 (path fijo, sin cuenta) y fallos
             reales de `luis`/`mara` desde orígenes distintos según
@@ -1562,6 +1792,13 @@ academy:
             `luis` (el mismo 10.66.4.52 de su fallo) prueba que la
             contraseña entró. La pista se afinó: mirá minutos, no
             segundos.
+
+            Concepto nuevo: ataque distribuido. Si cada cuenta se
+            ataca desde un origen distinto, el bloqueo por IP no
+            salta nunca: no hay un solo host acumulando fallos. La
+            señal deja de ser "una IP fallando mucho" y pasa a ser
+            "fallos de cuentas distintas repartidos en el tiempo" —
+            por eso la detección agrupa por CUENTA, no por origen.
 
         # Unidad variante (round 6): spraying — una contraseña para
         # MUCHAS cuentas distintas desde el mismo origen.
@@ -1600,6 +1837,7 @@ academy:
             - "10.66.4.23  GET /img/logo.png  200  8421  · hace 3s"
             - "10.66.4.21  GET /api/salud  200  96  · hace 1s"
           adv_suspicious: [2]
+          adv_concept: "Spraying + `reutilización`: la clave de uno sirve en otros"
           adv_teach: |
             `ana` y `luis` fallan en las líneas 1 y 2 y `tomas`
             ENTRA en la línea 3, mientras `mara` sigue fallando
@@ -1607,6 +1845,14 @@ academy:
             bloque de cuentas y a `tomas` le sirvió. La pista no es
             el `Accepted` solo — es que la cuenta que entró convive
             con OTRAS cuentas cayendo en la misma ventana.
+
+            Concepto nuevo: reutilización de contraseñas. Que una
+            clave probada contra 200 cuentas le sirva a una no es
+            suerte: es la misma contraseña que esa persona usó en
+            otro lado y que ya se filtró. Por eso el spray termina en
+            un éxito sin fallos previos de esa cuenta — y la
+            respuesta es rotar la clave en TODAS las expuestas, no
+            sólo en la que entró.
 
         # Unidad variante (round 6): el sondeo de usuarios (Invalid
         # user) que se convierte en ataque contra una cuenta real.
@@ -1646,6 +1892,7 @@ academy:
             - "10.66.4.19  GET /api/perfil  200  1204  · hace 4s"
             - "10.66.4.21  GET /img/logo.png  200  8421  · hace 1s"
           adv_suspicious: [4]
+          adv_concept: "Cuentas por defecto: `postgres` y `admin` delatan el software instalado"
           adv_teach: |
             Los tres `Invalid user` (admin, postgres, oracle)
             prueban cuentas que no existen: sondeo desde el mismo
@@ -1654,6 +1901,13 @@ academy:
             cuenta REAL — `carlos` existe y su contraseña se está
             probando. La pista es el cambio de sondeo a ataque:
             `Invalid user` no autentica nada, `Failed password` sí.
+
+            Concepto nuevo: cuentas por defecto. `admin`, `postgres`
+            y `oracle` no son nombres inventados: son las cuentas que
+            dejan los instaladores. Que el atacante las pruebe ya te
+            dice qué software corre en el equipo — el sondeo no sólo
+            busca una cuenta abierta, también descubre la pila.
+            Cambiá esas claves al instalar.
 
     - id: c2
       name: C2
@@ -1734,6 +1988,7 @@ academy:
             - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
             - "GET /logo.png → 10.66.4.19  200  · hace 0.6s"
           adv_suspicious: [2]
+          adv_concept: "No toda señal periódica es beacon: el `keepalive` también es regular"
           adv_teach: |
             `GET /telemetria → 10.66.4.42` compite por el MISMO
             destino del sospechoso, pero su intervalo es irregular
@@ -1742,6 +1997,13 @@ academy:
             El `POST /update` va al mismo host con 60.0s exactos y
             jitter 0% — un reloj. La pista no es el destino: es la
             regularidad del intervalo.
+
+            Concepto nuevo: keepalive. Hasta una app legítima habla
+            cada tanto — un healthcheck, el refresco de un token — y
+            a veces con período fijo: la periodicidad sola no condena
+            a nadie. Lo que separa al beacon es la COMBINACIÓN: una
+            ruta que nadie pide a mano, un host desconocido y una
+            banda que no se corta durante horas.
 
         # Unidad: dos líneas al mismo destino — una es telemetría
         # (irregular) y otra es beacon (exacta).
@@ -1779,6 +2041,7 @@ academy:
             - "GET /telemetria → 10.66.4.42  200  · hace 21.7s · jitter 88%"
             - "GET /img/logo.png → 10.66.4.19  200  · hace 0.9s"
           adv_suspicious: [2]
+          adv_concept: "Jitter como `banda`: 27% mueve el reloj entre 33s y 57s"
           adv_teach: |
             Tres líneas al destino 10.66.4.42 con jitter muy alto
             (85%, 91%, 88%): sus intervalos saltan, no son de reloj.
@@ -1788,6 +2051,13 @@ academy:
             que disimula. El destino quedó sin valor como pista —
             cuatro líneas lo comparten — y lo único que sobra es que
             su intervalo no se escapa de una banda angosta.
+
+            Concepto nuevo: el jitter se lee como porcentaje del
+            período. Con base 45s, un jitter de 27% mueve cada
+            conexión entre 33s y 57s: la serie cambia de valor pero
+            no de banda. Con 85% salta entre 7s y 82s — eso ya no
+            tiene forma de reloj. Lo que importa no es el intervalo
+            sino cuánto se le puede mover antes de romper la banda.
 
         # Unidad exigente: el C2 se disfraza de path común — el
         # mismo /style.css legítimo aparece tres veces.
@@ -1825,6 +2095,7 @@ academy:
             - "GET /style.css → 10.66.4.19  200  · hace 12.4s"
             - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
           adv_suspicious: [1]
+          adv_concept: "Por `mimetismo`, el C2 pide el archivo que el sitio ya sirve"
           adv_teach: |
             `10.66.4.66` aparece DOS veces: `img/logo.png` con
             jitter 83% (irregular, sirve su estático y varía) y
@@ -1832,6 +2103,14 @@ academy:
             por sí solo no es ataque — lo que sobra es el reloj. La
             pista se afinó: hasta el mismo path delata recién cuando
             su intervalo no se mueve.
+
+            Concepto nuevo: mimetismo. El C2 no inventa una ruta
+            nueva: pide `/style.css` porque esa ya la dejan pasar el
+            proxy, el CDN y la lista de rutas permitidas — nadie la
+            bloquea. El disfraz se cae recién cuando el tiempo
+            contradice al path: dos pedidos iguales, uno a 4.2s y
+            otro a 60.0s exactos. El nombre del archivo no dice nada;
+            el reloj, sí.
 
         # Unidad variante (round 6): túnel DNS — los datos viajan en
         # el nombre de la consulta, que no parece ninguno normal.
@@ -1870,6 +2149,7 @@ academy:
             - "DNS lookup → 10.66.4.53  · vpn.app.test  · 24B"
             - "GET /api/perfil → 10.66.4.19  200  · hace 1.1s"
           adv_suspicious: [2]
+          adv_concept: "Túnel DNS: `entropía` alta en el nombre = los datos viajan en la consulta"
           adv_teach: |
             Cinco líneas son consultas DNS a servicios con nombre
             claro (`www`, `api`, `mail`, `vpn`) de 24-30 bytes y una
@@ -1877,6 +2157,14 @@ academy:
             `7f3a9c2e1b58d4f6a0c3e9b72d5f1a84.evil-corp.test`: 58
             bytes de hex sin significado. La pista no es "hay DNS"
             (siempre los hay): es un nombre que nadie tipearía.
+
+            Concepto nuevo: entropía. Mirá cuántos caracteres
+            distintos usa el nombre y qué tan repartidos están:
+            `www.app.test` tiene palabras y vocales; el de la línea 3
+            es una tirada de hex donde cada carácter sale al azar.
+            Ese puntaje alto — sumado a una respuesta de 58B frente
+            a las de 26-30B — es la firma del túnel: los datos viajan
+            adentro del nombre consultado.
 
         # Unidad variante (round 6): DGA — el dominio cambia y el
         # reloj no: cada consulta delata por ser de otro host.
@@ -1914,6 +2202,7 @@ academy:
             - "GET /logo.png → 10.66.4.19  200  · hace 0.6s"
             - "GET /api/productos → 10.66.4.19  200  · hace 2.8s"
           adv_suspicious: [2]
+          adv_concept: "DGA: lo que conviene contar son los `NXDOMAIN`, no los dominios raros"
           adv_teach: |
             Tres líneas llevan `/update` con 60.0s exactos y jitter
             0% hacia `r8m3kq0x`, `t5d9wz2n` y `h6j1vcl4`: la misma
@@ -1921,6 +2210,15 @@ academy:
             host nuevo por sí solo no delata (la tercera unidad), pero que NACEN Y
             MUEREN con el mismo reloj sí. La pista es el patrón: el
             nombre cambia cada 60 segundos y el intervalo, nunca.
+
+            Concepto nuevo: NXDOMAIN. Cuando el dominio generado
+            todavía no fue registrado o está bloqueado, el resolver
+            contesta NXDOMAIN — "ese nombre no existe". Un pico de
+            NXDOMAIN desde el mismo equipo es la señal más barata del
+            DGA: no hace falta capturar nada, sólo contar los nombres
+            que no resolvieron. Los que sí resolvieron apuntan al
+            sinkhole: un servidor tuyo que los atiende para ver qué
+            pide el malware.
 
         # Round 7 (2026-11-24): árbol de procesos — el junior elige
         # la LÍNEA (MC Línea N + Ninguna) y el avanzado hace clic.
@@ -1945,13 +2243,14 @@ academy:
           # Avanzado: el padre es un servicio de Windows creando una
           # cuenta — sin LOLbin, sin javascript.
           adv_snippet:
-            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1420 · ok"
+            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1420"
             - "Sysmon 1 · chrome.exe → chrome.exe · pid=2310 · renderer"
             - "Sysmon 1 · svchost.exe → cmd.exe · pid=6602 · /c net user soporte /add"
             - "Sysmon 1 · services.exe → svchost.exe · pid=710 · netsvcs"
             - "Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=3910 · recycle"
             - "Sysmon 1 · powershell.exe → powershell.exe · pid=5100 · Get-NetTCPConnection"
           adv_suspicious: [1]
+          adv_concept: "Cuenta de respaldo: `net user` deja otra puerta para volver"
           adv_teach: |
             svchost.exe —servicio de Windows— lanza
             `cmd.exe /c net user … /add`: crea una cuenta local desde
@@ -1959,12 +2258,20 @@ academy:
             la pista es el PADRE (un servicio) lanzando un intérprete
             con un comando de administración.
 
+            Concepto nuevo: la cuenta de respaldo. `net user … /add`
+            deja un usuario nuevo con una contraseña que el atacante
+            ya sabe: aunque limpies el malware, esa clave sigue
+            abriendo la máquina. Por eso, además del proceso raro,
+            mirá los usuarios creados y los grupos a los que subió al
+            nuevo — la persistencia no siempre es un archivo que
+            arranca.
+
         - snippet:
             - 'Sysmon 1 · winlogon.exe → cmd.exe · pid=6710 · reg add …\Run /v sysupd'
             - "Sysmon 1 · chrome.exe → chrome.exe · pid=2322 · renderer"
             - "Sysmon 1 · services.exe → svchost.exe · pid=715 · netsvcs"
             - "Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1912 · inventario.xlsx"
-            - "Sysmon 1 · services.exe → SearchIndexer.exe · pid=818 · ok"
+            - "Sysmon 1 · services.exe → SearchIndexer.exe · pid=818"
             - "Sysmon 1 · svchost.exe → svchost.exe · pid=1201 · netsvcs"
           suspicious: [0]
           teach: |
@@ -1985,17 +2292,26 @@ academy:
           adv_snippet:
             - "Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=3955 · recycle"
             - "Sysmon 1 · chrome.exe → powershell.exe · pid=6811 · -w hidden -nop -c IEX…"
-            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1433 · ok"
+            - "Sysmon 1 · explorer.exe → explorer.exe · pid=1433"
             - "Sysmon 1 · services.exe → svchost.exe · pid=718 · netsvcs"
             - "Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1930 · presupuesto.xlsx"
             - "Sysmon 1 · explorer.exe → WINWORD.EXE · pid=2110 · informe.docx"
           adv_suspicious: [1]
+          adv_concept: "`IEX`: el payload baja como TEXTO y se ejecuta al vuelo"
           adv_teach: |
             chrome.exe lanza powershell.exe: drive-by — el navegador
             ejecutó código descargado de la web. Chrome nunca debe
             lanzar powershell; sus hijos legítimos son otros
             renderers. La pista es el padre (navegador) y el hijo
             (intérprete de scripts).
+
+            Concepto nuevo: `IEX` (Invoke-Expression) toma lo que
+            llega como texto y lo ejecuta como código. El `-c IEX…`
+            del hijo dice que powershell no corre un script guardado:
+            baja el payload en el momento y lo pasa por el
+            intérprete. Sumado a `-nop` (sin perfil de arranque) y
+            `-w hidden` (sin ventana), es la firma de algo que no
+            quería quedarse en disco.
 
     - id: exfil
       name: Exfiltración de datos
@@ -2030,12 +2346,12 @@ academy:
         sola llama la atención, todas juntas sí.
       practice:
         - snippet:
-            - "sal 443 → app.test  12MB  · 14:22  · normal"
-            - "sal 443 → app.test  8MB  · 14:25  · normal"
-            - "sal 443 → 10.66.9.31  480MB  · 03:14  · destino sin historial"
-            - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → app.test  11MB  · 14:31  · normal"
-            - "sal 80 → app.test  2MB  · 14:33  · normal"
+            - "sal 443 → app.test  12MB  · 14:22  · visto 34 veces en 30 días"
+            - "sal 443 → app.test  8MB  · 14:25  · visto 34 veces en 30 días"
+            - "sal 443 → 10.66.9.31  480MB  · 03:14  · visto 0 veces en 30 días"
+            - "ent 443 ← app.test  3MB  · 14:26  · visto 34 veces en 30 días"
+            - "sal 443 → app.test  11MB  · 14:31  · visto 34 veces en 30 días"
+            - "sal 80 → app.test  2MB  · 14:33  · visto 34 veces en 30 días"
           suspicious: [2]
           teach: |
             480 MB hacia un destino sin historial a las 03:14:
@@ -2051,14 +2367,15 @@ academy:
           # Avanzado: respaldos y sincronizaciones grandes compiten —
           # el tamaño solo no delata.
           adv_snippet:
-            - "sal 443 → app.test  12MB  · 14:22  · normal"
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo nocturno"
-            - "sal 443 → 10.66.9.31  480MB  · 03:14  · destino sin historial"
-            - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → sync.test  96MB  · 14:25  · sincronización"
-            - "sal 443 → app.test  11MB  · 14:31  · normal"
-            - "sal 80 → app.test  2MB  · 14:33  · normal"
+            - "sal 443 → app.test  12MB  · 14:22  · visto 34 veces en 30 días"
+            - "sal 443 → backup.test  210MB  · 02:00  · visto 41 veces en 30 días"
+            - "sal 443 → 10.66.9.31  480MB  · 03:14  · visto 0 veces en 30 días"
+            - "ent 443 ← app.test  3MB  · 14:26  · visto 34 veces en 30 días"
+            - "sal 443 → sync.test  96MB  · 14:25  · visto 60 veces en 30 días"
+            - "sal 443 → app.test  11MB  · 14:31  · visto 34 veces en 30 días"
+            - "sal 80 → app.test  2MB  · 14:33  · visto 34 veces en 30 días"
           adv_suspicious: [2]
+          adv_concept: "Ventana de `backup`: el respaldo sale a las 02:00, no a las 03:14"
           adv_teach: |
             El respaldo de 210MB y la sync de 96MB van a destinos
             esperados (`backup.test`, `sync.test`) en su horario:
@@ -2066,16 +2383,24 @@ academy:
             host SIN historial a las 03:14. La pista no es el tamaño:
             es tamaño + destino nuevo + hora rara, los tres juntos.
 
+            Concepto nuevo: la ventana de backup. Los respaldos
+            salen en un horario fijo y conocido — 02:00, cuando
+            nadie trabaja — hacia destinos que la empresa declaró.
+            Esa ventana es tu baseline: 210MB a las 02:00 pasa sin
+            más, 480MB a las 03:14 a un host nuevo no. La hora rara
+            no es sospechosa por ser de madrugada: lo es por caer
+            FUERA de la ventana donde vive cada tipo de tráfico.
+
         # Unidad: la pista son los destinos — dos grandes esperados
         # y uno sin historial a deshoras.
         - snippet:
-            - "sal 443 → backup.test  350MB  · 02:00  · respaldo"
-            - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
-            - "sal 443 → 10.66.9.44  480MB  · 03:22  · destino sin historial"
-            - "ent 443 ← app.test  3MB  · 09:16"
-            - "sal 443 → backup.test  190MB  · 02:03  · respaldo"
-            - "sal 443 → app.test  9MB  · 11:40  · normal"
-            - "sal 80 → app.test  2MB  · 11:42  · normal"
+            - "sal 443 → backup.test  350MB  · 02:00  · visto 41 veces en 30 días"
+            - "sal 443 → sync.test  88MB  · 09:15  · visto 60 veces en 30 días"
+            - "sal 443 → 10.66.9.44  480MB  · 03:22  · visto 0 veces en 30 días"
+            - "ent 443 ← app.test  3MB  · 09:16  · visto 34 veces en 30 días"
+            - "sal 443 → backup.test  190MB  · 02:03  · visto 41 veces en 30 días"
+            - "sal 443 → app.test  9MB  · 11:40  · visto 34 veces en 30 días"
+            - "sal 80 → app.test  2MB  · 11:42  · visto 34 veces en 30 días"
           suspicious: [2]
           teach: |
             Los 350MB y 190MB van a `backup.test` con horario de
@@ -2093,14 +2418,15 @@ academy:
           # Avanzado: dos respaldos y dos syncs compitiendo por el
           # volumen; sólo uno no tiene dónde encajar.
           adv_snippet:
-            - "sal 443 → backup.test  350MB  · 02:00  · respaldo"
-            - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
-            - "sal 443 → 10.66.9.44  480MB  · 03:22  · destino sin historial"
-            - "sal 443 → backup.test  190MB  · 02:03  · respaldo"
-            - "ent 443 ← app.test  3MB  · 09:16"
-            - "sal 443 → app.test  9MB  · 11:40  · normal"
-            - "sal 443 → sync.test  64MB  · 17:05  · sincronización"
+            - "sal 443 → backup.test  350MB  · 02:00  · visto 41 veces en 30 días"
+            - "sal 443 → sync.test  88MB  · 09:15  · visto 60 veces en 30 días"
+            - "sal 443 → 10.66.9.44  480MB  · 03:22  · visto 0 veces en 30 días"
+            - "sal 443 → backup.test  190MB  · 02:03  · visto 41 veces en 30 días"
+            - "ent 443 ← app.test  3MB  · 09:16  · visto 34 veces en 30 días"
+            - "sal 443 → app.test  9MB  · 11:40  · visto 34 veces en 30 días"
+            - "sal 443 → sync.test  64MB  · 17:05  · visto 60 veces en 30 días"
           adv_suspicious: [2]
+          adv_concept: "PTR inverso: una IP cruda no tiene `nombre` detrás que la salve"
           adv_teach: |
             Hay cuatro líneas grandes: dos respaldos a `backup.test`
             (02:00 y 02:03) y dos syncs a `sync.test` — destinos con
@@ -2108,16 +2434,24 @@ academy:
             sin historial y a deshoras. La pista se movió: el tamaño
             quedó empatado; lo que decide es a DÓNDE va.
 
+            Concepto nuevo: el PTR inverso. Una IP se resuelve al
+            revés: la pregunta "¿qué nombre usa esta dirección?" la
+            contesta su registro PTR en el DNS. Los destinos con
+            historial traen nombre (`backup.test`, `sync.test`); una
+            IP cruda que no responde a esa pregunta no tiene historia
+            detrás — y si además cae a las 03:22, no hay nombre que
+            la salve.
+
         # Unidad exigente: la exfiltración va en chunks chicos hacia
         # un dominio lookalike — ninguno de los dos tell suelta.
         - snippet:
-            - "sal 443 → app.test  12MB  · 14:22  · normal"
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "sal 443 → app.test  12MB  · 14:22"
+            - "sal 443 → backup.test  210MB  · 02:00"
             - "sal 443 → sync.test.mirror-host.test  14MB  · 03:31  · 48 chunks"
             - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → sync.test  64MB  · 17:05  · sincronización"
-            - "sal 443 → app.test  9MB  · 11:40  · normal"
-            - "sal 80 → app.test  2MB  · 14:33  · normal"
+            - "sal 443 → sync.test  64MB  · 17:05"
+            - "sal 443 → app.test  9MB  · 11:40"
+            - "sal 80 → app.test  2MB  · 14:33"
           suspicious: [2]
           teach: |
             Los grandes van a dominios esperados (`backup.test`,
@@ -2136,14 +2470,15 @@ academy:
           # Avanzado: los benignos siguen grandes y esperados; la
           # sospechosa chica se disfraza del sync oficial.
           adv_snippet:
-            - "sal 443 → app.test  12MB  · 14:22  · normal"
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "sal 443 → app.test  12MB  · 14:22"
+            - "sal 443 → backup.test  210MB  · 02:00"
             - "sal 443 → sync.test.mirror-host.test  14MB  · 03:31  · 48 chunks"
             - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → sync.test  64MB  · 17:05  · sincronización"
-            - "sal 443 → backup.test  175MB  · 02:04  · respaldo"
-            - "sal 443 → app.test  9MB  · 11:40  · normal"
+            - "sal 443 → sync.test  64MB  · 17:05"
+            - "sal 443 → backup.test  175MB  · 02:04"
+            - "sal 443 → app.test  9MB  · 11:40"
           adv_suspicious: [2]
+          adv_concept: "Troceado: el atacante parte los datos para no cruzar el `umbral`"
           adv_teach: |
             Dos respaldos y un sync a sus dominios — grandes y
             esperados. La de 14MB parece la más chica de todas, pero
@@ -2152,15 +2487,22 @@ academy:
             (`mirror-host.test`). La pista se afinó: leé el dominio
             entero y SUMÁ los chunks antes de descartar.
 
+            Concepto nuevo: el umbral de alerta. Los equipos de red
+            avisan cuando una transferencia pasa de cierto tamaño —
+            por eso el atacante trocea: 48 envíos de 14MB ninguno
+            cruza el umbral, pero el día suma 672MB. La señal deja
+            de ser "una transferencia gigante" y pasa a ser "la suma
+            de un destino en la ventana del día".
+
         # Unidad variante (round 6): la fuga sale por el canal de las
         # alertas — correo con adjunto grande a deshoras.
         - snippet:
             - "sal 25 → mail.app.test  2KB  · 09:12  · newsletter"
-            - "sal 443 → app.test  9MB  · 14:31  · normal"
+            - "sal 443 → app.test  9MB  · 14:31"
             - "sal 25 → mail.app.test  22MB  · 23:47  · adjunto: base-2026.zip"
             - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
-            - "sal 80 → app.test  2MB  · 14:33  · normal"
+            - "sal 443 → backup.test  210MB  · 02:00"
+            - "sal 80 → app.test  2MB  · 14:33"
           suspicious: [2]
           teach: |
             Las salidas por el puerto 25 pesan KB y salen en horario
@@ -2182,12 +2524,13 @@ academy:
           adv_snippet:
             - "sal 25 → mail.app.test  2KB  · 09:12  · newsletter"
             - "sal 25 → mail.app.test  4KB  · 12:30  · alerta de sistema"
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
+            - "sal 443 → backup.test  210MB  · 02:00"
             - "sal 25 → mail.app.test  22MB  · 23:47  · adjunto: base-2026.zip"
             - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
-            - "sal 80 → app.test  2MB  · 14:33  · normal"
+            - "sal 443 → sync.test  88MB  · 09:15"
+            - "sal 80 → app.test  2MB  · 14:33"
           adv_suspicious: [3]
+          adv_concept: "Límite de adjunto: un `límite` de 10 MB no frenó los 22 MB"
           adv_teach: |
             Los dos correos benignos (2KB y 4KB) son el canal
             natural de las alertas: chicos y en horario. El respaldo
@@ -2197,26 +2540,33 @@ academy:
             pista no es "por 25" ni "es grande" (el respaldo es más):
             es grande DENTRO del correo y a deshoras.
 
+            Concepto nuevo: el límite de adjunto. Los gateways de
+            correo cortan adjuntos grandes — 10 o 25 MB según la
+            política — y aun así el de 22MB salió a las 23:47. Eso
+            dice dos cosas: que esa política no cubre este canal y
+            que alguien mandó una base entera de una. Mirá quién la
+            mandó y a quién, no sólo cuánto pesa.
+
         # Unidad variante (round 6): low & slow — cada envío parece
         # la sync de siempre; lo que delata es cuántas veces repite.
         # Ola 5 (H29): las 12 sync se muestran TODAS, en orden de
         # hora, para que el alumno las cuente — sin "12ª hoy" escrito.
         - snippet:
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
-            - "sal 443 → sync.test  2MB  · 09:05  · sincronización"
-            - "sal 443 → sync.test  2MB  · 09:52  · sincronización"
-            - "sal 443 → sync.test  2MB  · 10:41  · sincronización"
-            - "sal 443 → sync.test  2MB  · 11:29  · sincronización"
-            - "sal 443 → sync.test  2MB  · 12:17  · sincronización"
-            - "sal 443 → sync.test  2MB  · 13:06  · sincronización"
-            - "sal 443 → app.test  12MB  · 14:22  · normal"
+            - "sal 443 → backup.test  210MB  · 02:00"
+            - "sal 443 → sync.test  2MB  · 09:05"
+            - "sal 443 → sync.test  2MB  · 09:52"
+            - "sal 443 → sync.test  2MB  · 10:41"
+            - "sal 443 → sync.test  2MB  · 11:29"
+            - "sal 443 → sync.test  2MB  · 12:17"
+            - "sal 443 → sync.test  2MB  · 13:06"
+            - "sal 443 → app.test  12MB  · 14:22"
             - "ent 443 ← app.test  3MB  · 14:26"
-            - "sal 443 → sync.test  2MB  · 14:43  · sincronización"
-            - "sal 443 → sync.test  2MB  · 15:31  · sincronización"
-            - "sal 443 → sync.test  2MB  · 16:20  · sincronización"
-            - "sal 443 → sync.test  2MB  · 17:08  · sincronización"
-            - "sal 443 → sync.test  2MB  · 18:01  · sincronización"
-            - "sal 443 → sync.test  2MB  · 18:50  · sincronización"
+            - "sal 443 → sync.test  2MB  · 14:43"
+            - "sal 443 → sync.test  2MB  · 15:31"
+            - "sal 443 → sync.test  2MB  · 16:20"
+            - "sal 443 → sync.test  2MB  · 17:08"
+            - "sal 443 → sync.test  2MB  · 18:01"
+            - "sal 443 → sync.test  2MB  · 18:50"
           suspicious: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14]
           teach: |
             El respaldo es grande y va a su hora; app.test es el
@@ -2236,23 +2586,24 @@ academy:
           # por el volumen; el 2MB de app.test empata en tamaño —
           # sólo la repetición, contada, no tiene explicación.
           adv_snippet:
-            - "sal 443 → backup.test  210MB  · 02:00  · respaldo"
-            - "sal 443 → sync.test  88MB  · 09:15  · sincronización"
-            - "sal 443 → sync.test  2MB  · 09:50  · sincronización"
-            - "sal 443 → sync.test  2MB  · 10:44  · sincronización"
-            - "sal 443 → sync.test  2MB  · 11:38  · sincronización"
-            - "sal 443 → sync.test  2MB  · 12:32  · sincronización"
-            - "sal 443 → sync.test  2MB  · 13:26  · sincronización"
-            - "sal 443 → sync.test  2MB  · 14:20  · sincronización"
-            - "sal 80 → app.test  2MB  · 14:33  · normal"
-            - "sal 443 → sync.test  2MB  · 15:14  · sincronización"
-            - "sal 443 → sync.test  2MB  · 16:08  · sincronización"
+            - "sal 443 → backup.test  210MB  · 02:00"
+            - "sal 443 → sync.test  88MB  · 09:15"
+            - "sal 443 → sync.test  2MB  · 09:50"
+            - "sal 443 → sync.test  2MB  · 10:44"
+            - "sal 443 → sync.test  2MB  · 11:38"
+            - "sal 443 → sync.test  2MB  · 12:32"
+            - "sal 443 → sync.test  2MB  · 13:26"
+            - "sal 443 → sync.test  2MB  · 14:20"
+            - "sal 80 → app.test  2MB  · 14:33"
+            - "sal 443 → sync.test  2MB  · 15:14"
+            - "sal 443 → sync.test  2MB  · 16:08"
             - "ent 443 ← app.test  3MB  · 16:40"
-            - "sal 443 → sync.test  2MB  · 17:02  · sincronización"
-            - "sal 443 → sync.test  2MB  · 17:56  · sincronización"
-            - "sal 443 → sync.test  2MB  · 18:07  · sincronización"
-            - "sal 443 → sync.test  2MB  · 18:50  · sincronización"
+            - "sal 443 → sync.test  2MB  · 17:02"
+            - "sal 443 → sync.test  2MB  · 17:56"
+            - "sal 443 → sync.test  2MB  · 18:07"
+            - "sal 443 → sync.test  2MB  · 18:50"
           adv_suspicious: [2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15]
+          adv_concept: "Low & slow: cada envío pasa — lo que no explica nadie es la `cuenta`"
           adv_teach: |
             La sync real sube 88MB una vez a la mañana y el
             respaldo 210MB en su horario: tamaños distintos, cada
@@ -2260,6 +2611,14 @@ academy:
             una vez. Contá las sync de 2MB: DOCE, todas iguales, en
             el mismo día. La pista no es el tamaño: es la REPETICIÓN
             sin variación hacia el mismo destino.
+
+            Concepto nuevo: low & slow. Bajar el tamaño de cada
+            envío hasta que ninguno parezca raro es la misma táctica
+            del troceado, acá en el tiempo: 2MB cada 48 minutos no
+            cruza ningún umbral y no enciende a nadie. Lo que el
+            atacante no puede disimular es la cuenta: doce veces la
+            misma sync en el mismo día no lo explica ningún
+            calendario de la app.
 
     - id: mfa-fatigue
       name: MFA fatigue
@@ -2315,12 +2674,21 @@ academy:
             - "Sign-in success · IP 10.66.4.91 · 14:06"
             - "MFA denied · p.sosa@empresa.test · 15:11"
           adv_suspicious: [4]
+          adv_concept: "Number matching: el push pide el `número` de la pantalla, no el dedo"
           adv_teach: |
             El approved de 09:14 es un login normal: primer intento,
             sin denegados previos. La secuencia de las 14:02-14:05
             son tres minutos de denegados (×3 cada uno) y el approved "tras 9
             denegados" con sign-in desde IP nueva. La pista no es el
             approved: son los DENEGADOS PREVIOS en la misma ventana.
+
+            Concepto nuevo: number matching. El push viejo era un
+            botón Aprobar/Rechazar: el que está cansado aprueba. El
+            moderno pide teclear el número que aparece en la
+            pantalla — el atacante, que no la ve, no puede
+            aprobarlo. Si tu tenant todavía acepta el simple, el
+            fatigue sigue siendo viable: revisá cómo están
+            configurados los desafíos, no sólo cuántos fallan.
 
         # Unidad: pushes legítimos a primera compiten con la ráfaga
         # — un denied suelto también es legítimo.
@@ -2359,6 +2727,7 @@ academy:
             - "MFA approved · l.vega@empresa.test · 14:05 (tras 6 denegados)"
             - "Sign-in success · IP 10.66.4.91 · 14:05"
           adv_suspicious: [5]
+          adv_concept: "El denied avisa que alguien YA tiene la `contraseña` en mano"
           adv_teach: |
             Tres señales benignas alrededor: dos approved a primera
             (m.rios) y un denied esporádico de 10:12. La secuencia
@@ -2366,6 +2735,13 @@ academy:
             minutos consecutivos, approved "tras 6 denegados" y sign-in
             desde IP nueva. La pista es la SECUENCIA completa, no
             ninguna línea suelta.
+
+            Concepto nuevo: el desafío lo dispara quien ya tiene la
+            contraseña. Un MFA denied no avisa "tocaron tu celular":
+            avisa "alguien entró con tu clave y el segundo factor lo
+            frenó". Por eso el denied es la señal más honesta que
+            hay — y si aparece aunque sea suelto, cambiá esa clave
+            aunque el login no haya entrado.
 
         # Unidad exigente: el ataque va lento — denegados repartidos
         # en horas, sin ráfaga que salte en la ventana corta.
@@ -2404,6 +2780,7 @@ academy:
             - "MFA denied · l.vega@empresa.test · 14:33"
             - "MFA denied · p.sosa@empresa.test · 15:11 (rechazado, no reconocido)"
           adv_suspicious: [3]
+          adv_concept: "Ventana `deslizante`: el conteo que cruza horas agarra al ataque lento"
           adv_teach: |
             El approved de 10:05 de m.rios está en medio y es
             legítimo (primer intento). La historia sigue siendo de
@@ -2412,6 +2789,13 @@ academy:
             — y hasta p.sosa rechaza uno sin consecuencias. La pista
             se afinó: agrupá POR CUENTA a lo largo del día, no por
             ventana de minutos.
+
+            Concepto nuevo: la ventana deslizante. No mires "hoy
+            entre 14:00 y 14:10": corré un poco hacia atrás y hacia
+            adelante y contá todo lo que cae dentro. Ese conteo que
+            cruza horas es el que agarra al ataque lento; mirar sólo
+            la ventana donde saltó la alerta te hace perder justamente
+            lo que el atacante escondió.
 
         # Unidad variante (round 6): los pushes no distinguen
         # víctimas — varias cuentas cayendo en la misma ventana.
@@ -2449,6 +2833,7 @@ academy:
             - "MFA approved · l.vega@empresa.test · 10:15 (tras 2 denegados)"
             - "Sign-in success · IP 10.66.4.91 · 10:15"
           adv_suspicious: [2]
+          adv_concept: "Campaña con `lista de credenciales`: el mismo empujón recorre al equipo"
           adv_teach: |
             m.rios aprobó a primera a las 09:31 — su denied de
             10:12 suelto sería ruido (no reconoció un push y listo).
@@ -2457,6 +2842,14 @@ academy:
             (l.vega) empieza a la siguiente. La pista no es el
             approved de 09:31 ni un denied suelto: es la
             CONCENTRACIÓN de cuentas distintas en la misma ventana.
+
+            Concepto nuevo: la lista de credenciales. Nadie tiene la
+            clave de tres cuentas a la vez por azar: el atacante
+            compró o robó un listado y lo prueba de una. Por eso los
+            denegados de m.rios, p.sosa y l.vega caen en el mismo
+            minuto — no son usuarios tercos, es un solo operador
+            recorriendo la lista. La respuesta cambia: avisá a los
+            tres, no sólo al que aprobó.
 
         # Unidad variante (round 6): el ataque no termina con el
         # approved — el alta del método nuevo asegura la cuenta.
@@ -2494,6 +2887,7 @@ academy:
             - "Sign-in success · IP 10.66.4.91 · 14:04"
             - "MFA method added · l.vega@empresa.test · phone (número nuevo) · 14:06"
           adv_suspicious: [6]
+          adv_concept: "Alta de factor: una `notificación` al correo anterior la delata"
           adv_teach: |
             m.rios también agregó un método — pero dos minutos tras
             un approved A PRIMERA, con una app que ella instaló y
@@ -2501,6 +2895,14 @@ academy:
             denegados y desde la sesión que entró con IP nueva. La
             pista no es "se agregó un método" (cambiar de celular es
             normal): es DESPUÉS DE QUÉ y desde qué sesión.
+
+            Concepto nuevo: el alta de un factor es un evento de
+            alto riesgo. Cambiar el celular es normal, pero el alta
+            debería disparar una notificación al correo anterior y
+            quedar en el historial: si nadie la pidió, es el
+            atacante asegurándose la cuenta. Contrastá el método
+            nuevo con la sesión que lo agregó — el de l.vega vino de
+            la que entró con IP nueva.
 
     - id: cred-dump
       name: Robo de credenciales
@@ -2541,11 +2943,11 @@ academy:
         también es volcado.
       practice:
         - snippet:
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
             - 'Sysmon 10 · C:\Users\Public\procdump.exe → lsass.exe · GrantedAccess 0x1fffff'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
-            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
+            - "Sysmon 3 · sesión de red abierta"
             - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
           suspicious: [2]
           teach: |
@@ -2567,14 +2969,15 @@ academy:
           # Avanzado: el antivirus también lee lsass — el permiso solo
           # no decide; decide QUIÉN lo pide.
           adv_snippet:
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
-            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410'
             - 'Sysmon 10 · C:\Users\Public\volcador.exe → lsass.exe · GrantedAccess 0x1010'
-            - "Sysmon 3 · sesión de red abierta · ok"
+            - "Sysmon 3 · sesión de red abierta"
             - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
           adv_suspicious: [3]
+          adv_concept: "Baseline: sospechoso el lector que no está en la `lista`"
           adv_teach: |
             `svchost.exe` (Windows) y `MsMpEng.exe` (el antivirus)
             abren lsass desde sus carpetas de siempre, y el antivirus
@@ -2585,16 +2988,23 @@ academy:
             memoria). La pista no es "alguien leyó lsass" — es QUIÉN
             lo leyó: ¿está en tu lista de procesos conocidos?
 
+            Concepto nuevo: el baseline de lectores. Nadie mira
+            lsass "a ver qué pasa": primero se arma la lista de
+            procesos que sí lo abren — antivirus, EDR, servicios de
+            Windows — con su ruta y su permiso habitual. Todo lo que
+            quede fuera de esa lista es lo único que conviene
+            alertar, porque el permiso solo no distingue a nadie.
+
         # Unidad: la pista son los lectores — dos conocidos vs uno que
         # no está en la lista, con ruta fuera de las carpetas del sistema.
         - snippet:
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
-            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410'
             - 'Sysmon 10 · C:\Temp\kbgdumper.exe → lsass.exe · GrantedAccess 0x1010'
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
-            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
+            - "Sysmon 3 · sesión de red abierta"
             - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
           suspicious: [2]
           teach: |
             `svchost.exe` es un proceso de Windows y `MsMpEng.exe` el
@@ -2615,14 +3025,15 @@ academy:
           # Avanzado: tres lectores conocidos compiten — el permiso ya
           # no distingue nada.
           adv_snippet:
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
-            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
-            - 'Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410'
+            - 'Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410'
             - 'Sysmon 10 · C:\Temp\kbgdumper.exe → lsass.exe · GrantedAccess 0x1010'
-            - "Sysmon 3 · sesión de red abierta · ok"
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - "Sysmon 3 · sesión de red abierta"
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
             - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
           adv_suspicious: [3]
+          adv_concept: "El EDR lee lsass a propósito: `sensor.exe` busca claves en la memoria"
           adv_teach: |
             Tres lectores conocidos ahora: servicio de Windows,
             antivirus y EDR — los tres abren lsass desde `System32` o
@@ -2633,16 +3044,24 @@ academy:
             se movió: filtrá por QUIÉN (ruta y lista de conocidos),
             no por el permiso.
 
+            Concepto nuevo: por qué el EDR lee lsass. No es
+            curiosidad: comparan la memoria contra sus firmas para
+            cazar volcados y claves en claro — por eso `sensor.exe`
+            pide leer memoria y está bien. El criterio no es "leyó",
+            sino quién y desde dónde: el sensor vive en Program Files
+            con la firma de tu proveedor; `kbgdumper.exe`, en Temp,
+            no tiene a nadie detrás.
+
         # Unidad exigente: el dump se disfraza de herramienta de
         # auditoría — el nombre imita lo legítimo.
         - snippet:
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
-            - 'Sysmon 1 · C:\Windows\System32\wbem\wmiprvse.exe · creado · ok'
-            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
+            - 'Sysmon 1 · C:\Windows\System32\wbem\wmiprvse.exe · creado'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410'
             - 'Sysmon 10 · C:\ProgramData\auditool.exe → lsass.exe · GrantedAccess 0x1fffff'
-            - "Sysmon 3 · sesión de red abierta · ok"
+            - "Sysmon 3 · sesión de red abierta"
             - 'Sysmon 11 · file created: C:\Windows\Temp\informe.txt · 2KB'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
           suspicious: [3]
           teach: |
             `wmiprvse.exe` es el host normal de WMI y los lectores
@@ -2664,14 +3083,15 @@ academy:
           # Avanzado: tres lectores conocidos — el nombre de
           # herramienta no alcanza como disfraz.
           adv_snippet:
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
-            - 'Sysmon 1 · C:\Windows\System32\wbem\wmiprvse.exe · creado · ok'
-            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
+            - 'Sysmon 1 · C:\Windows\System32\wbem\wmiprvse.exe · creado'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410'
             - 'Sysmon 10 · C:\ProgramData\auditool.exe → lsass.exe · GrantedAccess 0x1fffff'
-            - 'Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410'
             - 'Sysmon 11 · file created: C:\Windows\Temp\informe.txt · 2KB'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
           adv_suspicious: [3]
+          adv_concept: "Reputación del binario: cuando nombre y ruta falla, mirá la `reputación`"
           adv_teach: |
             Tres lectores conocidos (Windows, antivirus y EDR) abren
             lsass desde sus rutas, con permisos que ya incluyen leer
@@ -2681,16 +3101,23 @@ academy:
             `0x1fffff`. La pista se afinó: ni el nombre de herramienta
             ni el permiso alcanzan solos — queda QUIÉN es.
 
+            Concepto nuevo: la reputación del binario. Cuando el
+            nombre y la ruta no deciden, mirá el archivo: hash
+            SHA256, firma del editor y cuántos antivirus lo marcan.
+            Un `auditool.exe` que nadie instaló y que no viene de un
+            editor conocido cae con eso — la ruta ya te dijo qué
+            mirar, la reputación lo confirma.
+
         # Unidad variante (round 6): la pista ya no es quién lee
         # lsass — es QUÉ archivo se crea y DÓNDE cae el volcado.
         - snippet:
             - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2601.dmp · 256KB'
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
             - 'Sysmon 11 · file created: C:\Temp\lsass.dmp · 84MB'
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
-            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
+            - "Sysmon 3 · sesión de red abierta"
             - 'Sysmon 11 · file created: C:\ProgramData\app\cache.bin · 4MB'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
           suspicious: [2]
           teach: |
             Los dumps no son raros: Windows volca sus crashes en
@@ -2710,13 +3137,14 @@ academy:
           # carpeta, tamaños de KB; el de Temp no explica nada.
           adv_snippet:
             - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2601.dmp · 256KB'
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
             - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2602.dmp · 384KB'
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
             - 'Sysmon 11 · file created: C:\Temp\lsass.dmp · 84MB'
-            - "Sysmon 3 · sesión de red abierta · ok"
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - "Sysmon 3 · sesión de red abierta"
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
           adv_suspicious: [4]
+          adv_concept: "El dump legítimo lo escribe `WerFault`, no el programa que cayó"
           adv_teach: |
             Los dos dumps de Minidump (256KB y 384KB) son cortes de
             procesos caídos: misma carpeta de Windows, tamaños de
@@ -2725,6 +3153,14 @@ academy:
             dumps" (siempre los hay): es el TAMAÑO y la UBICACIÓN
             del volcado de lsass.
 
+            Concepto nuevo: WerFault. Cuando un proceso cae, Windows
+            lo volca el servicio de errores (WerFault.exe) y el
+            archivo nace en Minidump con unos pocos KB. Un `.dmp`
+            que no salió de ahí — sobre todo en Temp y de decenas de
+            megas — lo escribió otro proceso a propósito. Mirá quién
+            creó el archivo: si no es WerFault ni el proceso que cayó,
+            nadie lo estaba depurando.
+
         # Unidad variante (round 6): una copia de SAM/SYSTEM fuera de
         # System32\config no la hace nadie legítimo. El respaldo
         # RegBack viene apagado desde Windows 10 1803 (Microsoft
@@ -2732,12 +3168,12 @@ academy:
         # donde alguien lo activó.
         - snippet:
             - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SAM · 4MB'
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
             - 'Sysmon 11 · file created: C:\Temp\SAM · 4MB'
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
-            - "Sysmon 3 · sesión de red abierta · ok"
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
+            - "Sysmon 3 · sesión de red abierta"
             - 'Sysmon 11 · file created: C:\ProgramData\app\cache.bin · 4MB'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
           suspicious: [2]
           teach: |
             En un equipo con el respaldo del registro activado,
@@ -2761,13 +3197,14 @@ academy:
           # activado; el de Temp es el mismo sin lugar.
           adv_snippet:
             - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SAM · 4MB'
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
             - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SYSTEM · 8MB'
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
             - 'Sysmon 11 · file created: C:\Temp\SAM · 4MB'
-            - "Sysmon 3 · sesión de red abierta · ok"
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
+            - "Sysmon 3 · sesión de red abierta"
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
           adv_suspicious: [4]
+          adv_concept: "El SAM guarda los `hashes` de las cuentas — por eso se lo llevan"
           adv_teach: |
             RegBack trae SAM (4MB) y SYSTEM (8MB) en su carpeta de
             respaldo: las copias del respaldo del registro (cuando
@@ -2777,18 +3214,25 @@ academy:
             respaldo activo, la hay): es el DESTINO. Temp no es donde
             Windows respalda nada.
 
+            Concepto nuevo: qué hay adentro. El SAM tiene los hashes
+            de las cuentas locales y el SYSTEM la clave con la que
+            se cifran: juntos permiten crackear las contraseñas sin
+            tocar el equipo de nuevo. Por eso el atacante se lleva
+            los dos — y por eso una copia de esos archivos fuera de
+            `System32\config` no es respaldo, es robo.
+
         # Unidad nueva (ola 5, H40): el nombre NO habla —
         # `updater.exe` suena a actualización y hay hasta un
         # `update.exe` legítimo en la lista; la pista está en otro
         # campo (permiso y ruta), no en el nombre del proceso.
         - snippet:
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
-            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410'
             - 'Sysmon 10 · C:\Users\Public\updater.exe → lsass.exe · GrantedAccess 0x1fffff'
-            - "Sysmon 3 · sesión de red abierta · ok"
+            - "Sysmon 3 · sesión de red abierta"
             - 'Sysmon 11 · file created: C:\Windows\Temp\actualizacion.tmp · 2KB'
-            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado · ok'
+            - 'Sysmon 1 · C:\Windows\System32\cmd.exe · creado'
           suspicious: [3]
           teach: |
             `updater.exe` suena a actualización y hay hasta un
@@ -2808,14 +3252,15 @@ academy:
           # Avanzado: el nombre inocente corre desde una ruta de la
           # casa — ahí la ruta no decide; decide el permiso.
           adv_snippet:
-            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000 · ok'
-            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado · ok'
-            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410 · ok'
-            - 'Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410 · ok'
+            - 'Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000'
+            - 'Sysmon 1 · C:\Program Files\editor\update.exe · creado'
+            - 'Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410'
+            - 'Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410'
             - 'Sysmon 10 · C:\Program Files\WinUpd\updater.exe → lsass.exe · GrantedAccess 0x1fffff'
-            - "Sysmon 3 · sesión de red abierta · ok"
+            - "Sysmon 3 · sesión de red abierta"
             - 'Sysmon 11 · file created: C:\Windows\Temp\actualizacion.tmp · 2KB'
           adv_suspicious: [4]
+          adv_concept: "Principio de `mínimo privilegio`: el exceso delata al updater"
           adv_teach: |
             Acá el sospechoso corre desde `C:\Program Files`, la ruta
             de la casa: la ruta ya no decide. Los lectores conocidos
@@ -2824,3 +3269,10 @@ academy:
             `updater.exe` pide `0x1fffff`: TODOS los permisos, que
             nadie legítimo necesita para actualizarse. La pista se
             movió: ni nombre ni ruta — queda el PERMISO.
+
+            Concepto nuevo: mínimo privilegio. Un actualizador sólo
+            necesita escribir en su carpeta; pedirle todos los
+            permisos sobre lsass es pedir de más — el exceso en sí
+            es la señal, aunque la ruta parezca de la casa. Si un
+            proceso pide más de lo que su trabajo requiere, está
+            pidiendo para otra cosa.

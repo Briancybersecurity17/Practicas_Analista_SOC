@@ -1606,6 +1606,10 @@ def api_training_step(payload):
         return {"ok": True, "kind": "card",
                 "card": {"id": card["id"], "title": card["title"],
                          "body": card["body"].strip(),
+                         # "Para saber más" colapsable (A-32): el texto que
+                         # mdBlock NO puede recibir como HTML — el
+                         # <details> lo arma renderCard.
+                         "more": (card.get("more") or "").strip(),
                          "takeaway": card.get("takeaway", "")},
                 "state": prog.card_state(step_id)}
 

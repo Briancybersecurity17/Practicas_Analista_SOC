@@ -333,22 +333,15 @@ cards:
       evento, como `Sysmon:DnsQuery`). Es la diferencia que más errores de
       conteo causa.
 
-      Y tres tablas más, para **Kerberos** (con lo que Windows comprueba
-      quién sos en la red de la empresa) y M365. Un **ticket** es el
-      comprobante que te dan al autenticarte, como la pulsera de un
-      festival. Estas viven en Sentinel, no en Defender:
+      Las tres tablas de identidad y cloud no viven acá: se usan recién
+      en el bloque siguiente, donde están explicadas.
 
-      | Qué pasó | KQL (Sentinel / Log Analytics) | SPL (Splunk) |
-      |---|---|---|
-      | Se pidió un ticket de Kerberos (4768/4769) | `SecurityEvent` | `XmlWinEventLog:Security` |
-      | Alguien inició sesión en Entra ID | `AADNonInteractiveUserSignInLogs` | `azure:monitor:aad` |
-      | Se hizo una operación de buzón (Exchange) | `OfficeActivity` | `o365:management:activity` |
-
+    more: |
       Ojo: un Splunk real suele tener un solo sourcetype para Sysmon y
       distingue el tipo por `EventCode` (1=proceso, 3=red, 11=archivo,
       13=registro, 22=DNS): preguntá cómo está indexado. Los campos están
       en ◆ Referencias → Windows → Sysmon.
-    takeaway: Cinco tablas de endpoint y tres de identidad/cloud. DNS no tiene tabla propia en Defender; las columnas de todas, en ◆ Referencias → Campos del lab.
+    takeaway: Cinco tablas de endpoint. DNS no tiene tabla propia en Defender; las de identidad/cloud, en el bloque siguiente. Las columnas de todas, en ◆ Referencias → Campos del lab.
 
   - id: C-evento
     title: Anatomía de un evento
@@ -702,6 +695,18 @@ cards:
       pipe al principio: el filtro va en la misma línea que la búsqueda
       (`index=endpoint sourcetype="Sysmon:ProcessCreate" ⟨campo⟩="PC-VENTAS-01"`)
       y los pasos siguientes sí se encadenan con `|`.
+
+      No todas las preguntas van a las mismas tablas. Para **Kerberos**
+      (con lo que Windows comprueba quién sos en la red de la empresa)
+      y para M365 hay tres propias, y viven en Sentinel, no en Defender.
+      Un **ticket** es el comprobante que te dan al autenticarte, como
+      la pulsera de un festival:
+
+      | Qué pasó | KQL (Sentinel / Log Analytics) | SPL (Splunk) |
+      |---|---|---|
+      | Se pidió un ticket de Kerberos (4768/4769) | `SecurityEvent` | `XmlWinEventLog:Security` |
+      | Alguien inició sesión en Entra ID | `AADNonInteractiveUserSignInLogs` | `azure:monitor:aad` |
+      | Se hizo una operación de buzón (Exchange) | `OfficeActivity` | `o365:management:activity` |
 
       La primera línea es siempre la tabla. Preguntarle a la tabla equivocada
       no es "no encontrar nada sospechoso": es mirar el lugar equivocado.

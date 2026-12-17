@@ -2045,6 +2045,28 @@ pre.md-pre code {
   border-radius: 0;
 }
 
+/* "Para saber más" colapsable (A-32): el cuerpo de la ficha se lee entero
+   en 30 segundos y el detalle queda a un click. El <details> lo genera
+   renderCard con el campo `more` del YAML — como texto, nunca como HTML
+   (mdBlock escapa `<`/`>`, y ese contrato anti-XSS no se toca). */
+.md-more {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft, #1d242e);
+}
+.md-more summary {
+  cursor: pointer;
+  font: 700 10px/1.6 var(--mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.md-more summary:focus-visible {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 2px;
+}
+.md-more p { margin: 8px 0 12px; }
+
 /* Lo que hay que llevarse de la ficha, destacado. Si solo se lee esto, la
    ficha igual cumplió. */
 .tr-takeaway {
@@ -4213,6 +4235,19 @@ pre.md-pre code {
 }
 .ref-tab-n { opacity: .55; font-weight: 500; margin-left: 6px; }
 .ref-tab-panel[hidden] { display: none; }
+
+/* El "para qué es" de la pestaña (kql.yaml `table_docs`): una línea al
+   tope del panel, antes de las fuentes y la tabla — sirve para elegir la
+   tabla sin abrirla (en T1-16 no se distinguía SigninLogs de
+   AADNonInteractiveUserSignInLogs). Mismo lenguaje que `.lab-src`. */
+.ref-tab-desc {
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  background: var(--bg-input, #0a0e14);
+  border-left: 2px solid var(--accent, #4da3ff);
+  color: var(--fg, #d6dde6);
+  font: 500 12.5px/1.55 var(--sans, sans-serif);
+}
 
 /* Vista de UN sistema operativo (grilla+detalle, con su botón de volver
    al picker) — contenedor simple, sin `display` propio, así `[hidden]`

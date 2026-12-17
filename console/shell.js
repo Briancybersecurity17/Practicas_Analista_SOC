@@ -2040,7 +2040,10 @@ function examResultado(st) {
     }
     if (q.why) fila.append(node("p", "exam-item-why", q.why));
     // A-38: qué fichas repasar, por TÍTULO (el id interno no dice nada).
-    if ((q.review || []).length) {
+    // Sólo si FALLÓ: el que acertó no tiene nada que repasar, y el
+    // mensaje al lado de un ítem bien respondido se lee como una falla
+    // (Brian, ola 5: le salió en un examen de orientación ya rendido).
+    if (!q.ok && (q.review || []).length) {
       fila.append(node("p", "exam-item-why exam-item-review",
         `Repasá: ${q.review.map((t) => `«${t}»`).join(" · ")}`));
     }
@@ -2244,6 +2247,15 @@ function goNextStep() {
     window.SOCConsole.toast("Llegaste al final del camino construido.");
     return;
   }
+  // Gate A: "Siguiente" cruza de bloque, y el bloque de al lado puede estar
+  // encadenado al examen del actual (T1-18 → C-agregar). El mapa ya lo
+  // rechazaba en el encabezado con el MOTIVO; el botón tenía que decir lo
+  // mismo, o el gate era salteable con un click (bug de Brian 2026-12-17).
+  const b = ((SH.path || {}).blocks || []).find((x) => x.id === n.block);
+  if (b && b.locked) {
+    window.SOCConsole.toast(b.reason || "Bloque encadenado", true);
+    return;
+  }
   openStep(n.kind, n.id, n.block);
 }
 
@@ -2254,8 +2266,13 @@ function labelNext(btn) {
   if (!n) { btn.hidden = true; return; }
   const meta = KINDS[n.kind] || { label: n.kind };
   btn.hidden = false;
-  btn.textContent = `Siguiente: ${n.id} · ${meta.label} ▸`;
-  btn.title = n.title || "";
+  // Si lo que viene está encadenado al examen del bloque actual, el botón
+  // lo dice ANTES del click (🔒 + el motivo en el tooltip): el gate no se
+  // entera recién cuando el toast lo frena.
+  const b = ((SH.path || {}).blocks || []).find((x) => x.id === n.block);
+  const lock = b && b.locked ? "🔒 " : "";
+  btn.textContent = `${lock}Siguiente: ${n.id} · ${meta.label} ▸`;
+  btn.title = b && b.locked ? (b.reason || "Bloque encadenado") : (n.title || "");
 }
 
 /* ── Paso tipo ficha: lectura de 30 segundos ─────────────────────────── */
@@ -2266,7 +2283,13 @@ function renderCard(r) {
 
   q("#tr-doc-id").textContent = c.id;
   q("#tr-doc-title").textContent = c.title;
-  q("#tr-doc-body").innerHTML = mdBlock(c.body);
+  // "Para saber más" colapsable (A-32): el cuerpo se lee entero en 30
+  // segundos y el detalle queda a un click. NO se pide markdown con
+  // `<details>` adentro: mdBlock escapa `<`/`>` (contrato anti-XSS) y
+  // bien — el `<details>` lo genera este archivo, del YAML sale texto.
+  q("#tr-doc-body").innerHTML = mdBlock(c.body)
+    + (c.more ? '<details class="md-more"><summary>Para saber más</summary>'
+      + mdBlock(c.more) + "</details>" : "");
 
   const take = q("#tr-doc-takeaway");
   if (c.takeaway) {
@@ -4484,9 +4507,10 @@ function buildCarousel(items, title) {
  * están siempre a la vista, sin un nivel de ida y vuelta para elegir una
  * de tres.
  *
- * items: [{ label, count?, panel }] — `count` (si existe) se muestra en la
- * pestaña como el "13" de "Event IDs 13"; `panel` es el bloque que se
- * muestra/oculta. El primer ítem queda activo.
+ * items: [{ label, count?, title?, panel }] — `count` (si existe) se muestra en la
+ * pestaña como el "13" de "Event IDs 13"; `title` (si existe) va como
+ * tooltip de la pestaña (el "para qué es" de Campos del lab); `panel` es
+ * el bloque que se muestra/oculta. El primer ítem queda activo.
  *
  * Al cambiar de pestaña se resetea la sección de Event IDs si estaba en
  * detalle (`.reset()` que `buildEventsSection` cuelga de su wrap): un
@@ -4503,6 +4527,9 @@ function buildTabs(items) {
     tab.setAttribute("role", "tab");
     tab.append(document.createTextNode(it.label));
     if (it.count != null) tab.append(node("span", "ref-tab-n", String(it.count)));
+    // `title` = el "para qué es" (Campos del lab): el tooltip deja
+    // elegir la tabla sin tener que abrirla una por una.
+    if (it.title) tab.title = it.title;
     tab.addEventListener("click", () => select(i));
     bar.append(tab);
     return tab;
@@ -4573,6 +4600,14 @@ function buildFieldsSection(doc) {
     const panel = node("div", "ref-tab-panel");
     panel.hidden = true;
 
+    // El "para qué es" de la pestaña (kql.yaml `table_docs`): elegir la
+    // tabla sin tener que abrirla. En T1-16 no se distinguía SigninLogs
+    // de AADNonInteractiveUserSignInLogs — las dos traen
+    // UserPrincipalName, y hasta acá no había una frase que las separe.
+    if (t.desc) {
+      panel.append(node("p", "ref-tab-desc", t.desc));
+    }
+
     // Una línea por tipo que vive en esta tabla: base SPL + lo que la
     // distingue de las demás (event id, filtro KQL, sourcetype Linux).
     for (const s of t.sources) {
@@ -4616,7 +4651,7 @@ function buildFieldsSection(doc) {
     tbl.append(body);
     panel.append(tbl);
 
-    return { label: t.kql, count: t.rows.length, panel };
+    return { label: t.kql, count: t.rows.length, title: t.desc, panel };
   });
 
   // Los paneles se crean arriba pero hay que INSERTARLOS: `buildTabs`

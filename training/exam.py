@@ -103,7 +103,10 @@ def fichas():
                 salida[c["id"]] = {
                     "title": c.get("title") or c["id"],
                     "block": b["id"],
+                    # `more` = "Para saber más" colapsable (A-32): es parte
+                    # de lo que la ficha enseña, aunque esté a un click.
                     "text": (c.get("body") or "") + "\n"
+                            + (c.get("more") or "") + "\n"
                             + (c.get("takeaway") or ""),
                 }
     return salida
