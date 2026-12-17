@@ -416,7 +416,7 @@ exams:
 
     - id: E1-09
       type: text
-      task: "¿Qué diferencia hay entre `where` y `project`, y qué puede salir mal si los usás en el orden equivocado?"
+      task: "¿Qué diferencia hay entre `where` y `project`, qué puede salir mal si los usás en el orden equivocado y cómo se evita?"
       keywords:
         - ["filtra", "filas", "fila ", "cumplen", "condicion", "se queda con las que"]
         - ["columna", "campos", "elige", "se queda solo con", "descarta columnas"]
@@ -798,7 +798,7 @@ exams:
 
     - id: E3-09
       type: text
-      task: "¿Qué pregunta resuelve un pivote que un filtro sólo no resuelve?"
+      task: "¿Qué preguntas resuelve un pivote que un filtro sólo no resuelve?"
       keywords:
         - ["dos fuentes", "dos tablas", "dos lados", "correlacion", "unir", "join", "cruzar", "relacionar", "mas de una tabla"]
         - ["alrededor", "que mas paso", "mas alla", "contexto", "antes y despues", "otros eventos", "relacionado"]
@@ -988,7 +988,7 @@ exams:
 
     - id: E4-09
       type: text
-      task: "¿Qué tenés que poder mostrar para que lo que escribís sea evidencia y no inferencia?"
+      task: "¿Qué tenés que poder mostrar para que lo que escribís sea evidencia y no inferencia? ¿Y si igual escribís algo inferido, cómo lo presentás?"
       keywords:
         - ["fila", "registro", "log", "evento", "dato"]
         - ["query", "consulta", "reproduc", "captura", "resultado", "senalar"]
@@ -1197,7 +1197,7 @@ exams:
 
     - id: E5-10
       type: text
-      task: "Contá cómo documentarías la decisión de una simulación: qué elegiste, qué descartaste y por qué."
+      task: "Contá cómo documentarías la decisión de una simulación: qué elegiste, qué descartaste, por qué y en qué secuencia los pusiste."
       keywords:
         - ["seleccion", "cuatro pasos", "los 4", "pasos que", "marque", "tome"]
         - ["sobr", "irrelevant", "tardio", "no aportan", "los otros", "descarte", "dejé afuera"]
