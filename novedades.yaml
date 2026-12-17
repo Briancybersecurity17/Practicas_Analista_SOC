@@ -62,3 +62,7 @@ entradas:
       - "Cada ejercicio avanzado de las 53 unidades enseña un concepto nuevo que el material junior no muestra."
       - "Las tablas del laboratorio explican para qué sirve cada columna, y en low & slow ahora se ven las doce subidas de 2MB una por una para contarlas."
       - "El drill de la terminal te explica la escala de precisión y qué cuesta el error en las dos direcciones; el caso de escalado suma una historia ambigua y un drill que te manda a verificar antes de concluir."
+  - version: 11
+    fecha: "2026-12-17"
+    notas:
+      - "Al entregar un examen ya no se revelan las respuestas de las preguntas que quedaron sin responder: la corrección es sólo de lo que intentaste."
