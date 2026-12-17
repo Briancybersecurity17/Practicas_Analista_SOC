@@ -1998,8 +1998,13 @@ function examResultado(st) {
       const tuyo = (q.your === null || q.your === undefined)
         ? "sin responder" : (ops[q.your] !== undefined ? ops[q.your] : q.your);
       fila.append(node("p", "exam-item-your", `tu respuesta: ${tuyo}`));
-      fila.append(node("p", "exam-item-model",
-        `respuesta modelo: ${ops[q.model] !== undefined ? ops[q.model] : q.model}`));
+      // Anti-fuga (ola 5): lo no intentado llega con model vacío y la
+      // línea no se pinta. Es contra "" y no con truthiness: el índice
+      // 0 es una respuesta válida.
+      if (q.model !== "" && q.model !== null && q.model !== undefined) {
+        fila.append(node("p", "exam-item-model",
+          `respuesta modelo: ${ops[q.model] !== undefined ? ops[q.model] : q.model}`));
+      }
     } else if (q.type === "query") {
       fila.append(node("pre", "exam-item-code", q.your || "(sin responder)"));
       for (const p of (q.problems || [])) {

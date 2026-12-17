@@ -422,7 +422,33 @@ def _corrige(q, value, engine):
         item.update(your=value, model="", ok=False,
                     problems=[f"tipo de pregunta desconocido: {tipo!r}"])
 
+    # Anti-fuga (Brian, ola 5): entregar con una pregunta respondida no
+    # puede regalar las otras nueve. La corrección completa es de lo que
+    # se RENDIÓ (spec §6); un ítem sin responder sólo tiene que decir
+    # eso. El `why` explica la respuesta, las fichas `review` pueden
+    # nombrarla y las pistas `missing` son casi la respuesta: no salen
+    # sin intento. El `problems` del vacío ("No escribiste ninguna
+    # query") sí queda: no delata nada y explica el sin responder.
+    if not _intento(value):
+        item["why"] = ""
+        item["model"] = ""
+        item["review"] = []
+        item.pop("missing", None)
+
     return item
+
+
+def _intento(value):
+    """¿El alumno escribió algo? Ausente o vacío = sin intento.
+
+    El índice 0 de una opción múltiple es un intento (por eso no se
+    mira el truthiness: `0` es respuesta, `""` no).
+    """
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return value.strip() != ""
+    return True
 
 
 def _titulos(ids):
