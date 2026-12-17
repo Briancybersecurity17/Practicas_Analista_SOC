@@ -70,3 +70,7 @@ entradas:
     fecha: "2026-12-17"
     notas:
       - "La pregunta sobre el orden de los pasos del examen ahora pide también cómo se evita el problema, y un ejemplo contado con otras palabras ya se reconoce como correcto."
+  - version: 13
+    fecha: "2026-12-17"
+    notas:
+      - "Los enunciados de cuatro preguntas de escritura libre del examen (diferencia entre where y project, pivote, evidencia e inferencia, y documentar una simulación) ahora piden exactamente lo que la corrección evalúa."
