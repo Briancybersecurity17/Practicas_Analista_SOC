@@ -122,7 +122,11 @@ servir a otros:
   SPL investigando, no solo leyendo;
 - y a quien **arranca de cero**: el camino de entrenamiento empieza por lo
   básico y la app te da la query completa explicada hasta que ya no la
-  necesitás.
+  necesitás. Eso sí, con honestidad: **esto no reemplaza un curso inicial
+  de redes**. Si nunca tocaste redes, conviene primero hacer el de Cisco
+  NetAcad *(Path de analista jr de ciberseguridad)*, que explica bien lo
+  básico — qué es una IP, un puerto, cómo viaja un paquete — cosas que acá
+  no se enseñan: el proyecto arranca ya en el análisis.
 
 Cuesta prácticamente nada: corre en una notebook humilde o en un celular,
 sin internet, sin cuentas y sin pagar ningún servicio. La idea es dar una
@@ -163,7 +167,7 @@ no adelantarte la respuesta.
 Y en criollo, qué es cada uno:
 
 | Caso | De qué se trata |
-|---|---|---|
+|---|---|
 | **SC-001 — Macro de Office a C2** | Alguien abre un archivo de Word y desde ahí el atacante toma control de la máquina (C2 = el servidor desde donde manda órdenes). |
 | **SC-002 — Web shell en Linux** | Un servidor web queda con una puerta trasera escondida en un archivo. |
 | **SC-003 — Kerberoasting** | Un atacante le saca contraseñas a Kerberos (el sistema de credenciales de Windows) pidiendo tickets de a montón. |
@@ -503,7 +507,14 @@ peor que no haberlo hecho — porque no vas a volver a revisarlo.
 
 ## Tu profesor de IA
 
-El botón **Profesor** (arriba a la derecha, en la consola) abre un chat
+> **Está en fase de pruebas.** Todavía no lo tenemos 100% testeado: si
+> algo falla o se ve raro, avisame (el contacto está en *Estado del
+> proyecto*, más abajo).
+
+El botón **Profesor** está **sólo en la pantalla de análisis, es decir
+cuando abriste una alerta y estás investigando** (arriba a la derecha).
+No aparece en el menú principal ni en el entrenamiento: el profesor está
+pensado para darte una mano mientras trabajás en un caso. Abre un chat
 con un profesor que conoce el material del lab:
 
 - **El material a mano para responder**: 63 documentos en 6 categorías —
@@ -592,6 +603,12 @@ usa el proyecto.
 
 **En camino:** la campaña (arriba), el modo tiempo real y CTI, todos para
 jugar desde la app.
+
+**El proyecto está en fase de pruebas.** Si lo probás y encontrás un
+error —o tenés una idea para mejorar la experiencia de aprendizaje—
+todas son bienvenidas, porque enriquecen el material para todos.
+Podés escribirme por Instagram: **[@bra_hcklng](https://instagram.com/bra_hcklng)**
+o por **[LinkedIn](https://www.linkedin.com/in/brian-almada)**.
 
 ---
 

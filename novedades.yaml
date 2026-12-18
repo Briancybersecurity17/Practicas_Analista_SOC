@@ -85,3 +85,10 @@ entradas:
       - "Cada término técnico (SOC, SIEM, EDR, triage…) se explica con palabras simples la primera vez que aparece, y los seis casos explican de qué se trata cada uno."
       - "La campaña, donde el adversario reacciona a lo que contuviste, aparece como «próximamente en la app» con la idea de cómo se va a jugar."
       - "Queda aclarado que para jugar no necesitás API keys: la única que las usa es opcional, el Profesor de IA."
+  - version: 16
+    fecha: "2026-12-18"
+    notas:
+      - "La tabla de los seis casos ahora se muestra como tabla (antes salía todo pegado en una línea)."
+      - "Si nunca tocaste redes, conviene primero hacer el curso de Cisco NetAcad (Path de analista jr de ciberseguridad): acá lo básico de redes no se enseña."
+      - "El Profesor de IA se marca en fase de pruebas y aclara que sólo aparece cuando estás investigando una alerta."
+      - "El proyecto se marca en fase de pruebas y suma el contacto de Instagram y LinkedIn para reportar errores o ideas de mejora."
