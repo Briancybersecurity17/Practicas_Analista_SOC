@@ -78,3 +78,10 @@ entradas:
     fecha: "2026-12-18"
     notas:
       - "En la pregunta de la diferencia entre where y project, decir cómo se evita el problema con otras palabras (por ejemplo «el where antes que el project») ya cuenta como respuesta correcta."
+  - version: 15
+    fecha: "2026-12-18"
+    notas:
+      - "La guía del proyecto se reescribió pensada en vos: ahora dice que todo se juega desde la app (en la PC o en el celular) y que la terminal sólo sirve para arrancarla."
+      - "Cada término técnico (SOC, SIEM, EDR, triage…) se explica con palabras simples la primera vez que aparece, y los seis casos explican de qué se trata cada uno."
+      - "La campaña, donde el adversario reacciona a lo que contuviste, aparece como «próximamente en la app» con la idea de cómo se va a jugar."
+      - "Queda aclarado que para jugar no necesitás API keys: la única que las usa es opcional, el Profesor de IA."

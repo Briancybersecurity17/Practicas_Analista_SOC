@@ -1,52 +1,40 @@
-# Simulador de entrenamiento SOC (L1 → L2)
+# Simulador de entrenamiento SOC (de L1 a L2)
 
-Entorno de entrenamiento donde actuás como analista de un SOC real: recibís
-alertas de un adversario simulado coherente, investigás escribiendo queries
-reales de SIEM (KQL o SPL), decidís contención y escalado, y te evalúan contra
-una rúbrica explícita de nivel L2.
+Este es un simulador para practicar el trabajo de analista de seguridad
+(SOC): recibís alertas, investigás escribiendo queries reales de SIEM (KQL
+o SPL), decidís si contenés o escalás, y te evalúan contra una rúbrica
+explícita de nivel L2.
 
-No es un curso ni un quiz. Es un simulador con consecuencias.
+**No es un curso ni un quiz. Es una práctica con consecuencias:** si te
+quedás corto en el alcance, el caso no queda cerrado de verdad.
 
-## Por qué existe
+Palabras que van a aparecer mucho, por si arrancás de cero:
 
-Hoy sobran recursos para aprender a atacar y faltan para practicar la
-defensa. Y montar un laboratorio de Blue Team de verdad (SIEM, endpoints,
-una organización con alertas) suele ser caro, y para mucha gente
-directamente inaccesible.
-
-Empecé este proyecto para entrenarme y conseguir mi primera oportunidad como
-analista SOC. En el camino se convirtió en algo que también le puede servir
-a otros:
-
-- a quien ya estudió ciberseguridad y necesita **practicar el lado
-  defensivo** con casos que se parezcan al trabajo real;
-- a quien quiere **entrar como analista SOC** y necesita aprender KQL o SPL
-  investigando, no solo leyendo;
-- y a quien **arranca de cero**: el camino de entrenamiento empieza por lo
-  básico y la consola te da la query completa explicada hasta que ya no la
-  necesitás.
-
-Cuesta prácticamente nada: corre en una notebook humilde o en un celular,
-sin internet, sin cuentas y sin pagar ningún servicio. La idea es dar una
-mano a todos por igual.
-
-## Stack
-
-- **Python 3** (probado con 3.11): el servidor es stdlib pura
-  (`http.server`), sin frameworks web. **Única dependencia: PyYAML**
-  (`pip install pyyaml`).
-- **Motor de queries propio** — lexer y parsers KQL y SPL hechos para
-  este proyecto (`engine/query/`): no necesita ningún SIEM real.
-- **Consola web en HTML/CSS/JS vanilla** — sin frameworks ni build step;
-  se sirve desde el mismo servidor Python.
-- **Three.js vendorizado** para el edificio 3D de la Organización ACME
-  (`assets/`), sin CDN.
-- **Cero servicios externos**: sin internet, sin cuentas y sin API keys
-  para arrancar — todo son archivos YAML locales.
+- **SOC** = el equipo de seguridad que mira alertas las 24 horas. Vos sos
+  el analista de ese equipo.
+- **SIEM** = el sistema donde se juntan todos los logs de la empresa y
+  donde preguntás cosas con queries (consultas). KQL es el lenguaje de
+  Microsoft Sentinel/Defender; SPL es el de Splunk. Elegís el que quieras
+  y podés cambiar después.
+- **Nivel L1 y L2** = los dos niveles de exigencia. **L1** es básico:
+  *"¿es malicioso esto?"*. **L2** es el de verdad: *"¿cuál es el alcance
+  de este ataque y cómo lo cierro?"* — ahí hay que pivotear, correlacionar
+  y decidir.
 
 ---
 
-## Empezar en la PC (paso a paso)
+## Cómo se juega
+
+**Todo se juega desde la app.** La app corre en el navegador de tu PC y
+también en tu celular, instalada como una app más. Ahí mirás alertas,
+escribís queries, contestás, te evalúan: todo con toques y teclado.
+
+**La terminal sirve para una sola cosa: arrancar la app.** Después no la
+necesitás para jugar. (Si te interesa el código, casi todas las
+herramientas tienen además su versión de terminal, pero no hace falta
+usarlas para jugar.)
+
+### Instalar en la PC (una vez)
 
 Pensado para Windows; en Linux o Mac los pasos son los mismos con la
 terminal de tu sistema.
@@ -78,27 +66,28 @@ terminal de tu sistema.
    pip install pyyaml
    ```
 
-6. **Arrancá la consola:**
+6. **Arrancá la app:**
 
    ```bash
    python console/server.py
    ```
 
    Cuando aparezca `http://127.0.0.1:8099`, abrí esa dirección en tu
-   navegador. Dejá la ventana negra abierta mientras jugás: si la cerrás,
-   se cierra la consola. Para apagarla, `Ctrl+C` en esa ventana.
+   navegador y **ahí jugás**: todo el resto se hace con clicks adentro de
+   la app. Dejá la ventana negra abierta mientras jugás: es el motor de
+   la app, si la cerrás se apaga. Para apagarla, `Ctrl+C` en esa ventana.
 
 **Las veces siguientes:** abrí una terminal dentro de la carpeta
-`Practicas_Analista_SOC` (paso 3) y repetí solo el paso 6.
+`Practicas_Analista_SOC` (paso 3), repetí solo el paso 6 y listo.
 
 > ¿Bajaste el proyecto con el botón verde **Code → Download ZIP** en vez de
 > Git? También anda (descomprimilo y seguí desde el paso 3, dentro de la
 > carpeta descomprimida), pero esa copia **no se actualiza desde la app**:
 > para tener la versión nueva hay que volver a bajarla.
 
-## En Android
+### En el celular
 
-La consola también corre en un teléfono o tablet (Termux + Chrome, sin
+La app también corre en un teléfono o tablet (Termux + Chrome, sin
 internet), instalada como una app más y en pantalla completa: guía paso a
 paso, pensada para quien nunca usó una terminal, en [ANDROID.md](ANDROID.md).
 
@@ -106,71 +95,87 @@ paso, pensada para quien nunca usó una terminal, en [ANDROID.md](ANDROID.md).
 actualizás con un toque en «Actualizar», sin abrir la terminal (con
 `git pull` en la carpeta del proyecto también funciona).
 
----
+### ¿Necesito API keys o internet?
 
-## Estado
+**No.** El simulador arranca y se juega completo sin internet, sin cuentas
+y sin pagar nada: todo son archivos locales.
 
-**El simulador ya se juega.** Hay 6 escenarios completos e investigables
-(SC-001 a SC-006), además del camino de entrenamiento y la Organización
-ACME.
-
-| Fase | Entregable | Estado |
-|---|---|:---:|
-| 0 | Schema de eventos, mapeos KQL+SPL, config del lab, frontera de aislamiento | ✅ 51/51 |
-| 1 | Motor de queries (parser KQL/SPL) + filtro de salida | ✅ 100/100 |
-| 1.5 | Pista de herramientas T0/T1/T2 con andamiaje | ✅ 62/62 |
-| 2 | **SC-001 jugable end-to-end** (+ SC-002, SC-003, SC-004, SC-005, SC-006) | ✅ 364/364 |
-| 2.5 | Evaluador (subagente) + rúbrica L2 de 8 dimensiones | ✅ 52/52 |
-| 3.5 | Matriz de acción en modo drill | ✅ 42/42 |
-| 3.7 | Escalado a IR: decisión + paquete de handoff | ✅ 48/48 |
-| 4 | Modo campaña: lo que no contenés vuelve | ✅ 32/32 |
-| 5 | Corpus benigno + ciclo Sigma (escribir→probar→endurecer) | ✅ 61/61 |
-| 6+9 | **Consola SOC**: cola, editor, pivoteo, timeline, matriz, regla, informe | ✅ 161/161 |
-| 7 | Puente escenario↔herramienta: el error te manda al ejercicio | ✅ 91/91 |
-| 8 | Progreso, huecos recurrentes y sesgo de generación | ✅ 82/82 |
-| 10 | Tiempo real simulado + de CTI a control | ✅ 76/76 |
-| 11 | Simulacro de entrevista técnica | ✅ 97/97 |
-
-> La tabla cubre la SPEC v1. Las rondas siguientes (app, Organización
-> ACME, exámenes de entrenamiento) también están entregadas y jugables.
+La **única** cosa que usa API keys es opcional: el **Profesor de IA**
+(ver más abajo). Si no lo usás, no necesitás ninguna key.
 
 ---
 
-## Jugar un incidente
+## Por qué existe
 
-Requisitos: **Python 3** y **PyYAML** (`pip install pyyaml`). Nada más —
-sin internet, sin cuentas, sin API keys.
+Hoy sobran recursos para aprender a atacar y faltan para practicar la
+defensa. Y montar un laboratorio de Blue Team de verdad (SIEM, endpoints,
+una organización con alertas) suele ser caro, y para mucha gente
+directamente inaccesible.
 
-En la consola, que es como se parece a un SOC:
+Empecé este proyecto para entrenarme y conseguir mi primera oportunidad
+como analista SOC. En el camino se convirtió en algo que también le puede
+servir a otros:
 
-```bash
-python console/server.py          # → http://127.0.0.1:8099
-```
+- a quien ya estudió ciberseguridad y necesita **practicar el lado
+  defensivo** con casos que se parezcan al trabajo real;
+- a quien quiere **entrar como analista SOC** y necesita aprender KQL o
+  SPL investigando, no solo leyendo;
+- y a quien **arranca de cero**: el camino de entrenamiento empieza por lo
+  básico y la app te da la query completa explicada hasta que ya no la
+  necesitás.
 
-O en la terminal, que hace exactamente lo mismo:
+Cuesta prácticamente nada: corre en una notebook humilde o en un celular,
+sin internet, sin cuentas y sin pagar ningún servicio. La idea es dar una
+mano a todos por igual.
 
-```bash
-python play.py                              # la alerta
-python play.py -q "DeviceProcessEvents | where ..."
-python play.py --hint                       # pista (no baja la nota)
-python play.py --history                    # tus queries
-python play.py --report                     # plantilla de informe
-python close.py                             # auto-evaluación y cierre
-```
+---
 
-Las dos comparten la misma sesión: podés empezar en una y seguir en la otra.
+## Qué hay adentro de la app
 
-Y después le pedís a Claude: **"cerrá SC-001 y evaluame"**.
+El menú principal tiene esto:
 
-Hay **seis escenarios jugables**: SC-001 (macro de Office a C2),
-SC-002 (web shell en Linux), SC-003 (Kerberoasting), SC-004 (AiTM →
-BEC en M365), SC-005 (spyware dirigido) y SC-006 (SSRF → ransomware).
+| En el menú | Qué es |
+|---|---|
+| **01 · Entrenamiento** | Empezás desde cero: qué es una query, cómo se filtra, cómo se pivotea. 40 ejercicios con ayuda que baja a medida que aprendés. |
+| **02 · Analizar alertas** | Los casos: un incidente real (ficticio) con telemetría, para investigar y cerrar con informe. |
+| **03 · Aprende a detectar ataques** | Fichas de ataques reales con práctica guiada, para armar criterio de detección. |
+| **04 · Organización ACME** | La empresa entera sin caso puntual: dispositivos, logs, intel y correo, para jugar con las herramientas. |
+| **06 · Entrevista técnica** | Un simulacro: alerta en pantalla, contestás sin editar y se evalúa cómo la comunicaste. |
+| **05 · Opciones** | Tu progreso, transferirlo entre PC y celular, y las API keys del profesor. |
+| **Profesor** (arriba a la derecha) | Un chat con un profesor IA que conoce el material y no pone nota. |
+
+Y adentro de cada caso tenés las pestañas **Caso · Investigar · Matriz
+acción · Regla · Informe**.
+
+---
+
+## Los 6 casos jugables
+
+Hay **seis escenarios completos**, del SC-001 al SC-006. Cada uno arranca
+con una alerta en tu cola y termina con un informe cerrado.
+
+**Están basados en hechos reales:** cada uno se modeló sobre informes de
+incidentes publicados por investigadores de verdad (The DFIR Report,
+SensePost, Unit 42 de Palo Alto, Microsoft, MITRE ATT&CK — el catálogo
+público de técnicas de ataque). Las fuentes exactas no se citan acá para
+no adelantarte la respuesta.
+
+Y en criollo, qué es cada uno:
+
+| Caso | De qué se trata |
+|---|---|---|
+| **SC-001 — Macro de Office a C2** | Alguien abre un archivo de Word y desde ahí el atacante toma control de la máquina (C2 = el servidor desde donde manda órdenes). |
+| **SC-002 — Web shell en Linux** | Un servidor web queda con una puerta trasera escondida en un archivo. |
+| **SC-003 — Kerberoasting** | Un atacante le saca contraseñas a Kerberos (el sistema de credenciales de Windows) pidiendo tickets de a montón. |
+| **SC-004 — AiTM → BEC en Microsoft 365** | Te roban la sesión de correo (AiTM = el atacante se mete en medio del login) y después usan tu cuenta para timpear a la empresa. |
+| **SC-005 — Spyware dirigido** | Malware espía apuntado a una persona o empresa en particular. |
+| **SC-006 — SSRF → ransomware** | Un hueco en una web deja al atacante adentro de la red interna, y eso termina en cifrado de ransomware. |
+
 El primero:
 
-**SC-001 — Macro de Office a C2.** Unos 1800 eventos, de los cuales solo una
-pequeña parte es maliciosa. La cadena está modelada sobre informes reales
-de [The DFIR Report](https://thedfirreport.com) (las fuentes exactas no se
-citan acá para no adelantarte la respuesta).
+**SC-001 — Macro de Office a C2.** Tiene **1628 eventos**, y casi todos
+son actividad normal de una empresa: sólo una parte chiquita es la
+malicia. Ese es el punto — no vas a encontrar nada mirando de reojo.
 
 Lo que hace que sea entrenamiento y no un quiz:
 
@@ -185,11 +190,9 @@ Lo que hace que sea entrenamiento y no un quiz:
 
 ---
 
-## La consola
+## Cómo se investiga un caso
 
-```bash
-python console/server.py          # → http://127.0.0.1:8099
-```
+Cuando tomás un caso, la app se parece a esto:
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -212,53 +215,41 @@ python console/server.py          # → http://127.0.0.1:8099
 
 Cuatro cosas que no son decoración:
 
-- **El andamiaje está siempre a la vista** (`T1/S2` arriba a la derecha). Saber
-  en qué nivel de ayuda estás es parte del aprendizaje, y el editor arranca
-  sembrado según ese nivel: S3 te da la query entera, S2 una plantilla con
-  huecos, S1 solo la intención, S0 nada.
+- **El andamiaje está siempre a la vista** (`T1/S2` arriba a la derecha).
+  Saber en qué nivel de ayuda estás es parte del aprendizaje, y el editor
+  arranca sembrado según ese nivel: S3 te da la query entera, S2 una
+  plantilla con huecos, S1 solo la intención, S0 nada.
 - **Las celdas son pivoteables.** Un clic **agrega** la cláusula `| where
-  DeviceName == "PC-VENTAS-01"` en vez de reemplazar tu query: ves cómo se
-  construye el filtro, que es exactamente el salto T1→T2.
+  DeviceName == "PC-VENTAS-01"` en vez de reemplazar tu query: ves cómo
+  se construye el filtro, que es exactamente el salto T1→T2.
 - **El timeline lo escribís vos**, y cada hecho se marca como *evidencia*,
-  *inferencia* o *supuesto*. El servidor no corrige: esa diferencia entre lo
-  que creés y lo que pasó es lo que evalúa la rúbrica.
+  *inferencia* o *supuesto*. El servidor no corrige: esa diferencia entre
+  lo que creés y lo que pasó es lo que evalúa la rúbrica.
 - **Los activos se descubren.** El panel lateral se llena con los hosts,
   cuentas y dominios que aparecen en *tus* resultados. No hay inventario
   regalado.
 
-**Los eventos no salen del proceso de Python.** El navegador recibe el
-metadato público del escenario y las filas de la query que escribiste, nada
-más. Es el requisito de la frontera de aislamiento (SPEC §15.3): si la clave estuviera en el
-DOM, estaría filtrada. Verificado volcando las tablas completas por HTTP
-y buscando los campos de la clave en la respuesta cruda: cero.
-
-Las cinco pestañas están habilitadas (Fase 9 completada): *Matriz* y
-*Regla* se juegan también en terminal con `drill.py` y `detect.py`.
+**Nadie puede hacer trampa leyendo el código de la página.** El navegador
+recibe sólo el metadato público del escenario y las filas que devolvió
+*la query que vos escribiste*: los datos crudos y la clave de la
+respuesta nunca viajan. Si los eventos estuvieran escondidos en la página,
+cualquiera los leería con F12 y el ejercicio no serviría para nada.
 
 ---
 
-## Aprender KQL o SPL desde cero
+## Aprender a escribir queries desde cero
 
-No hace falta saber nada de SIEM para empezar.
-
-```bash
-python training/practice.py              # ver los 40 ejercicios
-python training/practice.py T1-1 --s3    # query completa + explicación
-python training/practice.py T1-1 --s2    # plantilla con huecos
-python training/practice.py T1-1 --s1    # solo la intención
-python training/practice.py T1-1 -q "DeviceProcessEvents | where ..."
-```
-
-Agregá `--spl` para trabajar en Splunk en vez de Sentinel.
+No hace falta saber nada de SIEM para empezar. Todo está en **Menú →
+01 Entrenamiento**: 40 ejercicios que arrancan por lo básico y suben.
 
 El andamiaje baja a medida que progresás: **S3** te da la query explicada
-línea por línea, **S2** una plantilla con huecos, **S1** solo la intención,
-**S0** nada. Pedir ayuda queda registrado pero **no baja la nota** — penalizar
-que pidas ayuda enseña a no pedirla, que es el hábito opuesto al que querés
-en un SOC.
+línea por línea, **S2** una plantilla con huecos, **S1** solo la
+intención, **S0** nada. Pedir ayuda queda registrado pero **no baja la
+nota** — penalizar que pidas ayuda enseña a no pedirla, que es el hábito
+opuesto al que querés en un SOC.
 
-El verificador **ejecuta tu query** y compara el resultado, no el texto. Si
-llegás por otro camino, vale igual.
+El verificador **ejecuta tu query** y compara el resultado, no el texto.
+Si llegás por otro camino, vale igual.
 
 | Nivel | Qué cubre |
 |---|---|
@@ -268,93 +259,45 @@ llegás por otro camino, vale igual.
 
 ---
 
-## Modo campaña — el adversario reacciona
-
-```bash
-python campaign.py --start
-python campaign.py -q "DeviceProcessEvents | where ..."
-python campaign.py --close "aislé PC-VENTAS-01, deshabilité usuario.demo"
-python campaign.py --timeline
-```
-
-A diferencia de un caso suelto, acá el adversario tiene un **objetivo** y
-avanza cada vez que cerrás un turno. Pero no avanza en línea recta:
-**reacciona a lo que contuviste**.
-
-Ejemplo ilustrativo, con un adversario inventado (no es el de ningún
-escenario): cada turno que contenés una cosa, él cambia de camino.
-
-```
-Turno 1  │ Aislás PC-VENTAS-01.
-         │ → "Retoma el acceso desde un equipo que no habías mirado."
-         ▼
-Turno 2  │ Deshabilitás usuario.demo.
-         │ → "Prueba con otra cuenta que ya tenía a mano."
-         ▼
-Turno 3  │ Bloqueás la IP 203.0.113.50.
-         │ → "Cambia a otro destino de comunicación."
-```
-
-Cada reacción enseña algo distinto, y la campaña solo se detiene cuando el
-alcance está realmente cerrado: hosts, **todas** las cuentas, y todo lo que
-le permita volver. Entonces el adversario pierde el acceso y tiene que
-empezar de cero — detectable desde el principio.
-
-El post-mortem muestra lo que más duele: **el alcance real contra lo que
-viste**. Qué hosts y qué cuentas estuvieron comprometidos sin que los
-detectaras nunca.
-
-Escribís el cierre en lenguaje natural. El motor entiende cómo se escribe un
-informe de verdad: *"Investigué PC-VENTAS-01. Aislé el host"* cuenta, igual
-que *"roté las credenciales"* o *"eliminé la persistencia"*.
-
----
-
 ## Entrenar criterio: la matriz de acción
 
-```bash
-python drill.py             # 10 señales
-python drill.py --matrix    # la matriz de referencia
-python drill.py --status    # tu progreso
-```
+En la pestaña **Matriz acción** de cada caso (y en los drills del
+entrenamiento) te dan **10 señales** para juzgar, y cada una se evalúa en
+dos ejes: **confidence** (*¿es real?*) y **precisión** (*¿cuánto benigno
+arrastró si actúo?*). De ahí sale la acción.
 
-Toda señal se evalúa en dos ejes: **confidence** (*¿es real?*) y **precisión**
-(*¿cuánto benigno arrastro si actúo?*). De ahí sale la acción.
+**Pero el drill no te da los niveles.** Te da la señal cruda y el contexto
+del entorno; vos estimás los dos ejes con justificación, y recién después
+elegís. Si te diera los niveles, la acción sale de leer una tabla sin
+saber seguridad.
 
-**Pero el drill no te da los niveles.** Te da la señal cruda y el contexto del
-entorno; vos estimás los dos ejes con justificación, y recién después elegís.
-Si te diera los niveles, la acción sale de leer una tabla sin saber seguridad.
-
-Por eso los ejes pesan **60%** y la acción solo 20%: si estimaste bien, la
-acción sale sola; si estimaste mal, acertarla fue suerte.
+Por eso los ejes pesan **60%** y la acción solo 20%: si estimaste bien,
+la acción sale sola; si estimaste mal, acertarla fue suerte.
 
 **La acción se juzga contra TUS estimaciones, no contra la clave.** Si
 estimaste precisión baja y elegiste MONITOR, puntúa completo aunque la
 referencia diga DETECT — tu acción es coherente con tu lectura. Lo que se
 penaliza es la incoherencia interna.
 
-Y hay una penalización desproporcionada: **BLOCK con confidence baja**. Es la
-regla que gobierna todo — *control fuerte + evidencia débil = alto riesgo de
-interrupción legítima*. Tirar producción abajo por un falso positivo le cuesta
-al SOC su credibilidad, y la credibilidad es lo que te permite bloquear la
-próxima vez.
+Y hay una penalización desproporcionada: **BLOCK con confidence baja**. Es
+la regla que gobierna todo — *control fuerte + evidencia débil = alto
+riesgo de interrupción legítima*. Tirar producción abajo por un falso
+positivo le cuesta al SOC su credibilidad, y la credibilidad es lo que te
+permite bloquear la próxima vez.
 
 ---
 
 ## Ingeniería de detección: el ciclo Sigma
 
-```bash
-python detect.py                      # el briefing
-python detect.py --new mi-regla       # crear una regla
-python detect.py --test <archivo>     # ejecución doble: TP y FP
-python detect.py --compiled <archivo> # el KQL/SPL que produce
-```
+En **Menú → 03 Aprende a detectar ataques** y en la pestaña **Regla** de
+cada caso escribís reglas en **Sigma** — un formato que no pertenece a
+ningún SIEM — y la app la compila al stack que elegiste (KQL o SPL). Es
+el mismo principio que usan los escenarios: se escribe una vez, corre en
+los dos.
 
-Escribís la regla en **Sigma** — el formato agnóstico del backend — y se
-compila al stack de tu lab. Es el mismo principio que usan los escenarios:
-se escribe una vez, corre en los dos.
-
-**La ejecución doble es el núcleo.** Tu regla se mide contra dos datasets:
+**La ejecución doble es el núcleo.** Tu regla se mide contra dos datasets
+(TP = aciertos, la regla detectó el ataque; FP = falsos positivos, alertas
+que resultaron no ser nada):
 
 Ejemplo ilustrativo, con una regla inventada (no es de ningún escenario):
 
@@ -394,117 +337,44 @@ frágil daría 0 FP y parecería buena.
 
 ## Escalado a IR
 
-```bash
-python escalate.py             # 11 casos de decisión
-python escalate.py --criteria  # los criterios
-python escalate.py --handoff   # plantilla de handoff
-```
+**IR** es el equipo de incidentes: los que llegan cuando el caso se pone
+serio. (**EDR** es el sistema que mira los equipos y bloquea amenazas:
+siempre lo tenés del lado tuyo.) Acá entrenás dos habilidades separadas:
+**decidir** si escala, y **armar el paquete** si escala. Son 11 casos de
+decisión, adentro del entrenamiento.
 
-Dos habilidades separadas: **decidir** si escala, y **armar el paquete** si
-escala.
+**El umbral importa en las dos direcciones.** Escalar de más quema al
+equipo de IR — al tercer falso escalado dejan de atenderte rápido, y eso
+te cuesta el escalado que sí importaba. Escalar de menos deja un incidente
+corriendo.
 
-**El umbral importa en las dos direcciones.** Escalar de más quema al equipo
-de IR — al tercer falso escalado dejan de atenderte rápido, y eso te cuesta
-el escalado que sí importaba. Escalar de menos deja un incidente corriendo.
-
-Por eso **5 de los 11 casos NO escalan**, y los criterios incluyen una lista
-explícita de qué *no* justifica escalar: un host contenido, la severidad que
-puso el EDR, no conocer la familia de malware, volumen de alertas, o tu propia
-incertidumbre.
+Por eso **5 de los 11 casos NO escalan**, y los criterios incluyen una
+lista explícita de qué *no* justifica escalar: un host contenido, la
+severidad que puso el EDR, no conocer la familia de malware, volumen de
+alertas, o tu propia incertidumbre.
 
 La justificación pesa más que el sí/no (25 vs 15): acertar sin justificar
 contra criterios fue suerte, y la próxima acertás por la razón equivocada.
 
-Para el handoff hay un solo criterio: **¿IR puede arrancar sin preguntarte
-nada?** La sección que más lo distingue es la de **lo no hecho, con el
-porqué** — un *"svc_demo NO deshabilitada: rompería los backups, requiere
-decisión de IR"* le ahorra a IR quince minutos y una decisión a ciegas.
-
----
-
-## Tiempo real: cuando el reloj es el recurso
-
-```bash
-python realtime.py --start
-python realtime.py -q "tu query"            # −2 min
-python realtime.py --contain PC-VENTAS-01   # −5 min
-python realtime.py --finish                 # post-mortem
-```
-
-En `campaign` el recurso son los turnos: el adversario espera a que cierres.
-Acá el recurso es el **tiempo**, y el adversario avanza con el reloj.
-
-El reloj es simulado: **pensar no cuesta, actuar sí.** Si fuera reloj de
-pared, el ejercicio premiaría escribir rápido en vez de elegir bien la
-query, y castigaría a quien lee la documentación.
-
-Lo que enseña (ejemplo ilustrativo, con un adversario inventado):
-
-| Contenés PC-VENTAS-01 en… | Resultado |
-|---|---|
-| **minuto 7** | nunca roba la cuenta de servicio, nunca llega a un segundo equipo, nunca exfiltra |
-| **minuto 60** | no detiene nada — ya tiene todo |
-
-El mismo acto, resultados opuestos. Y el post-mortem te dice algo que
-ningún otro modo puede: **en qué se te fue el tiempo**.
-
-```
-report              15 min  █████████████████ 68%
-contain_host         5 min  ██████ 23%
-query                2 min  ██ 9%
-
-· Gastaste más tiempo conteniendo que investigando. Contener de más
-  también tiene costo: cada host aislado es alguien que no puede trabajar.
-```
-
----
-
-## De CTI a control medible
-
-```bash
-python cti.py                # el reporte y sus TTPs
-python cti.py --work         # decidir el control de cada uno
-python cti.py --review       # tus decisiones vs. la referencia
-```
-
-El techo de la pista de detección. No hay escenario ni dataset: la entrada
-es un **reporte de amenaza real**, verificado contra su fuente (el reporte
-no se nombra acá para no adelantarte las respuestas), y la salida son
-controles.
-
-Para cada TTP decidís **DETECTION / BLOCK / HUNT / MONITOR**, lo justificás,
-y escribís la Sigma de lo que elegiste detectar.
-
-Tres ideas que el ejercicio enseña y que no son obvias (ejemplos
-genéricos, no del reporte):
-
-- **Una falla vieja con parche no es una regla.** Se parchea. Y si no
-  tenés telemetría en esa parte de la red, el control es cobertura, no
-  detección.
-- **Credenciales en texto plano en un archivo es un HUNT.** El problema ya
-  existe en tu entorno, independiente de cualquier atacante.
-- **Bloquear el primer eslabón vale más que detectar los 20 siguientes**,
-  si ese eslabón no lo necesita nadie en tu organización.
-
-El review detecta **sesgos sistemáticos**: si pusiste 12 BLOCK no "fallaste
-9 veces", tenés un sesgo — y no presupuestaste qué rompe cada bloqueo.
+Para el *handoff* —el paquete escrito que le pasás a IR— hay un solo
+criterio: **¿IR puede arrancar sin preguntarte nada?** La sección que más
+lo distingue es la de **lo no hecho, con el porqué** — un *"svc_demo NO
+deshabilitada: rompería los backups, requiere decisión de IR"* le ahorra a
+IR quince minutos y una decisión a ciegas.
 
 ---
 
 ## Entrevista técnica
 
-```bash
-python interview.py --full      # ronda de 5
-python interview.py --rubric    # qué se evalúa
-```
-
-Esto entrena una habilidad **distinta** de todo el resto: el simulador te
-evalúa por lo que escribís con tiempo; una entrevista te pone una alerta en
-pantalla y pregunta *"¿qué hacés primero?"*.
+En **Menú → 06 Entrevista técnica** entrenás una habilidad **distinta** de
+todo lo demás: el simulador te evalúa por lo que escribís con tiempo; una
+entrevista te pone una alerta en pantalla y pregunta *"¿qué hacés
+primero?"*.
 
 Dos reglas que hacen al ejercicio: **se responde de una sola pasada, sin
-editar**, y la respuesta modelo aparece recién después. El feedback es sobre
-**cómo comunicaste**, no sobre si acertaste:
+editar**, y la respuesta modelo aparece recién después. El feedback es
+sobre **cómo comunicaste**, no sobre si acertaste (acá *triage* es la
+primera mirada: ¿es real esto y qué tan gordo es?):
 
 | | |
 |---:|---|
@@ -513,20 +383,16 @@ editar**, y la respuesta modelo aparece recién después. El feedback es sobre
 | 25% | ¿Tu respuesta se entiende para alguien que no vio la alerta? |
 | 20% | ¿Reconociste lo que no sabés sin sonar inseguro? |
 
-Hay **preguntas trampa** que no miden conocimiento: *"¿qué experiencia tenés
-con CrowdStrike Falcon?"* (asumí que ninguna) mide si inflás el CV. Un "sí,
-algo toqué" vago es peor que un "no" claro con lo transferible explicado.
+Hay **preguntas trampa** que no miden conocimiento: *"¿qué experiencia
+tenés con CrowdStrike Falcon?"* (asumí que ninguna) mide si inflás el CV.
+Un "sí, algo toqué" vago es peor que un "no" claro con lo transferible
+explicado.
 
 ---
 
-## Cuando te trabás: el puente
+## Cuando te trabás
 
-```bash
-python bridge.py --stuck            # en qué te trabaste esta sesión
-python bridge.py --gate L2          # ¿podés abrir un escenario L2?
-```
-
-Si una query falla por un operador que no tenés, el simulador te ofrece el
+Si una query falla por un operador que no tenés, la app te ofrece el
 ejercicio puntual — en el dataset de juguete, sin tocar el incidente:
 
 ```
@@ -535,27 +401,22 @@ Operador no soportado: 'union'
 
 ── Puente a la pista de herramientas ──
   Querés correlacionar dos fuentes. Eso es `join`, y es el umbral de L2.
-      python training/practice.py T2-2
+      Ejercicio T2-2
 ```
 
 El mapeo error→ejercicio es **código determinista**, no criterio mío: un
-error de `join` siempre manda al ejercicio de `join`, y está verificado
-produciendo los errores con el motor real.
+error de `join` siempre manda al ejercicio de `join`.
 
-Y al revés: T1 completo desbloquea el andamiaje S2, y **T2 se exige para los
-escenarios L2** — un L2 sin `join` es injugable, porque el alcance se
+Y al revés: T1 completo desbloquea el andamiaje S2, y **T2 se exige para
+los escenarios L2** — un L2 sin `join` es injugable, porque el alcance se
 descubre correlacionando.
 
 ---
 
 ## Tu progreso
 
-```bash
-python progress.py              # el panel
-python progress.py --next       # qué conviene ahora
-```
-
-No hay puntaje acumulado a propósito. Lo que importa son las **señales**:
+En **Opciones → Progreso** ves tu panel. No hay puntaje acumulado a
+propósito. Lo que importa son las **señales**:
 
 ```
 Alcance real                 █████·············   6/20 (20%)  ← bajo
@@ -574,12 +435,17 @@ Tres decisiones de diseño que importan:
 
 - **Un hueco exige dos casos.** Un caso malo es ruido. Con uno se dice
   "bajo"; con dos seguidos, "hueco sostenido".
-- **El andamiaje baja por soltura, no por nota.** Diez `where` sin un typo
-  no es soltura: es repetir lo que ya sabés. Pivotear sin ayuda es condición
-  necesaria.
+- **El andamiaje baja por soltura, no por nota.** Diez `where` sin un
+  typo no es soltura: es repetir lo que ya sabés. Pivotear sin ayuda es
+  condición necesaria.
 - **El sesgo no baja la dificultad.** Fallar en identity te trae *más*
-  identity, no escenarios más fáciles. Bajar la dificultad ante un hueco lo
-  deja intacto.
+  identity, no escenarios más fáciles. Bajar la dificultad ante un hueco
+  lo deja intacto.
+
+Tu progreso vive en tu carpeta (`progress/<usuario>/`), es tuyo y no sale
+del equipo. Y podés **llevarlo de la PC al celular** con el botón
+*Exportar/Importar progreso* de Opciones: un ZIP que te bajás en una
+máquina y cargás en la otra.
 
 ---
 
@@ -587,21 +453,19 @@ Tres decisiones de diseño que importan:
 
 Hay **tres caminos de evaluación** que conviven sin pisarse:
 
-1. **Automático** — el botón *Finalizar y evaluar* de la consola:
-   `engine/evaluator/scoring.py` calcula las 8 dimensiones
-   determinísticamente contra `answer-key.yaml` (calibrado contra un caso
-   evaluado también a mano por un humano), y un LLM gratis
-   redacta solo la prosa, validada campo a campo — con fallback 100%
-   funcional sin red.
-2. **Subagente** — le pedís a Claude **"cerrá SC-001 y evaluame"**: se
-   lanza un **subagente evaluador con contexto limpio**, el único que
-   puede leer `answer-key.yaml` en una conversación con Claude —
-   leerlo él contaminaría el resto de la sesión
-   (frontera SPEC §4.2.5).
-3. **Exportar** — el botón *Exportar para evaluación* arma un paquete
-   (informe + clave + rúbrica + instrucciones) para pegar en claude.ai
-   gratis, sin Claude Code ni API. Es el único lugar donde la clave sale
-   a propósito, y está gateado por el informe ya finalizado.
+1. **El botón *Finalizar y evaluar*** de la consola: la nota sale de
+   calcular las 8 dimensiones contra la clave de respuesta (calibrada
+   contra un caso evaluado también a mano por un humano), y un modelo de
+   IA (gratis) redacta solo la prosa, validada campo a campo — con
+   fallback 100% funcional sin red.
+2. **Pedirle a Claude "cerrá SC-001 y evaluame":** se lanza un subagente
+   evaluador con contexto limpio, el único que puede leer la clave de
+   respuesta — si la leyera él en medio de la conversación, el resto
+   quedaría contaminado y el ejercicio perdería sentido.
+3. **El botón *Exportar para evaluación*** arma un paquete (informe +
+   clave + rúbrica + instrucciones) para pegar en claude.ai gratis, sin
+   Claude Code ni API. Es el único lugar donde la clave sale a propósito,
+   y está gateado por el informe ya finalizado.
 
 **Ocho dimensiones** ([rubrics/L2.yaml](rubrics/L2.yaml)), versionadas y
 auditables — podés discutir la nota citando la rúbrica, y el debate vuelve
@@ -624,11 +488,11 @@ Reglas que gobiernan la nota:
   camino que llega al mismo alcance con evidencia sólida puntúa igual.
 - **Toda afirmación factual sin cita de evento es inferencia.** Si está
   redactada como hecho, resta.
-- **MITRE solo donde hay evidencia.** Etiquetar una técnica que ningún evento
-  sostiene resta, no suma.
+- **MITRE solo donde hay evidencia.** Etiquetar una técnica que ningún
+  evento sostiene resta, no suma.
 - **Pedir ayuda no baja la nota.** Penalizarlo enseña a no pedirla.
-- **Cada punto perdido se explica** con el evento que lo probaba y la query
-  que lo habría encontrado.
+- **Cada punto perdido se explica** con el evento que lo probaba y la
+  query que lo habría encontrado.
 
 Antes de la evaluación te auto-evaluás contra el checklist de 8 ítems. **La
 brecha entre lo que creés que hiciste y lo que hiciste es el dato más
@@ -642,22 +506,109 @@ peor que no haberlo hecho — porque no vas a volver a revisarlo.
 El botón **Profesor** (arriba a la derecha, en la consola) abre un chat
 con un profesor que conoce el material del lab:
 
-- **RAG sobre el material**: 63 documentos en 6 categorías — MITRE
-  ATTCK, patrones KQL/SPL, errores típicos de analistas, ingeniería de
-  detección, escalado y referencia de telemetría
-  (`training/teacher-knowledge.yaml`).
-- **Tres proveedores gratis con fallback en cadena**: Groq (primario),
-  Gemini Flash (secundario), OpenRouter (colchón). Las keys se pegan en
-  *Opciones*, se guardan en tu `progress/` (gitignored, permisos
-  restringidos) y jamás se muestran completas.
-- **La clave de ningún escenario entra nunca en su contexto** — la
-  misma frontera de aislamiento del motor SIEM (SPEC §4.2), con el blindaje contra prompt injection como
-  segunda capa, no como defensa principal.
+- **El material a mano para responder**: 63 documentos en 6 categorías —
+  MITRE ATTCK, patrones KQL/SPL, errores típicos de analistas, ingeniería
+  de detección, escalado y referencia de telemetría
+  (`training/teacher-knowledge.yaml`). Antes de contestar, busca en ese
+  material y responde de ahí (eso es RAG), no de memoria.
+- **Proveedores gratis con fallback en cadena**: Groq (primario), Gemini
+  Flash (secundario), OpenRouter (colchón) y Anthropic como opción más.
+  **Son opcionales:** las keys se pegan en *Opciones → API keys*, se
+  guardan en tu `progress/` (gitignored, permisos restringidos), jamás se
+  muestran completas y **no viajan cuando exportás tu progreso**. Sin
+  keys, el simulador entero funciona igual; sólo el chat del profesor se
+  queda sin respuesta.
+- **La clave de ningún escenario entra nunca en su contexto** — el
+  profesor recibe material de estudio, no las respuestas de los casos, con
+  el blindaje contra prompt injection como segunda capa, no como defensa
+  principal.
 
-**Enseña, no pone nota.** Evaluar es trabajo del evaluador (arriba);
-el profesor te explica, te sugiere qué practicar y cuando preguntás
-"cómo voy" usa tus señales de progreso — sin tocar tu nota. Después de
-cerrar un caso te avisa una sola vez si detectó algo para reforzar.
+**Enseña, no pone nota.** Evaluar es trabajo del evaluador (arriba); el
+profesor te explica, te sugiere qué practicar y cuando preguntás "cómo
+voy" usa tus señales de progreso — sin tocar tu nota. Después de cerrar
+un caso te avisa una sola vez si detectó algo para reforzar.
+
+---
+
+## Próximamente en la app: Campaña — el adversario reacciona
+
+Hoy los casos se juegan de a uno: llegás, investigás, cerrás. **La
+campaña es el siguiente paso, y se va a poder jugar desde la app igual que
+el resto — en la PC y en el celular.** La idea es así:
+
+A diferencia de un caso suelto, en campaña el adversario tiene un
+**objetivo** y avanza cada vez que cerrás un turno. Pero no avanza en
+línea recta: **reacciona a lo que contuviste**.
+
+Ejemplo ilustrativo, con un adversario inventado (no es el de ningún
+escenario): cada turno que contenés una cosa, él cambia de camino.
+
+```
+Turno 1  │ Aislás PC-VENTAS-01.
+         │ → "Retoma el acceso desde un equipo que no habías mirado."
+         ▼
+Turno 2  │ Deshabilitás usuario.demo.
+         │ → "Prueba con otra cuenta que ya tenía a mano."
+         ▼
+Turno 3  │ Bloqueás la IP 203.0.113.50.
+         │ → "Cambia a otro destino de comunicación."
+```
+
+Cada reacción enseña algo distinto, y la campaña solo se detiene cuando el
+alcance está realmente cerrado: hosts, **todas** las cuentas, y todo lo
+que le permita volver. Entonces el adversario pierde el acceso y tiene que
+empezar de cero — detectable desde el principio.
+
+Escribís el cierre en lenguaje natural. El motor entiende cómo se escribe
+un informe de verdad: *"Investigué PC-VENTAS-01. Aislé el host"* cuenta,
+igual que *"roté las credenciales"* o *"eliminé la persistencia"*.
+
+Y el post-mortem muestra lo que más duele: **el alcance real contra lo que
+viste**. Qué hosts y qué cuentas estuvieron comprometidos sin que los
+detectaras nunca.
+
+También quedan para la app el **modo tiempo real** (donde el reloj es el
+recurso: pensar no cuesta, actuar sí — contenir en el minuto 7 es un caso,
+en el minuto 60 es un adorno) y el ejercicio **de un reporte de amenaza a
+un control medible** (de CTI a control). Hoy existen en su versión de
+terminal y el camino es llevarlos a la app como el resto.
+
+---
+
+## Estado del proyecto
+
+**El simulador ya se juega, entero, desde la app:**
+
+- ✅ Los 6 casos completos e investigables (SC-001 a SC-006).
+- ✅ El camino de entrenamiento (40 ejercicios, T0 a T2).
+- ✅ La Organización ACME con sus herramientas.
+- ✅ Matriz de acción, reglas Sigma, escalado, entrevista, academia,
+  monitoreo de alertas, examen final, profesor de IA y progreso.
+- ✅ La app funciona en PC y en celular, sin internet.
+
+Cada cambio se verifica con **más de 9700 comprobaciones automáticas**
+(tests), y el examen final se calibra contra respuestas reales de quien
+usa el proyecto.
+
+**En camino:** la campaña (arriba), el modo tiempo real y CTI, todos para
+jugar desde la app.
+
+---
+
+## Stack
+
+- **Python 3** (probado con 3.11): el servidor es stdlib pura
+  (`http.server`), sin frameworks web. **Única dependencia: PyYAML**
+  (`pip install pyyaml`).
+- **Motor de queries propio** — lexer y parsers KQL y SPL hechos para
+  este proyecto (`engine/query/`): no necesita ningún SIEM real.
+- **Consola web en HTML/CSS/JS vanilla** — sin frameworks ni build step;
+  se sirve desde el mismo servidor Python.
+- **Three.js vendorizado** para el edificio 3D de la Organización ACME
+  (`assets/`), sin CDN.
+- **Cero servicios externos**: sin internet, sin cuentas y sin API keys
+  para arrancar — todo son archivos YAML locales. (Las API keys sólo
+  entran en juego, y de forma opcional, con el Profesor de IA.)
 
 ---
 
@@ -683,8 +634,8 @@ Timestamp            | count_
 ...
 ```
 
-Una conexión por minuto exacto, ocho minutos seguidos. Eso es beaconing, y sin
-`bin()` no se ve.
+Una conexión por minuto exacto, ocho minutos seguidos. Eso es beaconing, y
+sin `bin()` no se ve.
 
 ---
 
@@ -727,8 +678,8 @@ Nunca se repite en el código.
 
 ```
 schema/          formato neutral + mapeos por stack
-scenarios/       escenarios (ver ISOLATION.md — frontera de seguridad)
-console/         la consola web (servidor stdlib + una página)
+scenarios/       los 6 casos (cada uno con sus eventos)
+console/         la app web (servidor stdlib + una página)
 engine/
   renderer/      neutral → KQL/SPL
   query/         lexer, parsers, ejecutor
@@ -749,39 +700,20 @@ portfolio/       artefactos publicables (se llenan al cerrar casos; local)
 progress/        tracking privado (local)
 ```
 
-### Todos los comandos
-
-```bash
-python console/server.py        # la consola (todo en un lugar)
-
-python play.py                  # investigar SC-001 en terminal
-python close.py                 # cerrar, auto-evaluarse y publicar
-python campaign.py --start      # el adversario reacciona por turnos
-python realtime.py --start      # el reloj es el recurso
-
-python training/practice.py     # aprender KQL/SPL desde cero
-python drill.py                 # matriz de acción
-python escalate.py              # escalado a IR
-python detect.py                # ciclo Sigma
-python cti.py                   # de reporte de amenaza a control
-python interview.py --full      # entrevista técnica
-
-python bridge.py --stuck        # en qué me trabé
-python progress.py              # mis huecos
-```
+¿Y la terminal? Además de `python console/server.py` para arrancar la app,
+casi todo tiene su versión de comando (`play.py`, `drill.py`,
+`escalate.py`, `detect.py`, `cti.py`, `interview.py`, `campaign.py`…) para
+quien quiera programar encima o automatizar. **Para jugar no hace falta:
+todo está en la app.**
 
 ---
 
 ## El portfolio se llena solo
 
-```bash
-python close.py --publish
-```
-
 Principio de diseño del portafolio: **nada se construye aparte para el
 portfolio.** Cada cierre emite dos salidas — la evaluación privada (tus
-huecos, tu brecha de auto-evaluación) y el **artefacto público**: tu trabajo,
-sin las notas del ejercicio.
+huecos, tu brecha de auto-evaluación) y el **artefacto público**: tu
+trabajo, sin las notas del ejercicio.
 
 ```
 portfolio/brian/writeups/SC-001-writeup.md
@@ -801,9 +733,9 @@ sección en blanco en un writeup público sugiere que no la trabajaste, y
 
 ## Configuración
 
-[`lab.config.yaml`](lab.config.yaml) define tu lab: stack (`kql`/`spl`), modo de
-juego (`cases`/`campaign`/`realtime`), nivel (`L1`/`L2`) y cuánta ayuda recibís
-al escribir queries.
+[`lab.config.yaml`](lab.config.yaml) define tu lab: stack (`kql`/`spl`),
+modo de juego (`cases`/`campaign`/`realtime`), nivel (`L1`/`L2`) y cuánta
+ayuda recibís al escribir queries.
 
 Un usuario sin experiencia en SIEM arranca en `tool_track: T0`,
 `query_scaffold: S3` — recibe la query completa explicada y va bajando el
