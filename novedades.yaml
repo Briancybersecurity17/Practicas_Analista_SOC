@@ -74,3 +74,7 @@ entradas:
     fecha: "2026-12-17"
     notas:
       - "Los enunciados de cuatro preguntas de escritura libre del examen (diferencia entre where y project, pivote, evidencia e inferencia, y documentar una simulación) ahora piden exactamente lo que la corrección evalúa."
+  - version: 14
+    fecha: "2026-12-18"
+    notas:
+      - "En la pregunta de la diferencia entre where y project, decir cómo se evita el problema con otras palabras (por ejemplo «el where antes que el project») ya cuenta como respuesta correcta."
