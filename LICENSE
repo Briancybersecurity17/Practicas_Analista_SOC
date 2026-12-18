@@ -46,7 +46,13 @@ d) Reutilizar su código, sus escenarios, ejercicios o textos en otros
 
 e) Quitar o alterar este aviso de copyright o de licencia.
 
-Para pedir un permiso, contactá al autor a través de su perfil de GitHub.
+Excepciones:
+1) Si son una organización sin fines de lucro que enseñan recursos para prácticar ciberseguridad
+   pueden usar este proyecto siempre y cuando el bootcamp sea de acceso gratuito y me den reconocimiento
+   mencionandome a mi como su creador y link al proyecto.
+
+
+Para pedir un permiso, contactá al autor a través de su perfil de GitHub, linkedin o instagram.
 
 
 3. COMPONENTES DE TERCEROS
@@ -57,7 +63,10 @@ licencias, que esta licencia no reemplaza. Por ejemplo, Three.js
 console/vendor/LICENSE-three.txt.
 
 
-4. SIN GARANTÍA
+4. DISCLAIMER
 
-El proyecto se ofrece "tal cual", sin garantías de ningún tipo. El autor no
-es responsable de daños derivados de su uso.
+El proyecto se ofrece tal cual. Es un proyecto que su fin es:
+- Educar sobre detecciones de ataque.
+- Educar sobre prevención de phishing.
+- Ofrecer un espacio ético de prácticas como analista SOC.
+No me hago responsable de su mal uso. Todo lo que se aprende es con fines éticos.
