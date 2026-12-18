@@ -92,3 +92,8 @@ entradas:
       - "Si nunca tocaste redes, conviene primero hacer el curso de Cisco NetAcad (Path de analista jr de ciberseguridad): acá lo básico de redes no se enseña."
       - "El Profesor de IA se marca en fase de pruebas y aclara que sólo aparece cuando estás investigando una alerta."
       - "El proyecto se marca en fase de pruebas y suma el contacto de Instagram y LinkedIn para reportar errores o ideas de mejora."
+  - version: 17
+    fecha: "2026-12-18"
+    notas:
+      - "La guía ahora dice que hay 35 alertas en total: 6 casos completos y 29 de monitoreo para practicar."
+      - "Se aclara que para ver las alertas hay que aprobar los 7 exámenes de módulo (70%) y el examen final: nadie ve una alerta antes de poder responderla."

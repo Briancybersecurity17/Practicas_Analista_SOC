@@ -175,6 +175,9 @@ Y en criollo, qué es cada uno:
 | **SC-005 — Spyware dirigido** | Malware espía apuntado a una persona o empresa en particular. |
 | **SC-006 — SSRF → ransomware** | Un hueco en una web deja al atacante adentro de la red interna, y eso termina en cifrado de ransomware. |
 
+Son **35 alertas en total** y 6 de ellas son casos completos (los de arriba)
+y 29 de monitoreo para practicar.
+
 El primero:
 
 **SC-001 — Macro de Office a C2.** Tiene **1628 eventos**, y casi todos
@@ -195,6 +198,10 @@ Lo que hace que sea entrenamiento y no un quiz:
 ---
 
 ## Cómo se investiga un caso
+
+> **Para llegar acá hay que terminar el camino primero:** los 7 exámenes
+> de módulo (70%) y el examen final. Nadie ve una alerta antes de poder
+> responderla.
 
 Cuando tomás un caso, la app se parece a esto:
 
