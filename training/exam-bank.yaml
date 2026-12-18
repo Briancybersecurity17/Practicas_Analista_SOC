@@ -421,7 +421,7 @@ exams:
         - ["filtra", "filas", "fila ", "cumplen", "condicion", "se queda con las que"]
         - ["columna", "campos", "elige", "se queda solo con", "descarta columnas"]
         - ["descart", "perd", "ya no esta", "ya no existe", "no existe", "desaparec", "no queda", "se fue"]
-        - ["primero filtr", "filtrar primero", "filtras primero", "antes de proyectar", "antes de elegir", "primero el where", "where primero"]
+        - ["primero filtr", "filtrar primero", "filtras primero", "antes de proyectar", "antes de elegir", "primero el where", "where primero", "where antes"]
       hints:
         - "Pensá qué les hace uno de los dos operadores a las filas de la tabla."
         - "¿Y qué elige el otro operador?"
