@@ -776,10 +776,16 @@ corralo y usalo para aprender, o para enseñar gratis, análisis SOC.
 proyecto, aunque tu canal gane por visualizaciones, siempre que menciones
 al autor y enlaces este repositorio.
 
+**Los bootcamps gratuitos de ciberseguridad pueden usarlo sin pedir
+permiso**, siempre que el curso sea de acceso gratuito y que mencionen al
+autor como creador (LinkedIn o Instagram, con el link al proyecto).
+
 **No está permitido modificarlo, redistribuirlo, reutilizarlo ni lucrar
 con él** sin permiso del autor: sin versiones derivadas, sin copias en otros
 sitios, sin venta, sin cursos o servicios pagos basados en él (tampoco
 vender explicaciones de lo que acá es gratis) ni inclusión en productos
 comerciales.
+
+Para pedir un permiso, contactate por GitHub, LinkedIn o Instagram.
 
 El texto completo está en [LICENSE](LICENSE).

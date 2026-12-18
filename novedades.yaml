@@ -97,3 +97,8 @@ entradas:
     notas:
       - "La guía ahora dice que hay 35 alertas en total: 6 casos completos y 29 de monitoreo para practicar."
       - "Se aclara que para ver las alertas hay que aprobar los 7 exámenes de módulo (70%) y el examen final: nadie ve una alerta antes de poder responderla."
+  - version: 18
+    fecha: "2026-12-18"
+    notas:
+      - "La licencia suma la excepción para bootcamps gratuitos de ciberseguridad: pueden usar el proyecto sin pedir permiso si es de acceso gratuito y mencionan al autor como creador."
+      - "La licencia aclara que para pedir cualquier otro permiso se puede contactar al autor por GitHub, LinkedIn o Instagram, y la guía del proyecto refleja lo mismo."
