@@ -107,3 +107,7 @@ entradas:
     notas:
       - "El catálogo ◆ Referencias → Campos del lab ya no promete columnas que el motor rechaza: SecurityEvent (Kerberos) y _Im_WebSession (access log) no listan AccountName/User porque sus eventos no traen la cuenta genérica."
       - "La ficha de las columnas de un evento explica ahora dónde está la cuenta en cada caso: en Kerberos en TargetUserName, en la nube en UserPrincipalName."
+  - version: 20
+    fecha: "2026-12-19"
+    notas:
+      - "La ficha de anatomía de un evento aclara que el visor de eventos de Windows le llama \"Account Name\" al TargetUserName de los eventos Kerberos: es el rótulo del visor, no una columna más (era la confusión que llevaba a escribir AccountName en KQL)."

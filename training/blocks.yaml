@@ -355,7 +355,9 @@ cards:
       - **¿Quién?** — `AccountName` / `User`. Con qué cuenta. En **Kerberos**
         (autenticación de Windows en el dominio) esa columna no existe:
         quién pidió está en `TargetUserName`; en la nube, en
-        `UserPrincipalName`.
+        `UserPrincipalName`. Ojo: el visor de eventos de Windows le llama
+        "Account Name" a ese `TargetUserName` — es el rótulo del visor,
+        no una columna más.
       - **¿Qué?** — depende del tipo: el proceso que se creó, la IP a la que
         se conectó, el archivo que se escribió.
 
