@@ -801,7 +801,7 @@ T2:
 
   - id: T2-3
     task: |
-      Por host, listá los destinos distintos que contactó y el total de
+      Por cada host, listá los destinos distintos que contactó y el total de
       conexiones que hizo.
     requires: dcount / dc · summarize / stats · count() by
     teaches: dcount + múltiples agregaciones

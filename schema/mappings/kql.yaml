@@ -116,7 +116,9 @@ tables:
   kerberos_service_ticket:
     table: SecurityEvent
     event_id: 4769
-    common_override: {ts: TimeGenerated, host: Computer}
+    # `User` de una regla Sigma cae en TargetUserName, no en AccountName:
+    # el catálogo de este tipo no promete la cuenta genérica.
+    common_override: {ts: TimeGenerated, host: Computer, user: TargetUserName}
     fields:
       requester:              TargetUserName
       service_account:        ServiceName
@@ -127,7 +129,7 @@ tables:
   kerberos_tgt_request:
     table: SecurityEvent
     event_id: 4768
-    common_override: {ts: TimeGenerated, host: Computer}
+    common_override: {ts: TimeGenerated, host: Computer, user: TargetUserName}
     fields:
       requester:              TargetUserName
       src.ip:                 IpAddress

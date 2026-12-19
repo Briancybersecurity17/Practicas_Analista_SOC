@@ -761,7 +761,7 @@ exams:
 
     - id: E3-07
       type: query
-      task: "Por host, listá los destinos distintos que contactó y el total de conexiones que hizo."
+      task: "Por cada host, listá los destinos distintos que contactó y el total de conexiones que hizo."
       expect: {rows: 4, columns: 3}
       solution:
         kql: |

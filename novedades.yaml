@@ -125,3 +125,8 @@ entradas:
       - "Al corregir el examen ahora se vuelve a mostrar el enunciado de cada pregunta, así 'tu respuesta' se entiende sin acordarse de qué se pedía."
       - "El enunciado de la pregunta E2-08 quedó sin ambigüedad: 'Por cada nombre de archivo, contá cuántos eventos de proceso hubo' (antes 'Por nombre de archivo' se leía también como contar usando el nombre)."
       - "La corrección del bloque 2 reconoce también 'lo que se filtra' como la idea de ordenar después de filtrar (E2-10), después de una respuesta real del examen."
+  - version: 25
+    fecha: "2026-12-19"
+    notas:
+      - "Las reglas Sigma de Kerberos que usan 'User' ahora apuntan a TargetUserName: antes compilaban contra AccountName, una columna que el catálogo de esos eventos no promete y el motor rechaza."
+      - "El enunciado de la pregunta E3-07 quedó 'Por cada host, listá los destinos distintos que contactó y el total de conexiones que hizo' (antes 'Por host' se leía también como una sola agregación general)."

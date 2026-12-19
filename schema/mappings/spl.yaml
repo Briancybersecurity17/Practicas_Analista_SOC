@@ -115,6 +115,7 @@ tables:
     source: "XmlWinEventLog:Security"
     event_id: 4769
     event_id_column: EventCode  # D-T5: Splunk ESCU real usa EventCode, no EventID
+    common_override: {user: TargetUserName}  # `User` Sigma cae acá, no en User
     fields:
       requester:              TargetUserName
       service_account:        ServiceName
@@ -128,6 +129,7 @@ tables:
     source: "XmlWinEventLog:Security"
     event_id: 4768
     event_id_column: EventCode
+    common_override: {user: TargetUserName}  # `User` Sigma cae acá, no en User
     fields:
       requester:              TargetUserName
       src.ip:                 IpAddress
