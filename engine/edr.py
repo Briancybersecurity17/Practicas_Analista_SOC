@@ -48,7 +48,7 @@ POR QUÉ SIEMPRE CONSULTA EN KQL, SIN IMPORTAR EL STACK DEL ENGINE RECIBIDO
 El EDR es una vista de producto (como Endpoint Security en LetsDefend/
 Defender), no la pila de queries que el analista elige en Opciones. Las
 queries de este módulo (`"DeviceProcessEvents | distinct DeviceName"`)
-están escritas en KQL fijo. Si Brian cambia el stack a SPL, el `engine`
+están escritas en KQL fijo. Si cambia el stack a SPL, el `engine`
 que `server.py` pasa viene en modo SPL y esa misma query no es SPL válido
 (SPL usa `dedup`, no `distinct`, y fuentes `index=... sourcetype="..."`,
 no nombres de tabla sueltos) — fallaría al parsear. En vez de tragarse ese
@@ -109,7 +109,7 @@ DEPARTMENTS = {
     "RRHH-PC-": "RRHH",
     "IT-PC-": "IT",
     "SRV-": "Servidores",
-    # M7 (2026-12-07, aprobación de Brian): mail-gw01 (gateway de
+    # M7 (2026-12-07, aprobación en revisión): mail-gw01 (gateway de
     # correo, SC-006) ahora SÍ es endpoint del edificio 3D (rack
     # SRV-04, reversión de la spec SC-006 D-C3). Sin este prefijo, con
     # eventos en el escenario activo caía en "Otros": ficha mal
@@ -358,7 +358,7 @@ def release_containment_for_alert(session, alert_id, hostname=None):
     Libera los hosts aislados DURANTE la investigación de `alert_id`.
 
     - los que set_containment registró con esa alerta activa (el caso
-      de Brian: una alerta cuya investigación exigió aislar 3
+      real: una alerta cuya investigación exigió aislar 3
       dispositivos → al reiniciar, los 3 vuelven a su estado original);
     - `hostname`, el de la propia alerta, si estaba aislado sin alerta
       activa (fallback: se aisló antes de tomarla).

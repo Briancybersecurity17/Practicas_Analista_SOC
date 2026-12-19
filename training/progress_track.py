@@ -18,7 +18,7 @@ El modo "analizar alertas" se desbloquea al terminar T0 y T1. No T2: el
 pivoteo es el umbral de L2 y se practica, pero no hace falta para empezar a
 investigar un caso.
 
-Y según la opción B que Brian confirmó: **no hay examen de entrada**. T0 son
+Y según la opción B confirmada: **no hay examen de entrada**. T0 son
 4 preguntas de opción múltiple; alguien que ya sabe las pasa en dos minutos.
 No se le cobra un examen a quien ya sabe, pero tampoco se le tira una alerta
 a quien no.
@@ -83,7 +83,7 @@ class Progress:
         # Los bloques (v2.1) agregaron ítems que no son ejercicios: fichas de
         # lectura y pasos de criterio. `setdefault` en vez de migración porque
         # un archivo de la v2.0 tiene que seguir cargando sin tocarlo — el
-        # progreso de Brian es el dato que más caro sale perder.
+        # progreso del usuario es el dato que más caro sale perder.
         data.setdefault("cards", {})
         data.setdefault("judgment", {})
         return data

@@ -63,7 +63,7 @@ const eRest = (m, hostname) =>
 // los materiales del GLB: cian IT .70, azul SRV .66, naranja FIN .57,
 // violeta RRHH .37). Con ×2.2 el hover de RRHH daba .82 y con ×2.1 la
 // selección daba .78: "prendido sin brillar" — el reporte F9 (2026-
-// 11-15) que SEL_EI creía resolver, y que Brian volvió a ver en RRHH
+// 11-15) que SEL_EI creía resolver, y que se volvió a ver en RRHH
 // el 2026-12-09 ("en finanzas el monitor queda brillando, en RRHH
 // no"). eiFor normaliza por la luminancia del material: TODOS los
 // deptos alcanzan el mismo halo con cualquier color. La jerarquía
@@ -263,7 +263,7 @@ function paintLabel(st) {
 // AISLADA sobre SU monitor; en Recepción (dmin .85) la misma placa se
 // mete .23 sobre el monitor vecino. El techo por piso (.73 en REC) fue
 // la respuesta del pase 5 y en el 6 se reemplazó por el boceto de
-// Brian (Variante A): las tres al tamaño de FIN.
+// Variante A: las tres al tamaño de FIN.
 // Pase 6 (2026-11-20): la fila congesta se ESTIRA en vez de encoger la
 // placa. Las tres a LABEL_W; las laterales corren REC_SPREAD .75
 // afuera (±1.60 = .85 + .75; hueco .12 con la del medio, el mismo que
@@ -498,12 +498,12 @@ function bindSlot(slotId, dev, floor, slotMeshes) {
 // SRV-02 ← SRV-01, rack SRV-03 ← SRV-02 y SRV-03 quedó sin rack ni
 // placa; el clic en cada rack abría la ficha equivocada (medido en
 // vivo). Los hosts sin slot propio viven sólo en el panel lateral
-// (M4-1 intacto). M7 (2026-12-07, aprobación de Brian): mail-gw01 SÍ
+// (M4-1 intacto). M7 (2026-12-07, aprobación en revisión): mail-gw01 SÍ
 // entra al building-endpoints.json — reversión de la decisión previa
 // de la spec SC-006 (D-C3), §2 — como SRV-04 con su rack clonado
 // (bloque M7 en build()). Mapeo 1:1 verificado (14/8/4/4).
 
-// ── M6 (2026-12-06, aprobación de Brian): tags de rack compartido ──
+// ── M6 (2026-12-06, aprobación en revisión): tags de rack compartido ──
 // "sería más fácil asignar los tags a cada rack… a veces un rack de
 // servidor tiene varias cosas no?" Un rack físico aloja varias
 // máquinas: los hosts de datos que NO son endpoint del edificio
@@ -514,7 +514,7 @@ function bindSlot(slotId, dev, floor, slotMeshes) {
 // presentación; la evidencia de roles vive en
 // detection/org/inventory.yaml y en la spec
 // 2026-10-14-catalogo-30-alertas-design.md §3 (DC≡DC, file≡file,
-// facturación ↔ "SQL del ERP" de SRV-03 — Brian: "rack SRV-03,
+// facturación ↔ "SQL del ERP" de SRV-03 — "rack SRV-03,
 // coherencia de rol"). El tag sólo pinta si el host existe en los
 // datos (con SC-006 activo no se muestra ninguno).
 const RACK_TAGS = {
@@ -524,7 +524,7 @@ const RACK_TAGS = {
 };
 const TAG_DROP = .34; // la placa mide .277 de alto: apila con aire
 
-// ── M7 (2026-12-07, aprobación de Brian): mail-gw01 → rack 4 ──
+// ── M7 (2026-12-07, aprobación en revisión): mail-gw01 → rack 4 ──
 // El gateway de correo no empieza por "SRV-" (su hostname es de rol,
 // D-C3), pero SÍ es endpoint del edificio desde M7 (reversión de la
 // spec SC-006): su slot propio es SRV-04. El alias se resuelve ANTES
@@ -566,7 +566,7 @@ function bindFloorDevices(floor, slotMeshes) {
     label.position.y -= TAG_DROP * (n + 1); // debajo de la principal
     label.userData.floorId = floor.id; // vista de planta: sólo su piso
     // M8: hostname en la placa secundaria — el clic en UN TAG del rack
-    // abre la ficha de ESE tag (Brian 2026-12-07), no la del anfitrión.
+    // abre la ficha de ESE tag (2026-12-07), no la del anfitrión.
     label.userData.hostname = dev.name;
     building.add(label);
     // meshes/tint vacíos: no hay modelo que encender en hover, pero
@@ -631,8 +631,8 @@ async function build() {
     building.add(giroY);
     building.updateMatrixWorld(true);
 
-    // ── M7 (2026-12-07, aprobación de Brian): cuarto rack para
-    // mail-gw01 ── Fila de 4 PAREJOS (Brian eligió sobre "extremo sin
+    // ── M7 (2026-12-07, aprobación en revisión): cuarto rack para
+    // mail-gw01 ── Fila de 4 PAREJOS (se eligió sobre "extremo sin
     // mover nada"): los 3 racks del GLB corren -2.2 en X de modelo y el
     // clon del rack 03 ocupa el extremo → -6.6/-2.2/+2.2/+6.6, gap de
     // siempre (2.68), losa ±8 alcanzando (medido: racks de 1.72 de
@@ -1078,7 +1078,7 @@ function setHoverGlow(hostname, on) {
   }
 }
 
-// M9 (2026-12-07, pedido de Brian): la placa bajo el cursor BRILLA —
+// M9 (2026-12-07, pedido en revisión): la placa bajo el cursor BRILLA —
 // "para saber cuál estoy marcando", sobre todo en los racks con 2 o 3
 // tags apilados. Las placas secundarias NO tienen meshes (meshes: []
 // desde M6), así que setHoverGlow no les llega: el resaltado vive en el

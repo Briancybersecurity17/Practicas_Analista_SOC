@@ -2,7 +2,7 @@
 #
 # LICENCIA Y FUENTES — leer antes de editar este archivo
 # ──────────────────────────────────────────────────────
-# Brian señaló ultimatewindowssecurity.com/securitylog/encyclopedia. Ese sitio
+# Se señaló ultimatewindowssecurity.com/securitylog/encyclopedia. Ese sitio
 # es contenido propietario de Monterey Technology Group: se ENLAZA como lectura
 # complementaria, no se copia. Los Event IDs y sus campos son hechos
 # documentados por Microsoft, y de ahí sale todo lo que está acá.
@@ -37,7 +37,7 @@
 #
 # ── Segunda fuente: What2Log (2026-10-12) ──────────────────────────────
 #
-# Brian trajo What2Log (InfoSecInnovations, github.com/InfoSecInnovations/
+# Se trajo What2Log (InfoSecInnovations, github.com/InfoSecInnovations/
 # What2Log, licencia abierta) como recurso para aprender qué y cómo loguear.
 # Verificado: es una guía estructurada en TOML, 44 entradas de Windows + 11
 # de Ubuntu, cada una con el comando REAL para ver/habilitar el log —  algo

@@ -366,7 +366,7 @@
        de Chromium): si la página empuja una entrada sin un toque NUEVO del
        usuario, TODAS sus entradas quedan "saltables" y Atrás sale del sitio. Y
        después de recorrer el historial (un Atrás, o un back propio) Chrome deja
-       de contar los toques anteriores. Playtest de Brian (2026-12-14):
+       de contar los toques anteriores. Playtest (2026-12-14):
        Entrenamiento → Atrás → menú → Atrás salía a Google, porque la guarda del
        menú se re-empujaba desde el popstate, sin toque.
        Por eso: cada guarda se empuja SOLO con un gesto fresco (`armed`), una

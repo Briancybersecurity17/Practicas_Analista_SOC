@@ -679,7 +679,7 @@ def api_playbook_advance(payload):
 
 # ── Gate del modo análisis (umbral de L2) ─────────────────────────────
 # El candado del menú "Analizar alertas" bloquea de VERDAD desde
-# 2026-11-23 (pedido de Brian: antes era sólo opacidad en CSS — ni el
+# 2026-11-23 (pedido en revisión: antes era sólo opacidad en CSS — ni el
 # cliente ni el server rechazaban nada). Con el gate cerrado (B0–B3
 # incompletos) los endpoints del módulo responden el `why` del gate.
 # Fail-open: si el gate no se puede computar no se bloquea; el módulo
@@ -2068,7 +2068,7 @@ def api_edr_containment(payload):
 # Point-and-click NO es un segundo motor: arma el mismo AST que ya corre
 # KQL/SPL (engine/logmgmt.py) y lo ejecuta con QueryEngine.run_ast(). Una
 # búsqueda por point-and-click cuenta en session["queries"] igual que una
-# escrita a mano (decisión de Brian, 2026-10-13) — con "built_via" en vez
+# escrita a mano (decisión de diseño, 2026-10-13) — con "built_via" en vez
 # de "query" como marca de cómo se armó.
 
 def api_logmgmt_sources(_payload):
@@ -3628,11 +3628,11 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # canvas de la lluvia Matrix. Mismo permitido que Soc_Menu.png.
           "/img/Soc_training_menu.png": "img/Soc_training_menu.png",
           # Fondo de Organización ACME (rediseño 2026-12-04): planta de
-          # oficina nocturna, imagen de Brian convertida a JPEG. Mismo
+          # oficina nocturna, imagen del autor convertida a JPEG. Mismo
           # permitido que Soc_Menu.png.
           "/img/org-scene.jpg": "img/org-scene.jpg",
           # Banners del menú (rediseño 2026-12-04): seis ilustraciones
-          # de Brian —entrenamiento y analiza, espejadas— más el frame
+          # del autor —entrenamiento y analiza, espejadas— más el frame
           # quieto del GIF para prefers-reduced-motion.
           "/img/banner-entrenamiento.gif": "img/banner-entrenamiento.gif",
           "/img/banner-entrenamiento-still.jpg": "img/banner-entrenamiento-still.jpg",
@@ -3648,14 +3648,14 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # + cara + atacante). Fuente en assets/banner_aprende_*.
           "/img/banner-aprende-header.jpg": "img/banner-aprende-header.jpg",
           # Tarjetas-resumen de Ejercicios mixtos (mamushka 2026-12-05,
-          # 3ª vuelta). Los 4 banners de Brian (2048×768 opacos: sujeto
+          # 3ª vuelta). Los 4 banners del autor (2048×768 opacos: sujeto
           # a la derecha, zona de texto vacía a la izquierda) se sirven
           # como JPG 1024×384 — patrón de los banners del menú, sin
           # alfa que conservar y 20× más liviano que el PNG original
           # (6.4 MB → 260 KB). La tarjeta los LLENA con cover +
           # object-position right y disuelve su borde izquierdo con
           # mask-image hacia el texto — misma técnica que
-          # .menu-item-art. Los originales de Brian viven en assets/
+          # .menu-item-art. Los originales del autor viven en assets/
           # (banner_situaciones … banner_terminal).
           "/img/banner-situaciones.jpg":
               "img/banner-situaciones.jpg",
@@ -3666,18 +3666,18 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/img/banner-terminal.jpg":
               "img/banner-terminal.jpg",
           # Picker Windows/Linux de la referencia de Event IDs (`?`, nivel 1
-          # antes de la grilla) — las imágenes originales de Brian viven en
+          # antes de la grilla) — las imágenes originales del autor viven en
           # assets/, copiadas (no movidas) acá.
           "/img/os-windows.png": "img/os-windows.png",
           "/img/os-linux.png": "img/os-linux.png",
           # Carrusel de 5 secciones de la referencia (`?`) — mismas 3
-          # imágenes de Brian, copiadas (no movidas) desde assets/.
+          # imágenes del autor, copiadas (no movidas) desde assets/.
           "/img/ref-atomic.png": "img/ref-atomic.png",
           "/img/ref-telemetry.png": "img/ref-telemetry.png",
           "/img/ref-forensics.png": "img/ref-forensics.png",
           # Tarjeta "Campos del lab" (catálogo derivado de
           # schema/mappings, boceto aprobado 2026-11-13) — SVG propio,
-          # no imagen de Brian.
+          # no imagen del autor.
           "/img/ref-fields.svg": "img/ref-fields.svg",
           # PWA en Android (plan version-movil Task 6): manifest, service
           # worker (en la raíz para que su scope sea "/"), página offline
@@ -3915,7 +3915,7 @@ def main():
 
     # El título presenta el PROYECTO, no el escenario activo: el caso
     # ya se ve al entrar a la consola, y el banner quedaba desactualizado
-    # cada vez que el puntero cambiaba (2026-12-11, pedido de Brian).
+    # cada vez que el puntero cambiaba (2026-12-11, pedido en revisión).
     print(f"\n{'=' * 68}")
     print("  CONSOLA SOC — Práctica de Analista SOC")
     print(f"{'=' * 68}\n")

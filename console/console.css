@@ -746,7 +746,7 @@ label.field { display: block; font-size: 11px; color: var(--fg-dim); margin-bott
 .pivot-picker-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
 
 /* ── Header de Entrenamiento: paleta HUD siempre oscura ───────────────────
-   El header de esta pantalla es liso desde 2026-12-07 (Brian quitó la
+   El header de esta pantalla es liso desde 2026-12-07 (se quitó la
    placa con borde y chaflán) y queda directo sobre la foto del SOC, que
    en light también se mantiene oscura — esta pantalla en claro ya es
    "foto oscura + tarjetas blancas". Sin este scope sus 5 textos

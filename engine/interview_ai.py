@@ -1,7 +1,7 @@
 """
 Capa opcional de IA en la entrevista técnica (spec
 docs/superpowers/specs/2026-12-08-entrevista-ia-feedback-design.md,
-opción B aprobada por Brian 2026-12-08).
+opción B aprobada en revisión 2026-12-08).
 
 REUSA, NO REESCRIBE
 ───────────────────

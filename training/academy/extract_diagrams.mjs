@@ -4,8 +4,8 @@
 // POR QUÉ EXISTE
 // ──────────────
 // El boceto de familia es la única fuente aprobada de los diagramas: si
-// alguien edita un SVG a mano, se pierde la paridad con lo que Brian
-// aprobó. Este script corre el render real del boceto (misma data ATK,
+// alguien edita un SVG a mano, se pierde la paridad con el boceto
+// aprobado. Este script corre el render real del boceto (misma data ATK,
 // mismas funciones phase/screen/logViewer) con dos cambios:
 //
 //   1. `useGif = false` + `hacker()` stub — el personaje es un <img> HTML

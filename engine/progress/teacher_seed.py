@@ -5,7 +5,7 @@ y guarda `progress/<usuario>/teacher-seed.json` — las 5 preguntas que
 el alumno contesta UNA sola vez antes de entrar a la consola.
 
 La validación vive ACÁ y no en el cliente porque "obligatorio, sin
-Saltar" (decisión de Brian, §5) es una garantía de integridad del
+Saltar" (decisión de diseño, §5) es una garantía de integridad del
 perfil: un archivo a medias (nombre vacío, meta de 4000 chars)
 convertiría el prompt del profesor en prosa inventada.
 

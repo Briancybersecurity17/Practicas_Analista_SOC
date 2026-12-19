@@ -36,7 +36,7 @@ GENERIC_UNAVAILABLE = "El profesor no está disponible ahora mismo."
 # mismo que esperar un backoff) y un timeout más corto, acorde a una
 # interacción conversacional. Pasar a `ThreadingHTTPServer` resolvería
 # esto de raíz, pero exige evaluar escrituras concurrentes de
-# `session-*.json` -- decisión de Brian, fuera de este slice.
+# `session-*.json` -- decisión de diseño, fuera de este slice.
 LIVE_CHAT_RETRIES = 0
 LIVE_CHAT_TIMEOUT = 15
 

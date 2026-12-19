@@ -167,7 +167,7 @@ def restart(session):
     Existe por la misma razón que `/api/timeline/remove` existe: el
     analista se puede equivocar. Pero donde el viejo `reopen()` corregía
     el veredicto y dejaba la alerta en Investigation, `restart()`
-    (2026-12-11, Brian: "si te equivocaste lo mejor sería volver a
+    (2026-12-11: "si te equivocaste lo mejor sería volver a
     empezar, eso refuerza más la pedagogía") deshace el intento COMPLETO:
 
     - el ticket vuelve a 'new': sin taken_at, sin veredicto, sin

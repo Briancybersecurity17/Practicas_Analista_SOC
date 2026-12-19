@@ -446,7 +446,7 @@ function harvestAssets(r) {
 /*
  * El pivoteo tiene que producir una query VÁLIDA del stack elegido.
  *
- * v2.0 — esto estaba mal y trabó a Brian ocho clics seguidos. La versión
+ * v2.0 — esto estaba mal y trabó al usuario ocho clics seguidos. La versión
  * anterior, cuando no conocía la columna, insertaba `| where ____ == "x"`
  * con el comentario "se deja el hueco para que el analista elija, enseña
  * más que adivinar". No enseñaba nada: acumulaba líneas inválidas que el
@@ -1383,7 +1383,7 @@ function wire() {
  * S2 una plantilla con huecos, S1 solo la intención, S0 nada.
  *
  * v2.0 — la plantilla S2 entregaba `| where ______ == "WINWORD.EXE"` sin
- * decir en ninguna parte que los guiones se rellenan. Brian la ejecutó
+ * decir en ninguna parte que los guiones se rellenan. Se ejecutó
  * literal. Ahora cada plantilla lleva su instrucción ARRIBA, en un
  * comentario que el motor ignora pero el analista lee primero. */
 function seedQuery() {

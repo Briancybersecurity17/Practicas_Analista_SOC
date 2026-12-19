@@ -11,7 +11,7 @@
 # (hallado en la revisión final de este plan: cuando SOLO el phishing
 # tenía estos campos, la caja "Indicios a examinar" en la UI funcionaba
 # como un cartel de "este es el malo", sin que el analista tuviera que
-# mirar el contenido. Decisión de Brian: la presencia del campo no puede
+# mirar el contenido. Decisión de diseño: la presencia del campo no puede
 # ser la respuesta -- el analista tiene que decidir por remitente
 # externo, URL rara, nombre de archivo con doble extensión, etc.)
 

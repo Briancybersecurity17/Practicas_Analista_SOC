@@ -2,7 +2,7 @@
 # Monitoring — la señal "esto era real o era ruido" que en LetsDefend
 # queda implícita en la investigación. Espec:
 # docs/superpowers/specs/2026-10-14-monitoring-casos-playbook-design.md
-# (veredicto TP/FP en tickets) + diseño F15 aprobado por Brian.
+# (veredicto TP/FP en tickets) + diseño F15 aprobado en revisión.
 #
 # NUNCA SE SIRVE POR HTTP: el server no lo lee (muro en
 # console/test_monitoring_http.py, sección F15 — GET de la ruta da 404,

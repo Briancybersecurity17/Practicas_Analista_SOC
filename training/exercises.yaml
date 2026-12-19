@@ -290,7 +290,7 @@ T1:
       S1: Buscá procesos cuyo padre esté en la carpeta de Office.
 
   # ── T1-9: el orden del pipeline ────────────────────────────────────
-  # Agregado en v2.0 por un hallazgo de uso real: Brian corrió CINCO veces
+  # Agregado en v2.0 por un hallazgo de uso real: el usuario corrió CINCO veces
   # la misma query fallida porque un `project` antes del `where` descartaba
   # la columna que el filtro necesitaba. El error del motor decía "columna
   # no encontrada" y listaba 3 columnas, sin mencionar que la columna sí

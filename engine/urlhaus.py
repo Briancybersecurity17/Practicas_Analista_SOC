@@ -9,7 +9,7 @@ consola haría que Threat Intel dependiera de la red y de una clave
 que NUNCA puede vivir en el navegador ni en el repo. El modelo es el
 mismo que el resto del proyecto: datos congelados en un YAML
 versionado (detection/threat-intel/urlhaus-snapshot.yaml), al lado de
-la lista curada, y una ingesta manual cuando Brian quiera refrescarlo.
+la lista curada, y una ingesta manual cuando se quiera refrescarlo.
 
 POR QUÉ DOS ENDPOINTS
 ────────────────────

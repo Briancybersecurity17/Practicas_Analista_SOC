@@ -8,7 +8,7 @@
 # cuenta eventos citados, compara contra `scope`/`chain`/`attck_coverage`
 # de la clave, etc. Ese módulo devuelve NÚMEROS y HECHOS estructurados
 # (`facts`), nunca prosa. `narrative.py` (Task 3) es quien redacta el
-# feedback en español que de verdad lee Brian — y este archivo es lo que
+# feedback en español que de verdad lee el usuario — y este archivo es lo que
 # le da a esa redacción el criterio de un evaluador L2 real en vez de una
 # plantilla genérica tipo "7/10, revisá el alcance" (eso es exactamente lo
 # que `rubrics/L2.yaml#feedback_must_teach` prohíbe).

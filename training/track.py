@@ -221,7 +221,7 @@ def describe_expectation(expect):
     Esto no es filtrar la respuesta: saber "se esperan 2 filas y 3 columnas"
     no te dice qué query escribir. Y no saberlo es la diferencia entre
     "fallé" y "fallé sin entender qué se pedía" — que es exactamente lo que
-    hizo que Brian se sintiera perdido.
+    hizo que quien juega se sintiera perdido.
     """
     parts = []
     if "rows" in expect:
@@ -300,7 +300,7 @@ def check_expectation(result, expect):
 
 # Huecos del andamiaje. Si el alumno ejecuta la plantilla sin completarla,
 # el motor da un error de columna que no nombra la causa real. Lo detectamos
-# antes: es el fallo que trabó a Brian ocho clics seguidos (SPEC-v2 §0.1bis).
+# antes: es el fallo que trabó al usuario ocho clics seguidos (SPEC-v2 §0.1bis).
 HOLE = re.compile(r"_{2,}")
 
 

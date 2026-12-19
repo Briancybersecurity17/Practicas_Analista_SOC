@@ -323,7 +323,7 @@ def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
         # user_required: false = Kerberos (SC-003): los 4768/4769 sí tienen
         # equipo (Computer) pero NO la cuenta genérica — quién pidió vive en
         # requester (TargetUserName). Sin este salto el catálogo prometía
-        # AccountName/User y el motor rechazaba la query (error de Brian,
+        # AccountName/User y el motor rechazaba la query (error detectado,
         # 2026-12-18).
         tspec = (etypes.get("types") or {}).get(etype) or {}
         hostless = tspec.get("host_required") is False

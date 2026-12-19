@@ -8,11 +8,11 @@
 #    inventado -- cada `value` está en el reporte que lo acompaña
 #    (SPEC-v2.5-EDR.md §5.2).
 #
-# 2) Los 3 IOCs del C2 de SC-001 (3): VUELVEN en B (decisión de Brian)
+# 2) Los 3 IOCs del C2 de SC-001 (3): VUELVEN en B (decisión de diseño)
 #    con `source` genérico literal y SIN `report`. Historia: la primera
 #    versión los curaba, pero su `source`/`report` nombraba la cadena
 #    real ("C2 de la cadena macro→DLL") y apuntaba al generador del
-#    MISMO caso que Brian investiga en SC-001. Con el botón "Buscar en
+#    MISMO caso que se investiga en SC-001. Con el botón "Buscar en
 #    Threat Intel" en cada fila de red del EDR, eso volvía el triage en
 #    "clickear hasta que algo se pinte rojo" -- la herramienta le
 #    regalaba la clave de corrección del caso que se supone que

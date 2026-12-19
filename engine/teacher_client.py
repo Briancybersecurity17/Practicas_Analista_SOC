@@ -1,6 +1,6 @@
 """
 Cliente HTTP mínimo hacia los proveedores de IA del profesor (puerto del
-patrón de `ai_config.py` del proyecto Comunidad Dojo de Brian -- repo
+patrón de `ai_config.py` del proyecto Comunidad Dojo -- repo
 aparte, reescrito acá, no compartido). Los tres candidatos del spec
 (§11.2) exponen el mismo dialecto /v1/chat/completions OpenAI-compatible:
 
@@ -21,7 +21,7 @@ el usuario lo elige explícitamente en Opciones (preferencia por área:
 del MISMO proveedor (como `ai_config.py`). `chat_with_fallback()`
 extiende eso a una lista ordenada: si el proveedor actual agota sus
 reintentos, prueba el siguiente antes de devolver `None` -- recién acá
-queda cerrado el pedido original de Brian ("si se queda sin uso
+queda cerrado el pedido original ("si se queda sin uso
 gratuito, cambiar a otro automáticamente"). Sin RAG todavía -- eso es
 la pieza del profesor en sí (`engine/teacher.py`, sin empezar).
 

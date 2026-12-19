@@ -10,7 +10,7 @@
 #
 # EL NODO DE CONTENCIÓN (`contain_confirm`) ES SÍ/NO SIN VERIFICAR NADA:
 # no consulta engine/edr.py en el momento, no bloquea si la respuesta no
-# coincide con la realidad. Decisión explícita de Brian: el playbook
+# coincide con la realidad. Decisión explícita en revisión: el playbook
 # ayuda, no vigila — fallar acá es parte de aprender. La declaración
 # queda guardada en session["ticket"]["playbook_progress"] con su
 # timestamp, lista para que una evaluación posterior (fuera de esta

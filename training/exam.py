@@ -4,7 +4,7 @@ Exámenes de cierre por módulo y examen final.
 
 docs/superpowers/specs/2026-12-10-examenes-entrenamiento-design.md §4
 (schema del banco), §6 (gates) y §10.1 (el contenido lo redacta el
-asistente; Brian tiene la última palabra). La cuarta forma `rule` y el
+asistente; la última palabra es del instructor). La cuarta forma `rule` y el
 final a 70 salen de la spec B6 2026-12-12 §6.
 
 Este archivo es sólo el subsistema estático: carga y valida el banco.
@@ -422,7 +422,7 @@ def _corrige(q, value, engine):
         item.update(your=value, model="", ok=False,
                     problems=[f"tipo de pregunta desconocido: {tipo!r}"])
 
-    # Anti-fuga (Brian, ola 5): entregar con una pregunta respondida no
+    # Anti-fuga (ola 5): entregar con una pregunta respondida no
     # puede regalar las otras nueve. La corrección completa es de lo que
     # se RENDIÓ (spec §6); un ítem sin responder sólo tiene que decir
     # eso. El `why` explica la respuesta, las fichas `review` pueden

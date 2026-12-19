@@ -18,7 +18,7 @@
 #
 # Las demás (is_case: false) son genéricas, sin dataset propio — sirven
 # para validar que Monitoring/Investigation/Closed funcionan con más de
-# una alerta en pantalla. Brian ya anticipó escalar esto a ~30 alertas
+# una alerta en pantalla. Ya se anticipó escalar esto a ~30 alertas
 # de varios tipos en una ronda futura.
 
 alerts:
@@ -29,7 +29,7 @@ alerts:
     summary: "WINWORD.EXE lanzó rundll32.exe en FIN-PC-07. Usuario: ACME\\j.morales (Finanzas, sin privilegios de administrador)."
     is_case: true
     scenario: SC-001
-    # Historia real (2026-12-03, idea de Brian): la lee el popover ⓘ
+    # Historia real (2026-12-03, idea de diseño): la lee el popover ⓘ
     # del chip "CASO REAL". Sin spoilers: cuenta el caso de afuera, no
     # la clave de este. Los muros F12/F14 + coherencia de publishers
     # están en test_monitoring_http.
@@ -365,8 +365,8 @@ alerts:
     is_case: false
 
   # HUECO DE RECEPCIÓN (2026-11-22, auditoría de coherencia): los 3
-  # endpoints REC-PC-* no tenían ninguna alerta. Estas 3 (decisión de
-  # Brian: 2 FP + 1 TP; la verdad TP/FP vive en training/, fuera de
+  # endpoints REC-PC-* no tenían ninguna alerta. Estas 3 (revisión:
+  # 2 FP + 1 TP; la verdad TP/FP vive en training/, fuera de
   # este archivo) son de phishing y denuncian correos REALES de
   # detection/email-security/inbox.yaml: el IOC de cada una es el
   # dominio del link de su correo — verificable en Email Security y en

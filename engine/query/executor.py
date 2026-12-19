@@ -292,7 +292,7 @@ def missing_column_error(missing, available, table_schema=None, operator=None):
        que completarlo — decirle "columna no encontrada: ____" no ayuda.
 
     2. **La columna existe en la tabla, pero una etapa anterior la
-       descartó.** Es el caso que trabó a Brian cinco queries seguidas:
+       descartó.** Es el caso que trabó al usuario cinco queries seguidas:
        un `project` antes del `where` deja fuera la columna que el `where`
        necesita. El error decía "no encontrada" y listaba 3 columnas, sin
        mencionar que la columna sí existe y el problema es el ORDEN.
@@ -613,7 +613,7 @@ def execute(query, rows_for_source, limit=None):
     # El esquema de la tabla ANTES de cualquier etapa. Sin esto, un error
     # de columna no puede distinguir "no existe" de "existe pero un
     # `project` anterior la descartó" — y esa diferencia es la que trabó a
-    # Brian cinco queries seguidas (v2.0).
+    # cinco queries seguidas (v2.0).
     # Todas las filas, no una muestra: un campo opcional de la tabla
     # (ItemName, Parameters, AppAccessContext.AADSessionId en
     # OfficeActivity) puede no aparecer en las primeras N filas y el

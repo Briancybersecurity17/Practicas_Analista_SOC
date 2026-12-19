@@ -618,7 +618,7 @@ function runSplashBoot() {
 }
 
 /* Re-correr la animación al volver del menú con ESC (2026-12-09,
- * pedido de Brian: "estaria bueno que muestre la animacion" --
+ * pedido en revisión: "estaria bueno que muestre la animacion" --
  * cambio del diseño inicial "sin re-animar"). Resetea el splash al
  * estado de arranque: texto completo desde dataset.full, sin
  * line-ok/line-live/is-glitch, con is-booting (press oculto), y
@@ -833,7 +833,7 @@ function wireMenu() {
 
   document.addEventListener("keydown", (ev) => {
     if (SH.screen === "menu") {
-      // Esc vuelve al splash (2026-12-09, pedido de Brian): el cartel
+      // Esc vuelve al splash (2026-12-09, pedido en revisión): el cartel
       // del menú dice "ESC PARA VOLVER" y hasta acá no se cumplía --
       // el bloque hacía return antes del handler general de Escape.
       // Los overlays (chat del profesor, Academia) cortan el Escape en
@@ -977,7 +977,7 @@ async function renderAICredentials() {
     save.dataset.provider = id;
     row.append(save);
 
-    // Quitar sólo donde ya hay una key guardada (pedido de Brian,
+    // Quitar sólo donde ya hay una key guardada (pedido en revisión,
     // 2026-12-09): sin key no hay nada que quitar, así que el botón
     // ni siquiera se crea -- no es un botón deshabilitado. Va DESPUÉS
     // del status: .cred-row es un grid y el status vive en la columna
@@ -1308,7 +1308,7 @@ function wireProgressTransfer() {
   });
 }
 
-/* Quitar una API key guardada (pedido de Brian, 2026-12-09). El borrado
+/* Quitar una API key guardada (pedido en revisión, 2026-12-09). El borrado
  * del lado servidor YA existía: /api/options/ai-save con `key: ""` hace
  * `ai_credentials.save_key` → `data.pop(provider)` (verificado en la
  * sección 5 de test_options_ai_http.py). Todo lo nuevo es lo que rodea
@@ -1392,7 +1392,7 @@ const AI_PREF_PROVIDER_OPTS = [
 /* Los 4 modelos oficiales de la skill `claude-api` (tabla cacheada
  * 2026-11-03): [id, etiqueta con precios por millón de tokens, effort
  * default, nota]. Los precios van a la vista en cada opción -- pedido
- * de Brian: "que cada uno especifique que gasta más tokens en caso de
+ * en revisión: "que cada uno especifique que gasta más tokens en caso de
  * opus". `Recomendado` es Opus 5.5 (default del proveedor), sin
  * degradar al resto por costo: la decisión es del usuario. */
 const ANTHROPIC_MODELS = [
@@ -1994,7 +1994,7 @@ function examResultado(st) {
     fila.append(node("div", "exam-item-h", `${mark} ${q.id} [${q.module}]`));
     // El enunciado vuelve a la vista al corregir: era lo único que no
     // quedaba en pantalla y "tu respuesta" de una query no se entiende
-    // sin la pregunta (Brian, 19/12). `task` en query/text/rule,
+    // sin la pregunta (19/12). `task` en query/text/rule,
     // `question` en el MC — ya viajaba en public_question.
     const enun = preg.task || preg.question;
     if (enun) fila.append(node("p", "exam-item-task", `enunciado: ${enun}`));
@@ -2053,7 +2053,7 @@ function examResultado(st) {
     // A-38: qué fichas repasar, por TÍTULO (el id interno no dice nada).
     // Sólo si FALLÓ: el que acertó no tiene nada que repasar, y el
     // mensaje al lado de un ítem bien respondido se lee como una falla
-    // (Brian, ola 5: le salió en un examen de orientación ya rendido).
+    // (ola 5: le salió en un examen de orientación ya rendido).
     if (!q.ok && (q.review || []).length) {
       fila.append(node("p", "exam-item-why exam-item-review",
         `Repasá: ${q.review.map((t) => `«${t}»`).join(" · ")}`));
@@ -2261,7 +2261,8 @@ function goNextStep() {
   // Gate A: "Siguiente" cruza de bloque, y el bloque de al lado puede estar
   // encadenado al examen del actual (T1-18 → C-agregar). El mapa ya lo
   // rechazaba en el encabezado con el MOTIVO; el botón tenía que decir lo
-  // mismo, o el gate era salteable con un click (bug de Brian 2026-12-17).
+  // mismo, o el gate era salteable con un click (bug encontrado en
+  // 2026-12-17).
   const b = ((SH.path || {}).blocks || []).find((x) => x.id === n.block);
   if (b && b.locked) {
     window.SOCConsole.toast(b.reason || "Bloque encadenado", true);
@@ -3318,7 +3319,7 @@ async function openExercise(id, scaffold, blockId, quiet) {
   renderPath();   // para mover el "estás acá" del mapa
   q("#tr-ex").scrollIntoView({ block: "nearest" });
 
-  // S3 como default (Brian, 2026-12-07): la solución nunca viaja con
+  // S3 como default (2026-12-07): la solución nunca viaja con
   // /exercise (invariante de la sección 1), pero elegir "S3 · respuesta"
   // en Opciones ES pedirla — se pide acá con la misma función del botón
   // "Ver respuesta" (queda registrada como reveal; record_reveal es
@@ -3787,7 +3788,7 @@ function wireTraining() {
  * es la función que vuelve a la grilla desde el detalle actual, o `null` si
  * ya se está en la grilla — así el handler de Esc de `wireReference` sabe
  * si debe volver un nivel o cerrar el overlay entero (dos niveles de Esc,
- * igual que RiskClassification.tsx del otro proyecto de Brian). */
+ * igual que RiskClassification.tsx del otro proyecto del autor). */
 const REF_EVENTS = { back: null };
 
 function prefersReducedMotion() {
@@ -3824,7 +3825,7 @@ async function openReference() {
   }
   // `renderReference()` SIEMPRE (no solo cuando recién se fetchea): el
   // picker Windows/Linux tiene que aparecer en CADA apertura, nunca
-  // recordar la elección anterior (pedido de Brian). Reconstruir el DOM
+  // recordar la elección anterior (pedido en revisión). Reconstruir el DOM
   // desde los datos ya cacheados en `SH.*` es barato y, de paso, resetea
   // cualquier tarjeta que hubiera quedado en detalle de una apertura
   // previa — exactamente lo que el comentario de `buildEventsSection` ya
@@ -4051,8 +4052,8 @@ function wireTeacherChat() {
 }
 
 /* La sección "Event IDs de Windows" (y su hermana Linux, más abajo) como
- * grilla de tarjetas colapsadas + detalle a pantalla completa (pedido de
- * Brian, inspirado en RiskClassification.tsx de su otro proyecto: grilla
+ * grilla de tarjetas colapsadas + detalle a pantalla completa (pedido en
+ * revisión, inspirado en RiskClassification.tsx de otro proyecto: grilla
  * SIEMPRE colapsada — nunca un acordeón que crece y empuja a las demás— y
  * un panel de detalle que REEMPLAZA la grilla, nunca convive con ella).
  *
@@ -4351,7 +4352,7 @@ function buildLinuxSection(logs, onBackToPicker) {
   return wrap;
 }
 
-/* Carrusel navegable estilo "selección de personaje" (pedido de Brian:
+/* Carrusel navegable estilo "selección de personaje" (pedido en revisión:
  * "quiero un buen diseño... nada de cosas simples y planas"). Desde el
  * rediseño de 2026-11-11 es el ÚNICO carrusel de Referencias: el
  * sub-carrusel de Windows se reemplazó por pestañas (4 niveles → 3), así
@@ -4370,7 +4371,7 @@ function buildLinuxSection(logs, onBackToPicker) {
  *
  * Sin título propio: el breadcrumb del header (#ref-title) es el único
  * título de la hoja — un <h3> acá competía con el del header y era el
- * "desorden de títulos" que Brian señaló.
+ * "desorden de títulos" que se señaló.
  *
  * Teclado (foco en el carrusel): ←/→ rota con wrap-around (de la última
  * vuelve a la primera y viceversa); Enter/Space confirma el ítem CENTRAL.
@@ -4433,7 +4434,7 @@ function buildCarousel(items, title) {
       card.append(node("span", "ref-carousel-desc", it.desc));
     }
 
-    // "Entrar": un cuadradito chaflanado con ↵ (pedido de Brian,
+    // "Entrar": un cuadradito chaflanado con ↵ (pedido en revisión,
     // 2026-11-11 — antes era el texto "Entrar" con la tecla al lado). Es
     // un <span>, no un <button>: la tarjeta YA es un botón y anidar bots
     // es HTML inválido. El CSS lo muestra solo en la central (`.is-center`)
@@ -4685,7 +4686,7 @@ function buildFieldsSection(doc) {
 
 /* ── Referencias — carrusel de nivel 1 + pestañas de Windows ──────────────
  * Reemplaza al picker diagonal de 2 opciones (split por `clip-path`) que
- * había antes: Brian lo vio, le gustó la idea pero pidió un carrusel de
+ * había antes: en revisión gustó la idea pero se pidió un carrusel de
  * verdad ("como una pantalla de selección de personaje"), y de paso notó
  * que el overlay tiene 7 secciones, no 2.
  *
@@ -4693,7 +4694,7 @@ function buildFieldsSection(doc) {
  * Triage forense. DENTRO de Windows, sus 3 contenidos (Event IDs, Sysmon,
  * PowerShell) son PESTAÑAS desde el rediseño de 2026-11-11 — antes eran
  * un sub-carrusel, que sumaba un nivel entero de ida y vuelta para
- * mostrar 3 opciones fijas (4 niveles → 3). Decisión de Brian sobre
+ * mostrar 3 opciones fijas (4 niveles → 3). Decisión de diseño sobre
  * Sysmon/PowerShell: son telemetría específica de Windows, no secciones
  * hermanas de nivel 1.
  *
@@ -5157,7 +5158,7 @@ function renderReference() {
   }
 
   // Sysmon explicado en sí mismo (2026-10-12). Ahora vive DENTRO de
-  // Windows (decisión de Brian: es telemetría específica de Windows, no
+  // Windows (decisión de diseño: es telemetría específica de Windows, no
   // una sección hermana de nivel 1) — catálogo completo (compacto) +
   // filosofía de diseño + fichas en profundidad, sin cambios de contenido.
   // `sysmon` ya está declarado arriba (hace falta desde el principio de
@@ -5468,7 +5469,7 @@ function wireReference() {
       }
       // Sin atajo para ABRIR (rediseño 2026-11-11): se abre con click en
       // el botón "◆ Referencias" (`[data-ref-open]`, en la topbar de
-      // Entrenamiento). El `?` viejo se sacó a pedido de Brian — chocaba
+      // Entrenamiento). El `?` viejo se sacó a pedido en revisión — chocaba
       // con el editor de queries, donde `?` es un carácter que se escribe
       // todo el tiempo.
       return;
@@ -5739,7 +5740,7 @@ function mixedSecs() {
             art: "banner-correo" },
           { kind: "terminal", name: "Terminal — cadena Bandit",
             art: "banner-terminal" },
-          // Arte REUTILIZADO de la Academia mientras Brian no exporta
+          // Arte REUTILIZADO de la Academia mientras no se exporte
           // uno propio: es la sección madre de estas prácticas (los 4
           // banners anteriores son ilustraciones hechas a medida).
           { kind: "rules", name: "Práctica Sigma",
@@ -5819,7 +5820,7 @@ function renderMixedList() {
   const c = mixedCounts();
   const card = (sec) => {
     const s = c[sec.kind] || { n: 0, j: 0, a: 0, done: 0, unlocked: 0 };
-    // Meta en 2 líneas (pedido de Brian 2026-12-05): un contador por
+    // Meta en 2 líneas (pedido en revisión 2026-12-05): un contador por
     // línea con <br> — con el « · » de una sola línea el ancho del
     // meta cortaba «…AVANZADO / 0/15» a mitad de palabra.
     const meta = sec.kind === "terminal"
@@ -5829,7 +5830,7 @@ function renderMixedList() {
         ? `<p class="ac-meta">Resueltos ${s.done}/${s.n}</p>`
         : `<p class="ac-meta">Junior ${s.j}/${s.n}`
           + `<br>Avanzado ${s.a}/${s.n}</p>`;
-    // Arte de Brian a la derecha: JPG opaco que LLENA la tarjeta
+    // Arte del autor a la derecha: JPG opaco que LLENA la tarjeta
     // (cover + right center) con la izquierda disuelta en máscara,
     // igual que el banner del menú. Sin animación: no hay still que
     // servir en reduced-motion.
@@ -6902,7 +6903,7 @@ function createEventTable(data, columns) {
     tbody.append(tr);
 
     // El detalle se mide ANTES de decidir si hay ▾ que pintar (bug
-    // 2026-11-21, Brian: "el desplegable no sale nada"): el panel sólo
+    // 2026-11-21: "el desplegable no sale nada"): el panel sólo
     // lista las claves de la fila que NO están entre las columnas
     // visibles, y en los hosts baseline (edr_baseline) y en TODA la
     // pestaña Navegador las claves son exactamente esas columnas — 0
@@ -6968,7 +6969,7 @@ function renderDeviceDetail() {
   detail.hidden = false;
   detail.replaceChildren();
 
-  // Sin botón de vuelta (2026-11-12, Brian: "ese retorno es inútil"):
+  // Sin botón de vuelta (2026-11-12: "ese retorno es inútil"):
   // la lista de endpoints sigue viva arriba —display:grid le gana a
   // [hidden]— y el clic en otra fila cambia de ficha directamente. La
   // vuelta útil es "Vista general" (o Esc, jerárquico abajo en wireOrg).
@@ -7035,7 +7036,7 @@ function wireOrg() {
   q("#screen-org .sub-head h2").textContent = "Organización " + ORG_NAME;
   document.querySelector('[data-go="org"] .menu-item-t').textContent = "Organización " + ORG_NAME;
 
-  // Esc jerárquico (2026-11-12, Brian): con la ficha de un equipo
+  // Esc jerárquico (2026-11-12): con la ficha de un equipo
   // abierta, Esc la cierra y se queda en el depto — en vez de saltar
   // directo a vista general/menú (el Esc de org-building mandaría a
   // overview, y el del menú al menú). Va en CAPTURA y se registra en
@@ -7181,7 +7182,7 @@ function monitoringRow(alert, status) {
   row.append(sevTd);
 
   // Regla + línea de meta: id de la alerta, badge CASO REAL si tiene
-  // escenario, y el botón de historia (2026-12-03, idea de Brian): el
+  // escenario, y el botón de historia (2026-12-03, idea de diseño): el
   // texto vive en alert.case_story (catálogo curado) y se lee en un
   // popover, no en la fila — la celda ya está llena con la regla.
   const ruleTd = node("td", "mon-cell-rule");
@@ -7236,7 +7237,7 @@ function monitoringRow(alert, status) {
 
 /* Solo una fila expandida a la vez (como en un SIEM): abrir una cierra
  * la anterior, sin importar en qué canal esté. */
-/* ── Historia real del caso (2026-12-03, idea de Brian) ────────────────
+/* ── Historia real del caso (2026-12-03, idea de diseño) ────────────────
  * El tag "INFO" del chip "CASO REAL" abre un popover con la historia
  * verdadera detrás del caso (alert.case_story, catálogo curado — sin
  * spoilers: cuenta el caso de afuera, no la clave). Se cierra con Esc
@@ -7362,7 +7363,7 @@ function monitoringDetail(alert, status) {
   // MITRE antes del resumen (antes iba al pie, mezclado con los
   // botones). Fila alineada a la plantilla del grid desde 2026-11-17:
   // con flex propio el label quedaba desviado de la columna de labels.
-  // 2026-11-18 (pedido de Brian): el valor se NORMALIZA como el resto
+  // 2026-11-18 (pedido en revisión): el valor se NORMALIZA como el resto
   // del detalle — texto plano con las técnicas unidas por coma, sin
   // encerrar en chips (era la única caja del grid).
   if (alert.mitre && alert.mitre.length) {

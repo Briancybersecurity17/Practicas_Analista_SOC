@@ -855,7 +855,7 @@ html.is-touch .ac-notes-foot button { min-height: 44px; }
 
 /* Material de lectura en vertical (Referencias, fichas de Entrenamiento, la
    Academia): en 360px el panel útil mide ~324px y nada puede ser más ancho.
-   Medido el 2026-12-15 (Brian, Referencias → Linux → auth.log): el título
+   Medido el 2026-12-15 (Referencias → Linux → auth.log): el título
    display de 44px, el comando (`white-space: pre` + scroll interno), la
    grilla de campos (`minmax(130px, max-content) 1fr`) y las tablas de
    identificadores empujaban la ficha a 459px y el panel la cortaba por la
