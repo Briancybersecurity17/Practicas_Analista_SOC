@@ -114,6 +114,11 @@ types:
 
   web_request:
     status: implemented
+    # Sin cuenta genérica (user): el access log no trae la cuenta —
+    # _Im_WebSession no puede prometer AccountName/User si ningún evento
+    # la trae (SC-002: 267 filas web y el motor rechazaba
+    # `where AccountName == …`; ver training/test_lab_fields.py §8).
+    user_required: false
     description: Petición HTTP a un servidor web propio (access log).
     fields:
       method:       { type: enum,   required: true,  values: [GET, POST, PUT, DELETE, HEAD] }
@@ -125,6 +130,11 @@ types:
 
   kerberos_service_ticket:
     status: implemented
+    # Sin cuenta genérica (user): quién pidió viaja en requester
+    # (TargetUserName) y la cuenta dueña del SPN en service_account
+    # (ServiceName). El catálogo no puede prometer AccountName/User si
+    # los 4768/4769 no lo traen (ver training/test_lab_fields.py §8).
+    user_required: false
     description: Solicitud de ticket de servicio (TGS) a un Domain Controller. Event 4769.
     fields:
       requester:              { type: string, required: true,  description: "Cuenta que pidió el ticket (TargetUserName)" }
@@ -135,6 +145,8 @@ types:
 
   kerberos_tgt_request:
     status: implemented
+    # Igual que kerberos_service_ticket: sin cuenta genérica (user).
+    user_required: false
     description: Solicitud de ticket de sesión (TGT) a un Domain Controller. Event 4768. Solo ruido en SC-003, no forma parte de la cadena.
     fields:
       requester:              { type: string, required: true }

@@ -352,7 +352,10 @@ cards:
       - **¿Cuándo?** — `Timestamp` en KQL, `_time` en SPL. El mismo dato con
         dos nombres; es lo que más cuesta al cambiar de stack.
       - **¿Dónde?** — `DeviceName` / `host`. En qué equipo pasó.
-      - **¿Quién?** — `AccountName` / `User`. Con qué cuenta.
+      - **¿Quién?** — `AccountName` / `User`. Con qué cuenta. En **Kerberos**
+        (autenticación de Windows en el dominio) esa columna no existe:
+        quién pidió está en `TargetUserName`; en la nube, en
+        `UserPrincipalName`.
       - **¿Qué?** — depende del tipo: el proceso que se creó, la IP a la que
         se conectó, el archivo que se escribió.
 

@@ -107,6 +107,8 @@ tables:
       src.ip:      clientip
       bytes:       bytes
 
+  # SC-003 — Kerberos: SIN user (user_required: false en event-types.yaml);
+  # la cuenta del pedido vive en TargetUserName, no en User.
   kerberos_service_ticket:
     index: wineventlog
     sourcetype: XmlWinEventLog

@@ -102,3 +102,8 @@ entradas:
     notas:
       - "La licencia suma la excepción para bootcamps gratuitos de ciberseguridad: pueden usar el proyecto sin pedir permiso si es de acceso gratuito y mencionan al autor como creador."
       - "La licencia aclara que para pedir cualquier otro permiso se puede contactar al autor por GitHub, LinkedIn o Instagram, y la guía del proyecto refleja lo mismo."
+  - version: 19
+    fecha: "2026-12-18"
+    notas:
+      - "El catálogo ◆ Referencias → Campos del lab ya no promete columnas que el motor rechaza: SecurityEvent (Kerberos) y _Im_WebSession (access log) no listan AccountName/User porque sus eventos no traen la cuenta genérica."
+      - "La ficha de las columnas de un evento explica ahora dónde está la cuenta en cada caso: en Kerberos en TargetUserName, en la nube en UserPrincipalName."

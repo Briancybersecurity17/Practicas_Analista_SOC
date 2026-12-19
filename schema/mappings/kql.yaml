@@ -108,6 +108,11 @@ tables:
       src.ip:      SrcIpAddr
       bytes:       HttpContentSize
 
+  # SC-003 — Kerberos: SIN user (user_required: false en event-types.yaml).
+  # Los 4768/4769 sí traen equipo (Computer) pero no la cuenta genérica:
+  # quién pidió vive en TargetUserName y la cuenta dueña del SPN en
+  # ServiceName. El catálogo no promete AccountName y el motor rechazaría
+  # una query que lo use.
   kerberos_service_ticket:
     table: SecurityEvent
     event_id: 4769

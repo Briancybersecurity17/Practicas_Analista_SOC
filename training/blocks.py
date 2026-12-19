@@ -320,10 +320,18 @@ def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
         # host_required: false = los tipos cloud de SC-004: sin equipo ni
         # cuenta DOMINIO\usuario — la identidad viaja en su propio campo
         # (ver comentario de cloud_signin en kql.yaml).
+        # user_required: false = Kerberos (SC-003): los 4768/4769 sí tienen
+        # equipo (Computer) pero NO la cuenta genérica — quién pidió vive en
+        # requester (TargetUserName). Sin este salto el catálogo prometía
+        # AccountName/User y el motor rechazaba la query (error de Brian,
+        # 2026-12-18).
         tspec = (etypes.get("types") or {}).get(etype) or {}
         hostless = tspec.get("host_required") is False
+        userless = tspec.get("user_required") is False
         for neutral in kql.get("common") or {}:
             if hostless and neutral in ("host", "user"):
+                continue
+            if userless and neutral == "user":
                 continue
             kcol = (ks.get("common_override") or {}).get(
                 neutral, (kql.get("common") or {})[neutral])
