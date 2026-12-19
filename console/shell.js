@@ -7676,6 +7676,12 @@ function updateTick() {
   updateSequence(res).finally(() => { UPD.running = false; updateTick(); });
 }
 
+/* Números de actualización en pantalla: la app está en fase de pruebas y
+ * se muestra como 0.N ("Versión 0.15"), no como el entero crudo de
+ * novedades.yaml ("Versión 15"). El entero sigue siendo el contador
+ * interno que comparan status/seen — sólo cambia el rótulo. */
+const updVer = (v) => `0.${v}`;
+
 async function updateSequence(res) {
   if (res.pending_notes && res.pending_notes.length) {
     await showNovedades(res.pending_notes);
@@ -7688,7 +7694,7 @@ async function updateSequence(res) {
     const ok = await hudConfirm({
       eyebrow: "Actualización",
       title: "Hay una actualización",
-      subtitle: res.remote_version ? `Versión ${res.version} → ${res.remote_version}` : "",
+      subtitle: res.remote_version ? `Versión ${updVer(res.version)} → ${updVer(res.remote_version)}` : "",
       message: "Hay una versión nueva con estas mejoras. Si actualizás, la app se reinicia sola en unos segundos. Tu progreso no se toca.",
       items,
       confirmLabel: "Actualizar",
@@ -7703,7 +7709,7 @@ async function updateSequence(res) {
     const ok = await hudConfirm({
       eyebrow: "Actualización",
       title: "Hay una actualización",
-      subtitle: res.remote_version ? `Versión ${res.version} → ${res.remote_version}` : "",
+      subtitle: res.remote_version ? `Versión ${updVer(res.version)} → ${updVer(res.remote_version)}` : "",
       message: res.why || "",
       items: files,
       itemsCode: true,
@@ -7727,7 +7733,7 @@ function showNovedades(entries) {
   for (const e of sorted) {
     const sec = node("section", "upd-ver");
     sec.append(node("h4", "upd-ver-h",
-      `Versión ${e.version}` + (e.fecha ? ` · ${e.fecha}` : "")));
+      `Versión ${updVer(e.version)}` + (e.fecha ? ` · ${e.fecha}` : "")));
     const ul = node("ul", "upd-ver-list");
     for (const n of (e.notas || [])) ul.append(node("li", "", n));
     sec.append(ul);

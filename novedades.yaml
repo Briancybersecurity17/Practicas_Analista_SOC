@@ -111,3 +111,7 @@ entradas:
     fecha: "2026-12-19"
     notas:
       - "La ficha de anatomía de un evento aclara que el visor de eventos de Windows le llama \"Account Name\" al TargetUserName de los eventos Kerberos: es el rótulo del visor, no una columna más (era la confusión que llevaba a escribir AccountName en KQL)."
+  - version: 21
+    fecha: "2026-12-19"
+    notas:
+      - "Las actualizaciones ahora se muestran como 0.20 y no como 20: la app está en fase de pruebas y así el historial de cambios se lee mejor."
