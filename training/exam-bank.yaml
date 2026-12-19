@@ -615,7 +615,7 @@ exams:
         - ["grupo", "agrupad", "valor distinto", "categoria"]
         - ["conteo", "count", "total", "cuantos", "numero", "cantidad"]
         - ["no es un evento", "ya no es", "no son eventos", "evento suelto", "no es un log"]
-        - ["forma", "patron", "donde pasa", "donde hay mas", "mas eventos", "abris primero", "el que mas"]
+        - ["forma", "patron", "donde pasa", "donde hay mas", "mas eventos", "abris primero", "el que mas", "priori", "tiene mas", "tiene menos"]
       hints:
         - "Cada fila resume muchas filas de la tabla original: ¿bajo qué criterio?"
         - "¿Qué número acompaña a cada fila?"
@@ -636,7 +636,7 @@ exams:
       keywords:
         - ["mas nuevo", "mas reciente", "recien", "ultimo", "lo ultimo"]
         - ["mas viejo", "mas antiguo", "cadena", "cronolog", "reconstru", "historia", "en el orden en que"]
-        - ["lo que llega", "descart", "menos filas", "lo que queda", "no lo que", "pipeline ordena", "ordena lo"]
+        - ["lo que llega", "descart", "menos filas", "lo que queda", "no lo que", "pipeline ordena", "ordena lo", "dara el resultado", "resultado para ordenar", "lo que dejo pasar", "lo que deja pasar"]
       hints:
         - "Una de las dos direcciones es para ver lo último que pasó: ¿cuál, y qué ponés primero?"
         - "La otra sirve para contar cómo se desarrolló algo, paso a paso."

@@ -115,3 +115,7 @@ entradas:
     fecha: "2026-12-19"
     notas:
       - "Las actualizaciones ahora se muestran como 0.20 y no como 20: la app está en fase de pruebas y así el historial de cambios se lee mejor."
+  - version: 22
+    fecha: "2026-12-19"
+    notas:
+      - "La corrección de las respuestas con tus palabras quedó más justa en el bloque 2: ahora reconocen 'el filtro dará el resultado para ordenarlo' (E2-10) y 'priorizar / cuál tiene más' (E2-09) como válidas, después de revisar respuestas reales rendidas en el examen."
