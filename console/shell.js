@@ -1992,6 +1992,12 @@ function examResultado(st) {
     const fila = node("div", "exam-item");
     fila.dataset.ok = q.ok ? "1" : "0";
     fila.append(node("div", "exam-item-h", `${mark} ${q.id} [${q.module}]`));
+    // El enunciado vuelve a la vista al corregir: era lo único que no
+    // quedaba en pantalla y "tu respuesta" de una query no se entiende
+    // sin la pregunta (Brian, 19/12). `task` en query/text/rule,
+    // `question` en el MC — ya viajaba en public_question.
+    const enun = preg.task || preg.question;
+    if (enun) fila.append(node("p", "exam-item-task", `enunciado: ${enun}`));
 
     if (q.type === "mc") {
       const ops = preg.options || [];

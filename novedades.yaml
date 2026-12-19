@@ -119,3 +119,9 @@ entradas:
     fecha: "2026-12-19"
     notas:
       - "La corrección de las respuestas con tus palabras quedó más justa en el bloque 2: ahora reconocen 'el filtro dará el resultado para ordenarlo' (E2-10) y 'priorizar / cuál tiene más' (E2-09) como válidas, después de revisar respuestas reales rendidas en el examen."
+  - version: 23
+    fecha: "2026-12-19"
+    notas:
+      - "Al corregir el examen ahora se vuelve a mostrar el enunciado de cada pregunta, así 'tu respuesta' se entiende sin acordarse de qué se pedía."
+      - "El enunciado de la pregunta E2-08 quedó sin ambigüedad: 'Por cada nombre de archivo, contá cuántos eventos de proceso hubo' (antes 'Por nombre de archivo' se leía también como contar usando el nombre)."
+      - "La corrección del bloque 2 reconoce también 'lo que se filtra' como la idea de ordenar después de filtrar (E2-10), después de una respuesta real del examen."

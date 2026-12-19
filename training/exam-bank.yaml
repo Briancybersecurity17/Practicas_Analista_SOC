@@ -594,7 +594,7 @@ exams:
 
     - id: E2-08
       type: query
-      task: "Por nombre de archivo, contá cuántos eventos de proceso hubo."
+      task: "Por cada nombre de archivo, contá cuántos eventos de proceso hubo."
       expect: {rows: 7, columns: 2}
       solution:
         kql: |
@@ -636,7 +636,7 @@ exams:
       keywords:
         - ["mas nuevo", "mas reciente", "recien", "ultimo", "lo ultimo"]
         - ["mas viejo", "mas antiguo", "cadena", "cronolog", "reconstru", "historia", "en el orden en que"]
-        - ["lo que llega", "descart", "menos filas", "lo que queda", "no lo que", "pipeline ordena", "ordena lo", "dara el resultado", "resultado para ordenar", "lo que dejo pasar", "lo que deja pasar"]
+        - ["lo que llega", "descart", "menos filas", "lo que queda", "no lo que", "pipeline ordena", "ordena lo", "dara el resultado", "resultado para ordenar", "lo que dejo pasar", "lo que deja pasar", "lo que se filtra"]
       hints:
         - "Una de las dos direcciones es para ver lo último que pasó: ¿cuál, y qué ponés primero?"
         - "La otra sirve para contar cómo se desarrolló algo, paso a paso."

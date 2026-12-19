@@ -6588,6 +6588,7 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
 .exam-item-model,
 .exam-item-hits,
 .exam-item-prob,
+.exam-item-task,
 .exam-item-why {
   margin: 4px 0 0;
   font: 400 12.5px/1.6 var(--sans, sans-serif);
