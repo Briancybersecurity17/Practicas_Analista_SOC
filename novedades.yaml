@@ -130,3 +130,8 @@ entradas:
     notas:
       - "Las reglas Sigma de Kerberos que usan 'User' ahora apuntan a TargetUserName: antes compilaban contra AccountName, una columna que el catálogo de esos eventos no promete y el motor rechaza."
       - "El enunciado de la pregunta E3-07 quedó 'Por cada host, listá los destinos distintos que contactó y el total de conexiones que hizo' (antes 'Por host' se leía también como una sola agregación general)."
+  - version: 26
+    fecha: "2026-12-19"
+    notas:
+      - "Opción nueva en Opciones, «Corrección con IA del examen», apagada por defecto: si a una respuesta de escritura le falta una sola idea para aprobar, la IA puede sumarla sólo si esa idea está escrita en tu propia respuesta, y el resultado la marca con «Revisado con IA». Sin key guardada o si algo falla, la corrección es la de siempre."
+      - "La corrección del bloque 2 reconoce también «el orden trabaja sobre el resultado del filtro» y «no hay nada que ordenar» como la idea de ordenar después de filtrar (E2-10), después de una respuesta real del examen."

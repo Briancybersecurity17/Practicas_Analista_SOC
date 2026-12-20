@@ -636,7 +636,7 @@ exams:
       keywords:
         - ["mas nuevo", "mas reciente", "recien", "ultimo", "lo ultimo"]
         - ["mas viejo", "mas antiguo", "cadena", "cronolog", "reconstru", "historia", "en el orden en que"]
-        - ["lo que llega", "descart", "menos filas", "lo que queda", "no lo que", "pipeline ordena", "ordena lo", "dara el resultado", "resultado para ordenar", "lo que dejo pasar", "lo que deja pasar", "lo que se filtra"]
+        - ["lo que llega", "descart", "menos filas", "lo que queda", "no lo que", "pipeline ordena", "ordena lo", "dara el resultado", "resultado para ordenar", "lo que dejo pasar", "lo que deja pasar", "lo que se filtra", "sobre el resultado", "nada que ordenar"]
       hints:
         - "Una de las dos direcciones es para ver lo último que pasó: ¿cuál, y qué ponés primero?"
         - "La otra sirve para contar cómo se desarrolló algo, paso a paso."

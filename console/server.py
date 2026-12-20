@@ -104,6 +104,7 @@ import interview_levels  # noqa: E402  (training/: pools por nivel)
 import interview_ai  # noqa: E402  (engine: capa opcional de IA, spec 2026-12-08)
 import ticket  # noqa: E402
 import exam  # noqa: E402  (training/: notas de los exámenes de cierre)
+import exam_ai  # noqa: E402  (capa opcional de IA, spec 2026-12-19)
 import track  # noqa: E402
 import sigma_steps  # noqa: E402  (training/: corrección de reglas/decisiones B6)
 import playbook  # noqa: E402
@@ -3220,7 +3221,12 @@ def api_exam_answer(payload):
     stack = _training_stack(payload)
     built = exam.build(exam.load_bank(), block)
     engine = _training_engine(stack)
-    result = exam.grade(built, answers, engine, block)
+    # Capa opcional de IA (spec 2026-12-19 §6): sólo si el alumno la
+    # prendió en Opciones (`ai: true`). Sin ella — o si falla — la
+    # corrección es la de siempre, byte por byte.
+    ai = (exam_ai.preparar(ai_credentials.read_all(PROGRESS))
+          if payload.get("ai") else None)
+    result = exam.grade(built, answers, engine, block, ai=ai)
 
     data = exam.load(exams_path())
     exam.record_attempt(data, block, result["score"], result["right"],

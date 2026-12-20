@@ -907,6 +907,19 @@
    Sin `hidden` en ningún lado: el bloque se reconstruye entero en cada
    cambio (renderAIPrefs), así que la trampa #20 --una clase con
    `display` pisa al [hidden] del UA-- no tiene dónde apoyarse. */
+/* Corrección con IA del examen (spec 2026-12-19 §6): la fila vive
+   debajo de las keys y repite el formato de Personalización. */
+.opt-exam-ai {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.opt-exam-ai-t {
+  font: 500 12px/1.4 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
 .aipref-area {
   display: flex;
   flex-direction: column;
@@ -6589,6 +6602,7 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
 .exam-item-hits,
 .exam-item-prob,
 .exam-item-task,
+.exam-item-ai,
 .exam-item-why {
   margin: 4px 0 0;
   font: 400 12.5px/1.6 var(--sans, sans-serif);
@@ -6599,6 +6613,9 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
 .exam-item-model { color: var(--ok, #3fb950); }
 .exam-item-prob  { color: var(--media, #d29922); }
 .exam-item-hits  { font-family: var(--mono, monospace); }
+/* El badge "revisado con IA" es la única línea que la IA agregó:
+   mismo accent que la distinción, para que se lea como algo extra. */
+.exam-item-ai    { color: var(--accent, #4da3ff); }
 .exam-item-why   { margin-top: 8px; }
 .exam-item-code {
   margin: 6px 0 0;

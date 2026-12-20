@@ -209,7 +209,7 @@ def _armar(bank, bloque, con_variante):
     return armadas
 
 
-def grade(built, answers, engine, block):
+def grade(built, answers, engine, block, ai=None):
     """
     Corrige un examen entero y devuelve la nota.
 
@@ -217,6 +217,11 @@ def grade(built, answers, engine, block):
     no se respondió cuenta mal (`total` es `len(built)` siempre) y un id
     que no está en el examen se ignora: una respuesta de más no rompe la
     corrección de las que sí van.
+
+    `ai` (spec 2026-12-19 §3) es opcional: la interface chica
+    `ai(task, keywords, respuesta)` de `exam_ai`, que sólo puede subir
+    el veredicto de una pregunta de escritura en el borde. Sin ella —
+    o si falla — la corrección es la de siempre.
 
     Nunca lanza. Una sintaxis rota o un campo sin responder es una
     respuesta mala, no un 500: el examen se corrige en memoria y lo
@@ -227,7 +232,8 @@ def grade(built, answers, engine, block):
         if isinstance(a, dict) and a.get("id") is not None:
             por_id[a["id"]] = a.get("value")
 
-    items = [_corrige(q, por_id.get(q.get("id")), engine) for q in built]
+    items = [_corrige(q, por_id.get(q.get("id")), engine, ai)
+             for q in built]
 
     right = sum(1 for i in items if i["ok"])
     total = len(built)
@@ -384,7 +390,7 @@ def summary(data):
     }
 
 
-def _corrige(q, value, engine):
+def _corrige(q, value, engine, ai=None):
     """Una pregunta, contra su forma: opción múltiple, query, texto o regla."""
     tipo = q.get("type")
     item = {
@@ -413,7 +419,7 @@ def _corrige(q, value, engine):
         stack = getattr(engine, "stack", "kql")
         item["model"] = str((q.get("solution") or {}).get(stack) or "").strip()
     elif tipo == "text":
-        item.update(_corrige_texto(q, value))
+        item.update(_corrige_texto(q, value, ai))
     elif tipo == "rule":
         item.update(_corrige_rule(q, value, engine))
     else:
@@ -489,7 +495,7 @@ def _corrige_query(q, value, engine):
     }
 
 
-def _corrige_texto(q, value):
+def _corrige_texto(q, value, ai=None):
     """
     Cuenta GRUPOS de sinónimos alcanzados, no palabras sueltas: si la
     respuesta dice "scope", el grupo ["alcance", "scope"] cuenta uno.
@@ -502,6 +508,13 @@ def _corrige_texto(q, value):
     Si no aprobó, `missing` trae una frase por cada idea que faltó, la que
     el banco escribió como pista (`hints`, una por grupo): sin dar la
     respuesta palabra por palabra.
+
+    `ai` (spec 2026-12-19 §3) es la capa opcional: sólo entra en el
+    borde (`hits == min_hits - 1`), sólo con algo escrito, y sólo puede
+    SUBIR el veredicto — las ideas que confirma traen su cita textual
+    de la propia respuesta. Lo que no confirme sigue siendo
+    determinístico, y cualquier fallo de la capa deja el veredicto
+    exactamente donde estaba.
     """
     keywords = q.get("keywords") or []
     hits, faltaron = text_match.grupos_alcanzados(
@@ -511,8 +524,23 @@ def _corrige_texto(q, value):
     min_hits = q.get("min_hits") or ceil(len(keywords) / 2) or 1
     ok = hits >= min_hits
 
+    ai_ideas = []
+    if not ok and hits == min_hits - 1 and ai is not None and _intento(value):
+        try:
+            confirmadas = ai(q.get("task") or "", keywords, value)
+        except Exception:  # noqa: BLE001 — grade() nunca lanza
+            confirmadas = None
+        ai_ideas = [x for x in (confirmadas or [])
+                    if isinstance(x, dict)
+                    and isinstance(x.get("id"), int)
+                    and not isinstance(x.get("id"), bool)
+                    and x["id"] - 1 in faltaron]
+        if ai_ideas:
+            hits += len(ai_ideas)
+            ok = hits >= min_hits
+
     hints = q.get("hints") or []
-    return {
+    item = {
         "your": value,
         "model": "",
         "ok": ok,
@@ -522,6 +550,10 @@ def _corrige_texto(q, value):
                     [hints[i] for i in faltaron
                      if i < len(hints) and hints[i]]),
     }
+    if ok and ai_ideas:
+        # Badge del spec §6: la idea agregada con la cita del alumno.
+        item["ai"] = {"ideas": ai_ideas}
+    return item
 
 
 def _corrige_rule(q, value, engine):

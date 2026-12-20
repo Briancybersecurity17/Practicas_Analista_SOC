@@ -345,6 +345,7 @@ html.is-touch .cred-save { grid-column: 3; grid-row: 1; padding-left: 6px; paddi
 html.is-touch .cred-remove { grid-column: 4; grid-row: 1; padding-left: 6px; padding-right: 6px; }
 html.is-touch .cred-status { grid-column: 2 / -1; grid-row: 2; }
 html.is-touch .aipref-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+html.is-touch .opt-exam-ai { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 
 /* Modo escritura (respuesta de la Entrevista y del Examen, mismo criterio que
    Task 8): sin cabecera ni pestañas, el enunciado se queda y se scrollea, el

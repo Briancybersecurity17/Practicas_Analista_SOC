@@ -874,6 +874,15 @@ function savePref(key, value) {
   try { localStorage.setItem(key, value); } catch (e) { /* ídem */ }
 }
 
+/* ── Corrección con IA del examen (spec 2026-12-19 §6) ────────────────
+ * Off por default: quien no la prende manda el request de siempre y el
+ * server ni arma la capa. Vive en localStorage como el resto de
+ * Opciones; la key sigue sólo en el disco del server. */
+function examAiOn() {
+  try { return localStorage.getItem("soc-exam-ai") === "on"; }
+  catch (e) { return false; }
+}
+
 function choiceRow(host, options, current, onPick) {
   host.replaceChildren();
   for (const [value, label] of options) {
@@ -934,6 +943,21 @@ function renderOptions() {
   note.textContent = window.SOCConsole.currentSkin() === "hud"
     ? "El tema HUD es oscuro por definición: claro/oscuro solo aplica al sobrio."
     : "El stack cambia los ejercicios de entrenamiento; el caso de análisis usa el de lab.config.yaml.";
+
+  /* Corrección con IA del examen: off por default (spec 2026-12-19 §6).
+   * Al prenderla se avisa que usa la key configurada y que el piso sin
+   * IA sigue vigente. */
+  choiceRow(q("#opt-exam-ai"),
+    [["off", "Apagado"], ["on", "Encendido"]],
+    examAiOn() ? "on" : "off",
+    (v) => {
+      savePref("soc-exam-ai", v);
+      if (v === "on") {
+        window.SOCConsole.toast(
+          "Corrección con IA del examen: usa la key configurada y el "
+          + "piso sin IA sigue vigente.");
+      }
+    });
 
   renderAICredentials();
   renderAIPrefs();
@@ -1923,7 +1947,7 @@ async function entregarExam() {
   try {
     const [r] = await Promise.all([
       api("/api/exam/answer",
-          { block: st.block, answers, stack: SH.stack }),
+          { block: st.block, answers, stack: SH.stack, ai: examAiOn() }),
       sleep(MIN_GRADE_MS),
     ]);
     if (!r.ok) throw new Error(r.error || "No se pudo corregir el examen.");
@@ -2040,6 +2064,13 @@ function examResultado(st) {
       fila.append(node("p", "exam-item-your", q.your || "(sin responder)"));
       fila.append(node("p", "exam-item-hits",
         `ideas que tocaste: ${q.hits} (hacían falta ${q.min_hits})`));
+      // Badge (spec 2026-12-19 §6): la idea que la IA confirmó con tu
+      // cita textual. Sólo puede sumar al veredicto, por eso aparece
+      // sólo en lo aprobado.
+      for (const ide of (q.ai && q.ai.ideas) || []) {
+        fila.append(node("p", "exam-item-ai",
+          `Revisado con IA — idea ${ide.id}: '${ide.cita}'`));
+      }
       // Qué idea faltó, una frase por grupo: señala hacia dónde pensar,
       // sin dar la respuesta palabra por palabra. Sólo si no aprobó.
       if (!q.ok && (q.missing || []).length) {
