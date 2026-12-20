@@ -194,7 +194,8 @@
    entra al menú (el handler de wireSplash no cambia). */
 
 /* Scanlines. Color vía --fg con color-mix: sirve en los dos temas
-   (blanco puro se pierde en el tema sobrio). */
+   (blanco puro se pierde en el tema sobrio). Cada 6px al 3%: en 3px
+   al 5% se leían como muchas líneas sobre el fondo (20/12). */
 .splash::before {
   content: "";
   position: absolute;
@@ -203,8 +204,8 @@
   pointer-events: none;
   background: repeating-linear-gradient(
     0deg,
-    color-mix(in srgb, var(--fg, #d6dde6) 5%, transparent) 0 1px,
-    transparent 1px 3px);
+    color-mix(in srgb, var(--fg, #d6dde6) 3%, transparent) 0 1px,
+    transparent 1px 6px);
 }
 
 /* Barrido de escaneo: mismo patrón que .menu-scene-scan del menú.
@@ -3479,8 +3480,8 @@ pre.md-pre code {
   background:
     repeating-linear-gradient(
       0deg,
-      color-mix(in srgb, var(--fg, #d6dde6) 5%, transparent) 0 1px,
-      transparent 1px 3px),
+      color-mix(in srgb, var(--fg, #d6dde6) 3%, transparent) 0 1px,
+      transparent 1px 6px),
     linear-gradient(var(--line-soft, #1d242e) 1px, transparent 1px),
     linear-gradient(90deg, var(--line-soft, #1d242e) 1px, transparent 1px);
   background-size: auto, 46px 46px, 46px 46px;

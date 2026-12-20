@@ -135,3 +135,7 @@ entradas:
     notas:
       - "Opción nueva en Opciones, «Corrección con IA del examen», apagada por defecto: si a una respuesta de escritura le falta una sola idea para aprobar, la IA puede sumarla sólo si esa idea está escrita en tu propia respuesta, y el resultado la marca con «Revisado con IA». Sin key guardada o si algo falla, la corrección es la de siempre."
       - "La corrección del bloque 2 reconoce también «el orden trabaja sobre el resultado del filtro» y «no hay nada que ordenar» como la idea de ordenar después de filtrar (E2-10), después de una respuesta real del examen."
+  - version: 27
+    fecha: "2026-12-20"
+    notas:
+      - "Las líneas del splash (scanlines) quedaron más suaves: se espaciaron y bajaron de intensidad, así el fondo se ve limpio sin perder el efecto de pantalla."
