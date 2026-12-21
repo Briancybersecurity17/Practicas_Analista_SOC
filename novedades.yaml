@@ -139,3 +139,7 @@ entradas:
     fecha: "2026-12-20"
     notas:
       - "Las líneas del splash (scanlines) quedaron más suaves: se espaciaron y bajaron de intensidad, así el fondo se ve limpio sin perder el efecto de pantalla."
+  - version: 28
+    fecha: "2026-12-21"
+    notas:
+      - "La guía del proyecto y la guía de Android ahora también están en inglés: en el README y en ANDROID.md hay un enlace arriba para cambiar de idioma, y la licencia tiene su traducción (la versión oficial y vinculante sigue siendo la española)."

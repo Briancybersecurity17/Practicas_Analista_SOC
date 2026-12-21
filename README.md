@@ -1,5 +1,7 @@
 # Simulador de entrenamiento SOC (de L1 a L2)
 
+**Español** · [English](README.en.md)
+
 Este es un simulador para practicar el trabajo de analista de seguridad
 (SOC): recibís alertas, investigás escribiendo queries reales de SIEM (KQL
 o SPL), decidís si contenés o escalás, y te evalúan contra una rúbrica

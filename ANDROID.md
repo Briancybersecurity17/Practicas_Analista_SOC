@@ -1,5 +1,7 @@
 # Consola SOC en Android
 
+**Español** · [English](ANDROID.en.md)
+
 La consola corre **en tu teléfono o tablet**, igual que en la PC: sin
 internet para jugar, sin cuentas y sin pagar nada. Funciona con dos apps:
 
