@@ -895,6 +895,13 @@ function choiceRow(host, options, current, onPick) {
 }
 
 function renderOptions() {
+  /* Idioma de la interfaz (spec i18n 2026-12-21): setLang repinta todo
+   * lo marcado con data-i18n y persiste en localStorage (soc-lang). */
+  choiceRow(q("#opt-lang"),
+    [["es", "Español"], ["en", "English"]],
+    window.SOCi18n.getLang(),
+    (v) => window.SOCi18n.setLang(v));
+
   choiceRow(q("#opt-stack"),
     [["kql", "KQL · Defender"], ["spl", "SPL · Splunk"]],
     SH.stack,

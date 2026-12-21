@@ -1,0 +1,40 @@
+{
+  "es": {
+    "menu.analyze.desc": "Un caso real con telemetría: investigás, decidís y escribís el informe.",
+    "menu.analyze.title": "Analizar alertas",
+    "menu.academia.desc": "Fichas de ataques reales con práctica guiada: Junior con apoyo, Avanzado a secas.",
+    "menu.academia.title": "Aprende a detectar ataques",
+    "menu.interview.desc": "Simulacro con una alerta en pantalla: respondés sin editar y se evalúa cómo lo comunicaste.",
+    "menu.interview.title": "Entrevista técnica",
+    "menu.options.desc": "Stack, tema visual y ayuda.",
+    "menu.options.title": "Opciones",
+    "menu.org.desc": "La organización entera: dispositivos, logs y herramientas, sin caso puntual.",
+    "menu.org.title": "Organización ACME",
+    "menu.splash.sub": "Entrenamiento de analista de seguridad",
+    "menu.training.desc": "Desde cero: consultá un SIEM, filtrá, pivotá y encontrá lo que importa.",
+    "menu.training.title": "Entrenamiento",
+    "options.lang.en": "English",
+    "options.lang.es": "Español",
+    "options.lang.title": "Idioma",
+    "options.lang.why": "La interfaz completa: menú, pantallas y avisos. Los casos de práctica se mantienen en español."
+  },
+  "en": {
+    "menu.analyze.desc": "A real case with telemetry: investigate, decide, and write the report.",
+    "menu.analyze.title": "Analyze alerts",
+    "menu.academia.desc": "Real attack cards with guided practice: Junior with support, Advanced on its own.",
+    "menu.academia.title": "Learn to detect attacks",
+    "menu.interview.desc": "Mock drill with an alert on screen: you respond without editing, and how you communicate it is evaluated.",
+    "menu.interview.title": "Technical interview",
+    "menu.options.desc": "Stack, theme, and help.",
+    "menu.options.title": "Options",
+    "menu.org.desc": "The whole organization: devices, logs, and tools, no single case.",
+    "menu.org.title": "ACME Organization",
+    "menu.splash.sub": "Security analyst training",
+    "menu.training.desc": "From scratch: query a SIEM, filter, pivot, and find what matters.",
+    "menu.training.title": "Training",
+    "options.lang.en": "English",
+    "options.lang.es": "Español",
+    "options.lang.title": "Language",
+    "options.lang.why": "The full interface: menu, screens, and notices. Practice cases stay in Spanish."
+  }
+}

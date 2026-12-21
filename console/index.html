@@ -46,7 +46,7 @@
       <div class="boot-line"><span class="boot-typed">&gt; ACCESO CONCEDIDO</span></div>
     </div>
     <h1 class="splash-title">SOC<span class="splash-title-dim">SIM</span></h1>
-    <p class="splash-sub">Entrenamiento de analista de seguridad</p>
+    <p class="splash-sub" data-i18n="menu.splash.sub">Entrenamiento de analista de seguridad</p>
     <div class="splash-rule" aria-hidden="true"></div>
     <p class="splash-press" id="splash-press">
       <span>Presioná cualquier tecla para continuar</span>
@@ -84,8 +84,8 @@
       <button class="menu-item" data-go="training">
         <span class="menu-item-k">01</span>
         <span class="menu-item-body">
-          <span class="menu-item-t">Entrenamiento</span>
-          <span class="menu-item-d">Desde cero: consultá un SIEM, filtrá,
+          <span class="menu-item-t" data-i18n="menu.training.title">Entrenamiento</span>
+          <span class="menu-item-d" data-i18n="menu.training.desc">Desde cero: consultá un SIEM, filtrá,
             pivotá y encontrá lo que importa.</span>
           <span class="menu-item-meta" id="menu-training-meta"></span>
           <!-- Distinción del examen final (spec 2026-12-10 §6): sólo se
@@ -102,8 +102,8 @@
       <button class="menu-item" data-go="monitoring">
         <span class="menu-item-k">02</span>
         <span class="menu-item-body">
-          <span class="menu-item-t">Analizar alertas</span>
-          <span class="menu-item-d">Un caso real con telemetría: investigás,
+          <span class="menu-item-t" data-i18n="menu.analyze.title">Analizar alertas</span>
+          <span class="menu-item-d" data-i18n="menu.analyze.desc">Un caso real con telemetría: investigás,
             decidís y escribís el informe.</span>
           <span class="menu-item-meta" id="menu-analyze-meta"></span>
         </span>
@@ -117,8 +117,8 @@
       <button class="menu-item" data-go="academia">
         <span class="menu-item-k">03</span>
         <span class="menu-item-body">
-          <span class="menu-item-t">Aprende a detectar ataques</span>
-          <span class="menu-item-d">Fichas de ataques reales con práctica
+          <span class="menu-item-t" data-i18n="menu.academia.title">Aprende a detectar ataques</span>
+          <span class="menu-item-d" data-i18n="menu.academia.desc">Fichas de ataques reales con práctica
             guiada: Junior con apoyo, Avanzado a secas.</span>
           <span class="menu-item-meta" id="menu-academia-meta"></span>
         </span>
@@ -129,8 +129,8 @@
       <button class="menu-item" data-go="org">
         <span class="menu-item-k">04</span>
         <span class="menu-item-body">
-          <span class="menu-item-t">Organización ACME</span>
-          <span class="menu-item-d">La organización entera: dispositivos,
+          <span class="menu-item-t" data-i18n="menu.org.title">Organización ACME</span>
+          <span class="menu-item-d" data-i18n="menu.org.desc">La organización entera: dispositivos,
             logs y herramientas, sin caso puntual.</span>
           <span class="menu-item-meta" id="menu-org-meta"></span>
         </span>
@@ -141,8 +141,8 @@
       <button class="menu-item" data-go="options">
         <span class="menu-item-k">05</span>
         <span class="menu-item-body">
-          <span class="menu-item-t">Opciones</span>
-          <span class="menu-item-d">Stack, tema visual y ayuda.</span>
+          <span class="menu-item-t" data-i18n="menu.options.title">Opciones</span>
+          <span class="menu-item-d" data-i18n="menu.options.desc">Stack, tema visual y ayuda.</span>
           <span class="menu-item-meta" id="menu-options-meta"></span>
         </span>
         <img class="menu-item-art" src="img/banner-opciones.jpg" alt="">
@@ -152,8 +152,8 @@
       <button class="menu-item" data-go="interview">
         <span class="menu-item-k">06</span>
         <span class="menu-item-body">
-          <span class="menu-item-t">Entrevista técnica</span>
-          <span class="menu-item-d">Simulacro con una alerta en pantalla:
+          <span class="menu-item-t" data-i18n="menu.interview.title">Entrevista técnica</span>
+          <span class="menu-item-d" data-i18n="menu.interview.desc">Simulacro con una alerta en pantalla:
             respondés sin editar y se evalúa cómo lo comunicaste.</span>
           <span class="menu-item-meta" id="menu-interview-meta"></span>
         </span>
@@ -183,6 +183,16 @@
     </header>
 
     <div class="opt-grid">
+      <!-- Idioma de la interfaz (spec i18n 2026-12-21): repinta al
+           instante vía SOCi18n.setLang, sin recargar. -->
+      <section class="opt">
+        <h3 data-i18n="options.lang.title">Idioma</h3>
+        <p class="opt-why" data-i18n="options.lang.why">La interfaz completa:
+          menú, pantallas y avisos. Los casos de práctica se mantienen
+          en español.</p>
+        <div class="opt-choices" id="opt-lang"></div>
+      </section>
+
       <section class="opt">
         <h3>Stack</h3>
         <p class="opt-why">El lenguaje de consulta. KQL es Microsoft Defender
@@ -1766,6 +1776,7 @@
 <!-- El orden importa: `console.js` publica `window.SOCConsole`, que es la
      única puerta por la que el shell le habla. -->
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script src="i18n.js"></script>
 <script src="console.js"></script>
 <script src="shell.js"></script>
 </body>

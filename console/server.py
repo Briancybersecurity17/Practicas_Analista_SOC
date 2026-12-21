@@ -3593,6 +3593,9 @@ READ_ONLY = ("/api/state", "/api/report/load", "/api/checklist",
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/console.css": "console.css", "/hud.css": "hud.css",
           "/shell.css": "shell.css",
+          # i18n (spec 2026-12-21): el motor y el diccionario único que
+          # el cliente carga y elige en runtime (es/en en el mismo JSON).
+          "/i18n.js": "i18n.js", "/i18n/strings.json": "i18n/strings.json",
           # Retrato del profesor (onboarding, v2): PNG del frame 8 con
           # fondo transparente — sin GIF, sin animación de imagen.
           "/avatar_profe_ia.png": "avatar_profe_ia.png",
