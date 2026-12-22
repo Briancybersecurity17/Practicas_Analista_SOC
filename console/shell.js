@@ -672,16 +672,29 @@ function gateLacks(t) {
   // aprobar (mejor 50%, falta 70%)"), así que acá sólo se redacta para
   // el menú y para el toast: "Falta + dónde", el formato que eligió
   // §7veintiseis. El número NO se computa acá — ya viene contado.
-  const faltas = (t.gate.missing || []).map((m) => {
+  const missing = t.gate.missing || [];
+  // Fase 1b i18n: hasta la fase 3 el server manda `missing` en
+  // español, así que en inglés el candado resume por conteo — meter el
+  // fragmento del server en una frase inglesa saldría mezclado. En
+  // español sigue el detalle "Falta + dónde" byte a byte.
+  if (missing.length && window.SOCi18n.getLang() === "en") {
+    return i18nT(missing.length === 1
+      ? "menu.analyze.gate.locked.one" : "menu.analyze.gate.locked.many",
+      { n: missing.length });
+  }
+  const faltas = missing.map((m) => {
     const hit = /^(.*?) sin (rendir|aprobar)\s*(.*)$/.exec(m);
     if (!hit) return m;
     // "examen de B2 sin aprobar (mejor 50%, falta 70%)" →
     // "Falta aprobar el examen de B2 (mejor 50%, falta 70%)".
-    return `Falta ${hit[2]} el ${hit[1]}${hit[3] ? ` ${hit[3]}` : ""}`;
+    return i18nT("menu.analyze.gate.item", {
+      verb: hit[2], what: hit[1], extra: hit[3] ? ` ${hit[3]}` : "",
+    });
   });
-  if (!faltas.length) return "Rendé los exámenes de Entrenamiento (01)";
-  const mas = faltas.length > 1 ? ` (+${faltas.length - 1} más)` : "";
-  return faltas[0] + mas + " — hacelo en Entrenamiento (01)";
+  if (!faltas.length) return i18nT("menu.analyze.gate.none");
+  const mas = faltas.length > 1
+    ? " " + i18nT("menu.analyze.gate.more", { n: faltas.length - 1 }) : "";
+  return faltas[0] + mas + " — " + i18nT("menu.analyze.gate.dest");
 }
 
 async function refreshMenu() {
@@ -693,12 +706,17 @@ async function refreshMenu() {
     if (!m || !h || !h.ok) return;
     const n = h.rounds.reduce((acc, r) => acc + r.answers.length, 0);
     if (!n) {
-      m.textContent = "Sin respuestas todavía";
+      m.textContent = i18nT("menu.interview.meta.empty");
       return;
     }
     const rounds = h.rounds.length;
-    let text = `${n} ${n === 1 ? "respuesta" : "respuestas"} en ${rounds} `
-      + (rounds === 1 ? "ronda" : "rondas");
+    const ans = i18nT(n === 1 ? "menu.interview.meta.answers.one"
+      : "menu.interview.meta.answers.many");
+    const ronda = i18nT(rounds === 1 ? "menu.interview.meta.rounds.one"
+      : "menu.interview.meta.rounds.many");
+    const text = i18nT("menu.interview.meta.count", {
+      answers: `${n} ${ans}`, rounds: `${rounds} ${ronda}`,
+    });
     // El auto-chequeo de la ÚLTIMA ronda. `progression` da 0 tanto
     // para "0%" como para "sin marcas" (self_check vacío): si la
     // ronda no se auto-chequeó, se dice "pendiente" — enseñar un 0
@@ -706,9 +724,9 @@ async function refreshMenu() {
     const last = h.progression[h.progression.length - 1];
     const marked = h.rounds[rounds - 1].answers.some(
       (a) => a.self_check && Object.keys(a.self_check).length);
-    m.textContent = text + (marked && last
-      ? ` · ${last.rate}% auto-chequeo`
-      : " · auto-chequeo pendiente");
+    m.textContent = text + " · " + (marked && last
+      ? i18nT("menu.interview.meta.selfcheck", { rate: last.rate })
+      : i18nT("menu.interview.meta.selfcheck.pending"));
   });
 
   // Sin await: el recuento de la organización tampoco debe demorar el
@@ -719,8 +737,9 @@ async function refreshMenu() {
     if (!m || !r || !r.ok) return;
     const depts = new Set(r.devices.map((d) => d.department));
     const contained = r.devices.filter((d) => d.contained).length;
-    m.textContent = `${r.devices.length} dispositivos · ${depts.size} deptos`
-      + ` · ${contained} contenidos`;
+    m.textContent = i18nT("menu.org.meta", {
+      devices: r.devices.length, depts: depts.size, contained,
+    });
   });
 
   // Sin await: el progreso de Academia tampoco debe demorar el menú.
@@ -732,7 +751,9 @@ async function refreshMenu() {
     if (!m || !r || !r.ok || !(r.attacks || []).length) return;
     SH.academia = r;
     const c = academiaCounts();
-    m.textContent = `Junior ${c.junior}/${c.units} · Avanzado ${c.advanced}/${c.units}`;
+    m.textContent = i18nT("menu.academia.meta", {
+      j: c.junior, u: c.units, a: c.advanced,
+    });
   });
 
   // Piel y tema ACTUALES. El stack y el andamiaje ya no se muestran en
@@ -745,8 +766,8 @@ async function refreshMenu() {
     const skin = window.SOCConsole.currentSkin();
     const light = skin === "sobrio"
       && document.documentElement.dataset.theme === "light";
-    oMeta.textContent = `${skin === "hud" ? "Operator HUD" : "Sobrio"} · `
-      + (light ? "claro" : "oscuro");
+    oMeta.textContent = `${skin === "hud" ? "Operator HUD" : i18nT("options.skin.sobrio")} · `
+      + i18nT(light ? "menu.options.meta.light" : "menu.options.meta.dark");
   }
 
   if (!t) return;
@@ -762,10 +783,13 @@ async function refreshMenu() {
   const exDone = (t.exams && t.exams.passed_modules) || 0;
   // El id "T0-5" no le dice nada a nadie: el título del paso (qué se
   // está por hacer), recortado para que la línea no desborde.
-  meta.textContent = `${t.done}/${t.total} pasos · ${blocksDone}/${blocksReal} bloques`
-    + ` · exámenes ${exDone}/${blocksReal}`
-    + (t.resume ? ` · seguís en ${t.resume.block} · ${clipTitle(t.resume.title)}`
-                : " · camino completo");
+  meta.textContent = i18nT("menu.training.meta", {
+    done: t.done, total: t.total, blocksDone, blocksReal, exDone,
+  }) + (t.resume
+    ? " · " + i18nT("menu.training.meta.resume", {
+        block: t.resume.block, title: clipTitle(t.resume.title),
+      })
+    : " · " + i18nT("menu.training.meta.done"));
   if (t.done === t.total) meta.dataset.done = "1";
   else delete meta.dataset.done;
 
@@ -777,7 +801,7 @@ async function refreshMenu() {
   if (badge) {
     if (fin && fin.distinction) {
       badge.hidden = false;
-      badge.textContent = `★ Examen final ${fin.best}%`;
+      badge.textContent = i18nT("menu.training.badge", { best: fin.best });
     } else {
       badge.hidden = true;
       badge.textContent = "";
@@ -789,7 +813,7 @@ async function refreshMenu() {
   if (t.gate.open) {
     delete item.dataset.locked;
     delete aMeta.dataset.locked;
-    aMeta.textContent = "SC-001 · macro a C2 · listo para investigar";
+    aMeta.textContent = i18nT("menu.analyze.meta.ready");
   } else {
     item.dataset.locked = "1";
     aMeta.dataset.locked = "1";
@@ -900,9 +924,12 @@ function choiceRow(host, options, current, onPick) {
 }
 
 /* Cambió el idioma (selector de Opciones): lo pintado con i18nT en JS
- * no lo cubre applyI18n, así que la pantalla abierta se re-renderiza. */
-window.addEventListener("soc-lang", () => {
+ * no lo cubre applyI18n, así que la pantalla abierta se re-renderiza.
+ * Se escucha en document porque el evento se despacha AHÍ sin bubbles:
+ * en window nunca corría (bug de fase 1a, verificado en vivo). */
+document.addEventListener("soc-lang", () => {
   if (SH.screen === "options") renderOptions();
+  if (SH.screen === "menu") refreshMenu();
 });
 
 function renderOptions() {

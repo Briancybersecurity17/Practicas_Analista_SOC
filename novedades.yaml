@@ -151,3 +151,7 @@ entradas:
     fecha: "2026-12-21"
     notas:
       - "Fase 1 del idioma: ahora también se traducen los encabezados de todas las pantallas (Opciones, Organización, Entrevista, Entrenamiento, Monitoring y Examen) y toda la sección de Opciones — textos, botones, ayudas y avisos, incluidos los que JavaScript pinta al momento. Si cambiás el idioma con Opciones abierto, la pantalla se repinta sola, sin recargar."
+  - version: 31
+    fecha: "2026-12-21"
+    notas:
+      - "Los metas del menú ahora también hablan inglés: el avance del entrenamiento, el candado de Analizar, Academia, Organización, Opciones y la entrevista se traducen al cambiar el idioma, incluso con el menú en pantalla. Arreglamos además un bug silencioso: el aviso de cambio de idioma no llegaba al menú (se escuchaba en el lugar equivocado), así que aunque no se notaba, quedaba sin refrescar."
