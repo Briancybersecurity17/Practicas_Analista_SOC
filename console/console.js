@@ -27,6 +27,12 @@ const el = (tag, cls, text) => {
   return n;
 };
 
+/* i18n (spec 2026-12-21): alias propio con fallback a la clave. Se llama
+ * i18nC y no i18nT porque i18nT ya es el global de shell.js y dos `const`
+ * en scripts clásicos chocan. */
+const i18nC = (key, params) =>
+  window.SOCi18n ? window.SOCi18n.t(key, params) : key;
+
 async function api(path, payload) {
   const opts = payload === undefined
     ? {}
@@ -37,7 +43,8 @@ async function api(path, payload) {
     const res = await fetch(path, opts);
     return await res.json();
   } catch (e) {
-    return { ok: false, error: `No se pudo hablar con el servidor: ${e.message}` };
+    return { ok: false,
+             error: i18nC("console.api.error", { msg: e.message }) };
   }
 }
 
@@ -57,10 +64,10 @@ function toast(msg, isError) {
 function renderChips() {
   const L = S.state.lab;
   const chips = [
-    ["lab", L.profile],
-    ["stack", L.stack.toUpperCase()],
-    ["modo", L.mode],
-    ["nivel", L.level],
+    [i18nC("console.chip.k.lab"), L.profile],
+    [i18nC("console.chip.k.stack"), L.stack.toUpperCase()],
+    [i18nC("console.chip.k.mode"), L.mode],
+    [i18nC("console.chip.k.level"), L.level],
   ];
   const box = $("#lab-chips");
   box.textContent = "";
@@ -108,9 +115,9 @@ function renderQueue() {
   q.appendChild(card);
 
   // Los indicadores de la alerta son los primeros activos conocidos.
-  if (ind.host) S.assets.set(ind.host, "host");
-  if (ind.user) S.assets.set(ind.user, "cuenta");
-  if (ind.process) S.assets.set(ind.process, "proceso");
+  if (ind.host) S.assets.set(ind.host, "console.asset.t.host");
+  if (ind.user) S.assets.set(ind.user, "console.asset.t.cuenta");
+  if (ind.process) S.assets.set(ind.process, "console.asset.t.proceso");
   renderAssets();
 }
 
@@ -118,15 +125,15 @@ function renderAssets() {
   const box = $("#assets");
   box.textContent = "";
   if (!S.assets.size) {
-    box.appendChild(el("p", "queue-note", "Todavía no descubriste activos."));
+    box.appendChild(el("p", "queue-note", i18nC("console.assets.empty")));
     return;
   }
   for (const [value, kind] of S.assets) {
     const b = el("button", "asset");
     b.appendChild(el("span", "warn", "▸"));
     b.appendChild(document.createTextNode(value));
-    b.appendChild(el("span", "asset-kind", kind));
-    b.title = `Pivotear por ${value}`;
+    b.appendChild(el("span", "asset-kind", i18nC(kind)));
+    b.title = i18nC("console.asset.pivot", { v: value });
     b.addEventListener("click", () => pivot(null, value));
     box.appendChild(b);
   }
@@ -141,7 +148,8 @@ function renderBrief() {
   d.textContent = "";
   d.appendChild(el("div", "alert-id", `${a.id} · ${a.severity} · ${a.ts}`));
   d.appendChild(el("div", "alert-title", a.title));
-  d.appendChild(el("div", "alert-meta", `Origen: ${a.source}`));
+  d.appendChild(el("div", "alert-meta",
+                   i18nC("console.brief.src", { v: a.source })));
   const desc = el("div", "prose");
   desc.style.marginTop = "9px";
   desc.style.whiteSpace = "pre-wrap";
@@ -153,14 +161,17 @@ function renderBrief() {
   ed.textContent = "";
   const head = el("p");
   head.append(el("b", null, e.org),
-              document.createTextNode(` · ${e.sector} · ${e.endpoints} endpoints`));
+              document.createTextNode(
+                " " + i18nC("console.brief.env.line",
+                            { sector: e.sector, n: e.endpoints })));
   ed.appendChild(head);
   const p = el("p");
   p.style.whiteSpace = "pre-wrap";
   p.textContent = (e.description || "").trim();
   ed.appendChild(p);
   ed.appendChild(el("p", null,
-    `Ventana de datos: ${sc.time_range.start} .. ${sc.time_range.end}`));
+    i18nC("console.brief.window",
+          { start: sc.time_range.start, end: sc.time_range.end })));
 
   const ob = $("#objectives");
   ob.textContent = "";
@@ -168,7 +179,8 @@ function renderBrief() {
   for (const o of sc.objectives) ul.appendChild(el("li", null, o));
   ob.appendChild(ul);
   ob.appendChild(el("p", null,
-    `Nivel ${sc.level} · ~${sc.estimated_minutes} min estimados.`));
+    i18nC("console.brief.level",
+          { level: sc.level, min: sc.estimated_minutes })));
 
   const s = $("#sources");
   s.textContent = "";
@@ -183,8 +195,7 @@ function renderBrief() {
     s.appendChild(line);
   }
   const note = el("p", "prose",
-    "La cadena de ataque es real y está tomada de estos informes. " +
-    "Los nombres de empresa, usuario y host son ficticios.");
+    i18nC("console.brief.src.note1") + " " + i18nC("console.brief.src.note2"));
   s.appendChild(note);
 
   const av = $("#sources-avail");
@@ -200,20 +211,25 @@ function renderBrief() {
  * Eso lo evalúa el subagente evaluador, que es el único que lee la clave.
  * ──────────────────────────────────────────────────────────────────── */
 
-const STATUS_LABEL = { new: "nueva", in_progress: "en investigación", closed: "cerrada" };
+const STATUS_LABEL = {
+  new: "console.status.new",
+  in_progress: "console.status.investigating",
+  closed: "console.status.closed",
+};
 
 function renderTicket() {
   const t = S.state.ticket;
-  $("#ticket-status").textContent = STATUS_LABEL[t.status] || t.status;
+  $("#ticket-status").textContent =
+    STATUS_LABEL[t.status] ? i18nC(STATUS_LABEL[t.status]) : t.status;
 
   $("#ticket-new").hidden = t.status !== "new";
   $("#ticket-progress").hidden = t.status !== "in_progress";
   $("#ticket-closed").hidden = t.status !== "closed";
 
   if (t.status === "closed") {
-    const label = t.verdict === "TP" ? "Verdadero positivo" : "Falso positivo";
+    const label = t.verdict === "TP" ? i18nC("console.ticket.label.tp") : i18nC("console.ticket.label.fp");
     $("#ticket-closed-summary").textContent =
-      `Cerrado como ${label}. Tu justificación: "${t.verdict_reason}"`;
+      i18nC("console.ticket.closed", { label, reason: t.verdict_reason });
   }
 
   renderReportLock();
@@ -230,10 +246,8 @@ function renderReportLock() {
     const t = S.state.ticket;
     $("#report-locked-msg").textContent =
       t.status === "closed" && t.verdict === "FP"
-        ? "Este ticket se cerró como falso positivo. Tu justificación en la " +
-          "pestaña Caso ya es el cierre completo — no hace falta el informe L2."
-        : "El informe completo se habilita al declarar el ticket como " +
-          "Verdadero Positivo, en la pestaña Caso.";
+        ? i18nC("console.report.lock.fp")
+        : i18nC("console.report.lock.pending");
     // Si se reabre el ticket, la evaluación mostrada queda vieja -- se
     // oculta para no mostrar una nota de un informe que puede cambiar;
     // re-finalizar la recalcula de nuevo cuando corresponda. El botón de
@@ -249,12 +263,12 @@ async function takeTicket() {
   if (!r.ok) { toast(r.error, true); return; }
   S.state.ticket = r.ticket;
   renderTicket();
-  toast("Alerta tomada. A investigar.");
+  toast(i18nC("console.toast.take"));
 }
 
 async function submitVerdict() {
   const chosen = document.querySelector('input[name="verdict"]:checked');
-  if (!chosen) { toast("Elegí Verdadero o Falso positivo primero.", true); return; }
+  if (!chosen) { toast(i18nC("console.toast.verdict.first"), true); return; }
 
   const r = await api("/api/alert/verdict", {
     verdict: chosen.value,
@@ -265,19 +279,19 @@ async function submitVerdict() {
   S.state.ticket = r.ticket;
   renderTicket();
   toast(r.ticket.verdict === "TP"
-    ? "Veredicto emitido. Se habilitó el informe completo."
-    : "Cerrado como falso positivo.");
+    ? i18nC("console.toast.verdict.ok")
+    : i18nC("console.toast.verdict.fp"));
 }
 
 /* ── Queries ─────────────────────────────────────────────────────────── */
 
 async function runQuery() {
   const text = $("#query").value.trim();
-  if (!text) { toast("Escribí una query primero.", true); return; }
+  if (!text) { toast(i18nC("console.run.empty"), true); return; }
 
   const btn = $("#btn-run");
   btn.disabled = true;
-  btn.textContent = "Ejecutando…";
+  btn.textContent = i18nC("console.run.running");
   $("#result-meta").textContent = "";
 
   const t0 = performance.now();
@@ -285,7 +299,7 @@ async function runQuery() {
   const ms = Math.round(performance.now() - t0);
 
   btn.disabled = false;
-  btn.textContent = "Ejecutar";
+  btn.textContent = i18nC("console.run");
 
   const box = $("#results");
   box.textContent = "";
@@ -301,42 +315,62 @@ async function runQuery() {
     if (r.bridge) renderBridge(wrap, r.bridge);
 
     box.appendChild(wrap);
-    $("#result-meta").textContent = "error de sintaxis";
+    S.metaError = true;
+    renderResultMeta();
     await refreshSession();
     return;
   }
 
   S.lastResult = r;
+  S.lastMs = ms;
+  S.metaError = false;
   renderTable(r);
   harvestAssets(r);
+  renderResultMeta();
+  await refreshSession();
+}
 
-  // Todo lo que viene del motor se escribe con textContent / createTextNode:
-  // las cmdlines del dataset contienen comillas y barras, y nada de eso debe
-  // poder interpretarse como HTML.
+/* Meta bajo la tabla (filas · ms · mostrando). Vive en su propia
+ * función para que repaint() la vuelva a pintar al cambiar el idioma:
+ * el texto sale de JS y applyI18n no lo alcanza (Fase 2). */
+function renderResultMeta() {
+  // Todo lo que viene del motor se escribe con textContent /
+  // createTextNode: las cmdlines del dataset contienen comillas y
+  // barras, y nada de eso debe poder interpretarse como HTML.
   const meta = $("#result-meta");
   meta.textContent = "";
+  if (S.metaError) { meta.textContent = i18nC("console.results.qerror"); return; }
+  const r = S.lastResult;
+  if (!r) return;
   meta.append(el("b", null, String(r.count)),
               document.createTextNode(
-                ` fila${r.count === 1 ? "" : "s"} · ${ms} ms` +
-                (r.shown < r.count ? ` · mostrando ${r.shown}` : "")));
-  await refreshSession();
+                " " + i18nC(r.count === 1
+                  ? "console.results.meta.rows.one"
+                  : "console.results.meta.rows.many", { n: r.count }) +
+                " " + i18nC("console.results.meta.ms", { ms: S.lastMs || 0 }) +
+                (r.shown < r.count
+                  ? " " + i18nC("console.results.meta.shown", { n: r.shown })
+                  : "")));
 }
 
 /* El Instructor es ciego (§4.2.4): lo que llega acá habla del dataset de
  * juguete, nunca del escenario activo. */
 const BRIDGE_LABELS = {
-  _orientacion: "orientación (dónde vive cada dato)",
-  _orden_pipeline: "el orden del pipeline",
-  _sin_ejercicio: "uso del andamiaje",
+  _orientacion: "console.bridge.orientacion",
+  _orden_pipeline: "console.bridge.orden",
+  _sin_ejercicio: "console.bridge.sinejercicio",
 };
 
 function renderBridge(parent, bridge) {
   const box = el("div", "bridge");
-  const op = BRIDGE_LABELS[bridge.operator] || bridge.operator;
+  const op = BRIDGE_LABELS[bridge.operator]
+    ? i18nC(BRIDGE_LABELS[bridge.operator]) : bridge.operator;
 
   const head = el("div", "bridge-h");
   head.append(document.createTextNode(
-    bridge.kind === "capacidad" ? "Te falta una capacidad: " : "Error de escritura en: "));
+    bridge.kind === "capacidad"
+      ? i18nC("console.bridge.missing") + " "
+      : i18nC("console.bridge.writeerr") + " "));
   head.appendChild(el("b", null, op));
   box.appendChild(head);
 
@@ -350,7 +384,7 @@ function renderBridge(parent, bridge) {
     card.appendChild(el("div", "bridge-task", ex.task));
     if (ex.teaches) {
       const d = el("details");
-      d.appendChild(el("summary", null, "Qué enseña"));
+      d.appendChild(el("summary", null, i18nC("console.bridge.teaches")));
       const p = el("div", "bridge-teaches", ex.teaches);
       d.appendChild(p);
       card.appendChild(d);
@@ -360,9 +394,7 @@ function renderBridge(parent, bridge) {
     box.appendChild(card);
   }
 
-  const note = el("p", "bridge-note",
-    "Se resuelve en el dataset de juguete —limpio, sin adversario— y volvés "
-    + "al incidente. El ejercicio no toca este caso.");
+  const note = el("p", "bridge-note", i18nC("console.bridge.note"));
   box.appendChild(note);
   parent.appendChild(box);
 }
@@ -373,10 +405,9 @@ function renderTable(r) {
 
   if (!r.count) {
     const p = el("p", "empty");
-    p.append(document.createTextNode("Sin resultados (0 filas)."));
+    p.append(document.createTextNode(i18nC("console.results.none")));
     p.appendChild(el("br"));
-    p.append(document.createTextNode(
-      "Cero filas también es un hallazgo: descarta una hipótesis."));
+    p.append(document.createTextNode(i18nC("console.results.zero")));
     box.appendChild(p);
     return;
   }
@@ -403,7 +434,7 @@ function renderTable(r) {
       // Una cmdline de 200 caracteres no es un valor por el que filtrar.
       if (v !== null && v !== undefined && String(v).length <= 64) {
         td.className = "pivotable";
-        td.title = `Pivotear por ${c} = ${v}`;
+        td.title = i18nC("console.pivot.cell", { c, v });
         td.tabIndex = 0;
         td.addEventListener("click", () => pivot(c, v));
         td.addEventListener("keydown", (ev) => {
@@ -421,10 +452,12 @@ function renderTable(r) {
 
 /* Columnas que nombran activos: lo que aparezca ahí entra al panel lateral. */
 const ASSET_COLUMNS = {
-  DeviceName: "host", host: "host", Computer: "host",
-  AccountName: "cuenta", User: "cuenta",
-  RemoteUrl: "dominio", QueryName: "dominio", query: "dominio",
-  RemoteIP: "ip", DestinationIp: "ip",
+  DeviceName: "console.asset.t.host", host: "console.asset.t.host",
+  Computer: "console.asset.t.host",
+  AccountName: "console.asset.t.cuenta", User: "console.asset.t.cuenta",
+  RemoteUrl: "console.asset.t.dominio", QueryName: "console.asset.t.dominio",
+  query: "console.asset.t.dominio",
+  RemoteIP: "console.asset.t.ip", DestinationIp: "console.asset.t.ip",
 };
 
 function harvestAssets(r) {
@@ -475,7 +508,7 @@ function insertPivot(column, value) {
   const current = ta.value.trim();
 
   if (!current) {
-    toast("Escribí una query base primero, después pivoteá sobre un resultado.",
+    toast(i18nC("console.pivot.needbase"),
           true);
     return;
   }
@@ -485,15 +518,14 @@ function insertPivot(column, value) {
   // la salida en vez de insertar algo que va a fallar.
   const cols = columnsInPlay();
   if (cols.length && !cols.includes(column)) {
-    toast(`${column} no está en el resultado actual — un \`project\` anterior `
-        + `la descartó. Agregala al project, o quitá el project.`, true);
+    toast(i18nC("console.pivot.nocol", { col: column }), true);
     return;
   }
 
   ta.value = current + "\n" + pivotClause(column, value);
   ta.focus();
   ta.setSelectionRange(ta.value.length, ta.value.length);
-  toast(`Pivoteado por ${column} = ${value}`);
+  toast(i18nC("console.pivot.done", { col: column, val: value }));
 }
 
 /* Pivoteo sin columna conocida (panel de activos): se elige de una lista,
@@ -501,8 +533,7 @@ function insertPivot(column, value) {
 function askColumnThenPivot(value) {
   const cols = columnsInPlay();
   if (!cols.length) {
-    toast("Corré una query primero: necesito saber qué columnas hay para "
-        + "poder filtrar por ese valor.", true);
+    toast(i18nC("console.pivot.needcols"), true);
     return;
   }
 
@@ -511,8 +542,9 @@ function askColumnThenPivot(value) {
 
   const box = el("div", "pivot-picker");
   box.id = "pivot-picker";
-  box.appendChild(el("div", "pivot-picker-h", `Filtrar por "${value}"`));
-  box.appendChild(el("p", "pivot-picker-sub", "¿En qué columna?"));
+  box.appendChild(el("div", "pivot-picker-h",
+                     i18nC("console.pivot.by", { v: value })));
+  box.appendChild(el("p", "pivot-picker-sub", i18nC("console.pivot.where")));
 
   const list = el("div", "pivot-picker-list");
   for (const c of cols) {
@@ -525,7 +557,7 @@ function askColumnThenPivot(value) {
   }
   box.appendChild(list);
 
-  const cancel = el("button", "small ghost", "Cancelar");
+  const cancel = el("button", "small ghost", i18nC("console.cancel"));
   cancel.addEventListener("click", () => box.remove());
   box.appendChild(cancel);
 
@@ -549,25 +581,26 @@ function renderTimeline(items) {
   const box = $("#timeline");
   box.textContent = "";
   $("#tl-count").textContent = items.length
-    ? `${items.length} hecho${items.length === 1 ? "" : "s"}` : "";
+    ? i18nC(items.length === 1
+        ? "console.tl.count.one" : "console.tl.count.many",
+        { n: items.length }) : "";
 
   if (!items.length) {
-    box.appendChild(el("p", "empty",
-      "Tu timeline está vacío. Agregá cada hecho que confirmes, marcando si " +
-      "es evidencia, inferencia o supuesto — la rúbrica evalúa esa distinción."));
+    box.appendChild(el("p", "empty", i18nC("console.tl.empty")));
     return;
   }
 
   items.forEach((it, i) => {
     const row = el("div", "tl-item");
-    row.appendChild(el("div", "tl-when", it.when || "sin hora"));
+    row.appendChild(el("div", "tl-when", it.when || i18nC("console.tl.nohour")));
     const body = el("div", "tl-body");
     body.appendChild(el("div", "tl-fact", it.fact));
     if (it.evidence) body.appendChild(el("div", "tl-ev", it.evidence));
     row.appendChild(body);
-    row.appendChild(el("span", "basis " + it.basis, it.basis));
+    row.appendChild(el("span",
+                       i18nC("console.tl.basis") + " " + it.basis, it.basis));
     const del = el("button", "small ghost", "✕");
-    del.title = "Quitar";
+    del.title = i18nC("console.tl.remove");
     del.addEventListener("click", async () => {
       const r = await api("/api/timeline/remove", { index: i });
       if (r.ok) renderTimeline(r.timeline);
@@ -585,10 +618,10 @@ function renderHistory(queries) {
   box.textContent = "";
   const errors = queries.filter((q) => q.error).length;
   $("#hist-meta").textContent = queries.length
-    ? `${queries.length} queries · ${errors} con error` : "";
+    ? i18nC("console.hist.meta", { q: queries.length, err: errors }) : "";
 
   if (!queries.length) {
-    box.appendChild(el("p", "empty", "Todavía no corriste ninguna query."));
+    box.appendChild(el("p", "empty", i18nC("console.hist.empty")));
     return;
   }
 
@@ -597,7 +630,7 @@ function renderHistory(queries) {
     const row = el("div", "hist-row");
     row.appendChild(el("span", "hist-n", String(n)));
     row.appendChild(el("span", "hist-rows" + (q.error ? " err" : ""),
-      q.error ? "error" : `${q.rows} filas`));
+      q.error ? "error" : i18nC("console.hist.rows", { n: q.rows })));
 
     // Una entrada de Log Management (point-and-click) SÍ trae `.query`
     // (server.py le pone el texto KQL equivalente, para que
@@ -606,13 +639,15 @@ function renderHistory(queries) {
     // vez del texto KQL -- deja claro que no se puede "volver a cargar"
     // en el editor de queries, porque no se tipeó a mano.
     const label = q.built_via === "point_and_click"
-      ? `[Log Management] ${q.source} · ${q.filters.length} filtro${q.filters.length === 1 ? "" : "s"}`
+      ? `[Log Management] ${q.source} · ` + i18nC(q.filters.length === 1
+          ? "console.hist.filters.one" : "console.hist.filters.many",
+          { n: q.filters.length })
       : (q.query || "").replace(/\s+/g, " ");
     row.appendChild(el("span", "hist-q", label));
 
     row.title = q.built_via === "point_and_click"
-      ? "Armado con Log Management -- no hay texto de query para recargar"
-      : "Clic para volver a cargar esta query";
+      ? i18nC("console.hist.noloop")
+      : i18nC("console.hist.reload");
     row.addEventListener("click", () => {
       if (q.built_via === "point_and_click") return;
       $("#query").value = q.query;
@@ -628,7 +663,7 @@ function renderHints(hints) {
   for (const h of hints) {
     const d = el("div", "block");
     d.style.margin = "0 0 7px";
-    const hd = el("div", "block-h", `Pista ${h.level}`);
+    const hd = el("div", "block-h", i18nC("console.hint.pista", { n: h.level }));
     d.appendChild(hd);
     const b = el("div", "block-b prose");
     b.style.whiteSpace = "pre-wrap";
@@ -639,7 +674,8 @@ function renderHints(hints) {
   const total = S.state.scenario.hints_total;
   $("#btn-hint").disabled = hints.length >= total;
   $("#btn-hint").textContent = hints.length >= total
-    ? "No quedan pistas" : `Pedir pista (${hints.length}/${total})`;
+    ? i18nC("console.hint.none")
+    : i18nC("console.hint.ask", { used: hints.length, total });
 }
 
 /* ── Informe ─────────────────────────────────────────────────────────── */
@@ -666,7 +702,7 @@ async function saveReport() {
   const r = await api("/api/report/save", { text: sent });
   if (r.ok) {
     $("#report").dataset.saved = sent;
-    toast(`Informe guardado en ${r.path} (${r.chars} caracteres)`);
+    toast(i18nC("console.report.saved", { path: r.path, chars: r.chars }));
     $("#report-meta").textContent = r.path;
   } else {
     toast(r.error, true);
@@ -744,18 +780,18 @@ async function finalizeEvaluation() {
     if (!r.ok) { toast(r.error, true); return; }
 
     renderEvalDims(r.scores);
-    $("#eval-summary").textContent = `Total: ${r.total}/100 — ${r.band}`;
+    $("#eval-summary").textContent =
+      i18nC("console.eval.total", { total: r.total, band: r.band });
     const feedbackEl = $("#eval-feedback-text");
     feedbackEl.style.whiteSpace = "pre-wrap";
     feedbackEl.textContent = r.markdown || "";
     $("#eval-narrative-status").textContent =
-      "Evaluación automática por reglas determinísticas, guardada. " +
-      "Buscando una IA gratuita para mejorar la prosa del feedback…";
+      i18nC("console.eval.autosaved") + " " + i18nC("console.eval.looking");
     $("#eval-result").hidden = false;
     // Se habilita recién acá, no antes -- mismo gate que el endpoint
     // (`evaluacion-<SC>.json` tiene que existir ya en disco).
     $("#btn-report-export").disabled = false;
-    toast("Evaluación automática guardada.");
+    toast(i18nC("console.eval.saved"));
 
     // Auto-open del modo post-cierre (spec §13.2): con finalize ok el
     // panel del profesor se abre SOLO con el resumen del caso. Un FP no
@@ -781,10 +817,8 @@ async function finalizeEvaluation() {
           feedbackEl.textContent = nr.markdown;
         }
         $("#eval-narrative-status").textContent = nr.updated
-          ? "Prosa del feedback enriquecida con una IA gratuita (guardada " +
-            "en tu evaluación)."
-          : "Feedback por reglas determinísticas (sin IA gratuita " +
-            "disponible ahora) -- la nota ya es completa.";
+          ? i18nC("console.eval.ai.ok")
+          : i18nC("console.eval.ai.no");
       });
     }
   } finally {
@@ -817,7 +851,7 @@ async function exportEvaluation() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    toast("Paquete descargado -- pegalo en una conversación nueva de claude.ai.");
+    toast(i18nC("console.report.exported"));
   } finally {
     btn.disabled = false;
   }
@@ -854,7 +888,8 @@ async function loadDrill(index) {
   M.model = r.model;
   M.answered = false;
 
-  $("#drill-pos").textContent = `${r.index + 1} de ${r.total}`;
+  $("#drill-pos").textContent =
+    i18nC("console.drill.pos", { i: r.index + 1, total: r.total });
   $("#btn-drill-prev").disabled = r.index === 0;
   $("#btn-drill-next").disabled = r.index === r.total - 1;
 
@@ -870,12 +905,14 @@ async function loadDrill(index) {
   ctx.style.whiteSpace = "pre-wrap";
   ctx.style.marginTop = "9px";
   ctx.style.color = "var(--fg-faint)";
-  ctx.textContent = "Contexto: " + r.drill.context;
+  ctx.textContent = i18nC("console.drill.context") + " " + r.drill.context;
   box.appendChild(ctx);
 
   // Las preguntas que define la rúbrica, no etiquetas inventadas.
-  $("#lbl-conf").textContent = "Confidence — " + r.model.confidence.asks;
-  $("#lbl-prec").textContent = "Precisión — " + r.model.precision.asks;
+  $("#lbl-conf").textContent =
+    i18nC("console.drill.conf") + " " + r.model.confidence.asks;
+  $("#lbl-prec").textContent =
+    i18nC("console.drill.prec") + " " + r.model.precision.asks;
 
   fillSelect($("#d-confidence"), r.model.confidence.levels);
   fillSelect($("#d-precision"), r.model.precision.levels);
@@ -905,7 +942,7 @@ function updateCoherent() {
   const c = $("#d-confidence").value, p = $("#d-precision").value;
   const coherent = (M.matrix[c] || {})[p];
   $("#d-coherent").textContent = coherent
-    ? `Con ${c}/${p}, la matriz da: ${coherent}`
+    ? i18nC("console.drill.coherent", { c, p, res: coherent })
     : "";
 }
 
@@ -924,7 +961,7 @@ async function loadMatrix() {
   const table = el("table", "mx-table");
   const thead = el("thead");
   const htr = el("tr");
-  htr.appendChild(el("th", null, "confidence ↓ / precisión →"));
+  htr.appendChild(el("th", null, i18nC("console.drill.axis")));
   for (const p of levels) htr.appendChild(el("th", null, p));
   thead.appendChild(htr);
   table.appendChild(thead);
@@ -954,7 +991,7 @@ async function loadMatrix() {
   const mods = r.modifiers || {};
   const names = Object.keys(mods);
   if (names.length) {
-    box.appendChild(el("div", "side-h", "Modificadores"));
+    box.appendChild(el("div", "side-h", i18nC("console.matrix.modifiers")));
     for (const name of names) {
       const m = mods[name];
       const d = el("div", "bridge-ex");
@@ -987,7 +1024,7 @@ async function answerDrill(ev) {
 
   const block = el("div", "block");
   const h = el("div", "block-h");
-  h.append(document.createTextNode("Corrección · "));
+  h.append(document.createTextNode(i18nC("console.drill.correct") + " "));
   h.appendChild(el("b", null, `${r.score}/100`));
   block.appendChild(h);
 
@@ -1002,14 +1039,15 @@ async function answerDrill(ev) {
   // La clave, ahora sí.
   const key = el("div", "block");
   key.style.margin = "11px 0 0";
-  key.appendChild(el("div", "block-h", "La referencia"));
+  key.appendChild(el("div", "block-h", i18nC("console.drill.ref")));
   const kb = el("div", "block-b prose");
   const kl = el("p");
   kl.append(el("b", null, r.key.action),
-    document.createTextNode(` — confidence ${r.key.confidence}, precisión ${r.key.precision}`));
+    document.createTextNode(" " + i18nC("console.drill.key",
+      { c: r.key.confidence, p: r.key.precision })));
   kb.appendChild(kl);
-  for (const [label, text] of [["Razonamiento", r.key.reasoning],
-                               ["Costo del error", r.key.error_cost]]) {
+  for (const [label, text] of [[i18nC("console.matrix.reasoning"), r.key.reasoning],
+                               [i18nC("console.drill.cost"), r.key.error_cost]]) {
     if (!text) continue;
     const p = el("p");
     p.appendChild(el("b", null, label + ": "));
@@ -1046,23 +1084,23 @@ level: medium
 
 async function measureRule() {
   const text = $("#rule").value.trim();
-  if (!text) { toast("Escribí una regla Sigma.", true); return; }
+  if (!text) { toast(i18nC("console.rule.need"), true); return; }
 
   const btn = $("#btn-rule-measure");
   btn.disabled = true;
-  btn.textContent = "Midiendo…";
+  btn.textContent = i18nC("console.rule.measuring");
 
   const r = await api("/api/rule/measure", { rule: text, stack: S.stack });
 
   btn.disabled = false;
-  btn.textContent = "Medir (ejecución doble)";
+  btn.textContent = i18nC("console.rule.measure.btn");
 
   const box = $("#rule-result");
   box.textContent = "";
 
   if (!r.ok) {
     const b = el("div", "block");
-    b.appendChild(el("div", "block-h", "No compila"));
+    b.appendChild(el("div", "block-h", i18nC("console.rule.nocompile")));
     const bb = el("div", "block-b");
     bb.appendChild(el("div", "qerror", r.error));
     b.appendChild(bb);
@@ -1072,10 +1110,10 @@ async function measureRule() {
 
   const block = el("div", "block");
   const h = el("div", "block-h");
-  h.textContent = "Medición";
+  h.textContent = i18nC("console.rule.medicion");
   const right = el("span", "right");
   const verdict = el("span", "verdict " + (r.deployable ? "ok" : "bad"),
-    r.deployable ? "DESPLEGABLE" : (r.tp === 0 ? "NO DETECTA" : "INDESPLEGABLE"));
+    r.deployable ? i18nC("console.rule.deployable") : (r.tp === 0 ? i18nC("console.rule.verdict") : i18nC("console.rule.undeployable")));
   right.appendChild(verdict);
   h.appendChild(right);
   block.appendChild(h);
@@ -1085,8 +1123,8 @@ async function measureRule() {
   // Panel TP/FP lado a lado: es el requisito de §15.3.
   const pair = el("div", "tpfp");
   for (const [label, value, hint, cls] of [
-    ["Verdaderos positivos", r.tp, "dataset del incidente", r.tp > 0 ? "good" : "bad"],
-    ["Falsos positivos", r.fp, "corpus benigno · 7 días",
+    [i18nC("console.rule.tp"), r.tp, i18nC("console.rule.tp.src"), r.tp > 0 ? "good" : "bad"],
+    [i18nC("console.rule.fp"), r.fp, i18nC("console.rule.fp.src"),
       r.fp <= r.fp_limit ? "good" : "bad"],
   ]) {
     const card = el("div", "tpfp-card " + cls);
@@ -1098,7 +1136,7 @@ async function measureRule() {
   body.appendChild(pair);
 
   if (r.fp > 0) {
-    body.appendChild(el("div", "side-h", "De dónde vienen los FP"));
+    body.appendChild(el("div", "side-h", i18nC("console.rule.fpwhere")));
     const wrap = el("div", "table-wrap");
     const kerberos = r.fp_source_kind === "kerberos";
     // Clase propia: la columna "línea de comandos" trae rutas y flags
@@ -1107,8 +1145,8 @@ async function measureRule() {
     const t = el("table", "fp-table");
     const th = el("tr");
     const headers = kerberos
-      ? ["n", "cuenta de servicio", "IP del pedido"]
-      : ["n", "proceso padre", "línea de comandos"];
+      ? ["n", i18nC("console.rule.fp.f.service"), i18nC("console.rule.fp.f.ip")]
+      : ["n", i18nC("console.rule.fp.f.parent"), i18nC("console.rule.fp.f.cmd")];
     for (const c of headers) {
       th.appendChild(el("th", null, c));
     }
@@ -1125,14 +1163,14 @@ async function measureRule() {
     wrap.appendChild(t);
     body.appendChild(wrap);
     const p = el("p", "prose");
-    p.textContent = "Esta lista es el mapa del hardening: cada fila te dice "
-      + "qué condición agregar para excluir lo legítimo sin perder el TP.";
+    p.textContent = i18nC("console.rule.fp.map");
     body.appendChild(p);
   }
 
   if (r.compiled) {
     const det = el("details");
-    det.appendChild(el("summary", null, `Ver la regla compilada a ${S.stack.toUpperCase()}`));
+    det.appendChild(el("summary", null,
+      i18nC("console.rule.compiled", { stack: S.stack.toUpperCase() })));
     const pre = el("pre", "compiled", r.compiled);
     det.appendChild(pre);
     body.appendChild(det);
@@ -1144,18 +1182,21 @@ async function measureRule() {
 
 /* Qué se pide y las pistas, de a una (revisión didáctica, ola 3, X1).
    La consigna y las pistas viven en el ejercicio de detección del caso
-   activo; ninguna trae la regla de referencia (esa va por "Ver referencia"). */
+   activo; ninguna trae la regla de referencia (esa va por "Ver referencia")). */
 const RULE_TASK = { task: null, total: 0, shown: 0 };
 
 function renderRuleHintButton() {
   const btn = $("#btn-rule-hint");
   const left = RULE_TASK.total - RULE_TASK.shown;
-  $("#rule-hints-chip").textContent = `pistas ${RULE_TASK.shown}/${RULE_TASK.total}`;
+  $("#rule-hints-chip").textContent =
+    i18nC("console.rule.hint.btn.p1",
+          { shown: RULE_TASK.shown, total: RULE_TASK.total });
   btn.hidden = RULE_TASK.total === 0;
   btn.disabled = left <= 0;
   btn.textContent = left > 0
-    ? `Pedir la pista ${RULE_TASK.shown + 1} de ${RULE_TASK.total}`
-    : "No quedan más pistas";
+    ? i18nC("console.rule.hint.btn.p2",
+        { n: RULE_TASK.shown + 1, total: RULE_TASK.total })
+    : i18nC("console.rule.hint.btn.p3");
 }
 
 async function loadRuleTask() {
@@ -1176,12 +1217,16 @@ async function loadRuleTask() {
 
 async function askRuleTaskHint() {
   const level = RULE_TASK.shown + 1;
-  if (level > RULE_TASK.total) return;
+  if (level > RULE_TASK.total) {
+    toast(i18nC("console.toast.hint.done"));
+    return;
+  }
   const r = await api("/api/rule/hint", { level });
   if (!r.ok) { toast(r.error, true); return; }
   RULE_TASK.shown = r.level;
   const card = el("div", "bridge-ex");
-  card.appendChild(el("div", "bridge-ex-h", `Pista ${r.level} de ${r.total}`));
+  card.appendChild(el("div", "bridge-ex-h",
+    i18nC("console.rule.hint.pista", { n: r.level, total: r.total })));
   card.appendChild(el("div", "bridge-task", r.text));
   $("#rule-hints").appendChild(card);
   renderRuleHintButton();
@@ -1197,13 +1242,13 @@ async function loadRuleReference() {
   const box = $("#rule-ref");
   box.textContent = "";
 
-  box.appendChild(el("div", "side-h", "Regla de referencia (0 FP · desplegable)"));
+  box.appendChild(el("div", "side-h", i18nC("console.rule.ref.title")));
   box.appendChild(el("pre", "compiled", r.reference_rule.trim()));
 
   const d = r.durability || {};
   for (const [title, items, note] of [
-    ["Patrones frágiles", d.fragile_patterns, "el atacante los cambia gratis"],
-    ["Patrones durables", d.durable_patterns, "cambiarlos le cuesta"],
+    [i18nC("console.rule.fragile"), d.fragile_patterns, i18nC("console.rule.fragile.note")],
+    [i18nC("console.rule.durable"), d.durable_patterns, i18nC("console.rule.durable.note")],
   ]) {
     if (!items) continue;
     box.appendChild(el("div", "side-h", `${title} — ${note}`));
@@ -1217,17 +1262,19 @@ async function loadRuleReference() {
   }
 
   if (r.evasion) {
-    box.appendChild(el("div", "side-h", "Cómo la evaden"));
+    box.appendChild(el("div", "side-h", i18nC("console.rule.evade")));
     for (const e of r.evasion) {
       const card = el("div", "bridge-ex");
       card.appendChild(el("div", "bridge-task",
         e.technique || e.name || String(e)));
       if (e.defeats) {
-        const p = el("div", "bridge-teaches", "Derrota: " + e.defeats);
+        const p = el("div", "bridge-teaches",
+                     i18nC("console.rule.defeat") + " " + e.defeats);
         card.appendChild(p);
       }
       if (e.survives) {
-        const p = el("div", "bridge-teaches", "Sobrevive: " + e.survives);
+        const p = el("div", "bridge-teaches",
+                     i18nC("console.rule.survive") + " " + e.survives);
         card.appendChild(p);
       }
       if (e.note) {
@@ -1238,7 +1285,7 @@ async function loadRuleReference() {
   }
 
   if (r.hardening_lesson) {
-    box.appendChild(el("div", "side-h", "La lección"));
+    box.appendChild(el("div", "side-h", i18nC("console.rule.lesson")));
     const p = el("p", "prose");
     p.style.whiteSpace = "pre-wrap";
     p.textContent = r.hardening_lesson.trim();
@@ -1304,7 +1351,10 @@ function wire() {
 
   $("#btn-hint").addEventListener("click", async () => {
     const r = await api("/api/hint", {});
-    if (r.ok) { await refreshSession(); toast(`Pista ${r.used} de ${r.total}`); }
+    if (r.ok) {
+      await refreshSession();
+      toast(i18nC("console.rule.hint.pista", { n: r.used, total: r.total }));
+    }
     else toast(r.error, true);
   });
 
@@ -1327,7 +1377,7 @@ function wire() {
     renderTimeline(r.timeline);
     $("#tl-fact").value = ""; $("#tl-when").value = ""; $("#tl-ev").value = "";
     $("#tl-form").hidden = true;
-    toast("Hecho agregado a tu timeline.");
+    toast(i18nC("console.toast.tl.added"));
   });
 
   $("#btn-ticket-take").addEventListener("click", takeTicket);
@@ -1342,8 +1392,9 @@ function wire() {
     const r = await api("/api/report/publish", {});
     if (!r.ok) { toast(r.error, true); return; }
     toast(r.draft
-      ? `Guardado como BORRADOR: faltan ${r.missing.join(", ")}`
-      : `Publicado: ${r.paths.join(" · ")}`, r.draft);
+      ? i18nC("console.report.draft", { falta: r.missing.join(", ") })
+      : i18nC("console.report.published", { paths: r.paths.join(" · ") }),
+      r.draft);
   });
 
   // ── Matriz de acción ──
@@ -1447,10 +1498,11 @@ function currentSkin() {
 function applySkin(skin) {
   if (!SKINS[skin]) return;
   $("#theme-css").setAttribute("href", SKINS[skin]);
-  $("#btn-skin").textContent = skin === "hud" ? "HUD" : "SOBRIO";
+  $("#btn-skin").textContent = skin === "hud"
+    ? "HUD" : i18nC("options.skin.sobrio").toUpperCase();
   $("#btn-skin").title = skin === "hud"
-    ? "Tema Operator HUD — clic para el sobrio"
-    : "Tema sobrio — clic para el HUD";
+    ? i18nC("console.skin.to.hud")
+    : i18nC("console.skin.to.sober");
   try { localStorage.setItem("soc-skin", skin); } catch (e) { /* privado */ }
 }
 
@@ -1472,7 +1524,8 @@ async function boot() {
   const st = await api("/api/state");
   if (st.error) {
     const host = document.querySelector("#app");
-    if (host) host.textContent = "No se pudo cargar el lab: " + st.error;
+    if (host) host.textContent =
+      i18nC("console.boot.error") + " " + st.error;
     return false;
   }
 
@@ -1496,4 +1549,21 @@ async function boot() {
 /* El shell necesita estas tres cosas de acá: arrancar la consola, aplicar
  * el skin (que vive en este archivo porque intercambia el <link> del tema)
  * y leer el skin guardado. No se exporta nada más. */
-window.SOCConsole = { boot, applySkin, currentSkin, SKINS, api, toast };
+/* Repinta todo lo que se pinta desde JS con los datos ya cargados. Lo
+ * llama shell.js al cambiar el idioma (spec 2026-12-21): el markup lo
+ * hace applyI18n, esto cubre los textos que salen de acá. */
+function repaint() {
+  if (!S.state) return;
+  renderChips();
+  renderQueue();
+  renderAssets();
+  renderBrief();
+  renderTicket();
+  renderTimeline(S.state.session.timeline);
+  renderHistory(S.state.session.queries);
+  renderHints(S.state.session.hints_revealed);
+  if (S.lastResult) renderTable(S.lastResult);
+  renderResultMeta();
+}
+
+window.SOCConsole = { boot, applySkin, currentSkin, SKINS, api, toast, repaint };

@@ -531,20 +531,20 @@
 <div class="screen sub" id="screen-monitoring" hidden>
   <div class="mon-wrap">
     <header class="sub-head">
-      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <button class="small ghost" data-go="menu" data-i18n="mon.back">◂ Menú</button>
       <!-- Badge chaflanado con rombo: mismo molde que .ref-crumb,
            .iv-crumb, .opt-crumb y .tr-crumb (rediseño 2026-11-11). -->
-      <h2 class="mon-crumb">Monitoring</h2>
+      <h2 class="mon-crumb" data-i18n="mon.crumb">Monitoring</h2>
       <!-- Al final del header: con margin-left:auto lo empuja al borde
            derecho de su fila (molde .tr-hint). Esc ya vuelve al menú —
            handler global de navegación. -->
-      <span class="mon-hint" data-i18n="nav.hint.back">Esc para volver</span>
+      <span class="mon-hint" data-i18n="mon.esc.back">Esc para volver</span>
     </header>
 
     <nav class="mon-nav" id="mon-nav">
-      <button class="mon-nav-item" data-mon="main" aria-current="true">Main Channel</button>
-      <button class="mon-nav-item" data-mon="investigation">Investigation Channel</button>
-      <button class="mon-nav-item" data-mon="closed">Closed Alerts</button>
+      <button class="mon-nav-item" data-mon="main" aria-current="true" data-i18n="mon.ch.main">Main Channel</button>
+      <button class="mon-nav-item" data-mon="investigation" data-i18n="mon.ch.inv">Investigation Channel</button>
+      <button class="mon-nav-item" data-mon="closed" data-i18n="mon.ch.closed">Closed Alerts</button>
     </nav>
 
     <!-- Rework 2026-11-12 (opción A · Tabla SOC, aprobada): cada canal es
@@ -560,29 +560,29 @@
           <table class="mon-table">
             <thead>
               <tr>
-                <th class="mon-th-chev" scope="col"><span class="sr-only">Detalle</span></th>
-                <th scope="col">Severity</th>
-                <th scope="col">Rule</th>
-                <th scope="col">Type</th>
-                <th class="mon-th-act" scope="col">Action</th>
+                <th class="mon-th-chev" scope="col"><span class="sr-only" data-i18n="mon.th.chev">Detalle</span></th>
+                <th scope="col" data-i18n="mon.th.sev">Severity</th>
+                <th scope="col" data-i18n="mon.th.rule">Rule</th>
+                <th scope="col" data-i18n="mon.th.type">Type</th>
+                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Action</th>
               </tr>
               <!-- Fila de filtros por canal (pase 3): vive en el <thead>
                    porque renderMonitoringLists repinta el tbody entero.
                    El estado está en MON.filters[canal] (shell.js). -->
               <tr class="mon-flt" data-mon-flt="main">
                 <td></td>
-                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad">
-                      <option value="">Toda severidad</option>
-                      <option>Crítica</option>
-                      <option>Alta</option>
-                      <option>Media</option>
-                      <option>Baja</option>
+                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad" data-i18n-aria="mon.f.sev.aria">
+                      <option value="" data-i18n="mon.f.sev.all">Toda severidad</option>
+                      <option value="Crítica" data-i18n="mon.f.sev.crit">Crítica</option>
+                      <option value="Alta" data-i18n="mon.f.sev.high">Alta</option>
+                      <option value="Media" data-i18n="mon.f.sev.med">Media</option>
+                      <option value="Baja" data-i18n="mon.f.sev.low">Baja</option>
                     </select></td>
-                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla"></td>
-                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo">
-                      <option value="">Todo tipo</option>
+                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla" data-i18n-placeholder="mon.f.rule.ph" data-i18n-aria="mon.f.rule.aria"></td>
+                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo" data-i18n-aria="mon.f.type.aria">
+                      <option value="" data-i18n="mon.f.type.all">Todo tipo</option>
                     </select></td>
-                <td><button class="mon-f-clear" type="button">× Limpiar</button></td>
+                <td><button class="mon-f-clear" type="button" data-i18n="mon.f.clear">× Limpiar</button></td>
               </tr>
             </thead>
             <tbody id="mon-list-main"></tbody>
@@ -595,26 +595,26 @@
           <table class="mon-table">
             <thead>
               <tr>
-                <th class="mon-th-chev" scope="col"><span class="sr-only">Detalle</span></th>
-                <th scope="col">Severity</th>
-                <th scope="col">Rule</th>
-                <th scope="col">Type</th>
-                <th class="mon-th-act" scope="col">Action</th>
+                <th class="mon-th-chev" scope="col"><span class="sr-only" data-i18n="mon.th.chev">Detalle</span></th>
+                <th scope="col" data-i18n="mon.th.sev">Severity</th>
+                <th scope="col" data-i18n="mon.th.rule">Rule</th>
+                <th scope="col" data-i18n="mon.th.type">Type</th>
+                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Action</th>
               </tr>
               <tr class="mon-flt" data-mon-flt="investigation">
                 <td></td>
-                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad">
-                      <option value="">Toda severidad</option>
-                      <option>Crítica</option>
-                      <option>Alta</option>
-                      <option>Media</option>
-                      <option>Baja</option>
+                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad" data-i18n-aria="mon.f.sev.aria">
+                      <option value="" data-i18n="mon.f.sev.all">Toda severidad</option>
+                      <option value="Crítica" data-i18n="mon.f.sev.crit">Crítica</option>
+                      <option value="Alta" data-i18n="mon.f.sev.high">Alta</option>
+                      <option value="Media" data-i18n="mon.f.sev.med">Media</option>
+                      <option value="Baja" data-i18n="mon.f.sev.low">Baja</option>
                     </select></td>
-                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla"></td>
-                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo">
-                      <option value="">Todo tipo</option>
+                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla" data-i18n-placeholder="mon.f.rule.ph" data-i18n-aria="mon.f.rule.aria"></td>
+                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo" data-i18n-aria="mon.f.type.aria">
+                      <option value="" data-i18n="mon.f.type.all">Todo tipo</option>
                     </select></td>
-                <td><button class="mon-f-clear" type="button">× Limpiar</button></td>
+                <td><button class="mon-f-clear" type="button" data-i18n="mon.f.clear">× Limpiar</button></td>
               </tr>
             </thead>
             <tbody id="mon-list-investigation"></tbody>
@@ -627,26 +627,26 @@
           <table class="mon-table">
             <thead>
               <tr>
-                <th class="mon-th-chev" scope="col"><span class="sr-only">Detalle</span></th>
-                <th scope="col">Severity</th>
-                <th scope="col">Rule</th>
-                <th scope="col">Type</th>
-                <th class="mon-th-act" scope="col">Action</th>
+                <th class="mon-th-chev" scope="col"><span class="sr-only" data-i18n="mon.th.chev">Detalle</span></th>
+                <th scope="col" data-i18n="mon.th.sev">Severity</th>
+                <th scope="col" data-i18n="mon.th.rule">Rule</th>
+                <th scope="col" data-i18n="mon.th.type">Type</th>
+                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Action</th>
               </tr>
               <tr class="mon-flt" data-mon-flt="closed">
                 <td></td>
-                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad">
-                      <option value="">Toda severidad</option>
-                      <option>Crítica</option>
-                      <option>Alta</option>
-                      <option>Media</option>
-                      <option>Baja</option>
+                <td><select class="mon-f mon-f-sev" data-f="sev" aria-label="Filtrar por severidad" data-i18n-aria="mon.f.sev.aria">
+                      <option value="" data-i18n="mon.f.sev.all">Toda severidad</option>
+                      <option value="Crítica" data-i18n="mon.f.sev.crit">Crítica</option>
+                      <option value="Alta" data-i18n="mon.f.sev.high">Alta</option>
+                      <option value="Media" data-i18n="mon.f.sev.med">Media</option>
+                      <option value="Baja" data-i18n="mon.f.sev.low">Baja</option>
                     </select></td>
-                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla"></td>
-                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo">
-                      <option value="">Todo tipo</option>
+                <td><input class="mon-f mon-f-rule" data-f="rule" type="search" placeholder="contiene…" aria-label="Filtrar por regla" data-i18n-placeholder="mon.f.rule.ph" data-i18n-aria="mon.f.rule.aria"></td>
+                <td><select class="mon-f mon-f-type" data-f="type" aria-label="Filtrar por tipo" data-i18n-aria="mon.f.type.aria">
+                      <option value="" data-i18n="mon.f.type.all">Todo tipo</option>
                     </select></td>
-                <td><button class="mon-f-clear" type="button">× Limpiar</button></td>
+                <td><button class="mon-f-clear" type="button" data-i18n="mon.f.clear">× Limpiar</button></td>
               </tr>
             </thead>
             <tbody id="mon-list-closed"></tbody>
@@ -661,16 +661,16 @@
 <div class="screen sub" id="screen-case" hidden>
   <div class="mon-wrap">
     <header class="sub-head">
-      <button class="small ghost" data-go="monitoring">◂ Monitoring</button>
+      <button class="small ghost" data-go="monitoring" data-i18n="incdet.back">◂ Monitoring</button>
       <!-- Mismo badge que Monitoring: es su drill-down, misma familia. -->
-      <h2 class="mon-crumb">Incident Details</h2>
-      <span class="mon-hint" data-i18n="nav.hint.back">Esc para volver</span>
+      <h2 class="mon-crumb" data-i18n="incdet.crumb">Incident Details</h2>
+      <span class="mon-hint" data-i18n="mon.esc.back">Esc para volver</span>
     </header>
 
     <div class="mon-case-detail" id="mon-case-detail"></div>
 
     <div class="mon-case-actions">
-      <button class="primary" id="btn-mon-start-playbook">Start Playbook</button>
+      <button class="primary" id="btn-mon-start-playbook" data-i18n="incdet.start">Start Playbook</button>
     </div>
   </div>
 </div>
@@ -680,12 +680,12 @@
      aria-modal="true" aria-labelledby="playbook-question">
   <div class="playbook-sheet" id="playbook-sheet">
     <header class="playbook-head">
-      <button class="small ghost" id="btn-playbook-close" aria-label="Cerrar">✕</button>
+      <button class="small ghost" id="btn-playbook-close" aria-label="Cerrar" data-i18n-aria="pb.aria.close">✕</button>
     </header>
     <p class="playbook-q" id="playbook-question"></p>
     <div class="playbook-opts" id="playbook-options"></div>
     <div class="playbook-nav">
-      <button class="small ghost" id="btn-playbook-back">◂ Atrás</button>
+      <button class="small ghost" id="btn-playbook-back" data-i18n="pb.back">◂ Atrás</button>
     </div>
   </div>
 </div>
@@ -703,18 +703,18 @@
   <div class="hud-confirm-sheet">
     <div class="hud-confirm-inner">
       <div class="hud-confirm-head">
-        <span class="hud-confirm-eyebrow" id="hud-confirm-eyebrow">Confirmar acción</span>
-        <span class="hud-confirm-hint">Esc para cancelar</span>
+        <span class="hud-confirm-eyebrow" id="hud-confirm-eyebrow" data-i18n="hud.confirm.default">Confirmar acción</span>
+        <span class="hud-confirm-hint" data-i18n="hud.confirm.esc">Esc para cancelar</span>
       </div>
-      <h3 class="hud-confirm-title" id="hud-confirm-title">Confirmar</h3>
+      <h3 class="hud-confirm-title" id="hud-confirm-title" data-i18n="hud.confirm.ok">Confirmar</h3>
       <p class="hud-confirm-sub" id="hud-confirm-sub"></p>
       <p class="hud-confirm-msg" id="hud-confirm-msg"></p>
       <div class="hud-confirm-grid" id="hud-confirm-grid"></div>
       <ul class="hud-confirm-list" id="hud-confirm-list" hidden></ul>
       <div class="hud-confirm-foot">
-        <span class="hud-confirm-kbd"><b>Enter</b> confirma · <b>Esc</b> cancela</span>
-        <button class="ghost" id="hud-confirm-cancel" type="button">Cancelar</button>
-        <button class="primary" id="hud-confirm-ok" type="button">Confirmar</button>
+        <span class="hud-confirm-kbd"><b data-i18n="hud.confirm.kbd.enter">Enter</b> <span data-i18n="hud.confirm.kbd.confirm">confirma ·</span> <b data-i18n="hud.confirm.kbd.esc">Esc</b> <span data-i18n="hud.confirm.kbd.cancel">cancela</span></span>
+        <button class="ghost" id="hud-confirm-cancel" type="button" data-i18n="hud.confirm.cancel">Cancelar</button>
+        <button class="primary" id="hud-confirm-ok" type="button" data-i18n="hud.confirm.ok">Confirmar</button>
       </div>
     </div>
   </div>
@@ -1173,21 +1173,21 @@
     <span class="brand">SOC SIM</span>
     <div class="chips" id="lab-chips"></div>
     <div class="top-right">
-      <button class="small ghost" id="btn-teacher-open" title="Profesor de IA">Profesor</button>
-      <button class="small ghost" id="btn-skin" title="Cambiar tema visual">HUD</button>
-      <button class="small ghost" id="btn-theme" title="Claro / oscuro">◐</button>
+      <button class="small ghost" id="btn-teacher-open" title="Profesor de IA" data-i18n-title="console.profesor.title" data-i18n="console.profesor">Profesor</button>
+      <button class="small ghost" id="btn-skin" title="Cambiar tema visual" data-i18n-title="console.skin.title" data-i18n="console.hud">HUD</button>
+      <button class="small ghost" id="btn-theme" title="Claro / oscuro" data-i18n-title="console.theme.title">◐</button>
     </div>
   </header>
 
   <!-- ── Columna izquierda: cola de alertas y activos ───────────────── -->
   <aside class="side">
-    <div class="side-h">Cola de alertas</div>
+    <div class="side-h" data-i18n="console.queue">Cola de alertas</div>
     <div class="sev-counts" id="sev-counts"></div>
     <div id="queue"></div>
 
-    <div class="side-h">Activos conocidos</div>
+    <div class="side-h" data-i18n="console.assets">Activos conocidos</div>
     <div id="assets"></div>
-    <p class="queue-note">
+    <p class="queue-note" data-i18n="console.assets.hint">
       Los activos salen de lo que fuiste encontrando en tus queries, no de
       un inventario. Clic para pivotear.
     </p>
@@ -1195,18 +1195,18 @@
 
   <!-- ── Área principal ─────────────────────────────────────────────── -->
   <main class="main">
-    <div class="tabs" role="tablist" aria-label="Pestañas del caso">
-      <button class="tab" role="tab" data-panel="brief"  aria-selected="false">Caso</button>
-      <button class="tab" role="tab" data-panel="invest" aria-selected="true">Investigar</button>
-      <button class="tab" role="tab" data-panel="matrix" aria-selected="false">Matriz acción</button>
-      <button class="tab" role="tab" data-panel="rule"   aria-selected="false">Regla</button>
-      <button class="tab" role="tab" data-panel="report" aria-selected="false">Informe</button>
+    <div class="tabs" role="tablist" aria-label="Pestañas del caso" data-i18n-aria="console.tabs.aria">
+      <button class="tab" role="tab" data-panel="brief"  aria-selected="false" data-i18n="console.tab.case">Caso</button>
+      <button class="tab" role="tab" data-panel="invest" aria-selected="true" data-i18n="console.tab.invest">Investigar</button>
+      <button class="tab" role="tab" data-panel="matrix" aria-selected="false" data-i18n="console.tab.matrix">Matriz acción</button>
+      <button class="tab" role="tab" data-panel="rule"   aria-selected="false" data-i18n="console.tab.rule">Regla</button>
+      <button class="tab" role="tab" data-panel="report" aria-selected="false" data-i18n="console.tab.report">Informe</button>
     </div>
 
     <!-- CASO -->
     <section class="panel" data-panel="brief" role="tabpanel">
       <div class="block">
-        <div class="block-h">La alerta</div>
+        <div class="block-h" data-i18n="console.brief.alert">La alerta</div>
         <div class="block-b" id="alert-detail"></div>
       </div>
 
@@ -1215,41 +1215,41 @@
            el veredicto es correcto — solo lo registra. -->
       <div class="block" id="ticket-block">
         <div class="block-h">
-          Ticket
+          <span data-i18n="console.brief.ticket">Ticket</span>
           <span class="right"><span class="chip" id="ticket-status"></span></span>
         </div>
         <div class="block-b">
           <div id="ticket-new">
-            <p class="prose" style="margin-top:0">
+            <p class="prose" style="margin-top:0" data-i18n="console.brief.ticket.new">
               Esta alerta todavía no está asignada. Tomala para empezar a
               investigar — el reloj de tu respuesta arranca ahí.
             </p>
-            <button class="primary" id="btn-ticket-take">Tomar alerta</button>
+            <button class="primary" id="btn-ticket-take" data-i18n="console.brief.ticket.take">Tomar alerta</button>
           </div>
 
           <div id="ticket-progress" hidden>
             <p class="prose" style="margin-top:0">
-              Investigá en la pestaña <b>Investigar</b>. Cuando tengas una
+              <span data-i18n="console.brief.ticket.prog.pre">Investigá en la pestaña</span> <b data-i18n="console.brief.ticket.prog.tab">Investigar</b><span data-i18n="console.brief.ticket.prog.post">. Cuando tengas una
               conclusión, declará el veredicto acá — si es un falso
               positivo, el caso se cierra con tu justificación; si es real,
-              se habilita el informe completo.
+              se habilita el informe completo.</span>
             </p>
             <div class="verdict-row">
               <label class="verdict-opt">
                 <input type="radio" name="verdict" value="TP">
-                Verdadero positivo — es un ataque real
+                <span data-i18n="console.brief.verdict.tp">Verdadero positivo — es un ataque real</span>
               </label>
               <label class="verdict-opt">
                 <input type="radio" name="verdict" value="FP">
-                Falso positivo — actividad legítima
+                <span data-i18n="console.brief.verdict.fp">Falso positivo — actividad legítima</span>
               </label>
             </div>
-            <label class="sr-only" for="verdict-reason">Justificación del veredicto</label>
+            <label class="sr-only" for="verdict-reason" data-i18n="console.brief.reason.label">Justificación del veredicto</label>
             <textarea id="verdict-reason" rows="3"
-              placeholder="¿Qué viste en los datos que te lleva a esa conclusión? (mínimo 20 caracteres)"></textarea>
+              placeholder="¿Qué viste en los datos que te lleva a esa conclusión? (mínimo 20 caracteres)" data-i18n-placeholder="console.brief.reason.ph"></textarea>
             <div class="verdict-actions">
               <span class="result-meta" id="verdict-meta"></span>
-              <button class="primary" id="btn-ticket-verdict">Emitir veredicto y cerrar</button>
+              <button class="primary" id="btn-ticket-verdict" data-i18n="console.brief.verdict.submit">Emitir veredicto y cerrar</button>
             </div>
           </div>
 
@@ -1260,15 +1260,15 @@
       </div>
 
       <div class="block">
-        <div class="block-h">El entorno</div>
+        <div class="block-h" data-i18n="console.brief.env">El entorno</div>
         <div class="block-b prose" id="env-detail"></div>
       </div>
       <div class="block">
-        <div class="block-h">Tu trabajo</div>
+        <div class="block-h" data-i18n="console.brief.work">Tu trabajo</div>
         <div class="block-b prose" id="objectives"></div>
       </div>
       <div class="block">
-        <div class="block-h">Fuentes reales de este escenario</div>
+        <div class="block-h" data-i18n="console.brief.sources">Fuentes reales de este escenario</div>
         <div class="block-b src-list" id="sources"></div>
       </div>
     </section>
@@ -1278,40 +1278,40 @@
 
       <div class="block">
         <div class="block-h">
-          Timeline del incidente
+          <span data-i18n="console.invest.timeline">Timeline del incidente</span>
           <span class="right">
             <span class="result-meta" id="tl-count"></span>
-            <button class="small" id="btn-tl-toggle">+ agregar hecho</button>
+            <button class="small" id="btn-tl-toggle" data-i18n="console.invest.timeline.add">+ agregar hecho</button>
           </span>
         </div>
         <div class="block-b">
           <form class="tl-form" id="tl-form" hidden>
             <div class="wide">
-              <label class="field" for="tl-fact">Qué confirmaste</label>
+              <label class="field" for="tl-fact" data-i18n="console.invest.fact.what">Qué confirmaste</label>
               <input type="text" id="tl-fact" required
-                     placeholder="WINWORD.EXE lanzó rundll32 con una DLL en %TEMP%">
+                     placeholder="WINWORD.EXE lanzó rundll32 con una DLL en %TEMP%" data-i18n-placeholder="console.invest.fact.ph">
             </div>
             <div>
-              <label class="field" for="tl-when">Cuándo (UTC)</label>
+              <label class="field" for="tl-when" data-i18n="console.invest.fact.when">Cuándo (UTC)</label>
               <input type="text" id="tl-when" placeholder="2026-03-14T09:22:17Z">
             </div>
             <div>
-              <label class="field" for="tl-basis">Base</label>
+              <label class="field" for="tl-basis" data-i18n="console.invest.fact.base">Base</label>
               <select id="tl-basis">
-                <option value="evidencia">Evidencia — lo vi en los datos</option>
-                <option value="inferencia">Inferencia — lo deduzco</option>
-                <option value="supuesto">Supuesto — no lo verifiqué</option>
+                <option value="evidencia" data-i18n="console.invest.base.evidence">Evidencia — lo vi en los datos</option>
+                <option value="inferencia" data-i18n="console.invest.base.inference">Inferencia — lo deduzco</option>
+                <option value="supuesto" data-i18n="console.invest.base.assumption">Supuesto — no lo verifiqué</option>
               </select>
             </div>
             <div class="wide">
-              <label class="field" for="tl-ev">Evidencia (qué query, qué fila)</label>
+              <label class="field" for="tl-ev" data-i18n="console.invest.fact.ev">Evidencia (qué query, qué fila)</label>
               <input type="text" id="tl-ev"
                      placeholder="DeviceProcessEvents | where FileName == 'rundll32.exe' → fila 1">
             </div>
             <div class="wide editor-bar">
-              <button type="submit" class="primary small">Agregar al timeline</button>
-              <button type="button" class="small ghost" id="btn-tl-cancel">Cancelar</button>
-              <span class="hint-text">Este timeline es TU reconstrucción (§15.3)</span>
+              <button type="submit" class="primary small" data-i18n="console.invest.timeline.submit">Agregar al timeline</button>
+              <button type="button" class="small ghost" id="btn-tl-cancel" data-i18n="console.cancel">Cancelar</button>
+              <span class="hint-text" data-i18n="console.invest.timeline.hint">Este timeline es TU reconstrucción (§15.3)</span>
             </div>
           </form>
           <div id="timeline"></div>
@@ -1320,19 +1320,19 @@
 
       <div class="block">
         <div class="block-h">
-          Editor de queries
+          <span data-i18n="console.invest.queries">Editor de queries</span>
           <span class="right">
             <span class="chip" id="stack-chip"></span>
-            <button class="small ghost" id="btn-hint">Pedir pista</button>
+            <button class="small ghost" id="btn-hint" data-i18n="console.invest.hint">Pedir pista</button>
           </span>
         </div>
         <div class="block-b">
-          <label class="sr-only" for="query">Consulta</label>
+          <label class="sr-only" for="query" data-i18n="console.invest.query.label">Consulta</label>
           <textarea id="query" spellcheck="false" autocomplete="off"
                     aria-describedby="scaffold-help"></textarea>
           <div class="editor-bar">
-            <button class="primary" id="btn-run">Ejecutar</button>
-            <button class="small" id="btn-clear">Limpiar</button>
+            <button class="primary" id="btn-run" data-i18n="console.run">Ejecutar</button>
+            <button class="small" id="btn-clear" data-i18n="console.clear">Limpiar</button>
             <span class="hint-text" id="scaffold-help"></span>
           </div>
           <div id="hints-shown" class="prose" style="margin-top:10px"></div>
@@ -1341,27 +1341,27 @@
 
       <div class="block">
         <div class="block-h">
-          Resultados
+          <span data-i18n="console.results">Resultados</span>
           <span class="right"><span class="result-meta" id="result-meta"></span></span>
         </div>
         <div id="results">
           <p class="placeholder">
-            Escribí una query y ejecutá.<br>
-            Después, clic en cualquier celda para pivotear por ese valor.
+            <span data-i18n="console.results.empty.pre">Escribí una query y ejecutá.</span><br>
+            <span data-i18n="console.results.empty.post">Después, clic en cualquier celda para pivotear por ese valor.</span>
           </p>
         </div>
       </div>
 
       <div class="block">
         <div class="block-h">
-          Historial de la sesión
+          <span data-i18n="console.history">Historial de la sesión</span>
           <span class="right"><span class="result-meta" id="hist-meta"></span></span>
         </div>
         <div class="block-b" id="history"></div>
       </div>
 
       <div class="block">
-        <div class="block-h">Fuentes disponibles en este stack</div>
+        <div class="block-h" data-i18n="console.sources.avail">Fuentes disponibles en este stack</div>
         <div class="block-b src-list" id="sources-avail"></div>
       </div>
     </section>
@@ -1370,50 +1370,49 @@
     <section class="panel" data-panel="matrix" role="tabpanel">
       <div class="block">
         <div class="block-h">
-          Señal
+          <span data-i18n="console.matrix.signal">Señal</span>
           <span class="right">
             <span class="result-meta" id="drill-pos"></span>
-            <button class="small" id="btn-drill-prev">◂ anterior</button>
-            <button class="small" id="btn-drill-next">siguiente ▸</button>
+            <button class="small" id="btn-drill-prev" data-i18n="console.matrix.prev">◂ anterior</button>
+            <button class="small" id="btn-drill-next" data-i18n="console.matrix.next">siguiente ▸</button>
           </span>
         </div>
         <div class="block-b" id="drill-signal"></div>
       </div>
 
       <div class="block" id="drill-form-block">
-        <div class="block-h">Tu lectura</div>
+        <div class="block-h" data-i18n="console.matrix.reading">Tu lectura</div>
         <div class="block-b">
           <p class="prose" style="margin-top:0">
-            Primero estimá las dos dimensiones, después elegí la acción. El
-            orden importa: la matriz dice qué tan fuerte podés actuar
-            <em>dado</em> lo que estimaste — y se evalúa la coherencia, no la
-            coincidencia.
+            <span data-i18n="console.matrix.reading.p1">Primero estimá las dos dimensiones, después elegí la acción. El
+            orden importa: la matriz dice qué tan fuerte podés actuar</span> <em data-i18n="console.matrix.reading.em">dado</em> <span data-i18n="console.matrix.reading.p2">lo que estimaste — y se evalúa la coherencia, no la
+            coincidencia.</span>
           </p>
           <form id="drill-form">
             <div class="tl-form">
               <div>
-                <label class="field" for="d-confidence" id="lbl-conf">Confidence</label>
+                <label class="field" for="d-confidence" id="lbl-conf" data-i18n="console.matrix.conf">Confidence</label>
                 <select id="d-confidence"></select>
               </div>
               <div>
-                <label class="field" for="d-precision" id="lbl-prec">Precisión</label>
+                <label class="field" for="d-precision" id="lbl-prec" data-i18n="console.matrix.prec">Precisión</label>
                 <select id="d-precision"></select>
               </div>
               <div class="wide">
-                <label class="field" for="d-action">Acción sugerida</label>
+                <label class="field" for="d-action" data-i18n="console.matrix.action">Acción sugerida</label>
                 <select id="d-action"></select>
                 <p class="hint-text" id="d-coherent" style="margin:5px 0 0"></p>
               </div>
               <div class="wide">
-                <label class="field" for="d-cost">
+                <label class="field" for="d-cost" data-i18n="console.matrix.cost">
                   Costo del error — ¿qué se rompe si te equivocás? (20 pts)
                 </label>
                 <textarea id="d-cost" rows="3"
-                          placeholder="Si bloqueo esto y era legítimo, se cae…"></textarea>
+                          placeholder="Si bloqueo esto y era legítimo, se cae…" data-i18n-placeholder="console.matrix.cost.ph"></textarea>
               </div>
               <div class="wide editor-bar">
-                <button type="submit" class="primary">Responder</button>
-                <span class="hint-text">La clave aparece recién al responder</span>
+                <button type="submit" class="primary" data-i18n="console.matrix.submit">Responder</button>
+                <span class="hint-text" data-i18n="console.matrix.submit.hint">La clave aparece recién al responder</span>
               </div>
             </div>
           </form>
@@ -1423,7 +1422,7 @@
       <div id="drill-result"></div>
 
       <div class="block">
-        <div class="block-h">La matriz de referencia</div>
+        <div class="block-h" data-i18n="console.matrix.ref">La matriz de referencia</div>
         <div class="block-b" id="matrix-ref"></div>
       </div>
     </section>
@@ -1435,42 +1434,42 @@
            /api/rule/hint; ninguna trae la regla de referencia. -->
       <div class="block" id="rule-task-block" hidden>
         <div class="block-h">
-          Qué se pide
+          <span data-i18n="console.rule.task">Qué se pide</span>
           <span class="right"><span class="chip" id="rule-hints-chip"></span></span>
         </div>
         <div class="block-b">
           <p class="prose rule-task-text" id="rule-task" style="margin-top:0"></p>
           <div id="rule-hints"></div>
           <div class="editor-bar">
-            <button class="small" id="btn-rule-hint">Pedir una pista</button>
-            <span class="hint-text">Las pistas no afectan la nota; la última apunta, no da la regla.</span>
+            <button class="small" id="btn-rule-hint" data-i18n="console.rule.hint">Pedir una pista</button>
+            <span class="hint-text" data-i18n="console.rule.hint.note">Las pistas no afectan la nota; la última apunta, no da la regla.</span>
           </div>
         </div>
       </div>
 
       <div class="block">
         <div class="block-h">
-          Editor de reglas Sigma
+          <span data-i18n="console.rule.editor">Editor de reglas Sigma</span>
           <span class="right">
             <span class="chip" id="rule-stack-chip"></span>
-            <button class="small ghost" id="btn-rule-ref">Ver referencia</button>
+            <button class="small ghost" id="btn-rule-ref" data-i18n="console.rule.ref">Ver referencia</button>
           </span>
         </div>
         <div class="block-b">
           <p class="prose" style="margin-top:0">
-            El ciclo es <b>escribir → medir → endurecer</b>. Cada medición
+            <span data-i18n="console.rule.cycle.pre">El ciclo es</span> <b data-i18n="console.rule.cycle.b1">escribir → medir → endurecer</b><span data-i18n="console.rule.cycle.p1">. Cada medición
             corre la regla dos veces: contra el dataset del incidente (TP) y
             contra un corpus benigno de 7 días (FP). Una regla que detecta
             pero genera cientos de FP no se puede desplegar. Este motor mide
-            reglas de <b>un solo evento</b>: no cuenta ocurrencias en una
+            reglas de</span> <b data-i18n="console.rule.cycle.b2">un solo evento</b><span data-i18n="console.rule.cycle.p2">: no cuenta ocurrencias en una
             ventana de tiempo (por ejemplo, «más de 5 inicios de sesión fallidos en 10 minutos»);
-            eso es otra capa.
+            eso es otra capa.</span>
           </p>
-          <label class="sr-only" for="rule">Regla Sigma</label>
+          <label class="sr-only" for="rule" data-i18n="console.rule.sr">Regla Sigma</label>
           <textarea id="rule" spellcheck="false" rows="16"></textarea>
           <div class="editor-bar">
-            <button class="primary" id="btn-rule-measure">Medir (ejecución doble)</button>
-            <button class="small" id="btn-rule-reset">Plantilla</button>
+            <button class="primary" id="btn-rule-measure" data-i18n="console.rule.measure">Medir (ejecución doble)</button>
+            <button class="small" id="btn-rule-reset" data-i18n="console.rule.template">Plantilla</button>
             <span class="hint-text">Ctrl+Enter</span>
           </div>
         </div>
@@ -1479,7 +1478,7 @@
       <div id="rule-result"></div>
 
       <div class="block" id="rule-ref-block" hidden>
-        <div class="block-h">Regla de referencia y lecciones</div>
+        <div class="block-h" data-i18n="console.rule.refblock">Regla de referencia y lecciones</div>
         <div class="block-b" id="rule-ref"></div>
       </div>
     </section>
@@ -1493,23 +1492,23 @@
       </div>
       <div class="block" id="report-unlocked-block">
         <div class="block-h">
-          Informe del caso
+          <span data-i18n="console.report.title">Informe del caso</span>
           <span class="right">
             <span class="result-meta" id="report-meta"></span>
-            <button class="small" id="btn-report-publish">Publicar al portfolio</button>
-            <button class="small primary" id="btn-report-save">Guardar</button>
+            <button class="small" id="btn-report-publish" data-i18n="console.report.publish">Publicar al portfolio</button>
+            <button class="small primary" id="btn-report-save" data-i18n="console.report.save">Guardar</button>
           </span>
         </div>
         <div class="block-b">
-          <label class="sr-only" for="report">Informe</label>
+          <label class="sr-only" for="report" data-i18n="console.report.sr">Informe</label>
           <textarea id="report" spellcheck="true"></textarea>
         </div>
       </div>
 
       <div class="block" id="report-unlocked-block-2">
-        <div class="block-h">Checklist de cierre L2</div>
+        <div class="block-h" data-i18n="console.report.checklist">Checklist de cierre L2</div>
         <div class="block-b">
-          <p class="prose" style="margin-top:0">
+          <p class="prose" style="margin-top:0" data-i18n="console.report.checklist.note">
             La brecha entre tu auto-evaluación y la real es el dato más
             valioso del ejercicio. Marcá honestamente.
           </p>
@@ -1519,31 +1518,31 @@
 
       <div class="block" id="report-unlocked-block-3">
         <div class="block-h">
-          Evaluación
+          <span data-i18n="console.report.eval">Evaluación</span>
           <span class="right">
-            <button class="small primary" id="btn-report-finalize">Finalizar y evaluar</button>
-            <button class="small" id="btn-report-export" disabled>Exportar para evaluación</button>
+            <button class="small primary" id="btn-report-finalize" data-i18n="console.report.finalize">Finalizar y evaluar</button>
+            <button class="small" id="btn-report-export" disabled data-i18n="console.report.export">Exportar para evaluación</button>
           </span>
         </div>
         <div class="block-b">
           <p class="prose" style="margin-top:0">
-            Calcula las 8 dimensiones de la rúbrica L2 al instante, con reglas
+            <span data-i18n="console.report.eval.p1">Calcula las 8 dimensiones de la rúbrica L2 al instante, con reglas
             determinísticas (sin IA) — después intenta mejorar la prosa del
             feedback con una IA gratuita, sin tocar ningún número. También
             podés seguir pidiendo la evaluación manual aparte: guardá el
-            informe y pedile a Claude <code>cerrá SC-001 y evaluame</code> (el
+            informe y pedile a Claude</span> <code data-i18n="console.report.eval.code">cerrá SC-001 y evaluame</code> <span data-i18n="console.report.eval.p2">(el
             subagente evaluador, con contexto limpio — recibe tu informe, la
             clave y la rúbrica; Claude nunca ve la clave fuera de eso,
             §4.2.5, y esta consola tampoco). O descargá el paquete completo
             con "Exportar para evaluación" (se habilita después de
             finalizar) y pegalo en una conversación nueva del chat web
-            gratis de <strong>claude.ai</strong> — sin API, sin Claude Code.
+            gratis de</span> <strong data-i18n="console.report.eval.strong">claude.ai</strong> <span data-i18n="console.report.eval.p3">— sin API, sin Claude Code.</span>
           </p>
           <div id="eval-result" hidden>
-            <p class="prog-section-title">Por dimensión</p>
+            <p class="prog-section-title" data-i18n="console.report.bydim">Por dimensión</p>
             <div class="prog-dims" id="eval-dims"></div>
             <p class="prose" id="eval-summary" style="margin-top:0"></p>
-            <p class="prog-section-title">Feedback completo</p>
+            <p class="prog-section-title" data-i18n="console.report.feedback">Feedback completo</p>
             <p class="prose" id="eval-feedback-text"></p>
             <p class="prose" id="eval-narrative-status" style="color:var(--fg-dim)"></p>
           </div>

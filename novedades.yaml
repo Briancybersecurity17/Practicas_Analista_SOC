@@ -155,3 +155,7 @@ entradas:
     fecha: "2026-12-21"
     notas:
       - "Los metas del menú ahora también hablan inglés: el avance del entrenamiento, el candado de Analizar, Academia, Organización, Opciones y la entrevista se traducen al cambiar el idioma, incluso con el menú en pantalla. Arreglamos además un bug silencioso: el aviso de cambio de idioma no llegaba al menú (se escuchaba en el lugar equivocado), así que aunque no se notaba, quedaba sin refrescar."
+  - version: 32
+    fecha: "2026-12-22"
+    notas:
+      - "Fase 2 del idioma: la consola de análisis (las 5 pestañas Caso, Investigar, Matriz, Regla e Informe), Monitoring, Incident Details y el asistente del playbook ahora también se traducen al inglés. El cambio es al instante y sin recargar: se conservan la investigación en curso, las queries ejecutadas y los resultados de la tabla."

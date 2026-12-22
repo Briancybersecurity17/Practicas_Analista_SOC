@@ -930,6 +930,13 @@ function choiceRow(host, options, current, onPick) {
 document.addEventListener("soc-lang", () => {
   if (SH.screen === "options") renderOptions();
   if (SH.screen === "menu") refreshMenu();
+  // Fase 2: las pantallas de analista se re-pintan con los datos ya
+  // cargados (el markup lo hace applyI18n; esto es lo que sale de JS).
+  if (SH.screen === "analyze") window.SOCConsole.repaint();
+  if (SH.screen === "monitoring") {
+    fillMonTypeFilters();
+    renderMonitoringLists();
+  }
 });
 
 function renderOptions() {
@@ -6979,7 +6986,7 @@ function createEventTable(data, columns) {
       if (key === "RemoteIP" && (row.RemoteIP || row.RemoteUrl)) {
         td.style.maxWidth = "none";
         td.style.overflow = "visible";
-        const btn = node("button", "small ghost ti-jump", "Buscar en Threat Intel");
+        const btn = node("button", "small ghost ti-jump", i18nT("mon.detail.ti"));
         btn.style.marginLeft = "8px";
         btn.addEventListener("click", ev => {
           ev.stopPropagation(); // el clic no debe abrir/cerrar el detalle
@@ -7086,8 +7093,8 @@ function renderDeviceDetail() {
   const CATS = [
     ["processes", "Procesos", [["Timestamp", "Event Time"], ["ProcessId", "Process ID"], ["FileName", "Process Name"], ["InitiatingProcessFileName", "Parent Process"], ["ProcessCommandLine", "Command Line"]]],
     ["network", "Red", [["Timestamp", "Event Time"], ["LocalIP", "Local IP"], ["LocalPort", "Local Port"], ["RemoteIP", "Remote IP/URL"], ["RemotePort", "Remote Port"], ["Protocol", "Protocol"]]],
-    ["terminal", "Terminal", [["Timestamp", "Event Time"], ["AccountName", "User"], ["ProcessCommandLine", "Command Line"]]],
-    ["browser", "Navegador", [["Timestamp", "Event Time"], ["AccountName", "User"], ["Url", "URL"], ["Title", "Page Title"]]],
+    ["terminal", "Terminal", [["Timestamp", "Event Time"], ["AccountName", i18nT("mon.detail.user")], ["ProcessCommandLine", "Command Line"]]],
+    ["browser", "Navegador", [["Timestamp", "Event Time"], ["AccountName", i18nT("mon.detail.user")], ["Url", "URL"], ["Title", "Page Title"]]],
   ];
   CATS.forEach(([key, label, cols], i) => {
     const tab = node("button", i === 0 ? "org-tab active" : "org-tab", label);
@@ -7200,7 +7207,7 @@ const MON = {
 
 async function openMonitoring() {
   const r = await api("/api/monitoring/alerts", {});
-  if (!r.ok) { window.SOCConsole.toast(r.error || "No se pudo cargar Monitoring", true); return; }
+  if (!r.ok) { window.SOCConsole.toast(r.error || i18nT("mon.toast.load"), true); return; }
   MON.alerts = r.alerts;
   fillMonTypeFilters();
   renderMonitoringLists();
@@ -7215,7 +7222,7 @@ function fillMonTypeFilters() {
     sel.replaceChildren();
     const all = document.createElement("option");
     all.value = "";
-    all.textContent = "Todo tipo";
+    all.textContent = i18nT("mon.f.type.all");
     sel.append(all);
     for (const t of types) {
       const opt = document.createElement("option");
@@ -7246,8 +7253,8 @@ function renderMonitoringLists() {
       // tiene pero el filtro descartó todas.
       const tr = node("tr");
       const td = node("td", "mon-empty",
-        all.length ? "Sin coincidencias con el filtro."
-                   : "Nada acá por ahora.");
+        all.length ? i18nT("mon.empty.filtered")
+                   : i18nT("mon.empty"));
       td.colSpan = 5;
       tr.append(td);
       host.append(tr);
@@ -7278,12 +7285,12 @@ function monitoringRow(alert, status) {
   ruleTd.append(node("span", "mon-rule", alert.rule));
   const meta = node("span", "mon-id", alert.id);
   if (alert.is_case) {
-    meta.append(node("span", "mon-caso", "CASO REAL"));
+    meta.append(node("span", "mon-caso", i18nT("mon.caso.real")));
     if (alert.case_story) {
-      const info = node("button", "small ghost", "INFO");
+      const info = node("button", "small ghost", i18nT("mon.caso.info"));
       info.classList.add("mon-info");
       info.type = "button";
-      info.setAttribute("aria-label", "Historia real de este caso");
+      info.setAttribute("aria-label", i18nT("mon.caso.tag"));
       info.addEventListener("click", (ev) => {
         ev.stopPropagation(); // el clic no debe plegar el detalle
         openCaseStory(alert, info);
@@ -7305,7 +7312,7 @@ function monitoringRow(alert, status) {
   // en LetsDefend. El guard va en la MISMA línea que el botón.
   const actTd = node("td", "mon-act");
   for (const btn of monitoringActions(alert, status)) actTd.append(btn);
-  if (alert.hostname) { const edrBtn = node("button", "small ghost edr-jump", "Endpoint →");
+  if (alert.hostname) { const edrBtn = node("button", "small ghost edr-jump", i18nT("mon.action.endpoint"));
     edrBtn.type = "button";
     edrBtn.addEventListener("click", (ev) => {
       ev.stopPropagation(); // el clic no debe plegar el detalle
@@ -7360,10 +7367,10 @@ function openCaseStory(alert, anchor) {
   const pop = node("div", "mon-story");
   // Header: kicker + ✕ (mismo patrón que el ✕ de #ref-overlay).
   const head = node("div", "mon-story-head");
-  head.append(node("div", "mon-story-h", "Historia real"));
+  head.append(node("div", "mon-story-h", i18nT("mon.story.title")));
   const x = node("button", "small ghost mon-story-x", "✕");
   x.type = "button";
-  x.setAttribute("aria-label", "Cerrar historia");
+  x.setAttribute("aria-label", i18nT("mon.story.close"));
   x.addEventListener("click", (ev) => {
     ev.stopPropagation();
     closeCaseStory();
@@ -7371,7 +7378,7 @@ function openCaseStory(alert, anchor) {
   head.append(x);
   pop.append(head);
   pop.append(node("p", "mon-story-p", alert.case_story));
-  pop.append(node("div", "mon-story-f", "Basado en fuentes públicas verificadas"));
+  pop.append(node("div", "mon-story-f", i18nT("mon.story.note")));
   document.body.append(pop);
   // Anclada al tag INFO, con el borde adentro de la pantalla; si no
   // entra abajo, sube sobre el botón.
@@ -7441,9 +7448,9 @@ function monitoringDetail(alert, status) {
   // Sin Event Time (el catálogo no trae timestamps) ni Role/Difficulty
   // (metadata de la plataforma, no de la alerta).
   const head = node("div", "mon-dt-grid");
-  for (const [k, v] of [["Event ID", alert.id],
-                        ["Rule", alert.rule],
-                        ["Alert Type", alert.alert_type]]) {
+  for (const [k, v] of [[i18nT("mon.detail.eventid"), alert.id],
+                        [i18nT("mon.th.rule"), alert.rule],
+                        [i18nT("mon.detail.type"), alert.alert_type]]) {
     head.append(node("span", "mon-dt-k", k));
     head.append(node("span", "mon-dt-v", v == null || v === "" ? "—" : String(v)));
   }
@@ -7457,16 +7464,16 @@ function monitoringDetail(alert, status) {
   // encerrar en chips (era la única caja del grid).
   if (alert.mitre && alert.mitre.length) {
     const mitre = node("div", "mon-dt-grid mon-dt-mitre");
-    mitre.append(node("span", "mon-dt-k", "MITRE ATT&CK"));
+    mitre.append(node("span", "mon-dt-k", i18nT("mon.detail.mitre")));
     mitre.append(node("span", "mon-dt-v", alert.mitre.join(", ")));
     dt.append(mitre);
   }
 
   const LABELS = {
-    hostname: "Hostname", source_ip: "Source IP",
-    destination_ip: "Dest IP", requested_url: "Requested URL",
-    user: "User", service_account: "Service Account",
-    filename: "Filename", sha256: "SHA256", domain: "Domain",
+    hostname: i18nT("mon.detail.hostname"), source_ip: i18nT("mon.detail.srcip"),
+    destination_ip: i18nT("mon.detail.dstip"), requested_url: i18nT("mon.detail.url"),
+    user: i18nT("mon.detail.user"), service_account: i18nT("mon.detail.svcacct"),
+    filename: i18nT("mon.detail.filename"), sha256: i18nT("mon.detail.sha256"), domain: i18nT("mon.detail.domain"),
   };
   // Campos indicador: solo estos llevan el pivot a Threat Intel (F12).
   // hostname/user/service_account NO son IOC consultables — sin botón.
@@ -7480,7 +7487,7 @@ function monitoringDetail(alert, status) {
     grid.append(node("span", "mon-dt-k", label));
     const val = node("span", "mon-dt-v", String(v));
     if (TI_FIELDS.includes(k)) {
-      const btn = node("button", "small ghost ti-jump", "Buscar en Threat Intel");
+      const btn = node("button", "small ghost ti-jump", i18nT("mon.detail.ti"));
       btn.type = "button";
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation(); // el clic no debe plegar el detalle
@@ -7494,7 +7501,7 @@ function monitoringDetail(alert, status) {
   // un callout de ancho completo con ::before; ahora es una fila más de
   // los datos — label alineado con el resto y valor que envuelve el
   // texto largo (ver test_shell F11).
-  grid.append(node("span", "mon-dt-k", "Qué pasó"));
+  grid.append(node("span", "mon-dt-k", i18nT("mon.detail.what")));
   grid.append(node("span", "mon-dt-v mon-dt-summary", alert.summary));
   dt.append(grid);
 
@@ -7512,7 +7519,7 @@ function monitoringDetail(alert, status) {
 function monitoringActions(alert, status) {
   const out = [];
   if (status === "main") {
-    const btn = node("button", "small primary", "Create Ticket");
+    const btn = node("button", "small primary", i18nT("mon.action.ticket"));
     btn.type = "button";
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -7520,7 +7527,7 @@ function monitoringActions(alert, status) {
     });
     out.push(btn);
   } else if (status === "investigation") {
-    const btn = node("button", "small", "Abrir caso →");
+    const btn = node("button", "small", i18nT("mon.action.open"));
     btn.type = "button";
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -7530,7 +7537,7 @@ function monitoringActions(alert, status) {
     if (alert.is_case) out.push(monConsoleBtn(alert));
   } else if (status === "closed") {
     if (alert.is_case) out.push(monConsoleBtn(alert));
-    const btn = node("button", "small ghost", "Reiniciar ↻");
+    const btn = node("button", "small ghost", i18nT("mon.action.restart"));
     btn.type = "button";
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -7546,7 +7553,7 @@ function monConsoleBtn(alert) {
   // vez que se vuelve — ir directo a la consola (hallazgo de la
   // revisión final: sin esto, la única entrada a #app era terminar el
   // wizard de nuevo, y eso reescribía playbook_progress en cada visita).
-  const open = node("button", "small ghost", "Abrir consola");
+  const open = node("button", "small ghost", i18nT("mon.action.console"));
   open.type = "button";
   open.addEventListener("click", async (ev) => {
     ev.stopPropagation();
@@ -7574,7 +7581,7 @@ function hudConfirm(opts) {
   opts = opts || {};
   if (HCONF.open) closeHudConfirm(false); // un diálogo a la vez
 
-  q("#hud-confirm-eyebrow").textContent = opts.eyebrow || "Confirmar acción";
+  q("#hud-confirm-eyebrow").textContent = opts.eyebrow || i18nT("hud.confirm.default");
   q("#hud-confirm-title").textContent = opts.title || "Confirmar";
 
   const sub = q("#hud-confirm-sub");
@@ -7605,7 +7612,7 @@ function hudConfirm(opts) {
   list.hidden = !list.childElementCount;
 
   q("#hud-confirm-ok").textContent = opts.confirmLabel || "Confirmar";
-  q("#hud-confirm-cancel").textContent = opts.cancelLabel || "Cancelar";
+  q("#hud-confirm-cancel").textContent = opts.cancelLabel || i18nT("hud.confirm.cancel");
   // `single`: un aviso sin alternativa (sólo el botón primario).
   q("#hud-confirm-cancel").hidden = !!opts.single;
   // `wide`: botones largos («Actualizar igual») no entran con el hint de teclas
@@ -8010,18 +8017,16 @@ function confirmCreateTicket(alert) {
   // confirmar deja de ser un "¿estás seguro?" vacío y pasa a explicar
   // qué desencadena (Investigation → Case Management → un ticket a la vez).
   hudConfirm({
-    eyebrow: "Confirmar acción",
-    title: "Crear ticket",
+    eyebrow: i18nT("hud.confirm.default"),
+    title: i18nT("mon.createticket.label"),
     subtitle: `${alert.id} · ${alert.rule}`,
-    message: "La alerta pasa a Investigation Channel y se abre Case "
-      + "Management con el playbook del caso. Recordá que solo puede "
-      + "haber un ticket activo a la vez.",
+    message: i18nT("mon.createticket.msg"),
     rows: [
-      ["Severidad", alert.severity, alert.severity.toLowerCase()],
-      ["Tipo", alert.alert_type],
+      [i18nT("hud.row.sev"), alert.severity, alert.severity.toLowerCase()],
+      [i18nT("hud.row.type"), alert.alert_type],
     ],
-    confirmLabel: "Crear ticket",
-    cancelLabel: "Cancelar",
+    confirmLabel: i18nT("mon.createticket.label"),
+    cancelLabel: i18nT("hud.confirm.cancel"),
   }).then((ok) => {
     if (ok) createTicket(alert.id);
   });
@@ -8040,28 +8045,24 @@ function confirmRestart(alert) {
   // deshace el intento completo y libera lo que se aisló en él
   // (Reiniciar alerta, 2026-12-11: reemplaza al viejo Reabrir).
   hudConfirm({
-    eyebrow: "Confirmar acción",
-    title: "Reiniciar la alerta",
+    eyebrow: i18nT("hud.confirm.default"),
+    title: i18nT("pb.close.title"),
     subtitle: `${alert.id} · ${alert.rule}`,
-    message: "La alerta vuelve a empezar de cero: se descarta el ticket, "
-      + "el veredicto, el progreso del playbook y todo lo investigado en "
-      + "este intento. Los dispositivos que se aislaron durante esta "
-      + "investigación vuelven a su estado original.",
+    message: i18nT("pb.close.msg"),
     rows: [
-      ["Severidad", alert.severity, alert.severity.toLowerCase()],
-      ["Tipo", alert.alert_type],
+      [i18nT("hud.row.sev"), alert.severity, alert.severity.toLowerCase()],
+      [i18nT("hud.row.type"), alert.alert_type],
     ],
-    confirmLabel: "Reiniciar",
-    cancelLabel: "Cancelar",
+    confirmLabel: i18nT("hud.confirm.restart"),
+    cancelLabel: i18nT("hud.confirm.cancel"),
   }).then(async (ok) => {
     if (!ok) return;
     const r = await api("/api/alert/restart", {});
     if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
     const n = (r.released || []).length;
     window.SOCConsole.toast(n
-      ? `Alerta reiniciada. ${n} dispositivo${n > 1 ? "s" : ""} `
-        + `liberado${n > 1 ? "s" : ""}.`
-      : "Alerta reiniciada: lista para jugar de nuevo.");
+      ? i18nT(n > 1 ? "pb.close.toast.n2" : "pb.close.toast.n1", { n })
+      : i18nT("pb.close.toast.n0"));
     openMonitoring();
   });
 }
@@ -8111,7 +8112,7 @@ async function openCaseManagement(alertId) {
     await openMonitoring();
     alert = MON.alerts.find((a) => a.id === alertId);
   }
-  if (!alert) { window.SOCConsole.toast("No se encontró la alerta", true); return; }
+  if (!alert) { window.SOCConsole.toast(i18nT("incdet.none"), true); return; }
 
   CASE.alert = alert;
   const host = q("#mon-case-detail");
@@ -8123,9 +8124,9 @@ async function openCaseManagement(alertId) {
     r.append(node("span", "mon-case-v", v || "—"));
     return r;
   };
-  host.append(row("Incident Name", alert.rule));
-  host.append(row("Description", alert.summary));
-  host.append(row("Incident Type", alert.alert_type));
+  host.append(row(i18nT("incdet.name"), alert.rule));
+  host.append(row(i18nT("incdet.desc"), alert.summary));
+  host.append(row(i18nT("incdet.type"), alert.alert_type));
 
   // El resto de los campos libres del YAML (hostname, IPs, URL, lo que
   // tenga cada alerta según su tipo) — sin esto, una alerta is_case:
@@ -8137,8 +8138,8 @@ async function openCaseManagement(alertId) {
                         "mitre", "status", "scenario", "is_case",
                         "case_story"]);
   const LABELS = {
-    hostname: "Hostname", source_ip: "Source IP",
-    destination_ip: "Destination IP", requested_url: "Requested URL",
+    hostname: "Hostname", source_ip: i18nT("incdet.srcip"),
+    destination_ip: i18nT("incdet.dstip"), requested_url: i18nT("incdet.url"),
   };
   for (const [key, value] of Object.entries(alert)) {
     if (SKIP.has(key)) continue;
@@ -8232,8 +8233,8 @@ function renderSimpleCaseClose(outcome) {
   const box = node("div", "mon-case-close");
   box.append(node("p", "mon-case-close-h",
     outcome === "fp"
-      ? "El playbook llevó a cerrar como falso positivo."
-      : "El playbook terminó — cerrá el caso con tu veredicto."));
+      ? i18nT("pb.close.confirm")
+      : i18nT("pb.close.ended")));
 
   const verdictRow = node("div", "opt-choices");
   pickRow(verdictRow, ["TP", "FP"]);
@@ -8250,16 +8251,16 @@ function renderSimpleCaseClose(outcome) {
 
   const reason = document.createElement("textarea");
   reason.rows = 3;
-  reason.placeholder = "¿Qué viste que te lleva a esa conclusión?";
+  reason.placeholder = i18nT("pb.close.ask");
 
-  const submit = node("button", "primary", "Cerrar caso");
+  const submit = node("button", "primary", i18nT("pb.close.btn"));
   submit.type = "button";
   submit.addEventListener("click", async () => {
     const r = await window.SOCConsole.api("/api/alert/verdict", {
       verdict: verdictRow.dataset.value, reason: reason.value,
     });
     if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
-    window.SOCConsole.toast("Caso cerrado.");
+    window.SOCConsole.toast(i18nT("pb.close.done"));
     go("monitoring");
   });
 
@@ -8705,14 +8706,14 @@ async function deleteCurrentEmail() {
   // "Restaurar bandeja".
   const email = EMAIL.emails.find((e) => e.id === EMAIL.selectedId);
   const ok = await hudConfirm({
-    eyebrow: "Confirmar acción",
+    eyebrow: i18nT("hud.confirm.default"),
     title: "Eliminar correo",
     subtitle: email ? email.subject : "",
     message: "El correo sale de la bandeja. Podés deshacerlo con "
       + "«Restaurar bandeja», que repone la bandeja completa.",
     rows: email ? [["De", email.from], ["Para", email.to]] : [],
     confirmLabel: "Eliminar",
-    cancelLabel: "Cancelar",
+    cancelLabel: i18nT("hud.confirm.cancel"),
   });
   if (!ok) return;
   const r = await api("/api/email/delete", { id: EMAIL.selectedId });
