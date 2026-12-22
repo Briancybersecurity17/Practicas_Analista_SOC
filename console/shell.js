@@ -50,6 +50,11 @@
 const api = (path, payload) => window.SOCConsole.api(path, payload);
 const q = (sel) => document.querySelector(sel);
 const qq = (sel) => Array.from(document.querySelectorAll(sel));
+/* i18n (spec 2026-12-21): t() con fallback a la clave. i18n.js carga
+   antes que shell.js, pero el alias cubre el arranque temprano. Sin
+   `t` global porque `t` ya es variable en todo el archivo. */
+const i18nT = (key, params) =>
+  window.SOCi18n ? window.SOCi18n.t(key, params) : key;
 /* En táctil, enfocar un campo de texto abre el teclado y tapa lo que hay que
    leer: ahí el foco automático no se pone (lo decide el toque). */
 const focusText = (el, opts) => {
@@ -894,6 +899,12 @@ function choiceRow(host, options, current, onPick) {
   }
 }
 
+/* Cambió el idioma (selector de Opciones): lo pintado con i18nT en JS
+ * no lo cubre applyI18n, así que la pantalla abierta se re-renderiza. */
+window.addEventListener("soc-lang", () => {
+  if (SH.screen === "options") renderOptions();
+});
+
 function renderOptions() {
   /* Idioma de la interfaz (spec i18n 2026-12-21): setLang repinta todo
    * lo marcado con data-i18n y persiste en localStorage (soc-lang). */
@@ -908,13 +919,13 @@ function renderOptions() {
     (v) => { SH.stack = v; savePref("soc-stack", v); SH.track = null; });
 
   choiceRow(q("#opt-skin"),
-    [["hud", "Operator HUD"], ["sobrio", "Sobrio"]],
+    [["hud", "Operator HUD"], ["sobrio", i18nT("options.skin.sobrio")]],
     window.SOCConsole.currentSkin(),
     (v) => window.SOCConsole.applySkin(v));
 
   const theme = document.documentElement.dataset.theme || "dark";
   choiceRow(q("#opt-theme"),
-    [["dark", "Oscuro"], ["light", "Claro"]],
+    [["dark", i18nT("options.theme.dark")], ["light", i18nT("options.theme.light")]],
     theme,
     (v) => {
       document.documentElement.dataset.theme = v;
@@ -922,8 +933,8 @@ function renderOptions() {
     });
 
   choiceRow(q("#opt-scaffold"),
-    [["S3", "S3 · respuesta"], ["S2", "S2 · plantilla"],
-     ["S1", "S1 · intención"], ["S0", "S0 · sin ayuda"]],
+    [["S3", i18nT("options.scaffold.s3")], ["S2", i18nT("options.scaffold.s2")],
+     ["S1", i18nT("options.scaffold.s1")], ["S0", i18nT("options.scaffold.s0")]],
     SH.scaffold,
     (v) => { SH.scaffold = v; savePref("soc-scaffold", v); });
 
@@ -938,7 +949,7 @@ function renderOptions() {
     let gfx = "ahorro";
     try { gfx = localStorage.getItem("soc-org-gfx") === "alto" ? "alto" : "ahorro"; } catch (e) { /* default */ }
     choiceRow(q("#opt-gfx"),
-      [["alto", "Alto"], ["ahorro", "Ahorro"]],
+      [["alto", i18nT("options.gfx.alto")], ["ahorro", i18nT("options.gfx.ahorro")]],
       gfx,
       (v) => {
         savePref("soc-org-gfx", v);
@@ -948,21 +959,19 @@ function renderOptions() {
 
   const note = q("#opt-note");
   note.textContent = window.SOCConsole.currentSkin() === "hud"
-    ? "El tema HUD es oscuro por definición: claro/oscuro solo aplica al sobrio."
-    : "El stack cambia los ejercicios de entrenamiento; el caso de análisis usa el de lab.config.yaml.";
+    ? i18nT("options.note.hud")
+    : i18nT("options.note.sobrio");
 
   /* Corrección con IA del examen: off por default (spec 2026-12-19 §6).
    * Al prenderla se avisa que usa la key configurada y que el piso sin
    * IA sigue vigente. */
   choiceRow(q("#opt-exam-ai"),
-    [["off", "Apagado"], ["on", "Encendido"]],
+    [["off", i18nT("options.examai.off")], ["on", i18nT("options.examai.on")]],
     examAiOn() ? "on" : "off",
     (v) => {
       savePref("soc-exam-ai", v);
       if (v === "on") {
-        window.SOCConsole.toast(
-          "Corrección con IA del examen: usa la key configurada y el "
-          + "piso sin IA sigue vigente.");
+        window.SOCConsole.toast(i18nT("options.examai.toast"));
       }
     });
 
@@ -999,11 +1008,13 @@ async function renderAICredentials() {
     input.type = "password";
     input.className = "cred-input";
     input.autocomplete = "off";
-    input.placeholder = info.configured ? info.preview : "Pegá tu API key";
+    input.placeholder = info.configured ? info.preview
+      : i18nT("options.cred.placeholder");
     input.dataset.provider = id;
     row.append(input);
 
-    const save = node("button", "small ghost cred-save", "Guardar");
+    const save = node("button", "small ghost cred-save",
+                      i18nT("options.cred.save"));
     save.type = "button";
     save.dataset.provider = id;
     row.append(save);
@@ -1014,10 +1025,13 @@ async function renderAICredentials() {
     // del status: .cred-row es un grid y el status vive en la columna
     // fija de 180px (ver sync JS<->CSS en test_options_ai_http.py).
     row.append(node("span", "cred-status",
-      info.configured ? `configurada (${info.preview})` : "sin configurar"));
+      info.configured
+        ? i18nT("options.cred.configured", { preview: info.preview })
+        : i18nT("options.cred.unconfigured")));
 
     if (info.configured) {
-      const rm = node("button", "small ghost cred-remove", "Quitar");
+      const rm = node("button", "small ghost cred-remove",
+                      i18nT("options.cred.remove"));
       rm.type = "button";
       rm.dataset.provider = id;
       row.append(rm);
@@ -1048,7 +1062,7 @@ async function renderProgressProfile() {
     // mismo mensaje que "cero casos cerrados" -- un error de verdad se
     // disfrazaba de estado vacío normal.
     host.append(node("p", "prog-empty",
-      "No se pudo cargar el progreso ahora mismo."));
+      i18nT("options.progress.load.error")));
     return;
   }
 
@@ -1057,11 +1071,10 @@ async function renderProgressProfile() {
   // todavía no se haya cerrado ningún caso, que es justo el estado real
   // de alguien recién empezando (hallazgo Important #6).
   if (r.summary && r.summary.cases_closed === 0) {
-    host.append(node("p", "prog-empty",
-      "Todavía no cerraste ningún caso -- esto se va a llenar solo a "
-      + "medida que juegues."));
+    host.append(node("p", "prog-empty", i18nT("options.progress.empty")));
   } else {
-    const dimsTitle = node("p", "prog-section-title", "Por dimensión");
+    const dimsTitle = node("p", "prog-section-title",
+                           i18nT("options.progress.dims"));
     host.append(dimsTitle);
     const dims = node("div", "prog-dims");
     for (const d of (r.dimensions || [])) {
@@ -1095,7 +1108,7 @@ async function renderProgressProfile() {
   const topicEntries = Object.entries(topics).sort((a, b) => b[1] - a[1]);
   if (topicEntries.length) {
     host.append(node("p", "prog-section-title",
-      "Temas más preguntados en el chat del profesor"));
+      i18nT("options.progress.topics")));
     const topicsHost = node("div", "prog-topics");
     const maxN = topicEntries[0][1];
     for (const [cat, n] of topicEntries) {
@@ -1129,10 +1142,12 @@ function wireAICredentials() {
     const key = input.value;
     const r = await api("/api/options/ai-save", { provider, key });
     if (!r.ok) {
-      window.SOCConsole.toast(r.error || "No se pudo guardar la key", true);
+      window.SOCConsole.toast(r.error || i18nT("options.cred.save.error"),
+                              true);
       return;
     }
-    window.SOCConsole.toast(key ? "Key guardada." : "Key borrada.");
+    window.SOCConsole.toast(key ? i18nT("options.cred.saved")
+                            : i18nT("options.cred.deleted"));
     renderAICredentials();
   });
 }
@@ -1149,7 +1164,10 @@ function wireAICredentials() {
 
 const PLATFORM_LABELS = {
   windows: "PC (Windows)",
-  android: "celular (Android)",
+  // Android es clave del diccionario: se traduce con i18nT abajo.
+  // "PC (Windows)" no lo es, y el fallback del motor lo devuelve tal
+  // cual (último recurso = la clave, que acá es el propio texto).
+  android: "options.transfer.platform.android",
 };
 
 function setProgressStatus(text, isError) {
@@ -1192,11 +1210,12 @@ function b64ToBlob(b64, mime) {
 
 async function exportProgress() {
   setProgressBusy(true);
-  setProgressStatus("Preparando el archivo…");
+  setProgressStatus(i18nT("options.transfer.preparing"));
   try {
     const r = await api("/api/progress/export", {});
     if (!r.ok) {
-      setProgressStatus(r.error || "No se pudo exportar el progreso.", true);
+      setProgressStatus(r.error || i18nT("options.transfer.export.error"),
+                        true);
       return;
     }
     const url = URL.createObjectURL(b64ToBlob(r.zip_b64, "application/zip"));
@@ -1208,9 +1227,11 @@ async function exportProgress() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    setProgressStatus(`Progreso exportado: ${r.filename}.`);
+    setProgressStatus(i18nT("options.transfer.exported",
+                            { file: r.filename }));
   } catch (e) {
-    setProgressStatus(`No se pudo exportar el progreso: ${e.message}`, true);
+    setProgressStatus(i18nT("options.transfer.export.fail",
+                            { msg: e.message }), true);
   } finally {
     setProgressBusy(false);
   }
@@ -1226,13 +1247,13 @@ async function importProgress(file) {
   if (progressTransferBusy) return;
   progressTransferBusy = true;
   setProgressBusy(true);
-  setProgressStatus("Leyendo el archivo…");
+  setProgressStatus(i18nT("options.transfer.reading"));
   try {
     const zip_b64 = await readFileAsBase64(file);
 
     const info = await api("/api/progress/inspect", { zip_b64 });
     if (!info.ok) {
-      setProgressStatus(info.error || "El archivo no es un respaldo válido.",
+      setProgressStatus(info.error || i18nT("options.transfer.invalid.file"),
                         true);
       return;
     }
@@ -1248,37 +1269,44 @@ async function importProgress(file) {
     const created = String(sum.created_at || "");
     const when = new Date(created);
     const whenText = !created ? ""
-      : (Number.isNaN(when.getTime()) ? created : when.toLocaleString("es"));
+      : (Number.isNaN(when.getTime())
+        ? created : when.toLocaleString(window.SOCi18n.getLang()));
     const platText = sum.platform
-      ? (PLATFORM_LABELS[sum.platform] || String(sum.platform)) : "";
+      ? i18nT(PLATFORM_LABELS[sum.platform] || String(sum.platform)) : "";
     const origin = [whenText, platText].filter(Boolean).join(", ");
-    let message = `Vas a reemplazar tu progreso de este dispositivo por el `
-      + `del archivo${origin ? ` (${origin})` : ""}: `
-      + `${nCases} ${nCases === 1 ? "caso" : "casos"}, `
-      + `${nExams} ${nExams === 1 ? "examen" : "exámenes"} de módulo `
-      + `${nExams === 1 ? "aprobado" : "aprobados"}. `
-      + `Tu progreso actual se guarda en una copia de respaldo.`;
+    // Plurales según el idioma: el mismo patrón que el resto de la UI.
+    const casos = i18nT(nCases === 1
+      ? "options.transfer.case.one" : "options.transfer.case.many");
+    const exams = i18nT(nExams === 1
+      ? "options.transfer.exam.one" : "options.transfer.exam.many");
+    const aprob = i18nT(nExams === 1
+      ? "options.transfer.aprob.one" : "options.transfer.aprob.many");
+    let message = i18nT("options.transfer.confirm.msg", {
+      origin: origin ? ` (${origin})` : "",
+      n: nCases, casos, examsN: nExams, exams, aprob,
+    });
     if (!nCases && !nExams) {
       // Espacio y no "\n": .hud-confirm-msg colapsa los saltos de línea.
-      message += " Ojo: el archivo no trae casos ni exámenes aprobados.";
+      message += " " + i18nT("options.transfer.empty.warn");
     }
     const ok = await hudConfirm({
-      eyebrow: "Confirmar acción",
-      title: "Importar progreso",
-      subtitle: "Reemplaza el progreso de este dispositivo",
+      eyebrow: i18nT("ui.confirm.eyebrow"),
+      title: i18nT("options.transfer.confirm.title"),
+      subtitle: i18nT("options.transfer.confirm.subtitle"),
       message,
-      confirmLabel: "Importar",
-      cancelLabel: "Cancelar",
+      confirmLabel: i18nT("options.transfer.confirm.ok"),
+      cancelLabel: i18nT("ui.cancel"),
     });
     if (!ok) {
-      setProgressStatus("Importación cancelada. No se cambió nada.");
+      setProgressStatus(i18nT("options.transfer.cancelled"));
       return;
     }
 
-    setProgressStatus("Importando…");
+    setProgressStatus(i18nT("options.transfer.importing"));
     const r = await api("/api/progress/import", { zip_b64, confirm: true });
     if (!r.ok) {
-      setProgressStatus(r.error || "No se pudo importar el progreso.", true);
+      setProgressStatus(r.error || i18nT("options.transfer.import.error"),
+                        true);
       return;
     }
 
@@ -1292,13 +1320,13 @@ async function importProgress(file) {
     progressReloading = true;
     try {
       sessionStorage.setItem(IMPORT_MSG_KEY,
-        `Progreso importado. Copia de respaldo: progress/backups/${r.backup}. `
-        + `Para deshacer, importá ese archivo.`);
+        i18nT("options.transfer.done", { backup: r.backup }));
     } catch (e) { /* sin sessionStorage: igual se recarga */ }
     location.reload();
     return;
   } catch (e) {
-    setProgressStatus(`No se pudo importar el progreso: ${e.message}`, true);
+    setProgressStatus(i18nT("options.transfer.import.fail",
+                            { msg: e.message }), true);
   } finally {
     // Con el reload en curso los botones quedan bloqueados.
     if (!progressReloading) {
@@ -1363,33 +1391,32 @@ async function removeAICredential(provider) {
   });
 
   const ok = await hudConfirm({
-    eyebrow: "Confirmar acción",
-    title: "Quitar API key",
+    eyebrow: i18nT("ui.confirm.eyebrow"),
+    title: i18nT("options.cred.remove.title"),
     subtitle: label,
     message: areas.length
-      ? "La key se borra de este equipo. Las áreas que usaban este "
-        + "proveedor vuelven a «Automático (gratis)»."
-      : "La key se borra de este equipo. Podés volver a pegarla cuando "
-        + "quieras.",
-    rows: [["Proveedor", label],
-           ["Áreas que la usan",
-            areas.length ? String(areas.length) : "ninguna"]],
-    confirmLabel: "Quitar",
-    cancelLabel: "Cancelar",
+      ? i18nT("options.cred.remove.msg1", { auto: i18nT("options.ai.auto") })
+      : i18nT("options.cred.remove.msg2"),
+    rows: [[i18nT("options.cred.provider"), label],
+           [i18nT("options.cred.areas"),
+            areas.length ? String(areas.length) : i18nT("options.cred.none")]],
+    confirmLabel: i18nT("options.cred.remove"),
+    cancelLabel: i18nT("ui.cancel"),
   });
   if (!ok) return;
 
   const r = await api("/api/options/ai-save", { provider, key: "" });
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo quitar la key", true);
+    window.SOCConsole.toast(r.error || i18nT("options.cred.remove.error"),
+                            true);
     return;
   }
 
   for (const [area] of areas) saveAiPref(area, null);
 
-  let msg = `Se quitó ${label}.`;
+  let msg = i18nT("options.cred.removed", { provider: label });
   if (areas.length) {
-    msg += ` Volvió a Automático en ${areas.length} área(s).`;
+    msg += " " + i18nT("options.cred.reset", { n: areas.length });
   }
   window.SOCConsole.toast(msg);
   renderAICredentials();
@@ -1407,9 +1434,9 @@ async function removeAICredential(provider) {
 const AI_PREF_KEY = "soc-ai-pref";
 
 const AI_PREF_AREAS = [
-  ["teacher", "Profesor (chat en vivo)"],
-  ["interview", "Entrevista técnica (comentario)"],
-  ["report", "Informe (refinamiento de prosa)"],
+  ["teacher", "options.aipref.area.teacher"],
+  ["interview", "options.aipref.area.interview"],
+  ["report", "options.aipref.area.report"],
 ];
 
 const AI_PREF_PROVIDER_OPTS = [
@@ -1421,34 +1448,30 @@ const AI_PREF_PROVIDER_OPTS = [
 ];
 
 /* Los 4 modelos oficiales de la skill `claude-api` (tabla cacheada
- * 2026-11-03): [id, etiqueta con precios por millón de tokens, effort
- * default, nota]. Los precios van a la vista en cada opción -- pedido
- * en revisión: "que cada uno especifique que gasta más tokens en caso de
- * opus". `Recomendado` es Opus 5.5 (default del proveedor), sin
- * degradar al resto por costo: la decisión es del usuario. */
+ * 2026-11-03): [id, clave i18n de la etiqueta con precios, effort
+ * default, clave i18n de la nota]. Los precios van a la vista en cada
+ * opción -- pedido en revisión: "que cada uno especifique que gasta
+ * más tokens en caso de opus". `Recomendado` es Opus 5.5 (default del
+ * proveedor), sin degradar al resto por costo: la decisión es del
+ * usuario. Las etiquetas se traducen con i18nT en renderAIPrefs. */
 const ANTHROPIC_MODELS = [
-  ["claude-opus-5-5", "Claude Opus 5.5 · $4.00 entrada / $20.00 salida "
-    + "por M de tokens · Recomendado", "medium",
-    "Mejor calidad. Gasta ~2× tokens de salida que Sonnet y ~40× que "
-    + "Haiku: es el más caro de la lista."],
-  ["claude-sonnet-5-5", "Claude Sonnet 5.5 · $2.00 entrada / $10.00 "
-    + "salida por M de tokens", "high",
-    "Equilibrio precio/calidad."],
-  ["claude-sonnet-5", "Claude Sonnet 5 · $2.00 entrada / $10.00 salida "
-    + "por M de tokens", "high",
-    "Generación anterior, mismo precio que Sonnet 5.5."],
-  ["claude-haiku-5-5", "Claude Haiku 5.5 · $0.10 entrada / $0.50 salida "
-    + "por M de tokens", "medium",
-    "El más barato y rápido de la lista."],
+  ["claude-opus-5-5", "options.model.opus", "medium",
+    "options.model.opus.note"],
+  ["claude-sonnet-5-5", "options.model.sonnet55", "high",
+    "options.model.sonnet55.note"],
+  ["claude-sonnet-5", "options.model.sonnet5", "high",
+    "options.model.sonnet5.note"],
+  ["claude-haiku-5-5", "options.model.haiku", "medium",
+    "options.model.haiku.note"],
 ];
 
-/* output_config.effort (GA): low..max, con etiqueta en español. */
+/* output_config.effort (GA): low..max, con etiqueta i18n. */
 const ANTHROPIC_EFFORTS = [
-  ["low", "Bajo — más rápido y barato"],
-  ["medium", "Medio — uso general"],
-  ["high", "Alto — más cuidado en la respuesta"],
-  ["xhigh", "Muy alto — máxima deliberación"],
-  ["max", "Máximo — la mayor calidad posible"],
+  ["low", "options.effort.low"],
+  ["medium", "options.effort.medium"],
+  ["high", "options.effort.high"],
+  ["xhigh", "options.effort.xhigh"],
+  ["max", "options.effort.max"],
 ];
 
 /* Lee la preferencia de un área. Devuelve null (auto) ante cualquier
@@ -1492,14 +1515,16 @@ async function renderAIPrefs() {
     const pref = aiPref(area) || { provider: "auto" };
     const wrap = node("div", "aipref-area");
     const row = node("div", "aipref-row");
-    row.append(node("span", "aipref-label", label));
+    row.append(node("span", "aipref-label", i18nT(label)));
 
     const sel = document.createElement("select");
     sel.className = "aipref-select";
     for (const [v, l] of AI_PREF_PROVIDER_OPTS) {
       const o = document.createElement("option");
       o.value = v;
-      o.textContent = l;
+      // "Automático (gratis)" es el único label traducido: el resto
+      // son marcas (Groq, Gemini…), idénticas en ambos idiomas.
+      o.textContent = v === "auto" ? i18nT("options.ai.auto") : l;
       sel.append(o);
     }
     sel.value = pref.provider || "auto";
@@ -1519,13 +1544,13 @@ async function renderAIPrefs() {
       const sub = node("div", "aipref-sub");
 
       const mRow = node("div", "aipref-row");
-      mRow.append(node("span", "aipref-label", "Modelo"));
+      mRow.append(node("span", "aipref-label", i18nT("options.aipref.model")));
       const mSel = document.createElement("select");
       mSel.className = "aipref-select";
       for (const [id, mLabel] of ANTHROPIC_MODELS) {
         const o = document.createElement("option");
         o.value = id;
-        o.textContent = mLabel;
+        o.textContent = i18nT(mLabel);
         mSel.append(o);
       }
       mSel.value = ANTHROPIC_MODELS.some((m) => m[0] === pref.model)
@@ -1540,13 +1565,13 @@ async function renderAIPrefs() {
       sub.append(mRow);
 
       const eRow = node("div", "aipref-row");
-      eRow.append(node("span", "aipref-label", "Nivel de esfuerzo"));
+      eRow.append(node("span", "aipref-label", i18nT("options.aipref.effort")));
       const eSel = document.createElement("select");
       eSel.className = "aipref-select";
       for (const [v, l] of ANTHROPIC_EFFORTS) {
         const o = document.createElement("option");
         o.value = v;
-        o.textContent = l;
+        o.textContent = i18nT(l);
         eSel.append(o);
       }
       eSel.value = ANTHROPIC_EFFORTS.some((e2) => e2[0] === pref.effort)
@@ -1560,10 +1585,9 @@ async function renderAIPrefs() {
 
       const cur = ANTHROPIC_MODELS.find((m) => m[0] === mSel.value)
         || ANTHROPIC_MODELS[0];
-      sub.append(node("p", "aipref-note", cur[3]));
+      sub.append(node("p", "aipref-note", i18nT(cur[3])));
       if (!anthropicReady) {
-        sub.append(node("p", "aipref-warn",
-          "Falta la API key de Anthropic (sección API keys)."));
+        sub.append(node("p", "aipref-warn", i18nT("options.aipref.warn")));
       }
       wrap.append(sub);
     }

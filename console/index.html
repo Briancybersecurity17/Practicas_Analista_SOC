@@ -165,7 +165,7 @@
     <!-- Sin red al buscar actualizaciones: una línea discreta, no un modal. -->
     <p class="menu-update-note" id="menu-update-note" hidden></p>
 
-    <p class="menu-foot">
+    <p class="menu-foot" data-i18n="menu.hint.keys">
       ↑↓ para moverte · Enter para entrar · Esc para volver
     </p>
   </div>
@@ -175,11 +175,11 @@
 <div class="screen sub" id="screen-options" hidden>
   <div class="sub-wrap">
     <header class="sub-head">
-      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <button class="small ghost" data-go="menu" data-i18n="nav.back.menu">◂ Menú</button>
       <!-- Badge chaflanado con rombo: mismo molde que .iv-crumb de
            Entrevista y .ref-crumb de Referencias (rediseño 2026-11-11). -->
-      <h2 class="opt-crumb">Opciones</h2>
-      <span class="opt-hint">Esc para volver</span>
+      <h2 class="opt-crumb" data-i18n="menu.options.title">Opciones</h2>
+      <span class="opt-hint" data-i18n="nav.hint.back">Esc para volver</span>
     </header>
 
     <div class="opt-grid">
@@ -195,28 +195,28 @@
 
       <section class="opt">
         <h3>Stack</h3>
-        <p class="opt-why">El lenguaje de consulta. KQL es Microsoft Defender
+        <p class="opt-why" data-i18n="options.stack.why">El lenguaje de consulta. KQL es Microsoft Defender
           / Sentinel; SPL es Splunk. Los ejercicios existen en los dos.</p>
         <div class="opt-choices" id="opt-stack"></div>
       </section>
 
       <section class="opt">
-        <h3>Tema visual</h3>
-        <p class="opt-why">HUD es el de alto contraste. Sobrio es para leer
+        <h3 data-i18n="options.skin.title">Tema visual</h3>
+        <p class="opt-why" data-i18n="options.skin.why">HUD es el de alto contraste. Sobrio es para leer
           45 minutos sin neón.</p>
         <div class="opt-choices" id="opt-skin"></div>
       </section>
 
       <section class="opt">
-        <h3>Claro / oscuro</h3>
-        <p class="opt-why">Un SOC real se opera en penumbra, pero esto lo
+        <h3 data-i18n="options.theme.title">Claro / oscuro</h3>
+        <p class="opt-why" data-i18n="options.theme.why">Un SOC real se opera en penumbra, pero esto lo
           decidís vos.</p>
         <div class="opt-choices" id="opt-theme"></div>
       </section>
 
       <section class="opt">
-        <h3>Ayuda</h3>
-        <p class="opt-why">Aplica a los ejercicios de query del camino
+        <h3 data-i18n="options.scaffold.title">Ayuda</h3>
+        <p class="opt-why" data-i18n="options.scaffold.why">Aplica a los ejercicios de query del camino
           (B1 a B3): cuánta ayuda traen al abrirlos. Podés pedir más en
           cualquier momento sin cambiar esto.</p>
         <div class="opt-choices" id="opt-scaffold"></div>
@@ -225,8 +225,8 @@
       <!-- Solo táctil: shell.js la muestra bajo html.is-touch. En escritorio
            el edificio 3D va siempre a 2 / .6 y esta sección no existe. -->
       <section class="opt" id="opt-gfx-section" hidden>
-        <h3>Gráficos de la organización</h3>
-        <p class="opt-why">Cuánto se esfuerza el edificio 3D de Organización.
+        <h3 data-i18n="options.gfx.title">Gráficos de la organización</h3>
+        <p class="opt-why" data-i18n="options.gfx.why">Cuánto se esfuerza el edificio 3D de Organización.
           Alto: como en la PC, más nitidez y resplandor. Ahorro: menos
           batería y calor; recomendado en el celular. Se guarda en este
           dispositivo.</p>
@@ -234,18 +234,18 @@
       </section>
 
       <section class="opt opt-wide">
-        <h3>Profesor de IA — API keys</h3>
-        <p class="opt-why">Se guardan solo en tu disco
-          (<code>progress/&lt;usuario&gt;/</code>), nunca en el repo ni en
+        <h3 data-i18n="options.apikeys.title">Profesor de IA — API keys</h3>
+        <p class="opt-why"><span data-i18n="options.apikeys.why1">Se guardan solo en tu disco
+          (</span><code>progress/&lt;usuario&gt;/</code><span data-i18n="options.apikeys.why2">), nunca en el repo ni en
           este navegador. El profesor las usa para consultar al proveedor
           elegido; ninguna pantalla vuelve a mostrar la key completa una
-          vez guardada.</p>
+          vez guardada.</span></p>
         <div class="cred-list" id="cred-list"></div>
         <div class="opt-exam-ai">
-          <span class="opt-exam-ai-t">Corrección con IA del examen</span>
+          <span class="opt-exam-ai-t" data-i18n="options.examai.label">Corrección con IA del examen</span>
           <div class="opt-choices" id="opt-exam-ai"></div>
         </div>
-        <p class="opt-why">Apagada por defecto. Prendida, usa la key
+        <p class="opt-why" data-i18n="options.examai.why">Apagada por defecto. Prendida, usa la key
           configurada (Groq primero) sólo en las respuestas de escritura
           que quedan en el borde de la corrección; el piso determinístico
           sigue vigente — sin key o si algo falla, se corrige como
@@ -253,31 +253,30 @@
       </section>
 
       <section class="opt opt-wide">
-        <h3>Personalización de modelos</h3>
-        <p class="opt-why">Qué proveedor/modelo usa cada área de IA por
+        <h3 data-i18n="options.models.title">Personalización de modelos</h3>
+        <p class="opt-why"><span data-i18n="options.models.why1">Qué proveedor/modelo usa cada área de IA por
           separado: podés tener Claude como profesor y dejar el resto en
-          el orden gratuito. <strong>Automático (gratis)</strong> es el
-          comportamiento de siempre. La key de Anthropic se guarda igual
-          que las demás, en la sección de arriba.</p>
+          el orden gratuito.</span> <strong data-i18n="options.ai.auto">Automático (gratis)</strong> <span data-i18n="options.models.why2">es el comportamiento de siempre. La key de Anthropic se guarda igual
+          que las demás, en la sección de arriba.</span></p>
         <div id="aipref-list"></div>
       </section>
 
       <section class="opt opt-wide">
-        <h3>Progreso</h3>
-        <p class="opt-why">Dónde te cuesta más, según tus propios casos
+        <h3 data-i18n="options.progress.title">Progreso</h3>
+        <p class="opt-why" data-i18n="options.progress.why">Dónde te cuesta más, según tus propios casos
           cerrados y lo que más preguntás en el chat del profesor. Se
           construye solo, no hay nada que configurar acá.</p>
         <div id="progress-profile"></div>
       </section>
 
       <section class="opt opt-wide" id="opt-transfer">
-        <h3>Progreso entre dispositivos</h3>
-        <p class="opt-why">Llevá tu progreso de la PC al celular o al
+        <h3 data-i18n="options.transfer.title">Progreso entre dispositivos</h3>
+        <p class="opt-why" data-i18n="options.transfer.why">Llevá tu progreso de la PC al celular o al
           revés. Las API keys no viajan: se cargan de nuevo en cada
           dispositivo.</p>
         <div class="opt-choices opt-transfer-row">
-          <button type="button" class="opt-btn" id="opt-progress-export">Exportar progreso</button>
-          <button type="button" class="opt-btn" id="opt-progress-import">Importar progreso…</button>
+          <button type="button" class="opt-btn" id="opt-progress-export" data-i18n="options.transfer.export">Exportar progreso</button>
+          <button type="button" class="opt-btn" id="opt-progress-import" data-i18n="options.transfer.import">Importar progreso…</button>
           <input type="file" id="opt-progress-file" accept=".zip" hidden>
         </div>
         <p class="opt-progress-status" id="opt-progress-status"
@@ -306,14 +305,14 @@
   </div>
   <div class="org-wrap">
     <header class="sub-head">
-      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <button class="small ghost" data-go="menu" data-i18n="nav.back.menu">◂ Menú</button>
       <!-- Badge chaflanado con rombo: mismo molde que .ref-crumb,
            .iv-crumb, .opt-crumb, .tr-crumb y .mon-crumb (2026-11-11). -->
-      <h2 class="org-crumb">Organización ACME</h2>
+      <h2 class="org-crumb" data-i18n="menu.org.title">Organización ACME</h2>
       <!-- Al final del header: margin-left:auto lo empuja al borde
            derecho de su fila. Esc ya vuelve al menú — handler global
            de navegación. -->
-      <span class="org-hint">Esc para volver</span>
+      <span class="org-hint" data-i18n="nav.hint.back">Esc para volver</span>
     </header>
 
     <nav class="org-nav" id="org-nav" aria-label="Secciones de la organización">
@@ -425,11 +424,11 @@
 <div class="screen sub" id="screen-interview" hidden>
   <div class="sub-wrap iv-wrap">
     <header class="sub-head">
-      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <button class="small ghost" data-go="menu" data-i18n="nav.back.menu">◂ Menú</button>
       <!-- Badge chaflanado con rombo: mismo molde que .ref-crumb del
            overlay de Referencias (rediseño 2026-11-11). Un solo título. -->
-      <h2 class="iv-crumb">Entrevista técnica</h2>
-      <span class="iv-hint">Esc para volver</span>
+      <h2 class="iv-crumb" data-i18n="menu.interview.title">Entrevista técnica</h2>
+      <span class="iv-hint" data-i18n="nav.hint.back">Esc para volver</span>
     </header>
 
     <div class="iv-body">
@@ -539,7 +538,7 @@
       <!-- Al final del header: con margin-left:auto lo empuja al borde
            derecho de su fila (molde .tr-hint). Esc ya vuelve al menú —
            handler global de navegación. -->
-      <span class="mon-hint">Esc para volver</span>
+      <span class="mon-hint" data-i18n="nav.hint.back">Esc para volver</span>
     </header>
 
     <nav class="mon-nav" id="mon-nav">
@@ -665,7 +664,7 @@
       <button class="small ghost" data-go="monitoring">◂ Monitoring</button>
       <!-- Mismo badge que Monitoring: es su drill-down, misma familia. -->
       <h2 class="mon-crumb">Incident Details</h2>
-      <span class="mon-hint">Esc para volver</span>
+      <span class="mon-hint" data-i18n="nav.hint.back">Esc para volver</span>
     </header>
 
     <div class="mon-case-detail" id="mon-case-detail"></div>
@@ -732,7 +731,7 @@
     <div class="hud-confirm-inner">
       <div class="hud-confirm-head">
         <span class="hud-confirm-eyebrow">Notas de parche</span>
-        <span class="hud-confirm-hint">Esc para cerrar</span>
+        <span class="hud-confirm-hint" data-i18n="nav.hint.close">Esc para cerrar</span>
       </div>
       <h3 class="hud-confirm-title" id="novedades-title">Novedades</h3>
       <div class="upd-notes" id="novedades-list"></div>
@@ -776,10 +775,10 @@
   </div>
   <div class="tr-wrap">
     <header class="sub-head">
-      <button class="small ghost" data-go="menu">◂ Menú</button>
+      <button class="small ghost" data-go="menu" data-i18n="nav.back.menu">◂ Menú</button>
       <!-- Badge chaflanado con rombo: mismo molde que .iv-crumb,
            .opt-crumb y .ref-crumb (rediseño 2026-11-11). Un solo título. -->
-      <h2 class="tr-crumb">Entrenamiento</h2>
+      <h2 class="tr-crumb" data-i18n="menu.training.title">Entrenamiento</h2>
       <span class="tr-progress" id="tr-progress"></span>
       <!-- "Seguir" vive en el encabezado y no solo en el estado vacío: al
            volver al entrenamiento queda abierto el paso donde estabas —no se
@@ -792,7 +791,7 @@
            esto lo empuja al borde derecho de SU fila. Antes iba junto al
            badge y, como el header tiene 6 ítems, terminaba en el medio de la
            primera fila y forzaba a "◆ Referencias" a caer a una segunda. -->
-      <span class="tr-hint">Esc para volver</span>
+      <span class="tr-hint" data-i18n="nav.hint.back">Esc para volver</span>
     </header>
 
     <div class="tr-body">
@@ -1157,9 +1156,9 @@
 <div class="screen sub" id="screen-exam" hidden>
   <div class="sub-wrap exam-wrap">
     <header class="sub-head">
-      <button class="small ghost" data-go="training">◂ Entrenamiento</button>
-      <h2 class="exam-crumb">Examen</h2>
-      <span class="exam-hint">Esc para volver</span>
+      <button class="small ghost" data-go="training" data-i18n="nav.back.training">◂ Entrenamiento</button>
+      <h2 class="exam-crumb" data-i18n="nav.crumb.exam">Examen</h2>
+      <span class="exam-hint" data-i18n="nav.hint.back">Esc para volver</span>
     </header>
     <div class="exam-body" id="exam-body"></div>
   </div>
@@ -1170,7 +1169,7 @@
 
   <!-- ── Barra superior: el estado del lab, siempre visible ─────────── -->
   <header class="top">
-    <button class="small ghost" data-go="menu" title="Volver al menú">◂</button>
+    <button class="small ghost" data-go="menu" title="Volver al menú" data-i18n-title="nav.back.tooltip">◂</button>
     <span class="brand">SOC SIM</span>
     <div class="chips" id="lab-chips"></div>
     <div class="top-right">

@@ -147,3 +147,7 @@ entradas:
     fecha: "2026-12-21"
     notas:
       - "El simulador ahora puede mostrarse en inglés: hay un selector de idioma (Español / English) en Opciones que cambia la interfaz al instante, y en el primer arranque se detecta solo el idioma del navegador. Por ahora el menú y la pantalla de bienvenida; el resto de las pantallas sigue en español."
+  - version: 30
+    fecha: "2026-12-21"
+    notas:
+      - "Fase 1 del idioma: ahora también se traducen los encabezados de todas las pantallas (Opciones, Organización, Entrevista, Entrenamiento, Monitoring y Examen) y toda la sección de Opciones — textos, botones, ayudas y avisos, incluidos los que JavaScript pinta al momento. Si cambiás el idioma con Opciones abierto, la pantalla se repinta sola, sin recargar."

@@ -9,6 +9,11 @@ window.SOCi18n = (function () {
   const LANGS = ["es", "en"];
   let dict = { es: {}, en: {} };
   let lang = "es";
+  /* Fase 1 (plan 2026-12-21): sin el diccionario cargado, applyI18n
+   * no corre — con el dict vacío t() devolvía la CLAVE cruda en
+   * pantalla (y queda así si el fetch falla). El markup estático ya
+   * trae el español: ese es el fallback hasta que cargue. */
+  let loaded = false;
 
   /* Primer arranque: lo guardado manda; sin nada, el del navegador
    * (en* = inglés, resto = español — la app es de habla hispana). */
@@ -31,9 +36,11 @@ window.SOCi18n = (function () {
     return s;
   }
 
-  /* Repinta todo lo marcado. Corre al arrancar y en cada setLang: los
-   * textos que se pintan desde JS con data-i18n se enteran solos. */
+  /* Repinta todo lo marcado. Corre en cada setLang y al llegar el
+   * dict: los textos que se pintan desde JS con data-i18n se enteran
+   * solos. Antes de que cargue el dict es un no-op (ver loaded). */
   function applyI18n() {
+    if (!loaded) return;
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.getAttribute("data-i18n"));
     });
@@ -43,6 +50,9 @@ window.SOCi18n = (function () {
     });
     document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
       el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.setAttribute("title", t(el.getAttribute("data-i18n-title")));
     });
     document.documentElement.setAttribute("lang", lang);
   }
@@ -59,11 +69,17 @@ window.SOCi18n = (function () {
 
   function start() {
     lang = detectLang();
-    applyI18n();
     fetch("i18n/strings.json")
       .then((r) => r.json())
-      .then((d) => { dict = d; applyI18n(); })
-      .catch(() => { /* sin red: la app vive en español */ });
+      .then((d) => {
+        dict = d;
+        loaded = true;
+        applyI18n();
+        // Al llegar el dict se re-pinta y se avisa: lo que shell.js
+        // pintó con i18nT antes de cargar necesita este segundo aviso.
+        document.dispatchEvent(new CustomEvent("soc-lang", { detail: lang }));
+      })
+      .catch(() => { /* sin red: la app vive en el español del markup */ });
   }
 
   return { t, setLang, getLang, applyI18n, detectLang, start };
