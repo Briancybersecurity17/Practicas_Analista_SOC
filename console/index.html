@@ -32,18 +32,18 @@
 <div class="screen splash is-booting" id="screen-splash">
   <div class="splash-grid" aria-hidden="true"></div>
   <div class="splash-inner">
-    <p class="splash-kicker">Simulador de operaciones</p>
+    <p class="splash-kicker" data-i18n="menu.splash.kicker">Simulador de operaciones</p>
     <!-- Intro animada (2026-12-01): arranque de terminal tipeado en
          runtime. Las líneas viven en el HTML —contenido fijo, sólo
          nombres públicos de escenario— para que con reduced-motion o
          sin JS queden completas; el markup nace en `.is-booting` y el
          script sólo revela (sin destello del estado final). -->
     <div class="splash-boot" id="splash-boot">
-      <div class="boot-line"><span class="boot-typed">&gt; SOC-SIM v2.40 · CONSOLA DE ENTRENAMIENTO</span></div>
-      <div class="boot-line"><span class="boot-typed">&gt; CARGANDO TELEMETRÍA ............. </span><b class="boot-ok">[OK]</b></div>
-      <div class="boot-line"><span class="boot-typed">&gt; ESCENARIOS SC-001..SC-006 ....... </span><b class="boot-ok">[OK]</b></div>
-      <div class="boot-line"><span class="boot-typed">&gt; MOTOR SIEM · KQL/SPL ............ </span><b class="boot-ok">[OK]</b></div>
-      <div class="boot-line"><span class="boot-typed">&gt; ACCESO CONCEDIDO</span></div>
+      <div class="boot-line"><span class="boot-typed" data-boot="menu.boot.1">&gt; SOC-SIM v2.40 · CONSOLA DE ENTRENAMIENTO</span></div>
+      <div class="boot-line"><span class="boot-typed" data-boot="menu.boot.2">&gt; CARGANDO TELEMETRÍA ............. </span><b class="boot-ok">[OK]</b></div>
+      <div class="boot-line"><span class="boot-typed" data-boot="menu.boot.3">&gt; ESCENARIOS SC-001..SC-006 ....... </span><b class="boot-ok">[OK]</b></div>
+      <div class="boot-line"><span class="boot-typed" data-boot="menu.boot.4">&gt; MOTOR SIEM · KQL/SPL ............ </span><b class="boot-ok">[OK]</b></div>
+      <div class="boot-line"><span class="boot-typed" data-boot="menu.boot.5">&gt; ACCESO CONCEDIDO</span></div>
     </div>
     <h1 class="splash-title">SOC<span class="splash-title-dim">SIM</span></h1>
     <p class="splash-sub" data-i18n="menu.splash.sub">Entrenamiento de analista de seguridad</p>
@@ -315,11 +315,11 @@
       <span class="org-hint" data-i18n="nav.hint.back">Esc para volver</span>
     </header>
 
-    <nav class="org-nav" id="org-nav" aria-label="Secciones de la organización">
+    <nav data-i18n-aria="org.aria.sections" class="org-nav" id="org-nav" aria-label="Secciones de la organización">
       <button class="org-nav-item" data-org="edr" aria-current="true">Endpoint Security</button>
       <button class="org-nav-item" data-org="logmgmt">Log Management</button>
       <button class="org-nav-item" data-org="threat-intel">Threat Intel</button>
-      <button class="org-nav-item" data-org="comms">Comunicación Interna</button>
+      <button data-i18n="org.nav.comms" class="org-nav-item" data-org="comms">Comunicación Interna</button>
     </nav>
 
     <div class="org-body" id="org-body">
@@ -337,14 +337,14 @@
       <section class="org-section" id="org-logmgmt" data-org-section="logmgmt" hidden>
         <div class="lm-controls">
           <label class="lm-field">
-            <span>Fuente</span>
+            <span data-i18n="lm.source">Fuente</span>
             <select id="lm-source"></select>
           </label>
           <div class="lm-filters" id="lm-filters"></div>
-          <button class="small ghost" id="lm-add-filter">+ agregar filtro</button>
+          <button data-i18n="lm.addfilter" class="small ghost" id="lm-add-filter">+ agregar filtro</button>
         </div>
         <p class="lm-preview" id="lm-preview"></p>
-        <button class="primary" id="lm-run">Buscar</button>
+        <button data-i18n="search.label" class="primary" id="lm-run">Buscar</button>
         <div class="lm-results" id="lm-results"></div>
       </section>
 
@@ -354,10 +354,10 @@
       <section class="org-section" id="org-threat-intel" data-org-section="threat-intel" hidden>
         <div class="ti-controls">
           <label class="ti-field">
-            <span>Indicador (IP, dominio, hash SHA256 o nombre de archivo)</span>
+            <span data-i18n="ti.input.label">Indicador (IP, dominio, hash SHA256 o nombre de archivo)</span>
             <input type="text" id="ti-input" placeholder="ej. 185.220.101.44">
           </label>
-          <button class="primary" id="ti-search">Buscar</button>
+          <button data-i18n="search.label" class="primary" id="ti-search">Buscar</button>
         </div>
         <div class="ti-result" id="ti-result"></div>
       </section>
@@ -377,19 +377,19 @@
           <section class="comms-section" data-comms-section="email">
             <div class="email-controls">
               <label class="email-field">
-                <span>Remitente</span>
+                <span data-i18n="mail.from">Remitente</span>
                 <input type="text" id="email-filter-sender" placeholder="ej. acme.local">
               </label>
               <label class="email-field">
-                <span>Destinatario</span>
+                <span data-i18n="mail.to.label">Destinatario</span>
                 <input type="text" id="email-filter-recipient" placeholder="ej. finanzas">
               </label>
-              <button class="small ghost" id="email-restore" title="Deshace las eliminaciones de esta sección sin tocar el resto del caso">Restaurar bandeja</button>
+              <button data-i18n="mail.restore" data-i18n-title="org.restore.title" class="small ghost" id="email-restore" title="Deshace las eliminaciones de esta sección sin tocar el resto del caso">Restaurar bandeja</button>
             </div>
             <div class="email-layout">
               <div class="email-list" id="email-list"></div>
               <div class="email-detail" id="email-detail">
-                <p class="email-empty">Elegí un correo de la lista.</p>
+                <p data-i18n="mail.empty.select" class="email-empty">Elegí un correo de la lista.</p>
               </div>
             </div>
           </section>
@@ -397,14 +397,14 @@
           <section class="comms-section" data-comms-section="news" hidden>
             <div class="news-controls">
               <div class="news-chips" id="news-chips">
-                <button class="news-chip" data-news-cat="" aria-current="true">Todas</button>
-                <button class="news-chip" data-news-cat="rrhh">RRHH</button>
-                <button class="news-chip" data-news-cat="industria">Industria</button>
-                <button class="news-chip" data-news-cat="pentesting">Pentesting</button>
+                <button data-i18n="news.chip.all" class="news-chip" data-news-cat="" aria-current="true">Todas</button>
+                <button data-i18n="news.chip.rrhh" class="news-chip" data-news-cat="rrhh">RRHH</button>
+                <button data-i18n="news.chip.industry" class="news-chip" data-news-cat="industria">Industria</button>
+                <button data-i18n="news.chip.pentesting" class="news-chip" data-news-cat="pentesting">Pentesting</button>
               </div>
               <label class="news-field">
-                <span>Buscar</span>
-                <input type="text" id="news-search" placeholder="ej. phishing">
+                <span data-i18n="search.label">Buscar</span>
+                <input data-i18n-placeholder="news.ph" type="text" id="news-search" placeholder="ej. phishing">
               </label>
             </div>
             <div class="news-list" id="news-list"></div>
@@ -730,13 +730,13 @@
   <div class="hud-confirm-sheet">
     <div class="hud-confirm-inner">
       <div class="hud-confirm-head">
-        <span class="hud-confirm-eyebrow">Notas de parche</span>
+        <span data-i18n="upd.notes.eyebrow" class="hud-confirm-eyebrow">Notas de parche</span>
         <span class="hud-confirm-hint" data-i18n="nav.hint.close">Esc para cerrar</span>
       </div>
-      <h3 class="hud-confirm-title" id="novedades-title">Novedades</h3>
+      <h3 data-i18n="upd.notes.title" class="hud-confirm-title" id="novedades-title">Novedades</h3>
       <div class="upd-notes" id="novedades-list"></div>
       <div class="hud-confirm-foot">
-        <button class="primary" id="novedades-ok" type="button">Entendido</button>
+        <button data-i18n="upd.notes.ok" class="primary" id="novedades-ok" type="button">Entendido</button>
       </div>
     </div>
   </div>
@@ -748,13 +748,13 @@
   <div class="hud-confirm-sheet" id="updating-sheet" tabindex="-1">
     <div class="hud-confirm-inner">
       <div class="hud-confirm-head">
-        <span class="hud-confirm-eyebrow">Actualización</span>
+        <span data-i18n="upd.eyebrow" class="hud-confirm-eyebrow">Actualización</span>
         <span class="upd-timer" id="updating-timer"></span>
       </div>
-      <h3 class="hud-confirm-title" id="updating-title">Actualizando…</h3>
+      <h3 data-i18n="upd.title" class="hud-confirm-title" id="updating-title">Actualizando…</h3>
       <p class="upd-msg" id="updating-msg"></p>
       <div class="hud-confirm-foot" id="updating-foot" hidden>
-        <button class="primary" id="updating-close" type="button">Cerrar</button>
+        <button data-i18n="pb.aria.close" class="primary" id="updating-close" type="button">Cerrar</button>
       </div>
     </div>
   </div>
@@ -784,8 +784,8 @@
            volver al entrenamiento queda abierto el paso donde estabas —no se
            pierde el lugar— y entonces el botón del estado vacío ya no se
            alcanza. Donde quedaste tiene que estar siempre a un clic. -->
-      <button class="small" id="btn-tr-resume-top">Seguir ▸</button>
-      <button class="small ghost" data-ref-open
+      <button data-i18n="tr.resume" class="small" id="btn-tr-resume-top">Seguir ▸</button>
+      <button data-i18n="ref.open.btn" data-i18n-title="ref.open.title" class="small ghost" data-ref-open
               title="Referencias — se abre con click, se cierra con Esc">◆ Referencias</button>
       <!-- Al final del header y no después del título: con `margin-left:auto`
            esto lo empuja al borde derecho de SU fila. Antes iba junto al
@@ -802,9 +802,9 @@
            una está visible a la vez. -->
       <section class="tr-ex" id="tr-ex">
         <div class="tr-empty" id="tr-empty">
-          <p>Elegí un paso del camino, o seguí por donde quedaste.</p>
-          <button class="primary" id="btn-tr-resume">Continuar</button>
-          <p class="tr-empty-k">◆ Referencias: Event IDs, Sysmon, PowerShell, Campos del lab, Linux, Telemetría, Triage</p>
+          <p data-i18n="tr.empty.pick">Elegí un paso del camino, o seguí por donde quedaste.</p>
+          <button data-i18n="ob.btn.continuar" class="primary" id="btn-tr-resume">Continuar</button>
+          <p data-i18n="tr.refbtn" class="tr-empty-k">◆ Referencias: Event IDs, Sysmon, PowerShell, Campos del lab, Linux, Telemetría, Triage</p>
         </div>
 
         <!-- FICHA DE LECTURA (kind: card) ───────────────────────────────
@@ -812,18 +812,18 @@
              marca leída: no hay nada que verificar en un texto. -->
         <article class="tr-doc" id="tr-doc" hidden>
           <header class="tr-card-h">
-            <span class="tr-kind" data-kind="card">ficha</span>
+            <span data-i18n="tr.kind.card" class="tr-kind" data-kind="card">ficha</span>
             <span class="tr-id" id="tr-doc-id"></span>
             <span class="tr-badge" id="tr-doc-badge"></span>
           </header>
           <h3 class="tr-doc-t" id="tr-doc-title"></h3>
           <div class="tr-doc-b prose" id="tr-doc-body"></div>
           <div class="tr-takeaway" id="tr-doc-takeaway">
-            <span class="tr-takeaway-k">para llevarse</span>
+            <span data-i18n="tr.takeaway" class="tr-takeaway-k">para llevarse</span>
             <span class="tr-takeaway-v" id="tr-doc-takeaway-v"></span>
           </div>
           <div class="tr-nav">
-            <button class="primary" id="btn-tr-doc-next">Siguiente paso ▸</button>
+            <button data-i18n="tr.next.step" class="primary" id="btn-tr-doc-next">Siguiente paso ▸</button>
           </div>
         </article>
 
@@ -832,7 +832,7 @@
              por coherencia, no por coincidencia. -->
         <article class="tr-judge" id="tr-drill" hidden>
           <header class="tr-card-h">
-            <span class="tr-kind" data-kind="drill">drill de criterio</span>
+            <span data-i18n="tr.kind.drill" class="tr-kind" data-kind="drill">drill de criterio</span>
             <span class="tr-id" id="tr-drill-id"></span>
             <span class="tr-badge" id="tr-drill-badge"></span>
           </header>
@@ -885,14 +885,14 @@
               <p class="tr-asks">Se equivoca en dos direcciones: ¿qué se rompe
                 si actuás y era legítimo? ¿Y qué pasa si no actuás y era un
                 ataque real?
-                <span class="tr-req" id="tr-d-cost-req">mínimo 20 caracteres</span></p>
-              <textarea id="tr-d-cost" rows="3" spellcheck="false"
+                <span data-i18n="req.min20" class="tr-req" id="tr-d-cost-req">mínimo 20 caracteres</span></p>
+              <textarea data-i18n-placeholder="tr.ph.drill.why" id="tr-d-cost" rows="3" spellcheck="false"
                         placeholder="Si actúo y era legítimo, se cae… Si no actúo y era real, el adversario…"></textarea>
             </div>
             <div class="tr-actions">
-              <button type="submit" class="primary" id="btn-tr-drill-answer">Responder</button>
-              <button type="button" class="small ghost" id="btn-tr-drill-mods">Ver modificadores</button>
-              <span class="tr-scaffold-tag">La clave aparece recién al responder</span>
+              <button data-i18n="console.matrix.submit" type="submit" class="primary" id="btn-tr-drill-answer">Responder</button>
+              <button data-i18n="tr.show.mods" type="button" class="small ghost" id="btn-tr-drill-mods">Ver modificadores</button>
+              <span data-i18n="console.matrix.submit.hint" class="tr-scaffold-tag">La clave aparece recién al responder</span>
             </div>
           </form>
 
@@ -903,14 +903,14 @@
                  Dos elementos con el mismo id hacen que `querySelector`
                  devuelva el primero del DOM, y los dos módulos terminan
                  cableando el botón del otro. -->
-            <button class="small" id="btn-tr-drill-next" hidden>Siguiente paso ▸</button>
+            <button data-i18n="tr.next.step" class="small" id="btn-tr-drill-next" hidden>Siguiente paso ▸</button>
           </div>
         </article>
 
         <!-- CASO DE ESCALADO (kind: escalation) ─────────────────────────── -->
         <article class="tr-judge" id="tr-esc" hidden>
           <header class="tr-card-h">
-            <span class="tr-kind" data-kind="escalation">caso de escalado</span>
+            <span data-i18n="tr.kind.case" class="tr-kind" data-kind="escalation">caso de escalado</span>
             <span class="tr-id" id="tr-esc-id"></span>
             <span class="tr-badge" id="tr-esc-badge"></span>
           </header>
@@ -939,14 +939,14 @@
                    aria-labelledby="tr-e-trig-l"></div>
             </div>
             <div class="tr-actions">
-              <button type="submit" class="primary" id="btn-tr-esc-answer">Responder</button>
-              <span class="tr-scaffold-tag">La clave aparece recién al responder</span>
+              <button data-i18n="console.matrix.submit" type="submit" class="primary" id="btn-tr-esc-answer">Responder</button>
+              <span data-i18n="console.matrix.submit.hint" class="tr-scaffold-tag">La clave aparece recién al responder</span>
             </div>
           </form>
 
           <div class="tr-feedback" id="tr-esc-feedback"></div>
           <div class="tr-nav">
-            <button class="small" id="btn-tr-esc-next" hidden>Siguiente paso ▸</button>
+            <button data-i18n="tr.next.step" class="small" id="btn-tr-esc-next" hidden>Siguiente paso ▸</button>
           </div>
         </article>
 
@@ -956,7 +956,7 @@
              se eligió, no una lista única correcta. -->
         <article class="tr-judge" id="tr-sim" hidden>
           <header class="tr-card-h">
-            <span class="tr-kind" data-kind="simulation">simulación</span>
+            <span data-i18n="tr.kind.sim" class="tr-kind" data-kind="simulation">simulación</span>
             <span class="tr-id" id="tr-sim-id"></span>
             <span class="tr-badge" id="tr-sim-badge"></span>
           </header>
@@ -1008,13 +1008,13 @@
           </div>
 
           <div class="tr-actions">
-            <button type="button" class="primary" id="btn-tr-sim-answer">Evaluar</button>
-            <span class="tr-scaffold-tag">La clave aparece recién al evaluar</span>
+            <button data-i18n="tr.evaluate" type="button" class="primary" id="btn-tr-sim-answer">Evaluar</button>
+            <span data-i18n="tr.scaffold.eval" class="tr-scaffold-tag">La clave aparece recién al evaluar</span>
           </div>
 
           <div class="tr-feedback" id="tr-sim-feedback"></div>
           <div class="tr-nav">
-            <button class="small" id="btn-tr-sim-next" hidden>Siguiente paso ▸</button>
+            <button data-i18n="tr.next.step" class="small" id="btn-tr-sim-next" hidden>Siguiente paso ▸</button>
           </div>
         </article>
 
@@ -1025,7 +1025,7 @@
              La reference_rule NUNCA viaja: sólo sale medición. -->
         <article class="tr-judge tr-rule" id="tr-rule" hidden>
           <header class="tr-card-h">
-            <span class="tr-kind" data-kind="rule">regla sigma</span>
+            <span data-i18n="tr.kind.rule" class="tr-kind" data-kind="rule">regla sigma</span>
             <span class="tr-id" id="tr-rule-id"></span>
             <span class="tr-badge" id="tr-rule-badge"></span>
           </header>
@@ -1042,7 +1042,7 @@
           </div>
 
           <div class="tr-field tr-field-wide">
-            <label class="tr-label" for="tr-rule-text">Tu regla</label>
+            <label data-i18n="tr.your.rule" class="tr-label" for="tr-rule-text">Tu regla</label>
             <p class="tr-asks">Escribila o endurecé la de arriba, y medila:
               la corrección es ejecución doble — ataque y benigno.</p>
             <textarea id="tr-rule-text" rows="14" spellcheck="false"
@@ -1051,15 +1051,15 @@
           </div>
 
           <div class="tr-actions">
-            <button type="button" class="primary" id="btn-tr-rule-measure">Medir (ejecución doble)</button>
-            <button type="button" class="small" id="btn-tr-rule-s1" hidden>Pista</button>
-            <button type="button" class="small" id="btn-tr-rule-s2" hidden>Plantilla</button>
+            <button data-i18n="console.rule.measure" type="button" class="primary" id="btn-tr-rule-measure">Medir (ejecución doble)</button>
+            <button data-i18n="tr.hint" type="button" class="small" id="btn-tr-rule-s1" hidden>Pista</button>
+            <button data-i18n="console.rule.template" type="button" class="small" id="btn-tr-rule-s2" hidden>Plantilla</button>
             <span class="tr-scaffold-tag">El veredicto sale de la medición</span>
           </div>
 
           <div class="tr-feedback" id="tr-rule-feedback"></div>
           <div class="tr-nav">
-            <button class="small" id="btn-tr-rule-next" hidden>Siguiente paso ▸</button>
+            <button data-i18n="tr.next.step" class="small" id="btn-tr-rule-next" hidden>Siguiente paso ▸</button>
           </div>
         </article>
 
@@ -1069,7 +1069,7 @@
              igual que en el drill. -->
         <article class="tr-judge tr-dec" id="tr-decision" hidden>
           <header class="tr-card-h">
-            <span class="tr-kind" data-kind="decision">decisión</span>
+            <span data-i18n="tr.kind.dec" class="tr-kind" data-kind="decision">decisión</span>
             <span class="tr-id" id="tr-dec-id"></span>
             <span class="tr-badge" id="tr-dec-badge"></span>
           </header>
@@ -1088,28 +1088,28 @@
                    aria-labelledby="tr-dec-act-l"></div>
             </div>
             <div class="tr-field tr-field-wide">
-              <label class="tr-label" for="tr-dec-why">Justificación</label>
+              <label data-i18n="dec.why.label" class="tr-label" for="tr-dec-why">Justificación</label>
               <p class="tr-asks">¿Por qué ese control y no otro?
-                <span class="tr-req" id="tr-dec-why-req">mínimo 20 caracteres</span></p>
-              <textarea id="tr-dec-why" rows="3" spellcheck="false"
+                <span data-i18n="req.min20" class="tr-req" id="tr-dec-why-req">mínimo 20 caracteres</span></p>
+              <textarea data-i18n-placeholder="tr.ph.dec.why" id="tr-dec-why" rows="3" spellcheck="false"
                         placeholder="Confianza, precisión y qué se rompe si te equivocás…"></textarea>
             </div>
             <div class="tr-actions">
-              <button type="submit" class="primary" id="btn-tr-dec-answer">Responder</button>
-              <span class="tr-scaffold-tag">La clave aparece recién al responder</span>
+              <button data-i18n="console.matrix.submit" type="submit" class="primary" id="btn-tr-dec-answer">Responder</button>
+              <span data-i18n="console.matrix.submit.hint" class="tr-scaffold-tag">La clave aparece recién al responder</span>
             </div>
           </form>
 
           <div class="tr-feedback" id="tr-dec-feedback"></div>
           <div class="tr-nav">
-            <button class="small" id="btn-tr-dec-next" hidden>Siguiente paso ▸</button>
+            <button data-i18n="tr.next.step" class="small" id="btn-tr-dec-next" hidden>Siguiente paso ▸</button>
           </div>
         </article>
 
         <!-- EJERCICIO (kind: exercise) ────────────────────────────────── -->
         <article class="tr-card" id="tr-card" hidden>
           <header class="tr-card-h">
-            <span class="tr-kind" id="tr-kind" data-kind="exercise">ejercicio</span>
+            <span data-i18n="tr.kind.exercise" class="tr-kind" id="tr-kind" data-kind="exercise">ejercicio</span>
             <span class="tr-id" id="tr-id"></span>
             <span class="tr-teaches" id="tr-teaches"></span>
             <span class="tr-badge" id="tr-badge"></span>
@@ -1127,19 +1127,19 @@
               <span class="chip" id="tr-stack-chip"></span>
               <span class="tr-scaffold-tag" id="tr-scaffold-tag"></span>
             </div>
-            <textarea id="tr-query" spellcheck="false" autocomplete="off"
+            <textarea data-i18n-placeholder="tr.ph.query" id="tr-query" spellcheck="false" autocomplete="off"
                       rows="7" placeholder="Escribí tu query acá"></textarea>
             <div class="tr-actions">
-              <button class="primary" id="btn-tr-run">Ejecutar y verificar</button>
-              <button class="small" id="btn-tr-s1">Pista</button>
-              <button class="small" id="btn-tr-s2">Plantilla</button>
-              <button class="small ghost" id="btn-tr-s3">Ver respuesta</button>
+              <button data-i18n="tr.run.verify" class="primary" id="btn-tr-run">Ejecutar y verificar</button>
+              <button data-i18n="tr.hint" class="small" id="btn-tr-s1">Pista</button>
+              <button data-i18n="console.rule.template" class="small" id="btn-tr-s2">Plantilla</button>
+              <button data-i18n="tr.show.answer" class="small ghost" id="btn-tr-s3">Ver respuesta</button>
             </div>
           </div>
 
           <div class="tr-feedback" id="tr-feedback"></div>
           <div class="tr-nav">
-            <button class="small" id="btn-tr-next" hidden>Siguiente paso ▸</button>
+            <button data-i18n="tr.next.step" class="small" id="btn-tr-next" hidden>Siguiente paso ▸</button>
           </div>
         </article>
       </section>
@@ -1564,9 +1564,9 @@
       <!-- Breadcrumb: el ÚNICO título de la hoja. Lo reescribe
            renderReference() en cada salto de nivel
            (REFERENCIAS → / WINDOWS → / EVENT IDS). -->
-      <h2 id="ref-title" class="ref-crumb">Referencias</h2>
-      <span class="ref-hint">Esc para cerrar</span>
-      <button class="small ghost" id="btn-ref-close" aria-label="Cerrar referencia">✕</button>
+      <h2 data-i18n="ref.title" id="ref-title" class="ref-crumb">Referencias</h2>
+      <span data-i18n="nav.hint.close" class="ref-hint">Esc para cerrar</span>
+      <button data-i18n-aria="ref.close.aria" class="small ghost" id="btn-ref-close" aria-label="Cerrar referencia">✕</button>
     </header>
     <div class="ref-body" id="ref-body"></div>
   </div>
@@ -1601,14 +1601,14 @@
   <div class="ref-sheet ac-sheet">
     <header class="ref-head">
       <h2 id="academia-title" class="ref-crumb">Aprende a detectar ataques</h2>
-      <div class="ac-mode" role="radiogroup" aria-label="Modo de práctica">
+      <div data-i18n-aria="ac.aria.mode" class="ac-mode" role="radiogroup" aria-label="Modo de práctica">
         <label class="ac-pill">
           <input type="radio" name="ac-mode" value="junior">
-          <span>Junior</span>
+          <span data-i18n="ac.mode.junior">Junior</span>
         </label>
         <label class="ac-pill">
           <input type="radio" name="ac-mode" value="advanced">
-          <span>Avanzado</span>
+          <span data-i18n="ac.mode.adv">Avanzado</span>
         </label>
       </div>
       <!-- Notas (enmienda 2026-11-19): ventana flotante arrastrable
@@ -1616,17 +1616,17 @@
            vive FUERA de #academia-body: cambiar unidad/modo re-renderiza
            sólo el body, así que la nota persiste mientras la ficha
            siga abierta. -->
-      <button class="small ghost" data-ac-notes hidden
+      <button data-i18n="ac.notes.btn" class="small ghost" data-ac-notes hidden
               aria-expanded="false" aria-controls="ac-notes">Notas</button>
-      <span class="ref-hint">Esc para cerrar</span>
-      <button class="small ghost" id="btn-academia-close"
+      <span data-i18n="nav.hint.close" class="ref-hint">Esc para cerrar</span>
+      <button data-i18n-aria="ac.aria.close" class="small ghost" id="btn-academia-close"
               aria-label="Cerrar Academia">✕</button>
     </header>
-    <div class="ac-notes" id="ac-notes" hidden role="note"
+    <div data-i18n-aria="notes.aria" class="ac-notes" id="ac-notes" hidden role="note"
          aria-label="Notas de la ficha">
       <div class="ac-notes-head">
-        <span class="ac-notes-title">Notas</span>
-        <button class="small ghost" data-ac-notes-close
+        <span data-i18n="notes.title" class="ac-notes-title">Notas</span>
+        <button data-i18n-aria="notes.close.aria" class="small ghost" data-ac-notes-close
                 aria-label="Cerrar Notas">✕</button>
       </div>
       <div class="ac-notes-body"></div>
@@ -1634,10 +1634,10 @@
            del scroll para que siempre se vea. Nace oculto: sólo se
            muestra cuando la ficha tiene más de una página. -->
       <div class="ac-notes-foot" hidden>
-        <button class="small ghost" data-ac-notes-prev
+        <button data-i18n-aria="notes.prev.aria" class="small ghost" data-ac-notes-prev
                 aria-label="Página anterior de Notas">◀</button>
-        <span class="ac-notes-page">Página 1/1</span>
-        <button class="small ghost" data-ac-notes-next
+        <span data-i18n="notes.page.static" class="ac-notes-page">Página 1/1</span>
+        <button data-i18n-aria="notes.next.aria" class="small ghost" data-ac-notes-next
                 aria-label="Página siguiente de Notas">▶</button>
       </div>
     </div>

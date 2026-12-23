@@ -1327,7 +1327,8 @@ function renderPanel() {
   if (!f) {
     const h = document.createElement("h3");
     h.className = "org-3d-title";
-    h.textContent = "Departamentos";
+    h.textContent = window.SOCi18n ? window.SOCi18n.t("org.departments") : "org.departments";
+    h.dataset.i18n = "org.departments";
     panel.appendChild(h);
     for (const dept of floors) {
       const b = document.createElement("button");
@@ -1386,7 +1387,8 @@ function renderPanel() {
   if (f.devices.length === 0) {
     const empty = document.createElement("p");
     empty.className = "org-empty";
-    empty.textContent = "Sin equipos en este departamento.";
+    empty.textContent = window.SOCi18n ? window.SOCi18n.t("org.dept.empty") : "org.dept.empty";
+    empty.dataset.i18n = "org.dept.empty";
     list.appendChild(empty);
   }
   for (const d of f.devices) {
@@ -1400,7 +1402,8 @@ function renderPanel() {
   const back = document.createElement("button");
   back.className = "small ghost org-3d-back";
   back.dataset.overview = "1";
-  back.textContent = "↩ Vista general";
+  back.textContent = window.SOCi18n ? window.SOCi18n.t("mob.overview") : "mob.overview";
+  back.dataset.i18n = "mob.overview";
   panel.appendChild(back);
 }
 
@@ -1429,7 +1432,8 @@ export function initBuilding(opts) {
   floors = groupFloors(opts.devices || []);
 
   canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-label", "Edificio 3D interactivo");
+  canvas.setAttribute("aria-label", window.SOCi18n ? window.SOCi18n.t("org.building.aria") : "org.building.aria");
+  canvas.dataset.i18nAria = "org.building.aria";
   stage.appendChild(canvas);
 
   // Táctil (Android): GPU móvil. Por defecto «Ahorro»: menos píxeles (1.5) y

@@ -171,3 +171,8 @@ entradas:
     fecha: "2026-12-23"
     notas:
       - "Fase 4 del idioma: la capa móvil también se traduce — los diálogos de salida (texto sin guardar, examen, entrevista y paso del camino), los botones de la variante angosta (Cola, Inventario, Vista general, Edificio y Camino) y el aviso de girar el celular. La página de «servidor apagado» ahora viene en español e inglés y usa el idioma elegido en Opciones."
+  - version: 36
+    fecha: "2026-12-23"
+    notas:
+      - "Fase 5 del idioma: se cierra el backlog de la interfaz — la Organización (edificio 3D, panel de departamentos y las secciones Endpoint Security, Log Management, Threat Intel y Comunicación Interna), toda la pantalla de Referencias, la Academia (fichas, notas, ejercicios mixtos y terminal) y el camino de Entrenamiento (mapa, ejercicios, bloques y exámenes) ahora también se traducen al inglés. El cambio es al instante y sin recargar: con una pantalla abierta se repinta sola, se conserva el paso en curso y el idioma elegido persiste al recargar."
+      - "También se traducen la pantalla de inicio, los resultados del examen (aprobado, respuesta modelo, qué repasar), los contadores de caracteres, las insignias de medición y los botones para volver dentro de Referencias. Si cambiás el idioma con el camino abierto, el motivo de cada candado también cambia."

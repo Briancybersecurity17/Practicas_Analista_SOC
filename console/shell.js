@@ -258,14 +258,20 @@ const SH = {
 const KINDS = {
   // `short` es para la etiqueta del mapa, donde la columna mide 54px y
   // "escalado" entero lo rompería; `label` es para el encabezado de la vista,
-  // donde hay lugar y la palabra completa se lee mejor.
-  card:       { label: "ficha",     short: "ficha", mark: "▤" },
-  exercise:   { label: "ejercicio", short: "ej.",   mark: "▸" },
-  drill:      { label: "drill",     short: "drill", mark: "◆" },
-  escalation: { label: "escalado",  short: "escal", mark: "▲" },
-  simulation: { label: "simulación", short: "sim.",  mark: "⇅" },
-  rule:       { label: "regla",     short: "regla", mark: "✎" },
-  decision:   { label: "decisión",  short: "dec.",  mark: "◇" },
+  // donde hay lugar y la palabra completa se lee mejor. Los textos se piden
+  // al diccionario en el momento del acceso: cambiar el idioma no re-renderiza
+  // esta tabla.
+  card:       { get label() { return i18nT("tr.kind.card"); },
+                get short() { return i18nT("tr.kind.card"); }, mark: "▤" },
+  exercise:   { get label() { return i18nT("tr.kind.exercise"); },
+                get short() { return i18nT("tr.kind.exercise.short"); }, mark: "▸" },
+  drill:      { label: "drill", short: "drill", mark: "◆" },   // «drill» se usa igual en los dos idiomas
+  escalation: { get label() { return i18nT("tr.kind.escalation"); },
+                get short() { return i18nT("tr.kind.escalation.short"); }, mark: "▲" },
+  simulation: { get label() { return i18nT("tr.kind.sim"); }, short: "sim.", mark: "⇅" },
+  rule:       { get label() { return i18nT("tr.kind.rule.label"); },
+                get short() { return i18nT("tr.kind.rule.label"); }, mark: "✎" },
+  decision:   { get label() { return i18nT("tr.kind.dec"); }, short: "dec.", mark: "◇" },
 };
 
 const SCREENS = {
@@ -555,6 +561,18 @@ function wireSplash() {
  * sólo se revela. Cualquier tecla/click durante la animación entra al
  * menú por el handler de wireSplash — este driver sólo deja de
  * escribir. Sin red ni assets: el texto ya está en el HTML. */
+/* Texto de una línea del boot en el idioma activo: `data-boot` (no
+ * data-i18n, porque applyI18n pisaría el tipeo a mitad); sin dict,
+ * queda el español del markup. */
+function bootText(typed) {
+  const k = typed.dataset.boot;
+  if (k) {
+    const s = i18nT(k);
+    if (s !== k) return s;
+  }
+  return typed.dataset.full !== undefined ? typed.dataset.full : typed.textContent;
+}
+
 function runSplashBoot() {
   const splash = q("#screen-splash");
   if (!splash || splash.hidden) return;
@@ -583,7 +601,11 @@ function runSplashBoot() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced) {
     // Estado final de una: sin tipeo ni glitch, sólo se retira el modo.
-    lines.forEach((l) => l.classList.add("line-ok"));
+    lines.forEach((l) => {
+      const ty = l.querySelector(".boot-typed");
+      if (ty) ty.textContent = bootText(ty);
+      l.classList.add("line-ok");
+    });
     splash.classList.remove("is-booting");
     return;
   }
@@ -600,7 +622,7 @@ function runSplashBoot() {
     }
     const line = lines[i];
     const typed = line.querySelector(".boot-typed");
-    const full = typed.textContent;
+    const full = bootText(typed);
     typed.textContent = "";
     line.classList.add("line-live");
     let c = 0;
@@ -612,6 +634,8 @@ function runSplashBoot() {
       if (c < full.length) {
         setTimeout(tick, CHAR_MS + Math.floor(Math.random() * 13) - 6);
       } else {
+        // si el dict llegó a mitad de la línea, cierra en el idioma activo
+        typed.textContent = bootText(typed);
         line.classList.add("line-ok");
         setTimeout(() => typeLine(i + 1), 150);
       }
@@ -638,9 +662,7 @@ function replaySplashBoot() {
   const lines = boot ? [...boot.querySelectorAll(".boot-line")] : [];
   for (const line of lines) {
     const typed = line.querySelector(".boot-typed");
-    if (typed && typed.dataset.full !== undefined) {
-      typed.textContent = typed.dataset.full;
-    }
+    if (typed) typed.textContent = bootText(typed);
     line.classList.remove("line-ok");
     line.classList.remove("line-live");
   }
@@ -930,6 +952,14 @@ function choiceRow(host, options, current, onPick) {
 document.addEventListener("soc-lang", () => {
   if (SH.screen === "options") renderOptions();
   if (SH.screen === "menu") refreshMenu();
+  // Splash: las líneas ya tipeadas (o por tipear) pasan al idioma nuevo;
+  // la que se está tipeando termina en el que empezó.
+  for (const ty of qq("#splash-boot .boot-typed")) {
+    const line = ty.closest(".boot-line");
+    if (!line.classList.contains("line-live") || line.classList.contains("line-ok")) {
+      ty.textContent = bootText(ty);
+    }
+  }
   // Fase 2: las pantallas de analista se re-pintan con los datos ya
   // cargados (el markup lo hace applyI18n; esto es lo que sale de JS).
   if (SH.screen === "analyze") window.SOCConsole.repaint();
@@ -952,6 +982,29 @@ document.addEventListener("soc-lang", () => {
     if (t === "rubric") ivRenderRubric();
   }
   if (TEACHER.reviewListLoaded) fillTeacherReviewSelect();
+  // Fase 5: con el diccionario nuevo, la pantalla abierta se re-renderiza
+  // (applyI18n cubre el markup; esto es lo que sale de JS).
+  if (SH.screen === "org") repaintOrg();
+  if (SH.screen === "training") {
+    if (SH.step) openStep(SH.step.kind, SH.step.id, SH.step.block, true);
+    // re-pide el camino con X-Lang: el motivo del candado viene del server
+    else loadPath(true);
+  }
+  if (SH.screen === "exam") renderExam();
+  if (refOpen()) renderReference();
+  if (!q("#academia-overlay").hidden) {
+    if (ACADEMIA.id) renderAcademiaDetail(ACADEMIA.id);
+    else if (MIXED.kind) renderMixed(MIXED.kind, MIXED.idx);
+    else renderAcademiaList();
+  }
+  if (q("#ac-notes") && !q("#ac-notes").hidden) {
+    const ataque = (((SH.academia || {}).attacks) || [])
+      .find((a) => a.id === ACADEMIA.id);
+    if (ataque) renderAcademiaNotesPager(ataque);
+  }
+  if (UPDING.opts && q("#updating-msg") && !q("#updating-overlay").hidden) {
+    setUpdating(UPDING.opts);
+  }
 });
 
 function renderOptions() {
@@ -1661,7 +1714,7 @@ async function loadPath(quiet) {
   const t = await api("/api/training/blocks", { stack: SH.stack });
   if (!t.ok) {
     if (!quiet) {
-      window.SOCConsole.toast(t.error || "No se pudo cargar el camino", true);
+      window.SOCConsole.toast(t.error || i18nT("tr.load.fail"), true);
     }
     return null;
   }
@@ -1677,7 +1730,7 @@ function renderPath() {
   const blocksDone = t.blocks.filter((b) => b.complete).length;
   const blocksReal = t.blocks.filter((b) => !b.pending).length;
   q("#tr-progress").textContent =
-    `${t.done}/${t.total} pasos · ${blocksDone}/${blocksReal} bloques`;
+    i18nT("tr.progress", { done: t.done, total: t.total, bd: blocksDone, br: blocksReal });
 
   const map = q("#tr-map");
   map.replaceChildren();
@@ -1745,7 +1798,7 @@ function blockBox(block) {
   head.append(node("span", "tr-block-chev"));
   head.addEventListener("click", () => {
     if (block.locked) {
-      window.SOCConsole.toast(block.reason || "Bloque encadenado", true);
+      window.SOCConsole.toast(block.reason || i18nT("tr.block.chained"), true);
       return;
     }
     toggleBlock(block.id);
@@ -1764,7 +1817,7 @@ function blockBox(block) {
     // Un bloque pendiente se MUESTRA, apagado y con su nota. Esconderlo haría
     // creer que el camino termina antes de donde termina.
     const note = node("p", "tr-block-note");
-    note.innerHTML = mdLite(block.note || "Todavía no está construido.");
+    note.innerHTML = mdLite(block.note || i18nT("tr.note.unbuilt"));
     box.append(note);
     return box;
   }
@@ -1803,7 +1856,7 @@ function examRow(block) {
   const final = block.id === "final";
   const row = node("div", "tr-exam-row");
   const label = node("span", "tr-exam-label",
-    final ? "📝 Examen final — todo el camino" : `📝 Examen de ${block.id}`);
+    final ? i18nT("tr.exam.final.label") : i18nT("tr.exam.of", { id: block.id }));
 
   const btn = node("button", "tr-exam-btn");
   btn.type = "button";
@@ -1811,22 +1864,22 @@ function examRow(block) {
   if (!st.available) {
     estado = "bloqueado";
     btn.disabled = true;
-    btn.textContent = st.reason || "no habilitado";
+    btn.textContent = st.reason || i18nT("tr.exam.locked.short");
     row.title = st.reason || "";
   } else if (st.passed) {
     estado = "aprobado";
-    btn.textContent = `aprobado · mejor ${st.best}%`;
+    btn.textContent = i18nT("tr.exam.pass", { n: st.best });
   } else if (st.attempts > 0) {
     estado = "desaprobado";
-    btn.textContent = `desaprobado · mejor ${st.best}% · reintentar`;
+    btn.textContent = i18nT("tr.exam.fail", { n: st.best });
   } else {
-    btn.textContent = "rendir";
+    btn.textContent = i18nT("tr.exam.take.short");
   }
   row.dataset.estado = estado;
 
   if (st.attempts > 0) {
     row.append(node("span", "tr-exam-attempts",
-      `${st.attempts} ${st.attempts === 1 ? "intento" : "intentos"}`));
+      `${st.attempts} ${st.attempts === 1 ? i18nT("tr.attempts.one") : i18nT("tr.attempts.many")}`));
   }
   row.append(label);
   row.append(btn);
@@ -1860,7 +1913,7 @@ const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 async function openExam(blockId) {
   const r = await api("/api/exam/start", { block: blockId });
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "Examen no habilitado.", true);
+    window.SOCConsole.toast(r.error || i18nT("srv.exam.not.ready"), true);
     return;
   }
   SH.exam = {
@@ -1902,16 +1955,16 @@ function examPortada(st) {
   const bl = final ? null
     : ((SH.path && SH.path.blocks) || []).find((b) => b.id === st.block);
   box.append(node("h3", "exam-title",
-    final ? "Examen final"
-          : `Examen de ${st.block} — ${bl ? bl.title : ""}`.trim()));
+    final ? i18nT("tr.exam.final")
+          : i18nT("tr.exam.head", { block: st.block, title: bl ? bl.title : "" }).trim()));
 
   const mejor = (st.best === null || st.best === undefined)
-    ? "sin rendir" : `${st.best}%`;
+    ? i18nT("tr.exam.never") : `${st.best}%`;
   box.append(node("p", "exam-meta",
-    `${st.questions.length} preguntas · tu mejor nota: ${mejor}`
-    + ` · intentos: ${st.intentos}`));
+    i18nT("tr.exam.meta", { n: st.questions.length, best: mejor })
+    + " · " + i18nT("tr.exam.attempts", { n: st.intentos })));
 
-  const arrancar = node("button", "primary exam-start", "Rendir examen");
+  const arrancar = node("button", "primary exam-start", i18nT("tr.exam.take"));
   arrancar.type = "button";
   // Sin preguntas no hay examen que rendir: el server sólo manda la
   // lista si el examen está habilitado, así que esto es defensa.
@@ -1945,9 +1998,9 @@ function examTomando(st) {
   head.append(bar);
   box.append(head);
 
-  const tipo = preg.type === "mc" ? "opción múltiple"
-    : preg.type === "query" ? "query ejecutable"
-      : preg.type === "rule" ? "regla sigma" : "escritura libre";
+  const tipo = preg.type === "mc" ? i18nT("tr.type.mc")
+    : preg.type === "query" ? i18nT("tr.type.query")
+      : preg.type === "rule" ? "regla sigma" : i18nT("tr.type.free");
   box.append(node("span", "exam-tag", `${preg.id} · ${tipo} · ${preg.module}`));
   box.append(node("p", "exam-q",
     preg.type === "mc" ? preg.question : preg.task));
@@ -1971,10 +2024,10 @@ function examTomando(st) {
     ta.className = "exam-input";
     ta.rows = preg.type === "query" ? 5 : preg.type === "rule" ? 12 : 6;
     ta.placeholder = preg.type === "query"
-      ? "Escribí tu query acá"
+      ? i18nT("tr.ph.query")
       : preg.type === "rule"
-        ? "Escribí tu regla Sigma acá (YAML: logsource, detection, condition)"
-        : "Escribí tu respuesta acá";
+        ? i18nT("tr.ph.rule")
+        : i18nT("tr.ph.answer");
     ta.value = st.answers[preg.id] || "";
     ta.addEventListener("input", () => { st.answers[preg.id] = ta.value; });
     box.append(ta);
@@ -1983,11 +2036,11 @@ function examTomando(st) {
   // Navegación LIBRE: Atrás/Siguiente sólo mueven el índice; no hay
   // pregunta bloqueada ni orden que respetar (spec §9).
   const nav = node("div", "exam-nav");
-  const atras = node("button", "small", "◂ Atrás");
+  const atras = node("button", "small", i18nT("pb.back"));
   atras.type = "button";
   atras.disabled = i === 0;
   atras.addEventListener("click", () => { st.index -= 1; renderExam(); });
-  const sig = node("button", "small", "Siguiente ▸");
+  const sig = node("button", "small", i18nT("tr.exam.next"));
   sig.type = "button";
   sig.disabled = i === total - 1;
   sig.addEventListener("click", () => { st.index += 1; renderExam(); });
@@ -1996,7 +2049,7 @@ function examTomando(st) {
 
   // Entregar SIEMPRE disponible: lo no respondido cuenta mal, y eso es
   // exactamente lo que dice el enunciado (sin responder = mal).
-  const entregar = node("button", "primary exam-deliver", "Entregar examen");
+  const entregar = node("button", "primary exam-deliver", i18nT("tr.exam.deliver"));
   entregar.type = "button";
   entregar.addEventListener("click", entregarExam);
   box.append(entregar);
@@ -2006,10 +2059,9 @@ function examTomando(st) {
 /* AGUARDANDO: el mínimo de 2 s + el request real de corrección. */
 function examCorrigiendo(st) {
   const box = node("div", "exam-card exam-wait");
-  box.append(node("h3", "exam-title", "Corrigiendo..."));
+  box.append(node("h3", "exam-title", i18nT("tr.exam.grading")));
   box.append(node("p", "exam-meta",
-    "Tus queries corren contra el dataset del módulo y tus reglas se "
-    + "miden dos veces, contra el incidente y contra el benigno."));
+    i18nT("tr.exam.intro")));
   return box;
 }
 
@@ -2030,7 +2082,7 @@ async function entregarExam() {
           { block: st.block, answers, stack: SH.stack, ai: examAiOn() }),
       sleep(MIN_GRADE_MS),
     ]);
-    if (!r.ok) throw new Error(r.error || "No se pudo corregir el examen.");
+    if (!r.ok) throw new Error(r.error || i18nT("tr.exam.grade.fail"));
 
     st.result = r.result;
     // El resumen post-intento trae la MEJOR nota actualizada: es lo que
@@ -2052,7 +2104,7 @@ async function entregarExam() {
     // puede costarle el examen al alumno.
     st.phase = "tomando";
     renderExam();
-    window.SOCConsole.toast(e.message || "No se pudo corregir", true);
+    window.SOCConsole.toast(e.message || i18nT("ac.grade.fail"), true);
   }
 }
 
@@ -2068,12 +2120,12 @@ function examResultado(st) {
   const head = node("div", "exam-score");
   head.append(node("span", "exam-score-n", `${r.right}/${r.total} · ${score}%`));
   const verdict = node("span", "exam-verdict",
-    r.passed ? "✓ APROBADO" : "✗ DESAPROBADO");
+    r.passed ? i18nT("tr.exam.passed") : i18nT("tr.exam.failed"));
   verdict.dataset.ok = r.passed ? "1" : "0";
   head.append(verdict);
   // La distinción es del EXAMEN FINAL (>= 90%): en un módulo no existe.
   if (st.block === "final" && r.distinction) {
-    head.append(node("span", "exam-verdict exam-dist", "★ DISTINCIÓN"));
+    head.append(node("span", "exam-verdict exam-dist", i18nT("tr.exam.distinction")));
   }
   box.append(head);
 
@@ -2107,16 +2159,16 @@ function examResultado(st) {
       const ops = preg.options || [];
       const tuyo = (q.your === null || q.your === undefined)
         ? "sin responder" : (ops[q.your] !== undefined ? ops[q.your] : q.your);
-      fila.append(node("p", "exam-item-your", `tu respuesta: ${tuyo}`));
+      fila.append(node("p", "exam-item-your", i18nT("tr.exam.your", { v: tuyo })));
       // Anti-fuga (ola 5): lo no intentado llega con model vacío y la
       // línea no se pinta. Es contra "" y no con truthiness: el índice
       // 0 es una respuesta válida.
       if (q.model !== "" && q.model !== null && q.model !== undefined) {
         fila.append(node("p", "exam-item-model",
-          `respuesta modelo: ${ops[q.model] !== undefined ? ops[q.model] : q.model}`));
+          i18nT("tr.exam.model", { v: ops[q.model] !== undefined ? ops[q.model] : q.model })));
       }
     } else if (q.type === "query") {
-      fila.append(node("pre", "exam-item-code", q.your || "(sin responder)"));
+      fila.append(node("pre", "exam-item-code", q.your || i18nT("tr.exam.unanswered")));
       for (const p of (q.problems || [])) {
         fila.append(node("p", "exam-item-prob", `· ${p}`));
       }
@@ -2124,13 +2176,13 @@ function examResultado(st) {
       // post-respuesta, igual que el `why`. Otra query puede llegar al
       // mismo resultado: se corrige el resultado, no el texto.
       if (q.model) {
-        fila.append(node("p", "exam-item-model", "una solución posible:"));
+        fila.append(node("p", "exam-item-model", i18nT("tr.exam.solution")));
         fila.append(node("pre", "exam-item-code", q.model));
       }
     } else if (q.type === "rule") {
       // La regla se MIDIO (TP/FP contra el par del banco), no se
       // compara el texto: el pre conserva el YAML tal cual lo escribió.
-      fila.append(node("pre", "exam-item-code", q.your || "(sin responder)"));
+      fila.append(node("pre", "exam-item-code", q.your || i18nT("tr.exam.unanswered")));
       if (q.tp === undefined || q.fp === undefined) {
         // No se pudo medir (una regla que no compila): el motivo entero.
         for (const p of (q.problems || [])) {
@@ -2138,12 +2190,12 @@ function examResultado(st) {
         }
       } else {
         fila.append(node("p", "exam-item-hits",
-          `TP ${q.tp} · FP ${q.fp} (máximo ${q.fp_limit})`));
+          i18nT("tr.score.tpfp", { tp: q.tp, fp: q.fp, limit: q.fp_limit })));
       }
     } else {
-      fila.append(node("p", "exam-item-your", q.your || "(sin responder)"));
+      fila.append(node("p", "exam-item-your", q.your || i18nT("tr.exam.unanswered")));
       fila.append(node("p", "exam-item-hits",
-        `ideas que tocaste: ${q.hits} (hacían falta ${q.min_hits})`));
+        i18nT("tr.exam.ideas", { hits: q.hits, min: q.min_hits })));
       // Badge (spec 2026-12-19 §6): la idea que la IA confirmó con tu
       // cita textual. Sólo puede sumar al veredicto, por eso aparece
       // sólo en lo aprobado.
@@ -2154,7 +2206,7 @@ function examResultado(st) {
       // Qué idea faltó, una frase por grupo: señala hacia dónde pensar,
       // sin dar la respuesta palabra por palabra. Sólo si no aprobó.
       if (!q.ok && (q.missing || []).length) {
-        fila.append(node("p", "exam-item-your", "Ideas que faltaron:"));
+        fila.append(node("p", "exam-item-your", i18nT("tr.exam.missing")));
         for (const m of q.missing) {
           fila.append(node("p", "exam-item-prob", `· ${m}`));
         }
@@ -2167,14 +2219,14 @@ function examResultado(st) {
     // (ola 5: le salió en un examen de orientación ya rendido).
     if (!q.ok && (q.review || []).length) {
       fila.append(node("p", "exam-item-why exam-item-review",
-        `Repasá: ${q.review.map((t) => `«${t}»`).join(" · ")}`));
+        i18nT("tr.exam.review", { v: q.review.map((t) => `«${t}»`).join(" · ") })));
     }
     lista.append(fila);
   }
   box.append(lista);
 
   const nav = node("div", "exam-nav");
-  const otra = node("button", "small", "Rendir de nuevo");
+  const otra = node("button", "small", i18nT("tr.exam.retry"));
   otra.type = "button";
   otra.addEventListener("click", () => {
     st.phase = "portada";
@@ -2183,7 +2235,7 @@ function examResultado(st) {
     st.result = null;
     renderExam();
   });
-  const volver = node("button", "small", "Volver al camino");
+  const volver = node("button", "small", i18nT("leave.step.title"));
   volver.type = "button";
   volver.addEventListener("click", async () => {
     SH.exam = null;
@@ -2366,7 +2418,7 @@ function nextStep() {
 function goNextStep() {
   const n = nextStep();
   if (!n) {
-    window.SOCConsole.toast("Llegaste al final del camino construido.");
+    window.SOCConsole.toast(i18nT("tr.end"));
     return;
   }
   // Gate A: "Siguiente" cruza de bloque, y el bloque de al lado puede estar
@@ -2376,7 +2428,7 @@ function goNextStep() {
   // 2026-12-17).
   const b = ((SH.path || {}).blocks || []).find((x) => x.id === n.block);
   if (b && b.locked) {
-    window.SOCConsole.toast(b.reason || "Bloque encadenado", true);
+    window.SOCConsole.toast(b.reason || i18nT("tr.block.chained"), true);
     return;
   }
   openStep(n.kind, n.id, n.block);
@@ -2394,8 +2446,8 @@ function labelNext(btn) {
   // entera recién cuando el toast lo frena.
   const b = ((SH.path || {}).blocks || []).find((x) => x.id === n.block);
   const lock = b && b.locked ? "🔒 " : "";
-  btn.textContent = `${lock}Siguiente: ${n.id} · ${meta.label} ▸`;
-  btn.title = b && b.locked ? (b.reason || "Bloque encadenado") : (n.title || "");
+  btn.textContent = `${lock}${i18nT("tr.next", { id: n.id, label: meta.label })} ▸`;
+  btn.title = b && b.locked ? (b.reason || i18nT("tr.block.chained")) : (n.title || "");
 }
 
 /* ── Paso tipo ficha: lectura de 30 segundos ─────────────────────────── */
@@ -2411,7 +2463,7 @@ function renderCard(r) {
   // `<details>` adentro: mdBlock escapa `<`/`>` (contrato anti-XSS) y
   // bien — el `<details>` lo genera este archivo, del YAML sale texto.
   q("#tr-doc-body").innerHTML = mdBlock(c.body)
-    + (c.more ? '<details class="md-more"><summary>Para saber más</summary>'
+    + (c.more ? '<details class="md-more"><summary>' + i18nT("tr.md.more") + '</summary>'
       + mdBlock(c.more) + "</details>" : "");
 
   const take = q("#tr-doc-takeaway");
@@ -2424,7 +2476,7 @@ function renderCard(r) {
 
   const badge = q("#tr-doc-badge");
   badge.dataset.state = "solved";
-  badge.textContent = (st.reads || 1) > 1 ? `leída ${st.reads} veces` : "leída";
+  badge.textContent = (st.reads || 1) > 1 ? i18nT("tr.doc.read.many", { n: st.reads }) : i18nT("tr.doc.read.one");
 
   labelNext(q("#btn-tr-doc-next"));
 }
@@ -2468,13 +2520,13 @@ function renderDrill(r) {
   const badge = q("#tr-drill-badge");
   if (st.passed) {
     badge.dataset.state = "solved";
-    badge.textContent = `aprobado · ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.pass", { best: st.best, max: st.max });
   } else if (st.attempts) {
     badge.dataset.state = "new";
-    badge.textContent = `${st.attempts} intento(s) · mejor ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.compound", { n: st.attempts, best: st.best, max: st.max });
   } else {
     badge.dataset.state = "new";
-    badge.textContent = "sin responder";
+    badge.textContent = i18nT("tr.badge.unanswered");
   }
 
   q("#tr-d-conf-asks").textContent = r.model.confidence.asks;
@@ -2504,7 +2556,7 @@ function renderScale(host, scale) {
   host.replaceChildren();
   host.hidden = !scale;
   if (!scale) return;
-  for (const [label, key] of [["Alta", "alta"], ["Baja", "baja"]]) {
+  for (const [label, key] of [[i18nT("mon.f.sev.high"), "alta"], [i18nT("mon.f.sev.low"), "baja"]]) {
     const line = node("span");
     line.style.display = "block";
     line.append(node("strong", null, label + ": "),
@@ -2537,7 +2589,7 @@ function ruleBox(host, rules) {
   host.replaceChildren();
   if (!rules || !rules.length) return;
   const d = node("details", "mx-hint tr-help");
-  d.append(node("summary", null, "Dos criterios que se repiten acá"));
+  d.append(node("summary", null, i18nT("tr.help.two")));
   const body = node("div");
   for (const r of rules) {
     const p = node("p", "tr-asks");
@@ -2557,8 +2609,8 @@ function costCounter() {
   const n = q("#tr-d-cost").value.trim().length;
   const req = q("#tr-d-cost-req");
   req.textContent = n >= 20
-    ? `${n} caracteres — alcanza`
-    : `${n}/20 caracteres mínimo`;
+    ? i18nT("tr.chars.ok", { n })
+    : i18nT("tr.chars.min", { n });
   req.dataset.ok = String(n >= 20);
 }
 
@@ -2578,11 +2630,11 @@ async function answerMatrixDrill() {
   // Validación local de lo que el server también valida. No es duplicar la
   // regla: es no gastar un viaje para decir "elegí una opción".
   if (!payload.confidence || !payload.precision) {
-    window.SOCConsole.toast("Estimá las dos dimensiones antes de la acción", true);
+    window.SOCConsole.toast(i18nT("tr.help.estimate"), true);
     return;
   }
   if (!payload.action) {
-    window.SOCConsole.toast("Elegí una acción", true);
+    window.SOCConsole.toast(i18nT("tr.drill.pick"), true);
     return;
   }
 
@@ -2597,16 +2649,16 @@ async function answerMatrixDrill() {
 
 function drillKeyBox(key) {
   const box = node("div", "tr-reveal");
-  box.append(node("p", "tr-reveal-h", "la clave"));
+  box.append(node("p", "tr-reveal-h", i18nT("tr.key")));
 
   const grid = node("div", "tr-key-grid");
   const row = (k, v) => {
     grid.append(node("span", "tr-key-k", k));
     grid.append(node("span", "tr-key-v", v));
   };
-  if (key.confidence) row("confianza", key.confidence);
-  if (key.precision)  row("precisión", key.precision);
-  if (key.action)     row("acción", key.action);
+  if (key.confidence) row(i18nT("tr.key.conf"), key.confidence);
+  if (key.precision)  row(i18nT("tr.key.prec"), key.precision);
+  if (key.action)     row(i18nT("tr.key.act"), key.action);
   box.append(grid);
 
   // D1: el sentido de la escala, repetido donde se compara tu estimación con
@@ -2616,7 +2668,7 @@ function drillKeyBox(key) {
   if (scale) {
     const cut = (s) => String(s || "").split(" Ej.")[0].trim();
     box.append(node("p", "tr-asks",
-      `Recordá: precisión alta = ${cut(scale.alta)} Precisión baja = ${cut(scale.baja)}`));
+    i18nT("tr.scale.remember", { alta: cut(scale.alta), baja: cut(scale.baja) })));
   }
 
   // D14: si la señal solo se resolvía con un modificador, se nombra acá.
@@ -2624,7 +2676,7 @@ function drillKeyBox(key) {
   const mod = (Array.isArray(mods) ? mods : Object.values(mods))
     .find((m) => key.modifier && m.id === key.modifier);
   if (mod) {
-    box.append(node("p", "tr-reveal-h", "el modificador que aplicaba"));
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.modifier")));
     const mw = node("div", "tr-reveal-why");
     mw.innerHTML = mdBlock(`${mod.when}. ${mod.effect || ""}`);
     box.append(mw);
@@ -2633,19 +2685,19 @@ function drillKeyBox(key) {
   // La clave de un drill trae `reasoning` y `teaches` (no `why`): leer
   // ese campo inexistente dejaba la explicación sin mostrar.
   if (key.reasoning) {
-    box.append(node("p", "tr-reveal-h", "por qué, según la clave"));
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.why")));
     const why = node("div", "tr-reveal-why");
     why.innerHTML = mdBlock(key.reasoning);
     box.append(why);
   }
   if (key.error_cost) {
-    box.append(node("p", "tr-reveal-h", "costo del error, según la clave"));
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.cost")));
     const ec = node("div", "tr-reveal-why");
     ec.innerHTML = mdBlock(key.error_cost);
     box.append(ec);
   }
   if (key.teaches) {
-    box.append(node("p", "tr-reveal-h", "la lección"));
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.lesson")));
     const te = node("div", "tr-reveal-why");
     te.innerHTML = mdBlock(key.teaches);
     box.append(te);
@@ -2659,14 +2711,14 @@ function showModifiers() {
   const mods = Array.isArray(j.modifiers) ? j.modifiers
     : Object.values(j.modifiers);
   if (!mods.length) {
-    window.SOCConsole.toast("Esta matriz no tiene modificadores");
+    window.SOCConsole.toast(i18nT("tr.fb.nomods"));
     return;
   }
 
   const fb = q("#tr-drill-feedback");
   const box = node("div", "tr-bridge");
   box.append(node("p", "tr-bridge-h",
-    "modificadores — cuándo la matriz no alcanza"));
+    i18nT("tr.fb.mods")));
   for (const m of mods) {
     const item = node("div", "tr-mod");
     item.append(node("p", "tr-mod-when", m.when || m.id || ""));
@@ -2700,7 +2752,7 @@ function renderEscalation(r) {
 
   pickRow(q("#tr-e-dec"), ["si", "no"],
     null,
-    (v) => (v === "si" ? "Sí, escalo" : "No, lo cierro yo"));
+    (v) => (v === "si" ? i18nT("tr.esc.yes") : i18nT("tr.esc.no")));
 
   const host = q("#tr-e-trig");
   host.replaceChildren();
@@ -2729,7 +2781,7 @@ async function answerEscalation() {
   if (!j || j.kind !== "escalation") return;
 
   const dec = q("#tr-e-dec").dataset.value;
-  if (!dec) { window.SOCConsole.toast("¿Escalás o no? Falta la decisión", true); return; }
+  if (!dec) { window.SOCConsole.toast(i18nT("tr.valid.decision"), true); return; }
 
   const triggers = qq("#tr-e-trig .tr-trig")
     .filter((b) => b.getAttribute("aria-pressed") === "true")
@@ -2748,11 +2800,11 @@ async function answerEscalation() {
 
 function escKeyBox(key) {
   const box = node("div", "tr-reveal");
-  box.append(node("p", "tr-reveal-h", "la clave"));
+  box.append(node("p", "tr-reveal-h", i18nT("tr.key")));
 
   const grid = node("div", "tr-key-grid");
-  grid.append(node("span", "tr-key-k", "escalar"));
-  grid.append(node("span", "tr-key-v", key.escalate ? "sí" : "no"));
+  grid.append(node("span", "tr-key-k", i18nT("tr.key.escalate")));
+  grid.append(node("span", "tr-key-v", key.escalate ? i18nT("tr.key.yes") : i18nT("tr.key.no")));
   if (key.triggers && key.triggers.length) {
     // El texto del disparador, no su id interno (`privileged_credentials`).
     const all = (SH.judge && SH.judge.triggers) || [];
@@ -2760,7 +2812,7 @@ function escKeyBox(key) {
       const f = all.find((t) => t.id === id);
       return f ? f.text : id;
     };
-    grid.append(node("span", "tr-key-k", "disparadores"));
+    grid.append(node("span", "tr-key-k", i18nT("tr.key.triggers")));
     grid.append(node("span", "tr-key-v", key.triggers.map(textOf).join(", ")));
   }
   box.append(grid);
@@ -2768,13 +2820,13 @@ function escKeyBox(key) {
   // La clave trae `reasoning` y `teaches` (no `why`): el escalado es el
   // ejercicio que mejor explica, y leer un `why` que no existe no mostraba nada.
   if (key.reasoning) {
-    box.append(node("p", "tr-reveal-h", "por qué, según la clave"));
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.why")));
     const why = node("div", "tr-reveal-why");
     why.innerHTML = mdBlock(key.reasoning);
     box.append(why);
   }
   if (key.teaches) {
-    box.append(node("p", "tr-reveal-h", "la lección"));
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.lesson")));
     const te = node("div", "tr-reveal-why");
     te.innerHTML = mdBlock(key.teaches);
     box.append(te);
@@ -2806,13 +2858,13 @@ function renderSimulation(r) {
   const badge = q("#tr-sim-badge");
   if (st.passed) {
     badge.dataset.state = "solved";
-    badge.textContent = `aprobado · ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.pass", { best: st.best, max: st.max });
   } else if (st.attempts) {
     badge.dataset.state = "new";
-    badge.textContent = `${st.attempts} intento(s) · mejor ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.compound", { n: st.attempts, best: st.best, max: st.max });
   } else {
     badge.dataset.state = "new";
-    badge.textContent = "sin responder";
+    badge.textContent = i18nT("tr.badge.unanswered");
   }
 
   SIM_BOARD = { options: s.options.slice(), slots: [null, null, null, null] };
@@ -2933,7 +2985,7 @@ async function answerSimulation() {
   const j = SH.judge;
   if (!j || j.kind !== "simulation") return;
   if (!SIM_BOARD.slots.every(Boolean)) {
-    window.SOCConsole.toast("Completá los 4 pasos antes de evaluar", true);
+    window.SOCConsole.toast(i18nT("tr.valid.steps"), true);
     return;
   }
 
@@ -2960,14 +3012,14 @@ function simKeyBox(key) {
       const found = opts.find((o) => o.id === id);
       return found ? found.label : id;
     };
-    box.append(node("p", "tr-reveal-h", "los pasos que importaban"));
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.steps")));
     const ul = node("ul", "md-list");
     for (const id of key.relevant) ul.append(node("li", null, labelOf(id)));
     box.append(ul);
 
     // S1: qué pares del orden contaban (el resto de las posiciones no).
     if (key.required_before && key.required_before.length) {
-      box.append(node("p", "tr-reveal-h", "los pares de orden que contaban"));
+      box.append(node("p", "tr-reveal-h", i18nT("tr.fb.pairs")));
       const pairs = node("ul", "md-list");
       for (const [a, b] of key.required_before) {
         pairs.append(node("li", null, `${labelOf(a)}  →  ${labelOf(b)}`));
@@ -2982,8 +3034,8 @@ function simKeyBox(key) {
   if (key.why_not) {
     const opts = (SH.judge && SH.judge.options) || [];
     const chosen = new Set(SIM_BOARD.slots.filter(Boolean));
-    const KIND = { irrelevant: "irrelevante", late: "tardía", bad: "mala" };
-    box.append(node("p", "tr-reveal-h", "por qué no las otras opciones"));
+    const KIND = { irrelevant: i18nT("tr.fb.irrelevant"), late: i18nT("tr.fb.late"), bad: i18nT("tr.fb.bad") };
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.whynot")));
     const wl = node("ul", "md-list");
     for (const o of opts) {
       const w = key.why_not[o.id];
@@ -2991,20 +3043,20 @@ function simKeyBox(key) {
       const li = node("li");
       li.append(node("strong", null, o.label),
                 document.createTextNode(
-                  ` — ${KIND[w.kind] || w.kind}${chosen.has(o.id) ? ", la elegiste" : ""}. `
+                  ` — ${KIND[w.kind] || w.kind}${chosen.has(o.id) ? i18nT("tr.fb.chosen") : ""}. `
                   + String(w.text || "").trim()));
       wl.append(li);
     }
     box.append(wl);
   }
 
-  box.append(node("p", "tr-reveal-h", "razonamiento de referencia"));
+  box.append(node("p", "tr-reveal-h", i18nT("tr.fb.reasoning")));
   const why = node("div", "tr-reveal-why");
   why.innerHTML = mdBlock(key.reasoning || "");
   box.append(why);
 
   if (key.error_cost) {
-    box.append(node("p", "tr-reveal-h", "costo del error"));
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.costshort")));
     const ec = node("div", "tr-reveal-why");
     ec.innerHTML = mdBlock(key.error_cost);
     box.append(ec);
@@ -3107,13 +3159,13 @@ function renderRule(r) {
   const badge = q("#tr-rule-badge");
   if (st.passed) {
     badge.dataset.state = "solved";
-    badge.textContent = `medida · ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.measured", { best: st.best, max: st.max });
   } else if (st.attempts) {
     badge.dataset.state = "new";
-    badge.textContent = `${st.attempts} medición(es) · mejor ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.measures", { n: st.attempts, best: st.best, max: st.max });
   } else {
     badge.dataset.state = "new";
-    badge.textContent = "sin medir";
+    badge.textContent = i18nT("tr.badge.none");
   }
 
   // El andamiaje sólo se ofrece si existe: los `decision` no tienen
@@ -3134,19 +3186,19 @@ async function measureStepRule() {
 
   const text = q("#tr-rule-text").value;
   if (!text.trim()) {
-    window.SOCConsole.toast("Escribí la regla antes de medirla.", true);
+    window.SOCConsole.toast(i18nT("tr.rule.first"), true);
     return;
   }
 
   const btn = q("#btn-tr-rule-measure");
   btn.disabled = true;
-  btn.textContent = "Midiendo…";
+  btn.textContent = i18nT("console.rule.measuring");
 
   const r = await api("/api/training/rule",
                       { id: j.id, rule: text, stack: SH.stack });
 
   btn.disabled = false;
-  btn.textContent = "Medir (ejecución doble)";
+  btn.textContent = i18nT("console.rule.measure");
 
   const host = q("#tr-rule-feedback");
   host.replaceChildren();
@@ -3155,7 +3207,7 @@ async function measureStepRule() {
     // `kind: sigma`: error de formato del compilador. El mensaje ya
     // nombra el problema y hasta sugiere la alternativa.
     const box = node("div", "tr-bridge");
-    box.append(node("p", "tr-bridge-h", "no compila"));
+    box.append(node("p", "tr-bridge-h", i18nT("tr.bridge.nocompile")));
     const err = node("div", "tr-bridge-why");
     err.innerHTML = mdBlock(r.error);
     box.append(err);
@@ -3166,19 +3218,18 @@ async function measureStepRule() {
   const res = r.result || {};
   const ok = !!res.passed;
   host.append(verdict(ok, ok
-    ? `${res.tp} TP · ${res.fp} FP — cumple el límite de ${res.fp_limit}.`
+    ? i18nT("tr.verdict.ok", { tp: res.tp, fp: res.fp, limit: res.fp_limit })
     : res.tp === 0
-      ? "0 TP: la regla no detecta el ataque."
-      : `${res.tp} TP, pero ${res.fp} FP superan el límite de `
-        + `${res.fp_limit}.`));
+      ? i18nT("tr.verdict.tp0")
+      : i18nT("tr.verdict.over", { tp: res.tp, fp: res.fp, limit: res.fp_limit })));
 
   // Panel TP/FP lado a lado: es el requisito de §15.3, y el mismo
   // lenguaje visual que la pestaña Regla del modo análisis.
   const pair = node("div", "tr-tpfp");
   for (const [label, value, hint, cls] of [
-    ["Verdaderos positivos", res.tp, "dataset del ataque",
+    [i18nT("console.rule.tp"), res.tp, i18nT("tr.tp.hint"),
      res.tp > 0 ? "good" : "bad"],
-    ["Falsos positivos", res.fp, `corpus benigno · límite ${res.fp_limit}`,
+    [i18nT("console.rule.fp"), res.fp, i18nT("tr.fp.hint", { n: res.fp_limit }),
      res.fp <= res.fp_limit ? "good" : "bad"],
   ]) {
     const card = node("div", "tr-tpfp-card " + cls);
@@ -3196,7 +3247,7 @@ async function measureStepRule() {
   // El porqué sólo viaja si la regla pasó (el server no lo manda si no):
   // explica la solución, y no hay otro escalón que la pista y la plantilla.
   if (r.teach) {
-    host.append(teachBox(r.teach, "por qué esta condición y no otra"));
+    host.append(teachBox(r.teach, i18nT("tr.fb.condition")));
   }
 
   updateJudgeBadge(q("#tr-rule-badge"), r);
@@ -3209,10 +3260,10 @@ async function measureStepRule() {
  * Devuelve los nodos para que cada llamada los agregue a SU panel. */
 function fpSourcesNodes(res) {
   if (!(res.fp > 0 && (res.fp_sources || []).length)) return [];
-  const out = [node("div", "tr-side-h", "De dónde vienen los FP")];
+  const out = [node("div", "tr-side-h", i18nT("console.rule.fpwhere"))];
   const t = node("table", "fp-table");
   const tr = node("tr");
-  for (const c of ["n", "proceso padre", "línea de comandos"]) {
+  for (const c of ["n", i18nT("console.rule.fp.f.parent"), i18nT("console.rule.fp.f.cmd")]) {
     tr.append(node("th", null, c));
   }
   const head = node("thead");
@@ -3281,13 +3332,13 @@ function renderDecision(r) {
   const badge = q("#tr-dec-badge");
   if (st.passed) {
     badge.dataset.state = "solved";
-    badge.textContent = `aprobado · ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.pass", { best: st.best, max: st.max });
   } else if (st.attempts) {
     badge.dataset.state = "new";
-    badge.textContent = `${st.attempts} intento(s) · mejor ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.compound", { n: st.attempts, best: st.best, max: st.max });
   } else {
     badge.dataset.state = "new";
-    badge.textContent = "sin responder";
+    badge.textContent = i18nT("tr.badge.unanswered");
   }
 
   q("#tr-dec-why").value = "";
@@ -3303,8 +3354,8 @@ function decCounter() {
   const n = q("#tr-dec-why").value.trim().length;
   const req = q("#tr-dec-why-req");
   req.textContent = n >= 20
-    ? `${n} caracteres — alcanza`
-    : `${n}/20 caracteres mínimo`;
+    ? i18nT("tr.chars.ok", { n })
+    : i18nT("tr.chars.min", { n });
   req.dataset.ok = String(n >= 20);
 }
 
@@ -3319,11 +3370,11 @@ async function answerStepDecision() {
   };
 
   if (!payload.action) {
-    window.SOCConsole.toast("Elegí un control", true);
+    window.SOCConsole.toast(i18nT("tr.valid.control"), true);
     return;
   }
   if (payload.justification.trim().length < 20) {
-    window.SOCConsole.toast("Justificá la elección: mínimo 20 caracteres",
+    window.SOCConsole.toast(i18nT("tr.valid.why"),
                             true);
     return;
   }
@@ -3334,7 +3385,7 @@ async function answerStepDecision() {
   renderJudgeResult(q("#tr-dec-feedback"), r, decisionKeyBox);
   if (r.teach) {
     q("#tr-dec-feedback").append(
-      teachBox(r.teach, "por qué este control y no otro"));
+      teachBox(r.teach, i18nT("tr.fb.control")));
   }
   updateJudgeBadge(q("#tr-dec-badge"), r);
   labelNext(q("#btn-tr-dec-next"));
@@ -3346,11 +3397,11 @@ async function answerStepDecision() {
  * post-respuesta, igual que `drillKeyBox`. */
 function decisionKeyBox(key) {
   const box = node("div", "tr-reveal");
-  box.append(node("p", "tr-reveal-h", "la clave"));
-  box.append(node("p", "tr-note", `acción: ${key.action}`));
+  box.append(node("p", "tr-reveal-h", i18nT("tr.key")));
+  box.append(node("p", "tr-note", `${i18nT("tr.key.action")} ${key.action}`));
   if ((key.keywords || []).length) {
     box.append(node("p", "tr-reveal-h",
-      "grupos que la justificación tenía que tocar"));
+      i18nT("tr.fb.groups")));
     for (const grupo of key.keywords) {
       box.append(node("p", "tr-note",
         Array.isArray(grupo) ? grupo.join(" · ") : String(grupo)));
@@ -3366,13 +3417,12 @@ function renderJudgeResult(host, r, keyBox) {
 
   host.append(verdict(now,
     `${r.score}/${r.max} — ` + (now
-      ? "aprobado este intento."
-      : `por debajo del umbral (${Math.ceil(r.max * 0.6)}/${r.max}).`)));
+      ? i18nT("tr.fb.pass")
+      : i18nT("tr.fb.below", { n: Math.ceil(r.max * 0.6), m: r.max }))));
 
   if (!now && st.passed) {
     host.append(node("p", "tr-note",
-      `Este intento no alcanzó, pero el paso sigue aprobado por tu mejor `
-      + `intento (${st.best}/${st.max}). Se guarda el mejor, no el último.`));
+      i18nT("tr.fb.best", { best: st.best, max: st.max })));
   }
 
   if (r.notes && r.notes.length) {
@@ -3396,13 +3446,13 @@ function updateJudgeBadge(badge, r) {
   const st = r.state || {};
   if (st.passed) {
     badge.dataset.state = "solved";
-    badge.textContent = `aprobado · ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.pass", { best: st.best, max: st.max });
   } else if (st.attempts) {
     badge.dataset.state = "new";
-    badge.textContent = `${st.attempts} intento(s) · mejor ${st.best}/${st.max}`;
+    badge.textContent = i18nT("tr.badge.compound", { n: st.attempts, best: st.best, max: st.max });
   } else {
     badge.dataset.state = "new";
-    badge.textContent = "sin responder";
+    badge.textContent = i18nT("tr.badge.unanswered");
   }
 }
 
@@ -3459,13 +3509,13 @@ async function openExercise(id, scaffold, blockId, quiet) {
  * sesión anterior muestra `enseña:`, como corresponde. */
 function headerSlotText(ex, st) {
   const answered = !!(st && (st.solved || st.revealed));
-  if (!answered && ex.requires) return "requiere: " + ex.requires;
+  if (!answered && ex.requires) return i18nT("tr.requires") + " " + ex.requires;
   // `summary` es un resumen escrito a mano, corto y sin respuesta: el
   // slot lo pinta entero (y, si no entra en la fila, CSS lo baja a su
   // propia línea — ver .tr-teaches[data-summary]). Sin él, la 1ª oración
   // de `teaches` — que en los T0 mide 48-125 chars y se cortaba.
   const s = ex.summary || firstSentence(ex.teaches);
-  return s ? "enseña: " + s : "";
+  return s ? i18nT("tr.teaches") + " " + s : "";
 }
 
 /* Primera ORACIÓN del `teaches`, no su primera línea física.
@@ -3511,13 +3561,14 @@ function renderExercise() {
   // como tal — pero ya no es lo que se navega.
   const kindTag = q("#tr-kind");
   kindTag.textContent = ex.level
-    ? `ejercicio · ${ex.level}`
-    : (ex.kind === "choice" ? "ejercicio · opción múltiple" : "ejercicio");
+  kindTag.textContent = ex.level
+    ? i18nT("tr.kind.tag", { level: ex.level })
+    : (ex.kind === "choice" ? i18nT("tr.kind.tag.mc") : i18nT("tr.kind.exercise"));
 
   const badge = q("#tr-badge");
-  if (st.solved)        { badge.dataset.state = "solved";   badge.textContent = "resuelto"; }
-  else if (st.revealed) { badge.dataset.state = "revealed"; badge.textContent = "respuesta vista"; }
-  else                  { badge.dataset.state = "new";      badge.textContent = st.attempts ? `${st.attempts} intento(s)` : "sin resolver"; }
+  if (st.solved)        { badge.dataset.state = "solved";   badge.textContent = i18nT("tr.badge.solved"); }
+  else if (st.revealed) { badge.dataset.state = "revealed"; badge.textContent = i18nT("tr.badge.revealed"); }
+  else                  { badge.dataset.state = "new";      badge.textContent = st.attempts ? i18nT("tr.badge.attempts", { n: st.attempts }) : i18nT("tr.badge.unsolved"); }
 
   q("#tr-task").innerHTML = mdLite(ex.task || ex.question || "");
   q("#tr-feedback").replaceChildren();
@@ -3529,7 +3580,7 @@ function renderExercise() {
   expect.replaceChildren();
   if (ex.expect && ex.expect.length) {
     expect.hidden = false;
-    expect.append(node("span", "tr-expect-k", "se espera"));
+    expect.append(node("span", "tr-expect-k", i18nT("tr.expect")));
     for (const e of ex.expect) expect.append(node("span", "tr-expect-v", e));
   } else {
     expect.hidden = true;
@@ -3550,8 +3601,8 @@ function renderExercise() {
   ta.value = ex.template || "";
   ta.placeholder = ex.hint
     ? ex.hint
-    : (ex.scaffold === "S0" ? "Sin ayuda: escribí la query entera."
-                            : "Escribí tu query acá");
+    : (ex.scaffold === "S0" ? i18nT("tr.scaffold.nohelp")
+                            : i18nT("tr.ph.query"));
 
   // Los botones de ayuda solo aparecen si el ejercicio tiene esa ayuda.
   const av = ex.available || {};
@@ -3593,19 +3644,19 @@ async function answerChoice(index) {
   // "enseña:" si era un T0, que no tiene `requires`).
   q("#tr-teaches").textContent = headerSlotText(ex, ex.state);
   renderChoices(r.result);
-  q("#tr-badge").textContent = r.state.solved ? "resuelto" : `${r.state.attempts} intento(s)`;
+  q("#tr-badge").textContent = r.state.solved ? i18nT("tr.badge.solved") : i18nT("tr.badge.attempts", { n: r.state.attempts });
   q("#tr-badge").dataset.state = r.state.solved ? "solved" : "new";
 
   const fb = q("#tr-feedback");
   fb.replaceChildren();
   fb.append(verdict(r.result.ok,
-    r.result.ok ? "Correcto." : "No es esa. La correcta quedó marcada."));
+    r.result.ok ? i18nT("tr.answer.correct") : i18nT("tr.answer.wrong")));
 
   // La explicación va SIEMPRE, acertando o no: el T0-2 (DNS) enseña algo
   // que no se deduce de haber elegido bien.
   if (r.result.explain) {
     const why = node("div", "tr-reveal");
-    why.append(node("p", "tr-reveal-h", "por qué"));
+    why.append(node("p", "tr-reveal-h", i18nT("tr.reveal.why")));
     const body = node("div", "tr-reveal-why");
     body.innerHTML = mdLite(r.result.explain);
     why.append(body);
@@ -3633,24 +3684,24 @@ async function runExercise() {
   fb.replaceChildren();
 
   if (res.ok) {
-    fb.append(verdict(true, `Correcto — ${res.count} fila(s), ${res.columns.length} columna(s).`));
+    fb.append(verdict(true, i18nT("tr.answer.rows", { count: res.count, cols: res.columns.length })));
     fb.append(resultTable(res));
   } else if (res.stage === "checked") {
-    fb.append(verdict(false, "La query corrió, pero el resultado no es el pedido."));
+    fb.append(verdict(false, i18nT("tr.answer.notrequested")));
     const ul = node("ul", "tr-problems");
     for (const p of res.problems) ul.append(node("li", null, p));
     fb.append(ul, resultTable(res));
   } else {
     fb.append(verdict(false, res.stage === "hole"
-      ? "Todavía hay huecos en la plantilla."
-      : "El motor rechazó la query."));
+      ? i18nT("tr.answer.gaps")
+      : i18nT("tr.answer.rejected")));
     fb.append(node("div", "tr-msg", res.message));
     if (res.bridge) fb.append(bridgeBox(res.bridge));
   }
 
   // El badge refleja el estado nuevo sin recargar el ejercicio entero.
   const badge = q("#tr-badge");
-  if (ex.state.solved) { badge.dataset.state = "solved"; badge.textContent = "resuelto"; }
+  if (ex.state.solved) { badge.dataset.state = "solved"; badge.textContent = i18nT("tr.badge.solved"); }
   else { badge.dataset.state = "new"; badge.textContent = `${ex.state.attempts} intento(s)`; }
 
   afterAnswer(r);
@@ -3678,7 +3729,7 @@ function verdict(ok, text) {
 function resultTable(res) {
   const wrap = node("div", "tr-table-wrap");
   if (!res.columns || !res.columns.length || !res.rows || !res.rows.length) {
-    wrap.append(node("div", "tr-table-meta", "La query no devolvió filas."));
+    wrap.append(node("div", "tr-table-meta", i18nT("tr.answer.norows")));
     return wrap;
   }
 
@@ -3702,13 +3753,13 @@ function resultTable(res) {
 
   const shown = Math.min(res.rows.length, 20);
   wrap.append(node("div", "tr-table-meta",
-    `${shown} de ${res.count} fila(s)` + (res.truncated ? " (truncado)" : "")));
+    i18nT("tr.rows", { shown: shown, count: res.count }) + (res.truncated ? " " + i18nT("tr.truncated") : "")));
   return wrap;
 }
 
 function bridgeBox(bridge) {
   const box = node("div", "tr-bridge");
-  box.append(node("p", "tr-bridge-h", "qué practicar"));
+  box.append(node("p", "tr-bridge-h", i18nT("tr.bridge.h")));
   const why = node("p", "tr-bridge-why");
   why.innerHTML = mdLite(bridge.why || "");
   box.append(why);
@@ -3741,24 +3792,24 @@ async function askHint(level) {
     const cur = ta.value.trim();
     if (!cur || /_{2,}/.test(cur)) {
       ta.value = r.template;
-      window.SOCConsole.toast("Plantilla cargada — reemplazá los ______");
+      window.SOCConsole.toast(i18nT("tr.template.loaded"));
     } else {
-      window.SOCConsole.toast("Ya escribiste algo; la plantilla está abajo");
+      window.SOCConsole.toast(i18nT("tr.template.something"));
       const fb = q("#tr-feedback");
       const box = node("div", "tr-reveal");
-      box.append(node("p", "tr-reveal-h", "plantilla S2"));
+      box.append(node("p", "tr-reveal-h", i18nT("tr.s2.header")));
       const pre = node("pre", null, r.template);
       box.append(pre);
       fb.replaceChildren(box);
     }
-    q("#tr-scaffold-tag").textContent = "S2 — Plantilla con huecos para completar.";
+    q("#tr-scaffold-tag").textContent = i18nT("tr.s2.tag");
     return;
   }
 
   if (r.scaffold === "S1") {
     const fb = q("#tr-feedback");
     const box = node("div", "tr-bridge");
-    box.append(node("p", "tr-bridge-h", "pista"));
+    box.append(node("p", "tr-bridge-h", i18nT("tr.bridge.hint")));
     const p = node("p", "tr-bridge-why");
     p.innerHTML = mdLite(r.hint);
     box.append(p);
@@ -3779,7 +3830,7 @@ async function revealAnswer() {
   fb.replaceChildren();
 
   const box = node("div", "tr-reveal");
-  box.append(node("p", "tr-reveal-h", "la respuesta"));
+  box.append(node("p", "tr-reveal-h", i18nT("tr.reveal.answer")));
 
   if (rv.query) {
     box.append(node("pre", null, rv.query));
@@ -3800,7 +3851,7 @@ async function revealAnswer() {
   fb.append(box);
 
   const badge = q("#tr-badge");
-  if (!ex.state.solved) { badge.dataset.state = "revealed"; badge.textContent = "respuesta vista"; }
+  if (!ex.state.solved) { badge.dataset.state = "revealed"; badge.textContent = i18nT("tr.badge.revealed"); }
   loadPath(true);
 }
 
@@ -3832,7 +3883,7 @@ function wireTraining() {
     if (t.resume) { openStep(t.resume.kind, t.resume.id, t.resume.block); return; }
     const first = t.blocks.find((b) => !b.pending && b.items.length);
     if (first) openStep(first.items[0].kind, first.items[0].id, first.id);
-    else window.SOCConsole.toast("El camino construido está completo.");
+    else window.SOCConsole.toast(i18nT("tr.path.complete"));
   };
   q("#btn-tr-resume").addEventListener("click", resume);
   q("#btn-tr-resume-top").addEventListener("click", resume);
@@ -3847,6 +3898,7 @@ function wireTraining() {
     q(id).addEventListener("click", goNextStep);
   }
 
+  // "console.matrix.submit.hint" vive en el markup (data-i18n en index.html).
   q("#tr-drill-form").addEventListener("submit", (ev) => {
     ev.preventDefault();
     answerMatrixDrill();
@@ -3920,7 +3972,7 @@ async function openReference() {
       api("/api/training/fields", {}),
     ]);
     if (!r.ok) {
-      window.SOCConsole.toast(r.error || "No se pudo cargar la referencia", true);
+      window.SOCConsole.toast(r.error || i18nT("ref.load.fail"), true);
       return;
     }
     SH.ref = r.reference;
@@ -4215,7 +4267,7 @@ function buildEventsSection(events, onBackToPicker, hooks) {
   function renderDetailContent(ev) {
     const back = node("button", "ref-detail-back small ghost");
     back.type = "button";
-    back.textContent = `← Volver a los ${events.length} Event IDs`;
+    back.textContent = i18nT("ref.back.events", { n: events.length });
     back.addEventListener("click", () => { if (REF_EVENTS.back) REF_EVENTS.back(); });
 
     const card = node("article", "ref-ev");
@@ -4246,7 +4298,7 @@ function buildEventsSection(events, onBackToPicker, hooks) {
 
     if (ev.trap) {
       const trap = node("div", "ref-trap");
-      trap.append(node("span", "ref-trap-k", "la trampa"));
+      trap.append(node("span", "ref-trap-k", i18nT("ref.trap")));
       const t = node("div", "ref-trap-v");
       t.innerHTML = mdBlock(ev.trap);
       trap.append(t);
@@ -4259,7 +4311,7 @@ function buildEventsSection(events, onBackToPicker, hooks) {
     if (ev.how_to_enable) {
       const h = ev.how_to_enable;
       const box = node("div", "ref-enable");
-      box.append(node("span", "ref-trap-k", "cómo habilitarlo"));
+      box.append(node("span", "ref-trap-k", i18nT("ref.enable")));
       const cmds = node("div", "ref-fields");
       if (h.check) {
         const row = node("div", "ref-field");
@@ -4378,7 +4430,7 @@ function buildLinuxSection(logs, onBackToPicker) {
   function renderDetailContent(l) {
     const back = node("button", "ref-detail-back small ghost");
     back.type = "button";
-    back.textContent = `← Volver a los ${logs.length} logs`;
+    back.textContent = i18nT("ref.back.logs", { n: logs.length });
     back.addEventListener("click", () => { if (REF_EVENTS.back) REF_EVENTS.back(); });
 
     const card = node("article", "ref-ev");
@@ -4522,11 +4574,11 @@ function buildCarousel(items, title) {
 
   const prevBtn = node("button", "ref-carousel-arrow ref-carousel-arrow-prev", "‹");
   prevBtn.type = "button";
-  prevBtn.setAttribute("aria-label", "Anterior");
+  prevBtn.setAttribute("aria-label", i18nT("ref.prev.aria"));
 
   const nextBtn = node("button", "ref-carousel-arrow ref-carousel-arrow-next", "›");
   nextBtn.type = "button";
-  nextBtn.setAttribute("aria-label", "Siguiente");
+  nextBtn.setAttribute("aria-label", i18nT("ref.next.aria"));
 
   const track = node("div", "ref-carousel-track");
 
@@ -4626,7 +4678,7 @@ function buildCarousel(items, title) {
   const foot = node("div", "ref-carousel-foot");
   foot.append(counter, dots);
   const kbd = node("div", "ref-carousel-kbd",
-    "← → para rotar · Enter para entrar · Esc para cerrar");
+    i18nT("ref.kbd"));
 
   wrap.append(rail, foot, kbd);
   render();
@@ -4846,7 +4898,7 @@ function renderReference() {
       el.append(node("span", last ? "ref-crumb-here" : "ref-crumb-root", p));
     });
   }
-  setCrumb(["Referencias"]);
+  setCrumb([i18nT("ref.title")]);
 
   const body = q("#ref-body");
   body.replaceChildren();
@@ -4893,13 +4945,13 @@ function renderReference() {
 
   function showLevel1() {
     REF_EVENTS.back = null;
-    setCrumb(["Referencias"]);
+    setCrumb([i18nT("ref.title")]);
     switchView(activeTop, l1Node, () => l1.focus());
     activeTop = l1Node;
   }
   function goTop(view, focusFn, crumb) {
     REF_EVENTS.back = showLevel1;
-    setCrumb(crumb || ["Referencias"]);
+    setCrumb(crumb || [i18nT("ref.title")]);
     switchView(activeTop, view, focusFn);
     activeTop = view;
   }
@@ -4918,7 +4970,7 @@ function renderReference() {
   if (hasWindows) {
     windowsView = node("div", "ref-os-view");
     windowsView.hidden = true;
-    const topBack = node("button", "ref-detail-back small ghost", "← Referencias");
+    const topBack = node("button", "ref-detail-back small ghost", i18nT("ref.back"));
     topBack.type = "button";
     topBack.addEventListener("click", showLevel1);
     windowsView.append(topBack, winArea);
@@ -4937,8 +4989,8 @@ function renderReference() {
     intro.innerHTML = mdBlock(ref.intro);
     panel.append(intro);
     panel.append(buildEventsSection(ref.events, showLevel1, {
-      onGrid: () => setCrumb(["Referencias", "Windows"]),
-      onDetail: () => setCrumb(["Referencias", "Windows", "Event IDs"]),
+      onGrid: () => setCrumb([i18nT("ref.title"), "Windows"]),
+      onDetail: () => setCrumb([i18nT("ref.title"), "Windows", "Event IDs"]),
     }));
     winArea.append(panel);
 
@@ -4956,7 +5008,7 @@ function renderReference() {
   if (hasLinux) {
     const linuxView = node("div", "ref-os-view");
     linuxView.hidden = true;
-    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    const back = node("button", "ref-detail-back small ghost", i18nT("ref.back"));
     back.type = "button";
     back.addEventListener("click", showLevel1);
     linuxView.append(back);
@@ -4974,9 +5026,9 @@ function renderReference() {
     l1Items.push({
       img: "img/os-linux.png",
       label: distroLabel,
-      desc: "Logs de autenticación de Ubuntu — grep por patrón, sin Event IDs.",
+      desc: i18nT("ref.desc.linux"),
       onSelect: () => goTop(linuxView, () => focusFirstIn(linuxView),
-                            ["Referencias", "Linux"]),
+                            [i18nT("ref.title"), "Linux"]),
     });
   }
 
@@ -5076,7 +5128,7 @@ function renderReference() {
 
     const atomicsView = node("div", "ref-os-view");
     atomicsView.hidden = true;
-    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    const back = node("button", "ref-detail-back small ghost", i18nT("ref.back"));
     back.type = "button";
     back.addEventListener("click", showLevel1);
     atomicsView.append(back, ax);
@@ -5086,9 +5138,9 @@ function renderReference() {
       img: "img/ref-atomic.png",
       label: atomics.title || "Atomic Red Team",
       labelInImage: true,
-      desc: "De la técnica al comando real, con su trampa y su fuente.",
+      desc: i18nT("ref.desc.atomic"),
       onSelect: () => goTop(atomicsView, () => focusFirstIn(atomicsView),
-                            ["Referencias", "Atomic Red Team"]),
+                            [i18nT("ref.title"), "Atomic Red Team"]),
     });
   }
 
@@ -5168,7 +5220,7 @@ function renderReference() {
 
     const telemetryView = node("div", "ref-os-view");
     telemetryView.hidden = true;
-    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    const back = node("button", "ref-detail-back small ghost", i18nT("ref.back"));
     back.type = "button";
     back.addEventListener("click", showLevel1);
     telemetryView.append(back, tx);
@@ -5178,9 +5230,9 @@ function renderReference() {
       img: "img/ref-telemetry.png",
       label: telemetry.title || "Arquitectura de telemetría",
       labelInImage: true,
-      desc: "De dónde sale cada log, y por qué suele faltar.",
+      desc: i18nT("ref.desc.telemetry"),
       onSelect: () => goTop(telemetryView, () => focusFirstIn(telemetryView),
-                            ["Referencias", "Telemetría"]),
+                            [i18nT("ref.title"), "Telemetría"]),
     });
   }
 
@@ -5265,7 +5317,7 @@ function renderReference() {
 
     const forensicsView = node("div", "ref-os-view");
     forensicsView.hidden = true;
-    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    const back = node("button", "ref-detail-back small ghost", i18nT("ref.back"));
     back.type = "button";
     back.addEventListener("click", showLevel1);
     forensicsView.append(back, fx);
@@ -5275,9 +5327,9 @@ function renderReference() {
       img: "img/ref-forensics.png",
       label: forensics.title || "Triage forense",
       labelInImage: true,
-      desc: "Cuando el log no alcanza: recoger y priorizar con Velociraptor.",
+      desc: i18nT("ref.desc.forensic"),
       onSelect: () => goTop(forensicsView, () => focusFirstIn(forensicsView),
-                            ["Referencias", "Triage forense"]),
+                            [i18nT("ref.title"), "Triage forense"]),
     });
   }
 
@@ -5497,7 +5549,7 @@ function renderReference() {
     // nada (hallazgo propio, 2026-11-10, mientras verificaba el carrusel).
     if (ref.further_reading && ref.further_reading.length) {
       const more = node("div", "ref-more");
-      more.append(node("h3", null, "Para seguir leyendo"));
+      more.append(node("h3", null, i18nT("ref.more")));
       for (const l of ref.further_reading) {
         const row = node("div", "ref-more-row");
         const a = node("a", "ref-more-l", l.label);
@@ -5521,9 +5573,9 @@ function renderReference() {
     l1Items.unshift({
       img: "img/os-windows.png",
       label: "Windows",
-      desc: "Event IDs, Sysmon y PowerShell — la telemetría que vas a consultar todos los días.",
+      desc: i18nT("ref.desc.windows"),
       onSelect: () => goTop(windowsView, () => winTabs.focus(),
-                            ["Referencias", "Windows"]),
+                            [i18nT("ref.title"), "Windows"]),
     });
   }
 
@@ -5535,7 +5587,7 @@ function renderReference() {
   if (fieldsDoc && fieldsDoc.tables && fieldsDoc.tables.length) {
     const fieldsView = node("div", "ref-os-view");
     fieldsView.hidden = true;
-    const back = node("button", "ref-detail-back small ghost", "← Referencias");
+    const back = node("button", "ref-detail-back small ghost", i18nT("ref.back"));
     back.type = "button";
     back.addEventListener("click", showLevel1);
     fieldsView.append(back);
@@ -5545,16 +5597,16 @@ function renderReference() {
     l1Items.splice(1, 0, {
       img: "img/ref-fields.svg",
       label: "Campos del lab",
-      desc: "Qué columna tiene cada tabla, en KQL y SPL.",
+      desc: i18nT("ref.desc.fields"),
       onSelect: () => goTop(fieldsView, () => focusFirstIn(fieldsView),
-                            ["Referencias", "Campos del lab"]),
+                            [i18nT("ref.title"), "Campos del lab"]),
     });
   }
 
   // El carrusel de nivel 1 se arma AL FINAL (con `l1Items` ya completo,
   // incluida la tarjeta de Windows recién agregada arriba) y se antepone
   // al resto del contenido del overlay — es lo primero que se ve.
-  const l1 = buildCarousel(l1Items, "Referencias");
+  const l1 = buildCarousel(l1Items, i18nT("ref.title"));
   const l1Node = l1.el;
   body.prepend(l1Node);
   activeTop = l1Node;
@@ -5665,10 +5717,10 @@ function acCountHtml() {
   // transmitía avance. El porcentaje sale de los MISMOS números que ya
   // calculaba academiaCounts — acá sólo se pinta. units=0 no divide.
   const pct = (n) => Math.round(100 * n / (c.units || 1));
-  return `<span class="m-prog"><span>Junior</span>`
+  return `<span class="m-prog"><span>${i18nT("ac.mode.junior")}</span>`
     + `<span class="m-bar"><i style="width:${pct(c.junior)}%"></i></span>`
     + `<b>${c.junior}/${c.units}</b></span>`
-    + `<span class="m-prog"><span>Avanzado</span>`
+    + `<span class="m-prog"><span>${i18nT("ac.mode.adv")}</span>`
     + `<span class="m-bar"><i style="width:${pct(c.advanced)}%"></i></span>`
     + `<b>${c.advanced}/${c.units}</b></span>`;
 }
@@ -5687,7 +5739,7 @@ async function openAcademia() {
   if (!SH.academia) {
     const r = await api("/api/academy");
     if (!r.ok) {
-      window.SOCConsole.toast(r.error || "No se pudo cargar la Academia", true);
+      window.SOCConsole.toast(r.error || i18nT("ac.load.fail"), true);
       return;
     }
     SH.academia = r;
@@ -5742,7 +5794,7 @@ function renderAcademiaList() {
   ACADEMIA.unit = null;
   ACADEMIA.sel = null;
   ACADEMIA.judged = null;
-  setAcademiaCrumb(["Aprende a detectar ataques"]);
+  setAcademiaCrumb([i18nT("menu.academia.title")]);
 
   const cards = attacks.map((a) => {
     const j = acSolved(a.id, "junior");
@@ -5753,8 +5805,8 @@ function renderAcademiaList() {
       + `<p class="ac-tag">${acEsc(a.tagline)}</p>`
       + `<div class="ac-badges">`
       + (a.mitre ? `<span class="ac-mitr">${acEsc(a.mitre)}</span>` : "")
-      + `<span class="ac-done${j ? " on" : ""}">${j ? "✓ Junior" : "Junior"}</span>`
-      + `<span class="ac-done${v ? " on" : ""}">${v ? "✓ Avanzado" : "Avanzado"}</span>`
+      + `<span class="ac-done${j ? " on" : ""}">${j ? "✓ " : ""}${i18nT("ac.mode.junior")}</span>`
+      + `<span class="ac-done${v ? " on" : ""}">${v ? "✓ " : ""}${i18nT("ac.mode.adv")}</span>`
       + `</div></button>`;
   }).join("");
 
@@ -5822,9 +5874,9 @@ function mixedRuleSolved(id) {
 function mixedName(kind, i) {
   // Las secciones con nombre propio están en el mapa; la de correos NO
   // (su clave no se escribe acá — ver mixedMailSec()).
-  const rotulo = { scenarios: "Situación", records: "Registro",
-                   terminal: "Nivel", rules: "Práctica" };
-  const base = `${rotulo[kind] || "Correo"} ${i + 1}`;
+  const rotulo = { scenarios: i18nT("ac.col.kind"), records: i18nT("ac.col.record"),
+                   terminal: i18nT("iv.label.level"), rules: i18nT("ac.col.practice") };
+  const base = `${rotulo[kind] || i18nT("ac.col.mail")} ${i + 1}`;
   // «SITUACIÓN 1: <title>» — el rótulo en mayúsculas más el título del
   // item (lo que ya trae el catálogo). Sin title se queda el rótulo.
   const it = mixedEx(kind)[i];
@@ -5856,24 +5908,24 @@ function mixedCounts() {
  * progreso; el click abre sólo esa sección (15 tarjetas). La 5ª
  * (Práctica Sigma) se sumó en el Task 12 del plan B6. */
 function mixedSecs() {
-  return [{ kind: "scenarios", name: "Situaciones",
+  return [{ kind: "scenarios", name: i18nT("ac.unit.situations"),
             art: "banner-situaciones" },
-          { kind: "records", name: "Registros",
+          { kind: "records", name: i18nT("ac.unit.records"),
             art: "banner-registros" },
-          { kind: mixedMailSec(), name: "Correos",
+          { kind: mixedMailSec(), name: i18nT("ac.unit.emails"),
             art: "banner-correo" },
-          { kind: "terminal", name: "Terminal — cadena Bandit",
+          { kind: "terminal", name: i18nT("ac.unit.term"),
             art: "banner-terminal" },
           // Arte REUTILIZADO de la Academia mientras no se exporte
           // uno propio: es la sección madre de estas prácticas (los 4
           // banners anteriores son ilustraciones hechas a medida).
-          { kind: "rules", name: "Práctica Sigma",
+          { kind: "rules", name: i18nT("ac.unit.sigma"),
             art: "banner-aprende" }];
 }
 
 function mixedSecName(kind) {
   const s = mixedSecs().find((x) => x.kind === kind);
-  return s ? s.name : "Ejercicios mixtos";
+  return s ? s.name : i18nT("ac.unit.mixed");
 }
 
 /* Cabecera de la sección: el conteo de ESTA sección, con el molde de
@@ -5890,15 +5942,15 @@ function mixedSecCountHtml(kind) {
       + `<b>${txt}</b></span>`;
   };
   if (kind === "terminal") {
-    return bar("Resueltos", c.terminal.done, c.terminal.n,
+    return bar(i18nT("ac.filter.solved"), c.terminal.done, c.terminal.n,
                `${c.terminal.done}/${c.terminal.n}`)
-      + bar("Desbloqueados", c.terminal.unlocked, c.terminal.n,
+      + bar(i18nT("ac.filter.unlocked"), c.terminal.unlocked, c.terminal.n,
             `${c.terminal.unlocked}`);
   }
   if (kind === "rules") {
     // Un solo contador: sin nivel junior/advanced que separar.
     const s = c.rules || { n: 0, done: 0 };
-    return bar("Resueltos", s.done, s.n, `${s.done}/${s.n}`);
+    return bar(i18nT("ac.filter.solved"), s.done, s.n, `${s.done}/${s.n}`);
   }
   const s = c[kind] || { n: 0, j: 0, a: 0 };
   return bar(name, s.j, s.n, `${s.j}/${s.n} J`)
@@ -5907,17 +5959,17 @@ function mixedSecCountHtml(kind) {
 
 function mixedCardHtml() {
   return `<button class="ac-card ac-card-mixed" data-ac-mixed`
-    + ` aria-label="Ejercicios mixtos">`
-    + `<h3>Ejercicios mixtos</h3>`
-    + `<p class="ac-full">15 situaciones · 15 registros · 15 correos · 15 niveles</p>`
-    + `<p class="ac-tag">Situaciones, correos, registros y terminal — sin decirte de qué ataque se trata</p>`
+    + ` aria-label="${i18nT("ac.unit.mixed")}">`
+    + `<h3>${i18nT("ac.unit.mixed")}</h3>`
+    + `<p class="ac-full">${i18nT("ac.mixed.counts")}</p>`
+    + `<p class="ac-tag">${i18nT("ac.mixed.tag")}</p>`
     + `</button>`;
 }
 
 async function openMixed() {
   const r = await api("/api/academy/mixed", {});
   if (!r || !r.ok) {
-    window.SOCConsole.toast((r && r.error) || "No se pudo cargar", true);
+    window.SOCConsole.toast((r && r.error) || i18nT("ac.load.short"), true);
     return;
   }
   SH.mixed = r;
@@ -5939,7 +5991,7 @@ function renderMixedList() {
   MIXED.idx = 0;
   MIXED.sel = null;
   MIXED.judged = null;
-  setAcademiaCrumb(["Aprende a detectar ataques", "Ejercicios mixtos"]);
+  setAcademiaCrumb([i18nT("menu.academia.title"), i18nT("ac.unit.mixed")]);
 
   const c = mixedCounts();
   const card = (sec) => {
@@ -5948,12 +6000,12 @@ function renderMixedList() {
     // línea con <br> — con el « · » de una sola línea el ancho del
     // meta cortaba «…AVANZADO / 0/15» a mitad de palabra.
     const meta = sec.kind === "terminal"
-      ? `<p class="ac-meta">Resueltos ${s.done}/${s.n}`
-        + `<br>Desbloqueados ${s.unlocked}</p>`
+      ? `<p class="ac-meta">${i18nT("ac.filter.solved")} ${s.done}/${s.n}`
+        + `<br>${i18nT("ac.filter.unlocked")} ${s.unlocked}</p>`
       : sec.kind === "rules"
-        ? `<p class="ac-meta">Resueltos ${s.done}/${s.n}</p>`
-        : `<p class="ac-meta">Junior ${s.j}/${s.n}`
-          + `<br>Avanzado ${s.a}/${s.n}</p>`;
+        ? `<p class="ac-meta">${i18nT("ac.filter.solved")} ${s.done}/${s.n}</p>`
+        : `<p class="ac-meta">${i18nT("ac.mode.junior")} ${s.j}/${s.n}`
+          + `<br>${i18nT("ac.mode.adv")} ${s.a}/${s.n}</p>`;
     // Arte del autor a la derecha: JPG opaco que LLENA la tarjeta
     // (cover + right center) con la izquierda disuelta en máscara,
     // igual que el banner del menú. Sin animación: no hay still que
@@ -5989,7 +6041,7 @@ function renderMixedSection(kind) {
   MIXED.sel = null;
   MIXED.judged = null;
   const name = mixedSecName(kind);
-  setAcademiaCrumb(["Aprende a detectar ataques", "Ejercicios mixtos", name]);
+  setAcademiaCrumb([i18nT("menu.academia.title"), i18nT("ac.unit.mixed"), name]);
 
   const c = mixedCounts();
   const tarjetas = kind === "terminal"
@@ -6001,9 +6053,9 @@ function renderMixedSection(kind) {
           + `<h3>${acEsc(mixedName("terminal", i))}</h3>`
           + `<div class="ac-badges">`
           + (bloqueado
-            ? `<span class="ac-done">Candado</span>`
+            ? `<span class="ac-done">${i18nT("ac.card.locked")}</span>`
             : `<span class="ac-done${resuelto ? " on" : ""}">`
-              + `${resuelto ? "✓ Resuelto" : "Disponible"}</span>`)
+              + `${resuelto ? i18nT("ac.card.solved") : i18nT("ac.card.available")}</span>`)
           + `</div></button>`;
       }).join("")
     : kind === "rules"
@@ -6016,7 +6068,7 @@ function renderMixedSection(kind) {
             + `<h3>${acEsc(mixedName("rules", i))}</h3>`
             + `<div class="ac-badges">`
             + `<span class="ac-done${ok ? " on" : ""}">`
-            + `${ok ? "✓ Resuelto" : "Sin resolver"}</span></div>`
+            + `${ok ? i18nT("ac.card.solved") : i18nT("ac.card.unsolved")}</span></div>`
             + `</button>`;
         }).join("")
       : mixedEx(kind).map((it, i) => {
@@ -6026,15 +6078,15 @@ function renderMixedSection(kind) {
           + ` data-mx-idx="${i}">`
           + `<h3>${acEsc(mixedName(kind, i))}</h3>`
           + `<div class="ac-badges">`
-          + `<span class="ac-done${j ? " on" : ""}">${j ? "✓ Junior" : "Junior"}</span>`
-          + `<span class="ac-done${v ? " on" : ""}">${v ? "✓ Avanzado" : "Avanzado"}</span>`
+          + `<span class="ac-done${j ? " on" : ""}">${j ? "✓ " : ""}${i18nT("ac.mode.junior")}</span>`
+          + `<span class="ac-done${v ? " on" : ""}">${v ? "✓ " : ""}${i18nT("ac.mode.adv")}</span>`
           + `</div></button>`;
       }).join("");
 
   q("#academia-body").innerHTML =
     `<div class="ac-count">${mixedSecCountHtml(kind)}</div>`
     + `<div class="ac-actions"><button class="small ghost" data-mx-back>`
-    + `← Ejercicios mixtos</button></div>`
+    + `← ${i18nT("ac.unit.mixed")}</button></div>`
     + `<div class="mx-list">${tarjetas}</div>`;
 }
 
@@ -6054,7 +6106,7 @@ function renderMixed(kind, idx) {
   closeAcademiaNotes();
   const notesBtn = q("[data-ac-notes]");
   if (notesBtn) notesBtn.hidden = true;
-  setAcademiaCrumb(["Aprende a detectar ataques", "Ejercicios mixtos",
+  setAcademiaCrumb([i18nT("menu.academia.title"), i18nT("ac.unit.mixed"),
                     mixedName(kind, idx)]);
   if (kind === "terminal") renderMixedTerm(item);
   else if (kind === "rules") renderMixedRule(item);
@@ -6093,14 +6145,14 @@ function renderMixedExercise(kind, item) {
 
   if (judged) {
     const txt = judged.correct
-      ? "✓ Correcto — lo diste."
-      : "✗ Casi — volvé a mirar el material y probá de nuevo.";
+      ? i18nT("ac.judge.ok")
+      : i18nT("ac.judge.close");
     parts.push(`<div class="ac-verdict ${judged.correct ? "ok" : "bad"}">`
       + `${txt}</div>`);
     parts.push(`<div class="ac-teach">${mdBlock(judged.teach)}</div>`);
   } else if (mode === "junior") {
     const junior = item.junior || {};
-    parts.push('<p class="ac-sec">Pregunta</p>');
+    parts.push('<p class="ac-sec">' + i18nT("ac.sec.question") + '</p>');
     parts.push(`<div class="ac-teach">${acEsc(junior.question || "")}</div>`);
     parts.push('<div class="ac-opts">'
       + (junior.options || []).map((o, i) =>
@@ -6108,20 +6160,19 @@ function renderMixedExercise(kind, item) {
         + `<span>${acEsc(o)}</span></label>`).join("")
       + "</div>");
     parts.push('<div class="ac-actions">'
-      + '<button class="small" data-mx-judge>Responder</button></div>');
+      + '<button class="small" data-mx-judge>' + i18nT("btn.respond") + '</button></div>');
   } else if (kind === "records") {
-    parts.push('<p class="ac-jun-invite">Marcá la línea obviamente '
-      + 'maliciosa y tocá Verificar.</p>');
+    parts.push('<p class="ac-jun-invite">' + i18nT("ac.invite.judge") + '</p>');
     parts.push(`<div class="ac-actions"><button class="small" data-mx-judge`
-      + (MIXED.sel === null ? " disabled" : "") + `>Verificar</button></div>`);
+    + (MIXED.sel === null ? " disabled" : "") + `>${i18nT("btn.verify")}</button></div>`);
   } else {
     const av = item.advanced || {};
-    parts.push('<p class="ac-sec">Pregunta</p>');
+    parts.push('<p class="ac-sec">' + i18nT("ac.sec.question") + '</p>');
     parts.push(`<div class="ac-teach">${acEsc(av.question || "")}</div>`);
     parts.push('<input class="ac-answer" id="mx-answer" type="text" '
-      + 'autocomplete="off" placeholder="Escribí tu respuesta…">');
+      + 'autocomplete="off" placeholder="' + i18nT("ac.answer.ph") + '">');
     parts.push('<div class="ac-actions">'
-      + '<button class="small" data-mx-judge>Verificar</button></div>');
+      + '<button class="small" data-mx-judge>' + i18nT("btn.verify") + '</button></div>');
   }
 
   parts.push('<div class="ac-actions"><button class="small ghost" '
@@ -6131,12 +6182,12 @@ function renderMixedExercise(kind, item) {
 
 function renderMixedTerm(item) {
   const parts = [];
-  parts.push('<p class="ac-sec">Objetivo</p>');
+  parts.push('<p class="ac-sec">' + i18nT("ac.sec.goal") + '</p>');
   parts.push(`<div class="ac-teach">${mdBlock(item.goal || "")}</div>`);
   // La pista de comandos es de JUNIOR (spec §2.3): en Avanzado el
   // alumno arma el comando solo.
   if (academiaMode() === "junior" && (item.commands || []).length) {
-    parts.push('<p class="ac-jun-invite">Pistas:</p>'
+    parts.push('<p class="ac-jun-invite">' + i18nT("ac.hints") + '</p>'
       + '<div class="ac-cmds">'
       + item.commands.map((c) => `<code>${acEsc(c)}</code>`).join("")
       + "</div>");
@@ -6147,14 +6198,14 @@ function renderMixedTerm(item) {
     + '<span class="ac-term-ps1">analista@soc:~$</span>'
     + '<input class="ac-term-in" id="mx-term-in" type="text" '
     + 'autocomplete="off" spellcheck="false" '
-    + 'aria-label="Comando de la terminal">'
+    + 'aria-label="' + i18nT("ac.term.aria") + '">'
     + "</div></div>");
   parts.push('<div class="ac-actions">'
-    + '<button class="small" data-mx-run>Ejecutar</button></div>');
+    + '<button class="small" data-mx-run>' + i18nT("console.run") + '</button></div>');
   if (MIXED.judged && MIXED.judged.correct) {
     // teach + ✓ recién cuando se cumple el objetivo (spec §3.4):
     // un comando que no cumple es exploración, no error.
-    parts.push('<div class="ac-verdict ok">✓ Objetivo cumplido.</div>');
+    parts.push('<div class="ac-verdict ok">' + i18nT("ac.obj.done") + '</div>');
     parts.push(`<div class="ac-teach">${mdBlock(MIXED.judged.teach)}</div>`);
   }
   parts.push('<div class="ac-actions"><button class="small ghost" '
@@ -6232,24 +6283,24 @@ function renderMixedRule(item) {
   const esDecision = item.mode === "decision";
   const parts = [];
 
-  parts.push('<p class="ac-sec">Enunciado</p>');
+  parts.push('<p class="ac-sec">' + i18nT("ac.sec.statement") + '</p>');
   parts.push(`<div class="ac-teach">${mxBriefHtml(item.brief)}</div>`);
 
   if (esDecision) {
     // Las cuatro a la vista (molde del drill): un <select> escondería
     // las alternativas.
-    parts.push('<p class="ac-sec">¿Qué control aplicás?</p>');
+    parts.push('<p class="ac-sec">' + i18nT("ac.sec.control") + '</p>');
     parts.push(decisionGuideHtml());
     parts.push('<div class="opt-choices" id="mx-rule-act" '
-      + 'role="radiogroup" aria-label="Acción"></div>');
-    parts.push('<p class="ac-sec">Justificación <span class="tr-req" '
-      + 'id="mx-rule-req">mínimo 20 caracteres</span></p>');
+      + 'role="radiogroup" aria-label="' + i18nT("ac.aria.action") + '"></div>');
+    parts.push('<p class="ac-sec">' + i18nT("dec.why.label") + ' <span class="tr-req" '
+      + 'id="mx-rule-req">' + i18nT("req.min20") + '</span></p>');
     parts.push(`<textarea class="mx-rule mx-rule-why" id="mx-dec-why" `
       + `rows="4" spellcheck="false" `
-      + `placeholder="Por qué ese control y no otro?">`
+      + `placeholder="${i18nT("tr.ph.rule.why")}">`
       + `${acEsc(borrador(MIXED.decWhy, MIXED.whyFor))}</textarea>`);
   } else {
-    parts.push('<p class="ac-sec">Tu regla</p>');
+    parts.push('<p class="ac-sec">' + i18nT("tr.your.rule") + '</p>');
     parts.push(`<textarea class="mx-rule" id="mx-rule-text" rows="14" `
       + `spellcheck="false" autocomplete="off" `
       + `placeholder="title: ...">`
@@ -6258,11 +6309,11 @@ function renderMixedRule(item) {
 
   parts.push('<div class="ac-actions"><button class="small" '
     + 'data-mx-judge>'
-    + (esDecision ? "Responder" : "Medir (ejecución doble)")
+    + (esDecision ? i18nT("console.matrix.submit") : i18nT("console.rule.measure"))
     + '</button></div>');
 
   if (junior && scaffold.S1) {
-    parts.push(`<details class="mx-hint"><summary>Pista</summary>`
+    parts.push(`<details class="mx-hint"><summary>${i18nT("tr.hint")}</summary>`
       + `<div>${mdBlock(String(scaffold.S1))}</div></details>`);
   }
 
@@ -6288,8 +6339,8 @@ function mxRuleFeedback(host, item, j) {
   if (item.mode === "decision") {
     host.append(verdict(j.correct,
       `${j.score}/100 — ` + (j.correct
-        ? "aprobado este intento."
-        : "por debajo del umbral (60/100).")));
+        ? i18nT("tr.fb.pass")
+        : i18nT("tr.fb.below", { n: 60, m: 100 }))));
     const notas = j.notes || [];
     if (notas.length) {
       const list = node("div", "tr-notes");
@@ -6304,16 +6355,15 @@ function mxRuleFeedback(host, item, j) {
     }
   } else {
     host.append(verdict(j.correct, j.correct
-      ? `${j.tp} TP · ${j.fp} FP — cumple el límite de ${j.fp_limit}.`
+      ? i18nT("tr.verdict.ok", { tp: j.tp, fp: j.fp, limit: j.fp_limit })
       : j.tp === 0
-        ? "0 TP: la regla no detecta el ataque."
-        : `${j.tp} TP, pero ${j.fp} FP superan el límite de `
-          + `${j.fp_limit}.`));
+        ? i18nT("tr.verdict.tp0")
+        : i18nT("tr.verdict.over", { tp: j.tp, fp: j.fp, limit: j.fp_limit })));
     const pair = node("div", "tr-tpfp");
     for (const [label, value, hint, cls] of [
-      ["Verdaderos positivos", j.tp, "dataset del ataque",
+      [i18nT("console.rule.tp"), j.tp, i18nT("tr.tp.hint"),
        j.tp > 0 ? "good" : "bad"],
-      ["Falsos positivos", j.fp, `corpus benigno · límite ${j.fp_limit}`,
+      [i18nT("console.rule.fp"), j.fp, i18nT("tr.fp.hint", { n: j.fp_limit }),
        j.fp <= j.fp_limit ? "good" : "bad"],
     ]) {
       const card = node("div", "tr-tpfp-card " + cls);
@@ -6347,7 +6397,7 @@ async function judgeMixed() {
       const act = q("#mx-rule-act");
       const elegida = (act && act.dataset.value) || "";
       if (!elegida) {
-        window.SOCConsole.toast("Elegí una acción primero", true);
+        window.SOCConsole.toast(i18nT("dec.first.action"), true);
         return;
       }
       const why = ((q("#mx-dec-why") || {}).value || "").trim();
@@ -6355,8 +6405,7 @@ async function judgeMixed() {
         // El mínimo se dice ANTES de que el server lo rechace, nombrando
         // la causa: una respuesta de una palabra no es justificación.
         window.SOCConsole.toast(
-          `La justificación necesita 20 caracteres mínimo (van `
-          + `${why.length}).`, true);
+          i18nT("ac.why.min", { n: why.length }), true);
         return;
       }
       payload.action = elegida;
@@ -6364,7 +6413,7 @@ async function judgeMixed() {
     } else {
       const texto = ((q("#mx-rule-text") || {}).value || "").trim();
       if (!texto) {
-        window.SOCConsole.toast("Escribí la regla antes de medirla.", true);
+        window.SOCConsole.toast(i18nT("tr.rule.first"), true);
         return;
       }
       payload.rule = texto;
@@ -6372,7 +6421,7 @@ async function judgeMixed() {
   } else if (mode === "junior") {
     const checked = q('input[name="mx-jun"]:checked');
     if (!checked) {
-      window.SOCConsole.toast("Elegí una opción primero", true);
+      window.SOCConsole.toast(i18nT("ac.option.first"), true);
       return;
     }
     payload.choice = parseInt(checked.value, 10);
@@ -6392,8 +6441,8 @@ async function judgeMixed() {
   const btnTxt = btn ? btn.textContent : "";
   if (btn) {
     btn.disabled = true;
-    btn.textContent = item.mode === "decision" ? "Corrigiendo…"
-      : "Midiendo…";
+    btn.textContent = item.mode === "decision" ? i18nT("ac.grading")
+      : i18nT("console.rule.measuring");
   }
 
   const r = await api("/api/academy/mixed/judge", payload);
@@ -6401,7 +6450,7 @@ async function judgeMixed() {
   if (btn) { btn.disabled = false; btn.textContent = btnTxt; }
 
   if (!r || !r.ok) {
-    window.SOCConsole.toast((r && r.error) || "No se pudo corregir", true);
+    window.SOCConsole.toast((r && r.error) || i18nT("ac.grade.fail"), true);
     return;
   }
 
@@ -6439,7 +6488,7 @@ async function mixedTermRun() {
   const r = await api("/api/academy/mixed/judge",
                       { id: item.id, mode: academiaMode(), command: cmd });
   if (!r || !r.ok) {
-    window.SOCConsole.toast((r && r.error) || "No se pudo ejecutar", true);
+    window.SOCConsole.toast((r && r.error) || i18nT("ac.run.fail"), true);
     return;
   }
   MIXED.hist.push(`analista@soc:~$ ${cmd}`);
@@ -6469,7 +6518,7 @@ function renderAcademiaDetail(id) {
   ACADEMIA.sel = null;
   ACADEMIA.judged = null;
   ACADEMIA_EVENTS.back = renderAcademiaList;
-  setAcademiaCrumb(["Aprende a detectar ataques", ataque.name]);
+  setAcademiaCrumb([i18nT("menu.academia.title"), ataque.name]);
   // El botón de Notas es sólo del detalle de la ficha; el rótulo es
   // el nombre de la sección ("Notas - LFI") — con el genérico, las
   // 10 fichas parecían tener la misma ventana de Notas de LFI.
@@ -6480,7 +6529,7 @@ function renderAcademiaDetail(id) {
     // ventana vacía.
     const hasNotes = Array.isArray(ataque.notes) && ataque.notes.length > 0;
     notesBtn.hidden = !hasNotes;
-    notesBtn.textContent = `Notas - ${ataque.name}`;
+    notesBtn.textContent = i18nT("notes.for", { name: ataque.name });
   }
 
   // Personaje: <img> HTML hermano del SVG (§4.3). Con
@@ -6505,10 +6554,10 @@ function renderAcademiaDetail(id) {
     + (ataque.mitre
       ? ` · <span class="ac-mitr">${acEsc(ataque.mitre)}</span>` : "")
     + `</p>`
-    + `<p class="ac-sec">Qué es</p><div>${mdBlock(ataque.what_it_is)}</div>`
-    + `<p class="ac-sec">Cómo se ve</p><div>${mdBlock(ataque.how_it_looks)}</div>`
-    + `<p class="ac-sec">Qué buscar</p><div>${mdBlock(ataque.what_to_search)}</div>`
-    + `<p class="ac-plain"><span class="lblp">EN POCAS PALABRAS</span>`
+    + `<p class="ac-sec">${i18nT("ac.sec.what")}</p><div>${mdBlock(ataque.what_it_is)}</div>`
+    + `<p class="ac-sec">${i18nT("ac.sec.looks")}</p><div>${mdBlock(ataque.how_it_looks)}</div>`
+    + `<p class="ac-sec">${i18nT("ac.sec.search")}</p><div>${mdBlock(ataque.what_to_search)}</div>`
+    + `<p class="ac-plain"><span class="lblp">${i18nT("ac.plain.label")}</span>`
     + `${acEsc(ataque.plain)}</p>`
     + `<div class="ac-diagram">${ataque.diagram}${hackerImg}</div>`
     + `<div id="ac-practice"></div>`
@@ -6543,10 +6592,10 @@ function acNavHtml(ataque) {
   const next = i < n - 1 ? "" : " disabled";
   return `<div class="ac-nav">`
     + `<button class="small ghost" data-ac-unit-prev${prev}`
-    + ` aria-label="Ejercicio anterior">◀</button>`
-    + `<span class="ac-unit">Ejercicio ${i + 1}/${n}</span>`
+    + ` aria-label="${i18nT("ac.prev")}">◀</button>`
+    + `<span class="ac-unit">${i18nT("ac.unit.exercise", { i: i + 1, n })}</span>`
     + `<button class="small ghost" data-ac-unit-next${next}`
-    + ` aria-label="Ejercicio siguiente">▶</button>`
+    + ` aria-label="${i18nT("ac.next")}">▶</button>`
     + `</div>`;
 }
 
@@ -6588,7 +6637,7 @@ function renderPractice() {
   parts.push(acSnippetHtml(unit, mode));
 
   if (!judged && mode === "junior") {
-    parts.push(`<p class="ac-sec">Pregunta</p>`);
+    parts.push(`<p class="ac-sec">${i18nT("ac.sec.question")}</p>`);
     parts.push(`<div class="ac-teach">${acEsc(unit.junior.question)}</div>`);
     parts.push('<div class="ac-opts">'
       + unit.junior.options.map((o, i) =>
@@ -6596,25 +6645,23 @@ function renderPractice() {
         + `<span>${acEsc(o)}</span></label>`).join("")
       + "</div>");
     parts.push('<div class="ac-actions">'
-      + '<button class="small" data-ac-judge>Responder</button></div>');
+      + '<button class="small" data-ac-judge>' + i18nT("btn.respond") + '</button></div>');
   } else if (!judged) {
-    parts.push('<p class="ac-jun-invite">Marcá la línea obviamente '
-      + 'maliciosa y tocá Verificar.</p>');
+    parts.push('<p class="ac-jun-invite">' + i18nT("ac.invite.judge") + '</p>');
     parts.push(`<div class="ac-actions"><button class="small" data-ac-judge`
-      + (ACADEMIA.sel === null ? " disabled" : "") + `>Verificar</button>`);
+      + (ACADEMIA.sel === null ? " disabled" : "") + `>${i18nT("btn.verify")}</button>`);
     parts.push("</div>");
   } else {
     parts.push(`<div class="ac-verdict ${judged.correct ? "ok" : "bad"}">`
       + `${judged.correct
-        ? "✓ Correcto — esa es la línea."
-        : "✗ Casi — mirá la línea resaltada."}</div>`);
+        ? i18nT("ac.jun.ok")
+        : i18nT("ac.jun.close")}</div>`);
     parts.push(`<div class="ac-teach">${mdBlock(judged.teach)}</div>`);
     if (mode === "junior") {
       // El avanzado trae SU snippet (enmienda 2026-11-19): "marcarla"
       // (esa misma línea) ya no aplica — la invitación no promete
       // el mismo caso.
-      parts.push('<p class="ac-jun-invite">En Avanzado la señalás '
-        + 'vos.</p>');
+      parts.push('<p class="ac-jun-invite">' + i18nT("ac.invite.adv") + '</p>');
     }
   }
 
@@ -6631,7 +6678,7 @@ async function judgeAcademia() {
   if (mode === "junior") {
     const checked = q('input[name="ac-jun"]:checked');
     if (!checked) {
-      window.SOCConsole.toast("Elegí una opción primero", true);
+      window.SOCConsole.toast(i18nT("ac.option.first"), true);
       return;
     }
     payload.choice = parseInt(checked.value, 10);
@@ -6641,7 +6688,7 @@ async function judgeAcademia() {
   }
   const r = await api("/api/academy/judge", payload);
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo corregir", true);
+    window.SOCConsole.toast(r.error || i18nT("ac.grade.fail"), true);
     return;
   }
   ACADEMIA.judged = { correct: !!r.correct, teach: r.teach || "",
@@ -6672,8 +6719,8 @@ function acNotesHtml(ataque, page) {
       + `<td>${acEsc(String(p.why || ""))}</td></tr>`).join("");
   if (!rows) return "";
   return `<table class="ac-notes-table">`
-    + `<thead><tr><th>Elemento</th><th>Cómo se ve</th>`
-    + `<th>Qué significa</th></tr></thead>`
+    + `<thead><tr><th>${i18nT("notes.col.element")}</th><th>${i18nT("ac.sec.looks")}</th>`
+    + `<th>${i18nT("notes.col.meaning")}</th></tr></thead>`
     + `<tbody>${rows}</tbody></table>`;
 }
 
@@ -6690,7 +6737,7 @@ function renderAcademiaNotesPager(ataque) {
   const foot = win.querySelector(".ac-notes-foot");
   foot.hidden = pages <= 1;
   win.querySelector(".ac-notes-page").textContent =
-    `Página ${acNotesPage + 1}/${pages}`;
+    i18nT("notes.page", { n: acNotesPage + 1, m: pages });
   win.querySelector("[data-ac-notes-prev]").disabled = acNotesPage === 0;
   win.querySelector("[data-ac-notes-next]").disabled =
     acNotesPage >= pages - 1;
@@ -6711,14 +6758,14 @@ function toggleAcademiaNotes() {
   if (!ataque) return;
   if (win.hidden) {
     if (!(((ataque || {}).notes) || []).length) {
-      window.SOCConsole.toast("Esta ficha todavía no tiene notas", true);
+      window.SOCConsole.toast(i18nT("notes.none"), true);
       return;
     }
     acNotesPage = 0; // al abrir la ventana, siempre página 1
     renderAcademiaNotesPager(ataque);
     // La cabecera replica el rótulo: el nombre de la sección.
     const title = win.querySelector(".ac-notes-title");
-    if (title) title.textContent = `Notas - ${ataque.name}`;
+    if (title) title.textContent = i18nT("notes.for", { name: ataque.name });
     win.hidden = false;
     const btn = q("[data-ac-notes]");
     if (btn) btn.setAttribute("aria-expanded", "true");
@@ -6822,8 +6869,7 @@ function wireAcademia() {
       // feedback es inmediato y no se gasta un POST.
       if (kind === "terminal"
           && idx >= (((SH.mixed || {}).chain) || {}).unlocked) {
-        window.SOCConsole.toast("Nivel con candado: resolvé el anterior "
-          + "primero.", true);
+        window.SOCConsole.toast(i18nT("ac.level.locked"), true);
         return;
       }
       MIXED.sel = null;
@@ -6892,8 +6938,8 @@ function wireAcademia() {
     const req = q("#mx-rule-req");
     if (!req) return;
     req.textContent = n >= 20
-      ? `${n} caracteres — alcanza`
-      : `${n}/20 caracteres mínimo`;
+      ? i18nT("tr.chars.ok", { n })
+      : i18nT("tr.chars.min", { n });
     req.dataset.ok = n >= 20 ? "true" : "false";
   });
 
@@ -6949,7 +6995,7 @@ async function openOrg() {
   if (!ORG.devices) {
     const r = await api("/api/edr/devices", {});
     if (!r.ok) {
-      window.SOCConsole.toast(r.error || "No se pudieron cargar los dispositivos", true);
+      window.SOCConsole.toast(r.error || i18nT("org.devices.fail"), true);
       return;
     }
     ORG.devices = r.devices;
@@ -6978,7 +7024,7 @@ function showBuildingView() {
 async function openDeviceDetail(hostname) {
   const r = await api("/api/edr/device", { hostname });
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo abrir el dispositivo", true);
+    window.SOCConsole.toast(r.error || i18nT("org.device.fail"), true);
     return;
   }
   ORG.selected = r.device;
@@ -7105,12 +7151,12 @@ function renderDeviceDetail() {
   const action = node("div", "org-dev-action");
   const toggle = node("button",
     d.contained ? "org-containment on" : "org-containment",
-    d.contained ? "Contenido — click para revertir" : "Aislar dispositivo");
+    d.contained ? i18nT("org.contained") : i18nT("org.isolate"));
   toggle.dataset.hostname = d.hostname;
   toggle.dataset.contained = d.contained ? "1" : "0";
   action.append(toggle);
 
-  const jumpToLogs = node("button", "small ghost", "Ver en Log Management");
+  const jumpToLogs = node("button", "small ghost", i18nT("org.open.lm"));
   jumpToLogs.addEventListener("click", () => openLMFromDevice(d.hostname));
   action.append(jumpToLogs);
 
@@ -7119,10 +7165,10 @@ function renderDeviceDetail() {
   const tabs = node("div", "org-dev-tabs");
   const panels = node("div", "org-dev-panels");
   const CATS = [
-    ["processes", "Procesos", [["Timestamp", "Event Time"], ["ProcessId", "Process ID"], ["FileName", "Process Name"], ["InitiatingProcessFileName", "Parent Process"], ["ProcessCommandLine", "Command Line"]]],
-    ["network", "Red", [["Timestamp", "Event Time"], ["LocalIP", "Local IP"], ["LocalPort", "Local Port"], ["RemoteIP", "Remote IP/URL"], ["RemotePort", "Remote Port"], ["Protocol", "Protocol"]]],
-    ["terminal", "Terminal", [["Timestamp", "Event Time"], ["AccountName", i18nT("mon.detail.user")], ["ProcessCommandLine", "Command Line"]]],
-    ["browser", "Navegador", [["Timestamp", "Event Time"], ["AccountName", i18nT("mon.detail.user")], ["Url", "URL"], ["Title", "Page Title"]]],
+    ["processes", i18nT("org.tab.processes"), [["Timestamp", "Event Time"], ["ProcessId", "Process ID"], ["FileName", "Process Name"], ["InitiatingProcessFileName", "Parent Process"], ["ProcessCommandLine", "Command Line"]]],
+    ["network", i18nT("org.tab.network"), [["Timestamp", "Event Time"], ["LocalIP", "Local IP"], ["LocalPort", "Local Port"], ["RemoteIP", "Remote IP/URL"], ["RemotePort", "Remote Port"], ["Protocol", "Protocol"]]],
+    ["terminal", i18nT("org.tab.terminal"), [["Timestamp", "Event Time"], ["AccountName", i18nT("mon.detail.user")], ["ProcessCommandLine", "Command Line"]]],
+    ["browser", i18nT("org.tab.browser"), [["Timestamp", "Event Time"], ["AccountName", i18nT("mon.detail.user")], ["Url", "URL"], ["Title", "Page Title"]]],
   ];
   CATS.forEach(([key, label, cols], i) => {
     const tab = node("button", i === 0 ? "org-tab active" : "org-tab", label);
@@ -7133,7 +7179,7 @@ function renderDeviceDetail() {
     panel.dataset.catPanel = key;
     const rows = d[key] || [];
     if (!rows.length) {
-      panel.append(node("p", "org-empty", "Sin eventos en esta categoría."));
+      panel.append(node("p", "org-empty", i18nT("org.empty.category")));
     } else {
       panel.append(createEventTable(rows, cols));
     }
@@ -7147,7 +7193,7 @@ async function toggleContainment(hostname, nextState) {
   const r = await api("/api/edr/containment",
     { hostname, contained: nextState });
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo cambiar el estado", true);
+    window.SOCConsole.toast(r.error || i18nT("org.isolate.fail"), true);
     return;
   }
   if (ORG.selected && ORG.selected.hostname === hostname) {
@@ -7156,9 +7202,32 @@ async function toggleContainment(hostname, nextState) {
   }
 }
 
+/* Repinta Organización al cambiar el idioma: applyI18n cubre el markup,
+ * pero lo que pinta JS (fichas, listas, titulares) necesita un render
+ * nuevo con el diccionario activo. `tiLast` guarda el último resultado
+ * de Threat Intel para no disparar una búsqueda nueva. */
+let tiLast = null;
+
+function repaintOrg() {
+  const detail = q("#org-edr-detail");
+  if (detail && !detail.hidden) { renderDeviceDetail(); return; }
+  const sec = document.querySelector(".org-section:not([hidden])");
+  if (!sec) return;
+  const which = sec.dataset.orgSection;
+  if (which === "logmgmt") { openLogMgmt(); return; }
+  if (which === "threat-intel") {
+    if (tiLast) renderTIResult(tiLast); else openThreatIntel();
+    return;
+  }
+  if (which === "comms") {
+    const sub = document.querySelector(".comms-nav-item[aria-current]");
+    if (sub && sub.dataset.comms === "news") openNewsletter();
+    else { renderEmailList(); if (EMAIL.selectedId) renderEmailDetail(); }
+  }
+}
 function wireOrg() {
-  q("#screen-org .sub-head h2").textContent = "Organización " + ORG_NAME;
-  document.querySelector('[data-go="org"] .menu-item-t').textContent = "Organización " + ORG_NAME;
+  q("#screen-org .sub-head h2").textContent = i18nT("menu.org.title");
+  document.querySelector('[data-go="org"] .menu-item-t').textContent = i18nT("menu.org.title");
 
   // Esc jerárquico (2026-11-12): con la ficha de un equipo
   // abierta, Esc la cierra y se queda en el depto — en vez de saltar
@@ -7752,7 +7821,7 @@ function updateStart() {
     UPD.result = res;
     if (res.state === "sin_conexion") {
       const note = q("#menu-update-note");
-      note.textContent = "No se pudo comprobar si hay actualizaciones";
+      note.textContent = i18nT("upd.check.fail");
       note.hidden = false;
     }
     updateTick();
@@ -7821,15 +7890,15 @@ async function updateSequence(res) {
     const notes = [];
     for (const e of (res.notes || [])) for (const n of (e.notas || [])) notes.push(n);
     const items = notes.slice(0, 5);
-    if (notes.length > 5) items.push(`…y ${notes.length - 5} más`);
+    if (notes.length > 5) items.push(i18nT("upd.more", { n: notes.length - 5 }));
     const ok = await hudConfirm({
-      eyebrow: "Actualización",
-      title: "Hay una actualización",
-      subtitle: res.remote_version ? `Versión ${updVer(res.version)} → ${updVer(res.remote_version)}` : "",
-      message: "Hay una versión nueva con estas mejoras. Si actualizás, la app se reinicia sola en unos segundos. Tu progreso no se toca.",
+      eyebrow: i18nT("upd.eyebrow"),
+      title: i18nT("upd.available.title"),
+      subtitle: res.remote_version ? i18nT("upd.version", { a: updVer(res.version), b: updVer(res.remote_version) }) : "",
+      message: i18nT("upd.available.msg"),
       items,
-      confirmLabel: "Actualizar",
-      cancelLabel: "Más tarde",
+      confirmLabel: i18nT("upd.btn.update"),
+      cancelLabel: i18nT("upd.btn.later"),
       focusCancel: true,    // aparece solo: un Enter perdido no debe actualizar
     });
     if (ok) await runUpdate(res);
@@ -7838,16 +7907,16 @@ async function updateSequence(res) {
     // usuario insiste, se actualiza igual (los cambios quedan en un git stash).
     const files = res.changed || [];
     const ok = await hudConfirm({
-      eyebrow: "Actualización",
-      title: "Hay una actualización",
-      subtitle: res.remote_version ? `Versión ${updVer(res.version)} → ${updVer(res.remote_version)}` : "",
+      eyebrow: i18nT("upd.eyebrow"),
+      title: i18nT("upd.available.title"),
+      subtitle: res.remote_version ? i18nT("upd.version", { a: updVer(res.version), b: updVer(res.remote_version) }) : "",
       message: res.why || "",
       items: files,
       itemsCode: true,
-      moreLine: res.changed_more > 0 ? `…y ${res.changed_more} más` : "",
+      moreLine: res.changed_more > 0 ? i18nT("upd.more", { n: res.changed_more }) : "",
       wide: true,
-      confirmLabel: "Actualizar igual",
-      cancelLabel: "Más tarde",
+      confirmLabel: i18nT("upd.btn.anyway"),
+      cancelLabel: i18nT("upd.btn.later"),
       focusCancel: true,    // aparece solo: un Enter perdido no debe actualizar
     });
     if (ok) await runUpdate(res, true);
@@ -7864,7 +7933,7 @@ function showNovedades(entries) {
   for (const e of sorted) {
     const sec = node("section", "upd-ver");
     sec.append(node("h4", "upd-ver-h",
-      `Versión ${updVer(e.version)}` + (e.fecha ? ` · ${e.fecha}` : "")));
+      i18nT("upd.notes.ver", { v: updVer(e.version) }) + (e.fecha ? ` · ${e.fecha}` : "")));
     const ul = node("ul", "upd-ver-list");
     for (const n of (e.notas || [])) ul.append(node("li", "", n));
     sec.append(ul);
@@ -7902,16 +7971,21 @@ function showNovedades(entries) {
 
 /* «Actualizando…»: capa que bloquea. Mientras `closable` es false ni Esc ni
  * Atrás (mobile.js manda un Esc) hacen nada. */
-const UPDING = { closable: false, onClose: null };
+const UPDING = { closable: false, onClose: null, opts: null };
 
 function setUpdating(opts) {
-  q("#updating-title").textContent = opts.title;
-  q("#updating-msg").textContent = opts.message;
+  UPDING.opts = opts;
+  const title = opts.titleKey ? i18nT(opts.titleKey) : opts.title;
+  const msg = opts.msgFn ? opts.msgFn()
+    : (opts.msgKey ? i18nT(opts.msgKey) : opts.message);
+  q("#updating-title").textContent = title;
+  q("#updating-msg").textContent = msg;
   q("#updating-timer").textContent = opts.timer || "";
   UPDING.closable = !!opts.closable;
   const foot = q("#updating-foot");
   foot.hidden = !opts.closable;
-  if (opts.closable) q("#updating-close").textContent = opts.closeLabel || "Cerrar";
+  if (opts.closable) q("#updating-close").textContent =
+    opts.closeLabel || i18nT("pb.aria.close");
 }
 
 function openUpdating() {
@@ -7991,8 +8065,7 @@ function pollRestart(target, bootId, opts) {
 }
 
 async function runUpdate(res, discardLocal) {
-  setUpdating({ title: "Actualizando…",
-    message: "Instalando la versión nueva. No cierres la app: en unos segundos se reinicia sola.",
+  setUpdating({ titleKey: "upd.title", msgKey: "upd.installing",
     closable: false });
   openUpdating();
   const r = await api("/api/update/apply", discardLocal ? { discard_local: true } : {});
@@ -8000,8 +8073,8 @@ async function runUpdate(res, discardLocal) {
   // reiniciarse: puede haber actualizado igual, se sondea.
   const lost = !r.ok && /^No se pudo hablar/.test(r.error || "");
   if (!r.ok && !r.busy && !lost) {
-    setUpdating({ title: "No se pudo actualizar",
-      message: r.error || "La actualización falló. No se tocó nada.",
+    setUpdating({ titleKey: "upd.fail.title",
+      msgFn: () => r.error || i18nT("upd.fail.msg"),
       closable: true });
     openUpdating();
     return;
@@ -8012,10 +8085,8 @@ async function runUpdate(res, discardLocal) {
     // recarga, cuando el server nuevo contesta (boot_id distinto). «Cerrar»
     // la deja de lado y corta el sondeo.
     let cancelled = false;
-    setUpdating({ title: "Actualizado",
-      message: "Actualizado. Reiniciá el server (Ctrl+C y volvé a abrirlo): "
-        + "esto se cierra solo.",
-      closable: true, closeLabel: "Cerrar" });
+    setUpdating({ titleKey: "upd.done.title", msgKey: "upd.done.msg",
+      closable: true });
     UPDING.onClose = () => { cancelled = true; };
     openUpdating();
     const manual = await pollRestart(res.remote_version, bootId,
@@ -8034,8 +8105,8 @@ async function runUpdate(res, discardLocal) {
     location.reload();
     return;
   }
-  setUpdating({ title: "No se pudo confirmar",
-    message: "La app no volvió a contestar. "
+  setUpdating({ titleKey: "upd.confirm.fail",
+    msgFn: () => i18nT("upd.confirm.msg") + " "
       + (r.restart_hint || res.restart_hint || `Cerralo (Ctrl+C) y abrilo de nuevo con: ${UPD_CMD}`),
     closable: true });
   openUpdating();
@@ -8335,7 +8406,7 @@ async function openLogMgmt() {
   if (!LM.sources) {
     const r = await api("/api/logmgmt/sources", {});
     if (!r.ok) {
-      window.SOCConsole.toast(r.error || "No se pudieron cargar las fuentes", true);
+      window.SOCConsole.toast(r.error || i18nT("lm.sources.fail"), true);
       return;
     }
     LM.sources = r.sources;
@@ -8453,11 +8524,11 @@ async function runLMSearch() {
   const box = q("#lm-results");
   box.replaceChildren();
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo correr la búsqueda", true);
+    window.SOCConsole.toast(r.error || i18nT("lm.run.fail"), true);
     return;
   }
   if (!r.rows.length) {
-    box.append(node("p", "org-empty", "Sin resultados."));
+    box.append(node("p", "org-empty", i18nT("lm.empty")));
     return;
   }
   for (const row of r.rows) {
@@ -8515,16 +8586,17 @@ function openThreatIntel() {
   // contenedor de resultados en blanco, sin decir qué hacer.
   q("#ti-result").replaceChildren(
     node("p", "org-empty",
-      "Ingresá un indicador para buscarlo en la lista curada y el snapshot de urlhaus.")
+      i18nT("ti.input.hint"))
   );
 }
 
 function renderTIResult(resp) {
+  tiLast = resp;
   const box = q("#ti-result");
   box.replaceChildren();
 
   if (!resp.ok) {
-    const err = node("p", "ti-error", resp.error || "No se pudo buscar.");
+    const err = node("p", "ti-error", resp.error || i18nT("ti.search.fail"));
     box.append(err);
     return;
   }
@@ -8541,7 +8613,7 @@ function renderTIResult(resp) {
     // chip, un IOC curado y uno del snapshot se ven idénticos.
     if (resp.feed) {
       head.append(node("span", `ti-feed-chip ${resp.feed}`,
-        resp.feed === "curated" ? "LISTA CURADA" : "SNAPSHOT URLHAUS"));
+        resp.feed === "curated" ? i18nT("ti.feed.curated") : i18nT("ti.feed.urlhaus")));
     }
     card.append(head);
     // F13: DATA SOURCE clickeable hacia la URL del informe. Los IOC
@@ -8576,12 +8648,12 @@ function renderTIResult(resp) {
     const card = node("div", "ti-no-match");
     const head = node("p", "ti-no-match-head");
     head.append(node("span", "ti-verdict unk", "UNKNOWN"));
-    head.append(document.createTextNode("No encontrado en Threat Intel"));
+    head.append(document.createTextNode(i18nT("ti.notfound")));
     card.append(head);
     // F13: el miss no es veredicto de inocencia -- es un hueco de los
     // dos feeds (curado y snapshot), y ninguno de los dos es exhaustivo.
     card.append(node("p", "ti-no-match-note",
-      "La ausencia no descarta malicia: ni la lista curada ni el snapshot son exhaustivos."));
+      i18nT("ti.absence")));
     box.append(card);
   }
 }
@@ -8589,7 +8661,7 @@ function renderTIResult(resp) {
 async function runTILookup() {
   const value = q("#ti-input").value.trim();
   if (!value) {
-    renderTIResult({ ok: false, error: "Escribí un indicador para buscar." });
+    renderTIResult({ ok: false, error: i18nT("ti.empty") });
     return;
   }
   const r = await api("/api/threat-intel/lookup", { value });
@@ -8663,7 +8735,7 @@ function renderEmailList() {
   const list = q("#email-list");
   list.replaceChildren();
   if (!EMAIL.emails.length) {
-    list.append(node("p", "email-empty", "Sin correos que coincidan."));
+    list.append(node("p", "email-empty", i18nT("mail.empty")));
     return;
   }
   for (const e of EMAIL.emails) {
@@ -8683,7 +8755,7 @@ function renderEmailDetail() {
   box.replaceChildren();
   const email = EMAIL.emails.find((e) => e.id === EMAIL.selectedId);
   if (!email) {
-    box.append(node("p", "email-empty", "Elegí un correo de la lista."));
+    box.append(node("p", "email-empty", i18nT("mail.empty.select")));
     return;
   }
   box.append(node("h4", null, email.subject));
@@ -8694,7 +8766,7 @@ function renderEmailDetail() {
 
   if (email.url || email.attachment) {
     const indicators = node("div", "email-indicators");
-    indicators.append(node("p", "email-indicators-head", "Enlaces y adjuntos:"));
+    indicators.append(node("p", "email-indicators-head", i18nT("mail.attach")));
     if (email.url) indicators.append(node("p", "email-indicator", `URL: ${email.url}`));
     if (email.attachment) {
       indicators.append(node("p", "email-indicator", `Adjunto: ${email.attachment}`));
@@ -8702,7 +8774,7 @@ function renderEmailDetail() {
     box.append(indicators);
   }
 
-  const del = node("button", "small ghost email-delete", "Eliminar");
+  const del = node("button", "small ghost email-delete", i18nT("mail.delete"));
   box.append(del);
 }
 
@@ -8711,7 +8783,7 @@ async function runEmailFilter() {
   const recipient = q("#email-filter-recipient").value.trim();
   const r = await api("/api/email/inbox", { sender, recipient });
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo cargar la bandeja", true);
+    window.SOCConsole.toast(r.error || i18nT("mail.load.fail"), true);
     return;
   }
   EMAIL.emails = r.emails;
@@ -8737,18 +8809,17 @@ async function deleteCurrentEmail() {
   const email = EMAIL.emails.find((e) => e.id === EMAIL.selectedId);
   const ok = await hudConfirm({
     eyebrow: i18nT("hud.confirm.default"),
-    title: "Eliminar correo",
+    title: i18nT("mail.delete.title"),
     subtitle: email ? email.subject : "",
-    message: "El correo sale de la bandeja. Podés deshacerlo con "
-      + "«Restaurar bandeja», que repone la bandeja completa.",
-    rows: email ? [["De", email.from], ["Para", email.to]] : [],
-    confirmLabel: "Eliminar",
+    message: i18nT("mail.delete.msg"),
+    rows: email ? [[i18nT("mail.de"), email.from], [i18nT("mail.to"), email.to]] : [],
+    confirmLabel: i18nT("mail.delete"),
     cancelLabel: i18nT("hud.confirm.cancel"),
   });
   if (!ok) return;
   const r = await api("/api/email/delete", { id: EMAIL.selectedId });
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo eliminar el correo", true);
+    window.SOCConsole.toast(r.error || i18nT("mail.delete.fail"), true);
     return;
   }
   EMAIL.selectedId = null;
@@ -8758,7 +8829,7 @@ async function deleteCurrentEmail() {
 async function restoreEmailInbox() {
   const r = await api("/api/email/restore", {});
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo restaurar la bandeja", true);
+    window.SOCConsole.toast(r.error || i18nT("mail.restore.fail"), true);
     return;
   }
   await runEmailFilter();
@@ -8825,7 +8896,7 @@ function renderNewsletterList(news) {
   const list = q("#news-list");
   list.replaceChildren();
   if (!news.length) {
-    list.append(node("p", "news-empty", "Sin noticias que coincidan."));
+    list.append(node("p", "news-empty", i18nT("news.empty")));
     return;
   }
   for (const n of news) {
@@ -8847,7 +8918,7 @@ async function runNewsletterFilter() {
   const q2 = q("#news-search").value.trim();
   const r = await api("/api/newsletter/list", { category: NEWS.category, q: q2 });
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo cargar el boletín", true);
+    window.SOCConsole.toast(r.error || i18nT("news.load.fail"), true);
     return;
   }
   renderNewsletterList(r.news);
