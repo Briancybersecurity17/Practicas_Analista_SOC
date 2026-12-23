@@ -432,11 +432,11 @@
     </header>
 
     <div class="iv-body">
-      <nav class="iv-nav" id="iv-nav" aria-label="Modos de la entrevista">
-        <button class="iv-nav-item" data-iv="single" aria-current="true">Pregunta suelta</button>
-        <button class="iv-nav-item" data-iv="full">Ronda completa</button>
-        <button class="iv-nav-item" data-iv="review">Repasar respuestas</button>
-        <button class="iv-nav-item" data-iv="rubric">Qué se evalúa</button>
+      <nav class="iv-nav" id="iv-nav" aria-label="Modos de la entrevista" data-i18n-aria="iv.aria.modes">
+        <button class="iv-nav-item" data-iv="single" aria-current="true" data-i18n="iv.tab.single">Pregunta suelta</button>
+        <button class="iv-nav-item" data-iv="full" data-i18n="iv.tab.full">Ronda completa</button>
+        <button class="iv-nav-item" data-iv="review" data-i18n="iv.tab.review">Repasar respuestas</button>
+        <button class="iv-nav-item" data-iv="rubric" data-i18n="iv.whateval">Qué se evalúa</button>
       </nav>
 
       <section class="iv-section" data-iv-section="single">
@@ -447,7 +447,7 @@
              tarjeta, a ancho de lectura. -->
         <div class="iv-start">
           <div class="iv-main">
-            <p class="iv-lead">Una pregunta al azar. Respondé de una sola
+            <p class="iv-lead" data-i18n="iv.lead.single">Una pregunta al azar. Respondé de una sola
               pasada: al enviar, el texto se congela y recién ahí ves la
               respuesta modelo.</p>
             <!-- El nivel sólo cambia qué preguntas salen (9 junior /
@@ -455,26 +455,26 @@
                  El default lo fija ivLevel() desde localStorage, igual
                  que academiaMode(). -->
             <label class="iv-field">
-              <span>Nivel</span>
+              <span data-i18n="iv.label.level">Nivel</span>
               <span class="iv-select">
                 <select class="iv-level">
-                  <option value="junior" selected>Junior — entry level</option>
-                  <option value="advanced">Avanzado — analista SOC</option>
+                  <option value="junior" selected data-i18n="iv.opt.level.junior">Junior — entry level</option>
+                  <option value="advanced" data-i18n="iv.opt.level.adv">Avanzado — analista SOC</option>
                 </select>
               </span>
             </label>
             <label class="iv-field">
-              <span>Tipo</span>
+              <span data-i18n="iv.label.kind">Tipo</span>
               <span class="iv-select">
                 <select class="iv-kind">
-                  <option value="">Cualquiera</option>
-                  <option value="concepto">Concepto</option>
-                  <option value="situacional">Situacional</option>
-                  <option value="trampa">Trampa</option>
+                  <option value="" data-i18n="iv.opt.kind.any">Cualquiera</option>
+                  <option value="concepto" data-i18n="iv.opt.kind.concept">Concepto</option>
+                  <option value="situacional" data-i18n="iv.opt.kind.situacional">Situacional</option>
+                  <option value="trampa" data-i18n="iv.opt.kind.trampa">Trampa</option>
                 </select>
               </span>
             </label>
-            <button class="primary iv-begin">Nueva pregunta</button>
+            <button class="primary iv-begin" data-i18n="iv.btn.new">Nueva pregunta</button>
           </div>
           <aside class="iv-side" hidden></aside>
         </div>
@@ -484,30 +484,30 @@
       <section class="iv-section" data-iv-section="full" hidden>
         <div class="iv-start">
           <div class="iv-main">
-            <p class="iv-lead">Hasta cinco preguntas, hasta 2 por tipo (menos si
+            <p class="iv-lead" data-i18n="iv.lead.full">Hasta cinco preguntas, hasta 2 por tipo (menos si
               elegís un solo tipo), como en una entrevista real. Al final, el
               patrón de tu auto-chequeo.</p>
             <label class="iv-field">
-              <span>Nivel</span>
+              <span data-i18n="iv.label.level">Nivel</span>
               <span class="iv-select">
                 <select class="iv-level">
-                  <option value="junior" selected>Junior — entry level</option>
-                  <option value="advanced">Avanzado — analista SOC</option>
+                  <option value="junior" selected data-i18n="iv.opt.level.junior">Junior — entry level</option>
+                  <option value="advanced" data-i18n="iv.opt.level.adv">Avanzado — analista SOC</option>
                 </select>
               </span>
             </label>
             <label class="iv-field">
-              <span>Tipo</span>
+              <span data-i18n="iv.label.kind">Tipo</span>
               <span class="iv-select">
                 <select class="iv-kind">
-                  <option value="">Mezclados</option>
-                  <option value="concepto">Concepto</option>
-                  <option value="situacional">Situacional</option>
-                  <option value="trampa">Trampa</option>
+                  <option value="" data-i18n="iv.opt.kind.mixed">Mezclados</option>
+                  <option value="concepto" data-i18n="iv.opt.kind.concept">Concepto</option>
+                  <option value="situacional" data-i18n="iv.opt.kind.situacional">Situacional</option>
+                  <option value="trampa" data-i18n="iv.opt.kind.trampa">Trampa</option>
                 </select>
               </span>
             </label>
-            <button class="primary iv-begin">Empezar ronda</button>
+            <button class="primary iv-begin" data-i18n="iv.btn.begin">Empezar ronda</button>
           </div>
           <aside class="iv-side" hidden></aside>
         </div>
@@ -519,7 +519,7 @@
       </section>
 
       <section class="iv-section" data-iv-section="rubric" hidden>
-        <p class="iv-lead">No es si acertaste: es cómo comunicaste. Una respuesta
+        <p class="iv-lead" data-i18n="iv.lead.rubric">No es si acertaste: es cómo comunicaste. Una respuesta
           correcta pero desordenada falla la entrevista.</p>
         <div class="iv-rubric" id="iv-rubric"></div>
       </section>
@@ -1660,65 +1660,67 @@
          una sola pieza, como un globo de diálogo). -->
     <div class="ob-bubble">
       <div class="ob-sheet">
-      <p class="ob-kicker">Profesor de IA</p>
+      <p class="ob-kicker" data-i18n="console.profesor.title">Profesor de IA</p>
 
       <!-- 1. Intro -->
       <section class="ob-step" data-ob-step="intro">
-        <h2 id="ob-title">Antes de entrar</h2>
-        <p>El profesor de IA se personaliza a vos. Son cinco preguntas
-           cortas — experiencia, stack y metas — y se hacen <strong>una
+        <h2 id="ob-title" data-i18n="ob.title">Antes de entrar</h2>
+        <p><span data-i18n="ob.intro.a">El profesor de IA se personaliza a vos. Son cinco preguntas
+           cortas — experiencia, stack y metas — y se hacen</span> <strong data-i18n="ob.intro.strong">una
            sola vez</strong>.</p>
-        <button class="primary" id="ob-btn-intro">Comenzar</button>
+        <button class="primary" id="ob-btn-intro" data-i18n="ob.btn.comenzar">Comenzar</button>
       </section>
 
       <!-- 2. Preguntas (las 5 claves de teacher-seed.json) -->
       <section class="ob-step" data-ob-step="preguntas" hidden>
-        <h2>Cinco preguntas</h2>
+        <h2 data-i18n="ob.q.title">Cinco preguntas</h2>
 
-        <label for="ob-name">¿Cómo te llamás?</label>
+        <label for="ob-name" data-i18n="ob.label.name">¿Cómo te llamás?</label>
         <input id="ob-name" type="text" maxlength="60" autocomplete="name"
-               placeholder="Tu nombre">
+               placeholder="Tu nombre" data-i18n-placeholder="ob.ph.name">
 
-        <label for="ob-exp">Experiencia previa en SOC / seguridad</label>
+        <label for="ob-exp" data-i18n="ob.label.exp">Experiencia previa en SOC / seguridad</label>
         <select id="ob-exp">
-          <option value="">Elegí una opción…</option>
-          <option value="no">Ninguna todavía</option>
-          <option value="algo">Algo de experiencia</option>
-          <option value="si">Sí, ya trabajé en esto</option>
+          <option value="" data-i18n="ob.opt.pick">Elegí una opción…</option>
+          <option value="no" data-i18n="ob.opt.exp.none">Ninguna todavía</option>
+          <option value="algo" data-i18n="ob.opt.exp.some">Algo de experiencia</option>
+          <option value="si" data-i18n="ob.opt.exp.yes">Sí, ya trabajé en esto</option>
         </select>
 
-        <label for="ob-siem">¿Qué stack de SIEM conocés?</label>
+        <label for="ob-siem" data-i18n="ob.label.siem">¿Qué stack de SIEM conocés?</label>
         <select id="ob-siem">
-          <option value="">Elegí una opción…</option>
+          <option value="" data-i18n="ob.opt.pick">Elegí una opción…</option>
           <option value="kql">KQL</option>
           <option value="spl">SPL</option>
-          <option value="ambos">Ambos</option>
-          <option value="ninguno">Ninguno todavía</option>
+          <option value="ambos" data-i18n="ob.opt.siem.both">Ambos</option>
+          <option value="ninguno" data-i18n="ob.opt.siem.none">Ninguno todavía</option>
         </select>
 
-        <label for="ob-fear">¿Qué te genera más inseguridad?</label>
+        <label for="ob-fear" data-i18n="ob.label.fear">¿Qué te genera más inseguridad?</label>
         <input id="ob-fear" type="text" maxlength="240"
-               placeholder="Ej: no saber pivotar de logs a endpoints">
+               placeholder="Ej: no saber pivotar de logs a endpoints"
+               data-i18n-placeholder="ob.ph.fear">
 
-        <label for="ob-goal">Meta personal con el entrenamiento</label>
+        <label for="ob-goal" data-i18n="ob.label.goal">Meta personal con el entrenamiento</label>
         <input id="ob-goal" type="text" maxlength="240"
-               placeholder="Ej: entrar a un SOC como analista junior">
+               placeholder="Ej: entrar a un SOC como analista junior"
+               data-i18n-placeholder="ob.ph.goal">
 
         <!-- La fila error+botón es .ob-actions: el error va AL LADO
              del botón para que un error de una línea no le sume alto
              a la card fija (el retrato no debe moverse). -->
         <div class="ob-actions">
           <p class="ob-error" id="ob-error" hidden></p>
-          <button class="primary" id="ob-btn-send" disabled>Continuar</button>
+          <button class="primary" id="ob-btn-send" disabled data-i18n="ob.btn.continuar">Continuar</button>
         </div>
       </section>
 
       <!-- 3. Agradecimiento -->
       <section class="ob-step" data-ob-step="gracias" hidden>
-        <h2>Listo, <span id="ob-thanks-name"></span></h2>
-        <p>Gracias — con eso el profesor ya arranca hablando tu idioma.
+        <h2><span data-i18n="ob.thanks.title">Listo,</span> <span id="ob-thanks-name"></span></h2>
+        <p data-i18n="ob.thanks.p">Gracias — con eso el profesor ya arranca hablando tu idioma.
            Nos vemos adentro.</p>
-        <button class="primary" id="ob-btn-done">Entrar</button>
+        <button class="primary" id="ob-btn-done" data-i18n="ob.btn.entrar">Entrar</button>
       </section>
       </div>
       <!-- La punta nace del borde inferior de la card (top: 100% en
@@ -1746,27 +1748,27 @@
      aria-modal="true" aria-labelledby="teacher-title">
   <div class="teacher-sheet" id="teacher-sheet">
     <header class="teacher-head">
-      <h2 id="teacher-title">Profesor de IA</h2>
-      <span class="teacher-hint">Esc para cerrar</span>
-      <button class="small ghost" id="btn-teacher-close" aria-label="Cerrar profesor">✕</button>
+      <h2 id="teacher-title" data-i18n="console.profesor.title">Profesor de IA</h2>
+      <span class="teacher-hint" data-i18n="nav.hint.close">Esc para cerrar</span>
+      <button class="small ghost" id="btn-teacher-close" aria-label="Cerrar profesor" data-i18n-aria="teacher.aria.close">✕</button>
     </header>
     <div class="teacher-review">
-      <label for="teacher-review-select">Revisar:</label>
+      <label for="teacher-review-select" data-i18n="teacher.review.label">Revisar:</label>
       <select id="teacher-review-select">
-        <option value="">— chat normal —</option>
+        <option value="" data-i18n="teacher.review.normal">— chat normal —</option>
       </select>
       <span class="teacher-review-banner" id="teacher-review-banner" hidden>
-        REVISANDO: <b id="teacher-review-sid"></b>
+        <span data-i18n="teacher.review.banner">REVISANDO:</span> <b id="teacher-review-sid"></b>
         <button class="small ghost" id="btn-review-clear"
-                aria-label="Volver al chat normal">✕</button>
+                aria-label="Volver al chat normal" data-i18n-aria="teacher.aria.clear">✕</button>
       </span>
     </div>
     <div class="teacher-messages" id="teacher-messages"></div>
     <form class="teacher-form" id="teacher-form">
-      <label class="sr-only" for="teacher-input">Tu pregunta</label>
+      <label class="sr-only" for="teacher-input" data-i18n="teacher.label.ask">Tu pregunta</label>
       <textarea id="teacher-input" rows="2"
-        placeholder="Preguntale algo al profesor (conceptos, KQL/SPL, MITRE)..."></textarea>
-      <button class="primary" id="btn-teacher-send" type="submit">Enviar</button>
+        placeholder="Preguntale algo al profesor (conceptos, KQL/SPL, MITRE)..." data-i18n-placeholder="teacher.ph.ask"></textarea>
+      <button class="primary" id="btn-teacher-send" type="submit" data-i18n="teacher.btn.send">Enviar</button>
     </form>
   </div>
 </div>

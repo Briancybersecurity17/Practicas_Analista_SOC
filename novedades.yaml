@@ -163,3 +163,7 @@ entradas:
     fecha: "2026-12-22"
     notas:
       - "Fase 3 del idioma: los mensajes que manda el servidor (errores de queries y tickets, estados del actualizador, avisos del profesor y de la entrevista, los candados del camino de bloques y del modo análisis, y los errores de validación de los endpoints) ahora también se traducen: la consola le pasa el idioma elegido en cada pedido y el servidor responde en español o inglés. El material didáctico (las explicaciones del motor de queries y el de la entrevista) sigue en español a propósito."
+  - version: 34
+    fecha: "2026-12-23"
+    notas:
+      - "Fase 3.5 del idioma: el onboarding del profesor, el chat del profesor y toda la Entrevista (pestañas, panel lateral, ronda, resumen, repaso y rúbrica) ahora también se traducen al inglés, con el mismo selector de Opciones y al instante. Si cambiás el idioma con la Entrevista abierta se repintan el panel lateral y el selector Revisar; con una ronda en curso, el texto que estás escribiendo se conserva."

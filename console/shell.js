@@ -514,7 +514,7 @@ async function runOnboarding() {
         const r = await api("/api/teacher/seed", { answers: obAnswers() });
         if (!r || !r.ok) {
           err.textContent = (r && r.error)
-            || "No se pudo guardar — probá de nuevo.";
+            || i18nT("ob.error.save");
           err.hidden = false;
           return;
         }
@@ -937,6 +937,21 @@ document.addEventListener("soc-lang", () => {
     fillMonTypeFilters();
     renderMonitoringLists();
   }
+  // Fase 3.5: Entrevista y selector «Revisar:» se repintan con los
+  // datos ya cargados. Una ronda en curso NO se re-renderiza: perder
+  // lo escrito en el textarea es peor que esperar al próximo render.
+  // El panel lateral se llena una sola vez por pantalla, así que el
+  // reset va SIEMPRE (aunque la Entrevista no esté abierta: al volver,
+  // openInterview vuelve a pedirlo).
+  IV.sideDone = false;
+  if (SH.screen === "interview") {
+    ivFillSide();
+    const active = q(".iv-nav-item[aria-current]");
+    const t = active ? active.dataset.iv : "single";
+    if (t === "review") ivRenderReview();
+    if (t === "rubric") ivRenderRubric();
+  }
+  if (TEACHER.reviewListLoaded) fillTeacherReviewSelect();
 });
 
 function renderOptions() {
@@ -4021,21 +4036,33 @@ async function openTeacherChat() {
     api("/api/teacher/reviewable", {}).then((r) => {
       if (!r.ok) return;
       TEACHER.reviewListLoaded = true;
-      const sel = q("#teacher-review-select");
-      for (const c of (r.reviewable || [])) {
-        // Sólo ids y números (el server jamás manda texto de informe):
-        // `total == null` se muestra como «sin nota».
-        const opt = document.createElement("option");
-        const nota = c.total == null ? "sin nota" : `nota ${c.total}`;
-        opt.value = c.sid;
-        opt.textContent = c.band ? `${c.sid} · ${nota} · ${c.band}`
-                                 : `${c.sid} · ${nota}`;
-        // Siempre DESPUÉS de la opción «— chat normal —»: es la
-        // primera del select y no se vuelve a tocar.
-        sel.append(opt);
-      }
+      // Sólo ids y números (el server jamás manda texto de informe).
+      // La lista queda cacheada: al cambiar de idioma el listener
+      // soc-lang la repinta con fillTeacherReviewSelect sin volver a
+      // pedirla (Fase 3.5).
+      TEACHER.reviewable = r.reviewable || [];
+      fillTeacherReviewSelect();
     });
   }
+}
+
+// Repinta el select «Revisar:» desde la lista cacheada. Borra todo
+// menos la opción «— chat normal —» (siempre la primera, no se vuelve
+// a tocar) y conserva la selección actual si el caso sigue en la lista.
+function fillTeacherReviewSelect() {
+  const sel = q("#teacher-review-select");
+  while (sel.options.length > 1) sel.remove(1);
+  for (const c of (TEACHER.reviewable || [])) {
+    const opt = document.createElement("option");
+    const nota = c.total == null ? i18nT("teacher.note.none")
+                                 : i18nT("teacher.note.score",
+                                         { total: c.total });
+    opt.value = c.sid;
+    opt.textContent = c.band ? `${c.sid} · ${nota} · ${c.band}`
+                             : `${c.sid} · ${nota}`;
+    sel.append(opt);
+  }
+  if (TEACHER.reviewSid) sel.value = TEACHER.reviewSid;
 }
 
 function closeTeacherChat() {
@@ -4083,7 +4110,8 @@ async function sendTeacherQuestion() {
   q("#btn-teacher-send").disabled = true;
   appendTeacherBubble("teacher-msg-q", question);
   input.value = "";
-  const pending = appendTeacherBubble("teacher-msg-pending", "Pensando…");
+  const pending = appendTeacherBubble("teacher-msg-pending",
+                                      i18nT("teacher.thinking"));
   // Preferencia por área `teacher` (sub-proyecto A): null = auto, el
   // orden gratuito de siempre. El server la valida con sanitize_ai_pref.
   // Revisión de un caso cerrado (spec 2026-12-13 §4): con un caso
@@ -4100,7 +4128,7 @@ async function sendTeacherQuestion() {
     // fallo de red hacía perder la pregunta del input (ya se había
     // vaciado arriba) -- el alumno tenía que volver a escribirla.
     input.value = question;
-    window.SOCConsole.toast(r.error || "El profesor no está disponible ahora mismo.", true);
+    window.SOCConsole.toast(r.error || i18nT("teacher.toast.offline"), true);
     return;
   }
   appendTeacherBubble("teacher-msg-a", r.answer);
@@ -8910,7 +8938,7 @@ async function ivLoadRubric() {
   if (IV.rubric) return IV.rubric;
   const r = await api("/api/interview/rubric", {});
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo cargar la rúbrica", true);
+    window.SOCConsole.toast(r.error || i18nT("iv.toast.rubric"), true);
     return [];
   }
   IV.rubric = r.rubric;
@@ -8956,7 +8984,7 @@ async function ivFillSide() {
   for (const pane of panes) {
     pane.replaceChildren();
     if (rubric.length) {
-      pane.append(node("p", "iv-side-h", "Qué se evalúa"));
+      pane.append(node("p", "iv-side-h", i18nT("iv.whateval")));
       const rows = node("div", "iv-side-rows");
       for (const c of rubric) {
         const row = node("div", "iv-side-row");
@@ -8967,15 +8995,24 @@ async function ivFillSide() {
       pane.append(rows);
     }
     if (haveHist) {
+      // Los espacios alrededor de los plurales viven en el código, no
+      // en el dict: el valor traducido va limpio (mismo criterio que
+      // los text nodes de las fases anteriores).
       const stat = node("p", "iv-side-stat");
       stat.append(node("b", null, `${answers}`),
                   document.createTextNode(
-                    answers === 1 ? " respuesta en " : " respuestas en "),
+                    " " + i18nT(answers === 1 ? "iv.stat.answers.one"
+                                               : "iv.stat.answers.many")
+                    + " "),
                   node("b", null, `${rounds.length}`),
                   document.createTextNode(
-                    rounds.length === 1 ? " ronda" : " rondas"));
-      if (last) stat.append(document.createTextNode(` · última ${last}`));
-      pane.append(node("p", "iv-side-h", "Tu historial"), stat);
+                    " " + i18nT(rounds.length === 1 ? "iv.stat.rounds.one"
+                                                    : "iv.stat.rounds.many")));
+      if (last) {
+        stat.append(document.createTextNode(
+          " · " + i18nT("iv.stat.last", { date: last })));
+      }
+      pane.append(node("p", "iv-side-h", i18nT("iv.side.history")), stat);
     }
     // Ni rúbrica ni historial: sin panel, en vez de un recuadro vacío.
     pane.hidden = !pane.children.length;
@@ -8988,7 +9025,7 @@ async function ivBegin(mode) {
   const level = sec.querySelector(".iv-level").value || ivLevel();
   const r = await api("/api/interview/next", { mode, kind, level });
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo traer la pregunta", true);
+    window.SOCConsole.toast(r.error || i18nT("iv.toast.next"), true);
     return;
   }
   ivStopClock(IV.runs[mode]);
@@ -9012,34 +9049,33 @@ function ivRenderQuestion(mode) {
               node("span", "iv-tag", `${qn.kind} · ${qn.difficulty}`));
   if (run.questions.length > 1) {
     head.append(node("span", "iv-count",
-                     `${run.idx + 1} de ${run.questions.length}`));
+                     i18nT("iv.count",
+                           { a: run.idx + 1, b: run.questions.length })));
   }
   const clock = node("span", "iv-clock", `0:00 · ref ~${qn.time_hint}s`);
   head.append(clock);
   card.append(head, ivParas(qn.question, "iv-question"));
 
-  card.append(node("p", "iv-rule",
-    "Una sola pasada: al enviar, la respuesta queda congelada. "
-    + "El tiempo es informativo, no te corta."));
+  card.append(node("p", "iv-rule", i18nT("iv.rule")));
 
   const ta = node("textarea", "iv-answer");
   ta.rows = 9;
   ta.spellcheck = false;
-  ta.setAttribute("aria-label", `Tu respuesta a ${qn.id}`);
-  ta.placeholder = "Respondé como si lo dijeras en voz alta…";
+  ta.setAttribute("aria-label", i18nT("iv.aria.answer", { id: qn.id }));
+  ta.placeholder = i18nT("iv.ph.answer");
   card.append(ta);
 
   const actions = node("div", "iv-actions");
-  const send = node("button", "primary iv-send", "Enviar respuesta");
+  const send = node("button", "primary iv-send", i18nT("iv.btn.send"));
   send.disabled = true;
-  actions.append(send, node("span", "iv-keyhint", "Ctrl+Enter envía"));
+  actions.append(send, node("span", "iv-keyhint", i18nT("iv.keyhint")));
   // Opt-in de la capa de IA (spec 2026-12-08): sólo si hay provider
   // configurado. Por defecto apagado — el flujo estático no cambia.
   if (IV.aiConfigured) {
     const lab = node("label", "iv-ai");
     const cb = node("input", "iv-ai-check");
     cb.type = "checkbox";
-    lab.append(cb, document.createTextNode(" Pedir comentario de la IA"));
+    lab.append(cb, document.createTextNode(" " + i18nT("iv.ai.ask")));
     actions.append(lab);
   }
   card.append(actions);
@@ -9087,7 +9123,7 @@ async function ivSend(mode, ta, send, model) {
     // No se guardó: devolverle el campo antes que perder lo escrito.
     ta.readOnly = false;
     send.disabled = false;
-    window.SOCConsole.toast(r.error || "No se pudo guardar la respuesta", true);
+    window.SOCConsole.toast(r.error || i18nT("iv.toast.answer"), true);
     return;
   }
   ta.blur();
@@ -9106,13 +9142,11 @@ function ivRenderModel(mode, r, model) {
   model.hidden = false;
 
   const stats = node("p", "iv-stats",
-    `Respondiste en ${r.seconds}s (referencia ~${r.time_hint}s), `
-    + `${r.words} palabras.`);
+    i18nT("iv.stats.answer",
+          { s: r.seconds, ref: r.time_hint, w: r.words }));
   model.append(stats);
   if (r.chars < 40) {
-    model.append(node("p", "iv-warn",
-      `Respuesta muy corta (${r.chars} caracteres). En una entrevista real, `
-      + "un monosílabo es una respuesta perdida."));
+    model.append(node("p", "iv-warn", i18nT("iv.warn.short", { n: r.chars })));
   }
 
   // Capa opcional de IA: el comentario del coach sobre CÓMO
@@ -9121,42 +9155,41 @@ function ivRenderModel(mode, r, model) {
   // detalle de proveedores nunca llega acá.
   if (r.ai_feedback) {
     if (r.ai_feedback.ok) {
-      model.append(node("h4", "iv-h", "Comentario del entrevistador (IA)"),
+      model.append(node("h4", "iv-h", i18nT("iv.ai.h")),
                    ivParas(r.ai_feedback.text, "iv-prose"));
     } else {
       model.append(node("p", "iv-note",
-        r.ai_feedback.error || "La IA no está disponible ahora mismo."));
+        r.ai_feedback.error || i18nT("iv.ai.off")));
     }
   }
 
-  model.append(node("h4", "iv-h", "Los puntos que una buena respuesta toca"));
+  model.append(node("h4", "iv-h", i18nT("iv.h.points")));
   const ul = node("ul", "iv-points");
   for (const p of r.expected_points) ul.append(node("li", null, p));
   model.append(ul);
 
-  model.append(node("h4", "iv-h", "Una respuesta fuerte"),
+  model.append(node("h4", "iv-h", i18nT("iv.h.strong")),
                ivParas(r.strong_answer, "iv-prose iv-strong"));
-  model.append(node("h4", "iv-h", "Qué mira el entrevistador"),
+  model.append(node("h4", "iv-h", i18nT("iv.h.tell")),
                ivParas(r.tell, "iv-prose"));
 
-  model.append(node("h4", "iv-h", "Auto-chequeo"));
-  model.append(node("p", "iv-note",
-    "Lo marcás vos, no el sistema: la brecha entre lo que creés que "
-    + "comunicaste y lo que comunicaste es el dato del ejercicio."));
+  model.append(node("h4", "iv-h", i18nT("iv.h.selfcheck")));
+  model.append(node("p", "iv-note", i18nT("iv.note.selfcheck")));
 
   const marks = {};
   const checks = node("div", "iv-checks");
   const last = run.idx + 1 >= run.questions.length;
   const next = node("button", "primary iv-next",
-    last ? (run.questions.length > 1 ? "Terminar ronda" : "Ver resumen")
-         : "Siguiente pregunta");
+    last ? (run.questions.length > 1 ? i18nT("iv.btn.finish")
+                                     : i18nT("iv.btn.summary"))
+         : i18nT("iv.btn.next"));
   next.disabled = true;
 
   for (const crit of r.rubric) {
     const row = node("div", "iv-check");
     row.append(node("span", "iv-check-q", crit.asks));
-    const yes = node("button", "small iv-yn", "Sí");
-    const no = node("button", "small iv-yn", "No");
+    const yes = node("button", "small iv-yn", i18nT("iv.yes"));
+    const no = node("button", "small iv-yn", i18nT("iv.no"));
     yes.dataset.v = "yes";
     no.dataset.v = "no";
     for (const b of [yes, no]) {
@@ -9187,7 +9220,7 @@ function ivRenderModel(mode, r, model) {
                          { id: r.id, marks, started: run.started });
     if (!sc.ok) {
       next.disabled = false;
-      window.SOCConsole.toast(sc.error || "No se pudo guardar el auto-chequeo", true);
+      window.SOCConsole.toast(sc.error || i18nT("iv.toast.selfcheck"), true);
       return;
     }
     for (const b of checks.querySelectorAll("button")) b.disabled = true;
@@ -9205,16 +9238,17 @@ async function ivSummary(mode) {
   const r = await api("/api/interview/round-summary", { started: run.started });
   const box = ivSection(mode).querySelector(".iv-run");
   if (!r.ok) {
-    window.SOCConsole.toast(r.error || "No se pudo armar el resumen", true);
+    window.SOCConsole.toast(r.error || i18nT("iv.toast.summary"), true);
     return;
   }
   box.replaceChildren();
   const card = node("article", "iv-card iv-summary");
   card.append(node("h3", "iv-sum-title",
-    `${r.count > 1 ? "Ronda terminada" : "Pregunta terminada"} — `
-    + `${r.count} ${r.count === 1 ? "pregunta" : "preguntas"}`));
+    i18nT(r.count > 1 ? "iv.sum.round" : "iv.sum.single") + " — "
+    + r.count + " "
+    + i18nT(r.count === 1 ? "iv.sum.count.one" : "iv.sum.count.many")));
 
-  card.append(node("h4", "iv-h", "Tu auto-chequeo, por criterio"));
+  card.append(node("h4", "iv-h", i18nT("iv.h.tally")));
   const tbl = node("div", "iv-tally");
   for (const row of r.rows) {
     const line = node("div", "iv-tally-row");
@@ -9226,23 +9260,25 @@ async function ivSummary(mode) {
   card.append(tbl);
 
   if (r.weak.length) {
-    card.append(node("h4", "iv-h", "Lo que conviene trabajar"));
+    card.append(node("h4", "iv-h", i18nT("iv.h.weak")));
     for (const w of r.weak) {
       const item = node("div", "iv-weak");
       item.append(node("p", "iv-weak-q", w.asks), ivParas(w.good, "iv-prose"));
       card.append(item);
     }
   } else {
-    card.append(node("p", "iv-note", "Sin patrón débil en esta ronda."));
+    card.append(node("p", "iv-note", i18nT("iv.note.noweak")));
   }
 
   card.append(node("p", "iv-stats",
-    `Tiempo total: ${r.total_seconds}s (${r.avg_seconds}s promedio).`));
+    i18nT("iv.stats.total",
+          { t: r.total_seconds, avg: r.avg_seconds })));
 
   const actions = node("div", "iv-actions");
   const again = node("button", "primary",
-                     mode === "full" ? "Otra ronda" : "Otra pregunta");
-  const review = node("button", "ghost", "Ver todas tus respuestas");
+                     mode === "full" ? i18nT("iv.btn.again.full")
+                                     : i18nT("iv.btn.again.single"));
+  const review = node("button", "ghost", i18nT("iv.btn.reviewall"));
   again.addEventListener("click", () => ivBegin(mode));
   review.addEventListener("click", () => ivTab("review"));
   actions.append(again, review);
@@ -9257,26 +9293,25 @@ async function ivRenderReview() {
   const box = q("#iv-review");
   box.replaceChildren();
   if (!h.ok) {
-    window.SOCConsole.toast(h.error || "No se pudo cargar el historial", true);
+    window.SOCConsole.toast(h.error || i18nT("iv.toast.history"), true);
     return;
   }
   if (!h.rounds.length) {
-    box.append(node("p", "iv-empty",
-      "Todavía no respondiste ninguna. Empezá por «Pregunta suelta»."));
+    box.append(node("p", "iv-empty", i18nT("iv.empty.review")));
     return;
   }
   const short = Object.fromEntries(rubric.map((c) => [c.id, c.asks]));
 
   // Progresión: ¿las respuestas se van ordenando? Solo con 2+ rondas.
   if (h.progression.length >= 2) {
-    box.append(node("h4", "iv-h", "Progresión"));
+    box.append(node("h4", "iv-h", i18nT("iv.h.progression")));
     const prog = node("div", "iv-tally");
     for (const p of h.progression) {
       const line = node("div", "iv-tally-row");
       line.append(node("span", "iv-tally-date", p.started.slice(0, 10)),
                   node("span", "iv-tally-rate", `${p.rate}%`),
                   node("span", "iv-tally-q",
-                       `auto-chequeo · ${p.avg_seconds}s promedio`));
+                       i18nT("iv.prog.line", { s: p.avg_seconds })));
       prog.append(line);
     }
     box.append(prog);
@@ -9286,8 +9321,10 @@ async function ivRenderReview() {
   for (const rd of h.rounds.slice().reverse()) {
     const sec = node("section", "iv-round");
     sec.append(node("h4", "iv-h",
-      `Ronda del ${rd.started.slice(0, 10)} · ${rd.answers.length} `
-      + (rd.answers.length === 1 ? "pregunta" : "preguntas")));
+      i18nT("iv.round.head", { date: rd.started.slice(0, 10) })
+      + " · " + rd.answers.length + " "
+      + i18nT(rd.answers.length === 1 ? "iv.sum.count.one"
+                                      : "iv.sum.count.many")));
     for (const a of rd.answers) {
       const item = node("div", "iv-past");
       const head = node("div", "iv-past-head");
@@ -9295,7 +9332,7 @@ async function ivRenderReview() {
                   node("span", "iv-past-q",
                        String(a.question).trim().split("\n")[0]),
                   node("span", "iv-past-meta",
-                       `${a.seconds}s · ${a.words} palabras`));
+                       i18nT("iv.past.meta", { s: a.seconds, w: a.words })));
       item.append(head, node("p", "iv-past-answer", a.answer));
       const sc = a.self_check || {};
       if (Object.keys(sc).length) {
@@ -9311,7 +9348,7 @@ async function ivRenderReview() {
       // modelo se veía una sola vez, al responder; sin compararlo,
       // repasar tus respuestas es releer tu propia redacción.
       const mdl = node("div", "iv-past-model");
-      mdl.append(node("h4", "iv-h", "Respuesta modelo"));
+      mdl.append(node("h4", "iv-h", i18nT("iv.h.model")));
       const pts = node("ul", "iv-points");
       for (const p of a.expected_points || []) pts.append(node("li", null, p));
       mdl.append(pts, ivParas(a.strong_answer || "", "iv-prose iv-strong"));
@@ -9333,10 +9370,12 @@ async function ivRenderRubric() {
                 node("span", "iv-crit-q", c.asks));
     const good = node("div", "iv-crit-col");
     good.dataset.v = "good";
-    good.append(node("span", "iv-crit-label", "Bien"), ivParas(c.good));
+    good.append(node("span", "iv-crit-label", i18nT("iv.crit.good")),
+                ivParas(c.good));
     const bad = node("div", "iv-crit-col");
     bad.dataset.v = "bad";
-    bad.append(node("span", "iv-crit-label", "Mal"), ivParas(c.bad));
+    bad.append(node("span", "iv-crit-label", i18nT("iv.crit.bad")),
+               ivParas(c.bad));
     const cols = node("div", "iv-crit-cols");
     cols.append(good, bad);
     card.append(head, cols);
