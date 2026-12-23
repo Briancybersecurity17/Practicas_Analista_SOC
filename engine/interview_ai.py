@@ -33,6 +33,7 @@ sys.path.insert(0, str(HERE))
 
 from teacher_client import chat_with_fallback  # noqa: E402
 import teacher_rag  # noqa: E402
+import i18n_msg  # noqa: E402  (engine/: tr() de los mensajes, spec i18n Fase 3)
 # Mismo presupuesto que el chat EN VIVO del profesor: el server es
 # HTTPServer simple (sin threading) y el cuello de botella ya está
 # documentado en teacher.py.
@@ -95,7 +96,8 @@ def feedback(q: dict, answer: str, rubric: list, credentials: dict,
     """
     answer = (answer or "").strip()
     if not answer:
-        return {"ok": False, "error": "La respuesta está vacía."}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.interview.answer.respuesta.esta.vacia")}
     # La respuesta es texto NO confiado que entra a un prompt (misma
     # trampa #15 que el chat del profesor): el guard corre ANTES de
     # armar mensajes y sin gastar cuota.
@@ -104,7 +106,7 @@ def feedback(q: dict, answer: str, rubric: list, credentials: dict,
     # Sin ninguna key configurada no hay red que probar: corta acá
     # con el mismo mensaje genérico de "no disponible".
     if not any(str(k or "").strip() for k in (credentials or {}).values()):
-        return {"ok": False, "error": GENERIC_UNAVAILABLE}
+        return {"ok": False, "error": i18n_msg.tr("srv.teacher.unavailable")}
 
     messages = build_messages(q["question"], answer, rubric)
     call = _call or chat_with_fallback
@@ -117,7 +119,9 @@ def feedback(q: dict, answer: str, rubric: list, credentials: dict,
         # Defensa en profundidad: el contrato de esta capa es
         # "nunca levanta excepción" — un bug nuevo en el cliente no
         # debe tumbar el server ni perder la respuesta ya guardada.
-        return {"ok": False, "error": GENERIC_UNAVAILABLE}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.teacher.unavailable")}
     if text is None:
-        return {"ok": False, "error": GENERIC_UNAVAILABLE}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.teacher.unavailable")}
     return {"ok": True, "text": text, "provider": provider}

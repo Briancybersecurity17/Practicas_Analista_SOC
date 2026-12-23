@@ -18,6 +18,7 @@ from pathlib import Path
 import yaml
 
 from ticket import ensure_ticket, now
+import i18n_msg  # noqa: E402  (engine/: tr() de los mensajes, spec i18n Fase 3)
 
 ROOT = Path(__file__).resolve().parent
 PLAYBOOK_FILE = ROOT / "training" / "playbook-generic.yaml"
@@ -48,19 +49,21 @@ def advance(session, node_id, choice_label):
     playbook = load_playbook()
     current = node(playbook, node_id)
     if current is None:
-        return {"ok": False, "error": f"No existe el nodo '{node_id}'."}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.playbook.get.existe.nodo",
+                                     node_id=node_id)}
     if current.get("terminal"):
         return {"ok": False,
-                "error": f"El nodo '{node_id}' ya es un terminal; no "
-                         f"tiene opciones para avanzar."}
+                "error": i18n_msg.tr("srv.playbook.node.terminal",
+                                     node_id=node_id)}
 
     match = next((o for o in current["options"]
                   if o["label"] == choice_label), None)
     if match is None:
         valid = ", ".join(o["label"] for o in current["options"])
         return {"ok": False,
-                "error": f"'{choice_label}' no es una opción de este "
-                         f"paso. Válidas: {valid}."}
+                "error": i18n_msg.tr("srv.playbook.choice.invalid",
+                                     choice_label=choice_label, valid=valid)}
 
     t = ensure_ticket(session)
     # `alert_id`: para que una evaluación futura (fuera de esta etapa)

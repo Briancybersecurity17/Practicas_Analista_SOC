@@ -34,11 +34,14 @@ const i18nC = (key, params) =>
   window.SOCi18n ? window.SOCi18n.t(key, params) : key;
 
 async function api(path, payload) {
+  // X-Lang: el servidor traduce sus mensajes (spec i18n Fase 3).
+  const lang = window.SOCi18n ? window.SOCi18n.getLang() : "es";
+  const headers = { "X-Lang": lang };
+  if (payload !== undefined) headers["Content-Type"] = "application/json";
   const opts = payload === undefined
-    ? {}
+    ? { headers }
     : { method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload) };
+        headers, body: JSON.stringify(payload) };
   try {
     const res = await fetch(path, opts);
     return await res.json();

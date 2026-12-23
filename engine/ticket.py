@@ -57,6 +57,8 @@ clara que la que tenía antes, que era inferirlo de la prosa del informe.
 
 from datetime import datetime, timezone
 
+import i18n_msg  # noqa: E402  (engine/: tr() de los mensajes, spec i18n Fase 3)
+
 STATUSES = ("new", "in_progress", "closed")
 VERDICTS = ("TP", "FP")
 
@@ -116,8 +118,8 @@ def take(session):
     """
     t = ensure_ticket(session)
     if t["status"] == "closed":
-        return {"ok": False, "error":
-                "El ticket ya está cerrado. No se puede volver a tomar."}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.ticket.closed.not.retaken")}
     if t["status"] == "new":
         t["status"] = "in_progress"
         t["taken_at"] = now()
@@ -136,22 +138,22 @@ def submit_verdict(session, verdict, reason):
     t = ensure_ticket(session)
 
     if t["status"] == "closed":
-        return {"ok": False, "error": "El ticket ya está cerrado."}
+        return {"ok": False, "error": i18n_msg.tr("srv.ticket.closed")}
     if t["status"] == "new":
-        return {"ok": False, "error":
-                "Tomá la alerta antes de emitir un veredicto."}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.ticket.take.first")}
 
     verdict = (verdict or "").strip().upper()
     if verdict not in VERDICTS:
-        return {"ok": False, "error":
-                f"El veredicto tiene que ser uno de: {', '.join(VERDICTS)}"}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.ticket.verdict.one.of",
+                                     p1=", ".join(VERDICTS))}
 
     reason = (reason or "").strip()
     if len(reason) < MIN_REASON_CHARS:
-        return {"ok": False, "error":
-                f"Falta justificar el veredicto (mínimo "
-                f"{MIN_REASON_CHARS} caracteres). ¿Qué viste en los datos "
-                f"que te lleva a esa conclusión?"}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.ticket.verdict.reason.short",
+                                     p1=MIN_REASON_CHARS)}
 
     t["status"] = "closed"
     t["verdict"] = verdict
@@ -185,7 +187,7 @@ def restart(session):
     """
     t = ensure_ticket(session)
     if t["status"] != "closed":
-        return {"ok": False, "error": "El ticket no está cerrado."}
+        return {"ok": False, "error": i18n_msg.tr("srv.ticket.not.closed")}
     since = t["taken_at"]
 
     t["status"] = "new"

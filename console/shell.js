@@ -7941,7 +7941,9 @@ function pollRestart(target, bootId, opts) {
       try {
         const res = await fetch("/api/update/status", {
           method: "POST", signal: ctrl.signal,
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json",
+                     "X-Lang": (window.SOCi18n
+                       ? window.SOCi18n.getLang() : "es") },
           body: JSON.stringify({ fetch: false }),
         });
         r = await res.json();

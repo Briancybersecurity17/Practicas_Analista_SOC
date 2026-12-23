@@ -15,6 +15,7 @@ Correr:  python training/test_exam.py
 """
 
 import json
+import sys
 from datetime import datetime, timezone
 from math import ceil
 from pathlib import Path
@@ -24,6 +25,14 @@ import yaml
 import sigma_steps
 import text_match
 import track
+
+# i18n_msg vive en engine/ (spec i18n Fase 3): este módulo no tenía
+# ningún insert de sys.path propio.
+_ENGINE = str(Path(__file__).resolve().parent.parent / "engine")
+if _ENGINE not in sys.path:
+    sys.path.insert(0, _ENGINE)
+
+import i18n_msg  # noqa: E402  (tr() de los mensajes, spec i18n Fase 3)
 
 # Los siete bloques del camino, en el orden en que se rinden, y el
 # examen final que se desbloquea con los siete aprobados.
@@ -479,7 +488,10 @@ def _corrige_query(q, value, engine):
     try:
         outcome = track.verify(engine, q, value)
     except Exception as e:  # red de seguridad: ver docstring de grade()
-        outcome = {"ok": False, "message": f"No se pudo corregir: {e}"}
+        # El prefijo es nuestro; `e` puede traer el detalle del motor
+        # (didáctico, en español — decisión de Brian 2026-12-22).
+        outcome = {"ok": False,
+                   "message": i18n_msg.tr("srv.exam.grade.failed", e=e)}
 
     # `problems` explica qué falló (filas, columnas, orden); sólo cuando
     # no viene, se explica el mensaje crudo del motor o del vacío.

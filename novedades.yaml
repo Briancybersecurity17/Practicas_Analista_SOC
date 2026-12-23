@@ -159,3 +159,7 @@ entradas:
     fecha: "2026-12-22"
     notas:
       - "Fase 2 del idioma: la consola de análisis (las 5 pestañas Caso, Investigar, Matriz, Regla e Informe), Monitoring, Incident Details y el asistente del playbook ahora también se traducen al inglés. El cambio es al instante y sin recargar: se conservan la investigación en curso, las queries ejecutadas y los resultados de la tabla."
+  - version: 33
+    fecha: "2026-12-22"
+    notas:
+      - "Fase 3 del idioma: los mensajes que manda el servidor (errores de queries y tickets, estados del actualizador, avisos del profesor y de la entrevista, los candados del camino de bloques y del modo análisis, y los errores de validación de los endpoints) ahora también se traducen: la consola le pasa el idioma elegido en cada pedido y el servidor responde en español o inglés. El material didáctico (las explicaciones del motor de queries y el de la entrevista) sigue en español a propósito."

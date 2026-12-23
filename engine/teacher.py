@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE))
 
 from teacher_client import chat_with_fallback  # noqa: E402
 import teacher_rag  # noqa: E402
+import i18n_msg  # noqa: E402  (engine/: tr() de los mensajes, spec i18n Fase 3)
 
 GENERIC_UNAVAILABLE = "El profesor no está disponible ahora mismo."
 
@@ -75,7 +76,8 @@ def answer_live(question: str, credentials: dict,
                  preference: dict | None = None) -> dict:
     question = question.strip()
     if not question:
-        return {"ok": False, "error": "Escribí una pregunta antes de enviar."}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.teacher.ask.escribi.una.pregunta")}
 
     if teacher_rag.looks_like_meta_instruction(question):
         if progress_dir is not None:
@@ -98,7 +100,9 @@ def answer_live(question: str, credentials: dict,
         # excepción, pero el contrato de este módulo es "nunca", no
         # "casi nunca" -- un bug nuevo en el cliente HTTP no debe tumbar
         # el servidor ni mostrarle al alumno un detalle técnico.
-        return {"ok": False, "error": GENERIC_UNAVAILABLE}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.teacher.unavailable")}
     if text is None:
-        return {"ok": False, "error": GENERIC_UNAVAILABLE}
+        return {"ok": False,
+                "error": i18n_msg.tr("srv.teacher.unavailable")}
     return {"ok": True, "answer": text, "provider": provider}

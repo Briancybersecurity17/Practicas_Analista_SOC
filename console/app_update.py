@@ -23,9 +23,17 @@ Una excepción de git nunca se propaga: cae en `no_aplica`.
 """
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
+
+# i18n_msg vive en engine/ (spec i18n Fase 3): console/ no lo tenía.
+_ENGINE = str(Path(__file__).resolve().parent.parent / "engine")
+if _ENGINE not in sys.path:
+    sys.path.insert(0, _ENGINE)
+
+import i18n_msg  # noqa: E402  (tr() de los mensajes, spec i18n Fase 3)
 
 NOVEDADES = "novedades.yaml"
 
@@ -174,24 +182,24 @@ def status(repo, fetch=True, timeout=8.0):
         # upstream; las tres son no_aplica (una sola llamada a git).
         rc, _ = _git(repo, ["rev-parse", "--abbrev-ref", "@{u}"], 10)
         if rc != 0:
-            return _result("no_aplica", version, why=WHY_NO_APLICA)
+            return _result("no_aplica", version, why=i18n_msg.tr("srv.app.update.no.aplica"))
 
         if fetch:
             try:
                 rc, _ = _git(repo, ["fetch", "--quiet"], timeout,
                              capture=False)
             except subprocess.TimeoutExpired:
-                return _result("sin_conexion", version, why=WHY_SIN_CONEXION)
+                return _result("sin_conexion", version, why=i18n_msg.tr("srv.app.update.sin.conexion"))
             if rc != 0:
-                return _result("sin_conexion", version, why=WHY_SIN_CONEXION)
+                return _result("sin_conexion", version, why=i18n_msg.tr("srv.app.update.sin.conexion"))
 
         rc, out = _git(repo, ["rev-list", "--left-right", "--count",
                               "HEAD...@{u}"], 10)
         if rc != 0:
-            return _result("no_aplica", version, why=WHY_NO_APLICA)
+            return _result("no_aplica", version, why=i18n_msg.tr("srv.app.update.no.aplica"))
         ahead, behind = (int(x) for x in out.split())
         if ahead > 0:                                 # adelantado o divergido
-            return _result("no_aplica", version, why=WHY_NO_APLICA)
+            return _result("no_aplica", version, why=i18n_msg.tr("srv.app.update.no.aplica"))
         if behind == 0:
             return _result("al_dia", version)
 
@@ -207,15 +215,16 @@ def status(repo, fetch=True, timeout=8.0):
         rc, out = _git(repo, ["status", "--porcelain", "--untracked-files=no"],
                        10)
         if rc != 0:
-            return _result("no_aplica", version, why=WHY_NO_APLICA)
+            return _result("no_aplica", version, why=i18n_msg.tr("srv.app.update.no.aplica"))
         if out.strip():
             files = _changed_files(repo)
             return _result("bloqueado", version, remote_version, notes,
-                           WHY_BLOQUEADO, files[:MAX_CHANGED],
+                           i18n_msg.tr("srv.app.update.bloqueado"),
+                           files[:MAX_CHANGED],
                            max(0, len(files) - MAX_CHANGED))
         return _result("disponible", version, remote_version, notes)
     except Exception:
-        return _result("no_aplica", version, why=WHY_NO_APLICA)
+        return _result("no_aplica", version, why=i18n_msg.tr("srv.app.update.no.aplica"))
 
 
 # ---------------------------------------------------------------------------
@@ -258,8 +267,10 @@ def apply(repo, timeout=30.0, discard_local=False):
                 "error": None, **extra}
     forced = state == "bloqueado" and discard_local is True
     if state != "disponible" and not forced:
+        # st["why"] ya viene traducido por status(); el fallback es nuestro.
+        motivo = st["why"] or i18n_msg.tr("srv.app.update.no.aplica")
         return {"ok": False, "state": state, "version": st["version"],
-                "error": st["why"] or WHY_NO_APLICA, **extra}
+                "error": motivo, **extra}
     try:
         paths = (_changed_files(repo) if forced else [])
         paths += [p for p in _upstream_adds_over_untracked(repo)
@@ -268,11 +279,11 @@ def apply(repo, timeout=30.0, discard_local=False):
         paths = None
     if paths is None:
         return {"ok": False, "state": state, "version": st["version"],
-                "error": WHY_STASH, **extra}
+                "error": i18n_msg.tr("srv.app.update.stash"), **extra}
     if paths and not _stash_local(repo, paths, st["version"],
                                   st["remote_version"], timeout):
         return {"ok": False, "state": state, "version": st["version"],
-                "error": WHY_STASH, **extra}
+                "error": i18n_msg.tr("srv.app.update.stash"), **extra}
     try:
         rc, _ = _git(repo, ["merge", "--ff-only", "@{u}"], timeout,
                      capture=False)
@@ -283,19 +294,18 @@ def apply(repo, timeout=30.0, discard_local=False):
         done = after["state"] == "al_dia"
         return {"ok": done, "state": after["state"],
                 "version": after["version"],
-                "error": None if done else (
-                    "La actualización tardó más de lo esperado. "
-                    "Volvé a abrir la app para ver cómo quedó."),
+                "error": None if done
+                else i18n_msg.tr("srv.app.update.timeout.retry"),
                 "changed": after["changed"],
                 "changed_more": after["changed_more"]}
     except Exception:
         return {"ok": False, "state": "no_aplica", "version": st["version"],
-                "error": "No se pudo ejecutar git.", **extra}
+                "error": i18n_msg.tr("srv.app.update.git.failed"), **extra}
     after = status(repo, fetch=False)
     tail = {"changed": after["changed"], "changed_more": after["changed_more"]}
     if rc != 0:
         return {"ok": False, "state": after["state"],
                 "version": after["version"],
-                "error": "No se pudo aplicar la actualización.", **tail}
+                "error": i18n_msg.tr("srv.app.update.apply.failed"), **tail}
     return {"ok": True, "state": after["state"], "version": after["version"],
             "error": None, **tail}

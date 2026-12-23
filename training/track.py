@@ -38,9 +38,13 @@ ROOT = HERE.parent
 
 if str(ROOT / "engine" / "query") not in sys.path:
     sys.path.insert(0, str(ROOT / "engine" / "query"))
+# i18n_msg vive en engine/ (spec i18n Fase 3): acá sólo estaba engine/query.
+if str(ROOT / "engine") not in sys.path:
+    sys.path.insert(0, str(ROOT / "engine"))
 
 import yaml  # noqa: E402
 
+import i18n_msg  # noqa: E402  (tr() de los mensajes, spec i18n Fase 3)
 from engine import QueryEngine  # noqa: E402
 from errors import QueryError  # noqa: E402
 
@@ -315,22 +319,22 @@ def verify(engine, item, query_text):
 
     if not query_text:
         return {"ok": False, "stage": "empty",
-                "message": "No escribiste ninguna query."}
+                "message": i18n_msg.tr("srv.track.query.empty")}
 
     if HOLE.search(query_text):
         holes = sorted(set(HOLE.findall(query_text)))
         return {
             "ok": False,
             "stage": "hole",
-            "message": (
-                f"Todavía quedan huecos sin completar: {', '.join(holes)}\n"
-                "Eso no es un nombre de columna — es el espacio que te dejó "
-                "el andamiaje para que lo llenes vos."),
+            "message": i18n_msg.tr("srv.track.query.holes",
+                                   holes=", ".join(holes)),
         }
 
     try:
         result = engine.run(query_text)
     except QueryError as e:
+        # str(e) es el mensaje didáctico del motor: queda en español
+        # (decisión de Brian 2026-12-22, material de aprendizaje).
         return {"ok": False, "stage": "engine", "message": str(e)}
 
     problems = check_expectation(result, item.get("expect", {}))
@@ -351,7 +355,8 @@ def check_choice(item, chosen):
     try:
         chosen = int(chosen)
     except (TypeError, ValueError):
-        return {"ok": False, "message": "Elegí una de las opciones."}
+        return {"ok": False,
+                "message": i18n_msg.tr("srv.track.choice.pick.one")}
 
     correct = item["answer"]
     return {

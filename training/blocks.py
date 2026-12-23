@@ -48,6 +48,13 @@ import exam  # noqa: E402
 import sigma_steps  # noqa: E402
 import track  # noqa: E402
 
+# i18n_msg vive en engine/ (spec i18n Fase 3): acá sólo estaban
+# training/ y la raíz.
+if str(ROOT / "engine") not in sys.path:
+    sys.path.insert(0, str(ROOT / "engine"))
+
+import i18n_msg  # noqa: E402  (tr() de los mensajes, spec i18n Fase 3)
+
 # Los `kind` que un ítem puede tener. Un kind desconocido es un error de
 # carga: un bloque con un paso que nadie sabe mostrar se nota acá, no tres
 # pantallas después.
@@ -627,9 +634,11 @@ def _exam_state(block, complete, count, exams):
         reason = None
     else:
         faltan = len(block.get("items") or []) - count
-        reason = (f"Completá el paso restante de {block['id']}"
+        reason = (i18n_msg.tr("srv.pathway.step.remain.one",
+                              id=block["id"])
                   if faltan == 1
-                  else f"Completá los {faltan} pasos de {block['id']}")
+                  else i18n_msg.tr("srv.pathway.steps.remain",
+                                   n=faltan, id=block["id"]))
 
     return {
         "best": st["best"],
@@ -653,11 +662,11 @@ def _gate_a(prev, block_id, exams):
     if prev is None:
         return False, None
     if not prev["complete"]:
-        return True, f"Completá {prev['id']} y aprobá su examen (70%)"
+        return True, i18n_msg.tr("srv.pathway.complete.prev", id=prev["id"])
     if not prev["passed"]:
         # Sin datos de examen (`exams=None`) también cae acá: lo que no
         # se puede verificar no se aprueba.
-        return True, f"Aprobá el examen de {prev['id']} (70%)"
+        return True, i18n_msg.tr("srv.pathway.pass.prev.exam", id=prev["id"])
     return False, None
 
 
@@ -685,7 +694,7 @@ def _final_state(exams, activos=None):
         **fin,
         "available": disponible,
         "reason": None if disponible
-        else f"Aprobá los {len(exigidos)} exámenes de módulo (70%)",
+        else i18n_msg.tr("srv.pathway.pass.all.exams", n=len(exigidos)),
     }
 
 
@@ -732,14 +741,16 @@ def gate(mapped):
         else:
             # Sin datos (`exam is None`) cuenta como sin rendir: lo que
             # no se puede verificar no se aprueba.
-            missing.append(_falta(f"examen de {block['id']}",
+            missing.append(_falta(i18n_msg.tr("srv.pathway.label.exam",
+                                              id=block["id"]),
                                  st and st["best"], exam.PASS_MODULE))
 
     fin = mapped.get("final_exam")
     if fin is not None and fin["passed"]:
         done += 1
     else:
-        missing.append(_falta("examen final", fin and fin["best"],
+        missing.append(_falta(i18n_msg.tr("srv.pathway.label.final"),
+                              fin and fin["best"],
                               exam.PASS_FINAL))
 
     # 7 módulos + el final. Los `pending` no gatean ni son gateados.
@@ -752,19 +763,17 @@ def gate(mapped):
         "done": done,
         "blocks": [b["id"] for b in activos],
         "titles": [b["title"].lower() for b in activos],
-        "why": (
-            "Nadie debería ver una alerta antes de poder responderla. "
-            f"Aprobá los {len(activos)} exámenes de módulo y el final, "
-            "y se abre el modo análisis."
-        ),
+        "why": i18n_msg.tr("srv.gate.why", n=len(activos)),
     }
 
 
 def _falta(etiqueta, best, umbral):
     """El mensaje de `missing`: sin rendir, o sin aprobar con la nota."""
     if best is None:
-        return f"{etiqueta} sin rendir (falta {umbral}%)"
-    return f"{etiqueta} sin aprobar (mejor {best}%, falta {umbral}%)"
+        return i18n_msg.tr("srv.pathway.missing.not.taken",
+                           label=etiqueta, umbral=umbral)
+    return i18n_msg.tr("srv.pathway.missing.not.passed",
+                       label=etiqueta, best=best, umbral=umbral)
 
 
 def validate(doc=None, ctx=None):

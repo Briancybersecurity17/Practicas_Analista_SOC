@@ -25,10 +25,17 @@ a quien no.
 """
 
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# i18n_msg vive en engine/ (spec i18n Fase 3).
+if str(ROOT / "engine") not in sys.path:
+    sys.path.insert(0, str(ROOT / "engine"))
+
+import i18n_msg  # noqa: E402  (tr() de los mensajes, spec i18n Fase 3)
 
 # El perfil sale de lab.config.yaml. El default coincide con el que usa el
 # resto del proyecto.
@@ -287,9 +294,6 @@ class Progress:
             "required": required,
             "done": required - len(missing),
             "levels": list(GATE_LEVELS),
-            "why": (
-                "Nadie debería ver una alerta antes de poder responderla. "
-                f"Completá {' y '.join(GATE_LEVELS)} y se abre el modo "
-                "análisis."
-            ),
+            "why": i18n_msg.tr("srv.gate.why.levels",
+                               levels=" y ".join(GATE_LEVELS)),
         }

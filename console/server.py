@@ -85,6 +85,7 @@ import yaml_load  # noqa: E402
 import ai_credentials  # noqa: E402
 import progress_bundle  # noqa: E402  (console/: exportar/importar el progreso)
 import app_update  # noqa: E402  (console/: ¿hay versión nueva? ¿se puede bajar?)
+import i18n_msg  # noqa: E402  (engine/: tr() de los mensajes, spec i18n Fase 3)
 import learning_profile  # noqa: E402
 import teacher_seed  # noqa: E402
 import teacher  # noqa: E402
@@ -397,9 +398,9 @@ def api_query(payload):
     stack = payload.get("stack") or LAB.config["stack"]
 
     if not text:
-        return {"ok": False, "error": "Escribí una query."}
+        return {"ok": False, "error": i18n_msg.tr("srv.query.empty")}
     if stack not in ("kql", "spl"):
-        return {"ok": False, "error": f"Stack inválido: {stack}"}
+        return {"ok": False, "error": i18n_msg.tr("srv.query.stack.invalido", stack=stack)}
 
     session = LAB.load_session()
     if session["started"] is None:
@@ -446,7 +447,7 @@ def api_hint(_payload):
     used = session["hints_used"]
 
     if used >= len(hints):
-        return {"ok": False, "error": "No quedan más pistas."}
+        return {"ok": False, "error": i18n_msg.tr("srv.hint.quedan.mas.pistas")}
 
     session["hints_used"] = used + 1
     LAB.save_session(session)
@@ -462,7 +463,7 @@ def api_timeline_add(payload):
     """
     fact = (payload.get("fact") or "").strip()
     if not fact:
-        return {"ok": False, "error": "El hecho no puede estar vacío."}
+        return {"ok": False, "error": i18n_msg.tr("srv.timeline.add.hecho.puede.estar")}
 
     session = LAB.load_session()
     session["timeline"].append({
@@ -480,7 +481,7 @@ def api_timeline_remove(payload):
     session = LAB.load_session()
     i = payload.get("index")
     if not isinstance(i, int) or not 0 <= i < len(session["timeline"]):
-        return {"ok": False, "error": "Índice fuera de rango."}
+        return {"ok": False, "error": i18n_msg.tr("srv.timeline.remove.indice.fuera.rango")}
     session["timeline"].pop(i)
     LAB.save_session(session)
     return {"ok": True, "timeline": session["timeline"]}
@@ -630,15 +631,14 @@ def api_monitoring_create_ticket(payload):
     alerts = {a["id"]: a for a in _monitoring_alerts()}
     if alert_id not in alerts:
         return {"ok": False,
-                "error": f"No existe la alerta '{alert_id}'."}
+                "error": i18n_msg.tr("srv.alert.missing", alert_id=alert_id)}
 
     session = LAB.load_session()
     t = ticket.ensure_ticket(session)
     active = t.get("alert_id")
     if active and active != alert_id and t["status"] != "closed":
         return {"ok": False,
-                "error": f"Ya tenés '{active}' activa (in_progress). "
-                         f"Cerrala antes de tomar '{alert_id}'."}
+                "error": i18n_msg.tr("srv.monitoring.create.ticket.tenes.activa.progress", active=active, alert_id=alert_id)}
 
     alert = alerts[alert_id]
     changes_scenario = (alert.get("is_case") and alert.get("scenario")
@@ -664,7 +664,7 @@ def api_playbook_get(payload):
     node_id = (payload.get("node_id") or "start").strip()
     n = playbook.node(pb, node_id)
     if n is None:
-        return {"ok": False, "error": f"No existe el nodo '{node_id}'."}
+        return {"ok": False, "error": i18n_msg.tr("srv.playbook.get.existe.nodo", node_id=node_id)}
     return {"ok": True, "node": n}
 
 
@@ -704,7 +704,8 @@ def _analysis_gate_error(path):
         return None
     if gate.get("open"):
         return None
-    return {"ok": False, "error": gate.get("why") or "Gate cerrado."}
+    return {"ok": False,
+            "error": gate.get("why") or i18n_msg.tr("srv.gate.closed.fallback")}
 
 
 def api_report_save(payload):
@@ -719,9 +720,7 @@ def api_report_save(payload):
     session = LAB.load_session()
     if not ticket.report_unlocked(session):
         return {"ok": False, "error":
-                "El informe completo se habilita después de declarar el "
-                "ticket como Verdadero Positivo. Si es un falso positivo, "
-                "la justificación del veredicto ya es el cierre del caso."}
+                i18n_msg.tr("srv.report.save.informe.completo.habilita")}
 
     text = payload.get("text") or ""
     out = LAB.report_path()
@@ -734,8 +733,7 @@ def api_report_load(_payload):
     session = LAB.load_session()
     if not ticket.report_unlocked(session):
         return {"ok": False, "error":
-                "El informe completo se habilita después de declarar el "
-                "ticket como Verdadero Positivo.",
+                i18n_msg.tr("srv.report.load.informe.completo.habilita"),
                 "locked": True}
 
     out = LAB.report_path()
@@ -746,7 +744,7 @@ def api_report_load(_payload):
     if template.exists():
         return {"ok": True, "text": template.read_text(encoding="utf-8"),
                 "source": "plantilla §12.2"}
-    return {"ok": False, "error": "No hay plantilla de informe."}
+    return {"ok": False, "error": i18n_msg.tr("srv.report.load.hay.plantilla.informe")}
 
 
 def api_report_publish(_payload):
@@ -759,13 +757,12 @@ def api_report_publish(_payload):
     session = LAB.load_session()
     if not ticket.report_unlocked(session):
         return {"ok": False, "error":
-                "El informe completo se habilita después de declarar el "
-                "ticket como Verdadero Positivo."}
+                i18n_msg.tr("srv.report.load.informe.completo.habilita")}
 
     sc = LAB.scenario
     report = LAB.report_path()
     if not report.exists():
-        return {"ok": False, "error": "Guardá el informe antes de publicar."}
+        return {"ok": False, "error": i18n_msg.tr("srv.report.publish.guarda.informe.antes")}
 
     meta = {
         "id": sc["id"], "title": sc["title"], "level": sc["level"],
@@ -882,18 +879,16 @@ def api_report_finalize(_payload):
     session = LAB.load_session()
     if not ticket.report_unlocked(session):
         return {"ok": False, "error":
-                "El informe completo se habilita después de declarar el "
-                "ticket como Verdadero Positivo."}
+                i18n_msg.tr("srv.report.load.informe.completo.habilita")}
 
     md_path, json_path = _evaluation_paths()
     if _manual_evaluation_exists(md_path, json_path):
         return {"ok": False, "error":
-                "Ya existe una evaluación de este caso (no generada por "
-                "el automático) -- no se sobreescribe."}
+                i18n_msg.tr("srv.report.finalize.existe.una.evaluacion")}
 
     scored = _score_current_report()
     if scored is None:
-        return {"ok": False, "error": "Guardá el informe antes de finalizar."}
+        return {"ok": False, "error": i18n_msg.tr("srv.report.finalize.guarda.informe.antes")}
 
     narrative_out = evaluator_narrative.fallback_narrative(scored)
     _write_evaluation(md_path, json_path, narrative_out)
@@ -938,22 +933,19 @@ def api_report_narrative_refine(payload):
     session = LAB.load_session()
     if not ticket.report_unlocked(session):
         return {"ok": False, "error":
-                "El informe completo se habilita después de declarar el "
-                "ticket como Verdadero Positivo."}
+                i18n_msg.tr("srv.report.load.informe.completo.habilita")}
 
     md_path, json_path = _evaluation_paths()
     if _manual_evaluation_exists(md_path, json_path):
         return {"ok": False, "error":
-                "Ya existe una evaluación de este caso (no generada por "
-                "el automático) -- no se sobreescribe."}
+                i18n_msg.tr("srv.report.finalize.existe.una.evaluacion")}
     if _existing_evaluation_json(json_path) is None:
         return {"ok": False, "error":
-                "Finalizá el informe con 'Finalizar y evaluar' antes de "
-                "refinar la prosa."}
+                i18n_msg.tr("srv.report.narrative.refine.finaliza.informe.con")}
 
     scored = _score_current_report()
     if scored is None:
-        return {"ok": False, "error": "Finalizá el informe primero."}
+        return {"ok": False, "error": i18n_msg.tr("srv.report.narrative.refine.finaliza.informe.primero")}
 
     knowledge = evaluator_narrative.load_knowledge()
     credentials = ai_credentials.read_all(PROGRESS)
@@ -989,14 +981,13 @@ def api_report_export_evaluation(_payload):
     session = LAB.load_session()
     if not ticket.report_unlocked(session):
         return {"ok": False, "error":
-                "El informe completo se habilita después de declarar el "
-                "ticket como Verdadero Positivo."}
+                i18n_msg.tr("srv.report.load.informe.completo.habilita")}
 
     _, json_path = _evaluation_paths()
     report = LAB.report_path()
     if not json_path.exists() or not report.exists():
         return {"ok": False, "error":
-                "Finalizá el informe antes de exportar."}
+                i18n_msg.tr("srv.report.export.evaluation.finaliza.informe.antes")}
 
     sc = LAB.scenario
     rubric_text = (ROOT / "rubrics" / "L2.yaml").read_text(encoding="utf-8")
@@ -1059,7 +1050,7 @@ def api_drill_get(payload):
     drills = _drills()
     idx = payload.get("index", 0)
     if not isinstance(idx, int) or not 0 <= idx < len(drills):
-        return {"ok": False, "error": f"Índice fuera de rango (0..{len(drills)-1})"}
+        return {"ok": False, "error": i18n_msg.tr("srv.drill.get.indice.fuera.rango", p1=len(drills)-1)}
 
     d = drills[idx]
     rubric = _matrix_rubric()
@@ -1087,7 +1078,7 @@ def api_drill_answer(payload):
     drills = _drills()
     idx = payload.get("index")
     if not isinstance(idx, int) or not 0 <= idx < len(drills):
-        return {"ok": False, "error": "Índice fuera de rango"}
+        return {"ok": False, "error": i18n_msg.tr("srv.drill.answer.indice.fuera.rango")}
 
     answer = {
         "confidence": (payload.get("confidence") or "").strip().lower(),
@@ -1100,16 +1091,12 @@ def api_drill_answer(payload):
     for field in ("confidence", "precision"):
         if answer[field] not in levels:
             return {"ok": False,
-                    "error": f"'{field}' tiene que ser uno de: "
-                             f"{', '.join(levels)}"}
+                    "error": i18n_msg.tr("srv.drill.answer.tiene.que.ser", field=field, p2=', '.join(levels))}
     if not answer["action"]:
-        return {"ok": False, "error": "Elegí una acción."}
+        return {"ok": False, "error": i18n_msg.tr("srv.drill.answer.elegi.una.accion")}
     if len(answer["error_cost"]) < 20:
         return {"ok": False,
-                "error": "Falta el costo del error (mínimo 20 caracteres). "
-                         "¿Qué se rompe si actuás y era legítimo? ¿Y qué "
-                         "pasa si no actuás y era un ataque real? Vale 20 "
-                         "puntos."}
+                "error": i18n_msg.tr("srv.drill.answer.falta.costo.del")}
 
     key = drills[idx]["key"]
     # Misma función que usa drill.py: la consola es otra cara del mismo
@@ -1151,9 +1138,9 @@ def api_rule_measure(payload):
     text = (payload.get("rule") or "").strip()
     stack = payload.get("stack") or LAB.config["stack"]
     if not text:
-        return {"ok": False, "error": "Escribí una regla Sigma."}
+        return {"ok": False, "error": i18n_msg.tr("srv.rule.measure.escribi.una.regla")}
     if stack not in ("kql", "spl"):
-        return {"ok": False, "error": f"Stack inválido: {stack}"}
+        return {"ok": False, "error": i18n_msg.tr("srv.query.stack.invalido", stack=stack)}
 
     # `scenario.yaml` puede declarar su propio corpus benigno (SC-002:
     # acme-linux-7d, un stack distinto no se mide contra ruido Windows).
@@ -1199,7 +1186,7 @@ def api_rule_reference(_payload):
     """
     path = LAB.exercise_path()
     if not path.exists():
-        return {"ok": False, "error": "Falta el ejercicio de detección."}
+        return {"ok": False, "error": i18n_msg.tr("srv.rule.reference.falta.ejercicio.deteccion")}
     ex = yaml.safe_load(path.read_text(encoding="utf-8"))
     return {
         "ok": True,
@@ -1231,7 +1218,7 @@ def api_rule_task(_payload):
     """
     ex = _rule_exercise()
     if ex is None or not str(ex.get("task") or "").strip():
-        return {"ok": False, "error": "Falta el ejercicio de detección."}
+        return {"ok": False, "error": i18n_msg.tr("srv.rule.reference.falta.ejercicio.deteccion")}
     return {"ok": True, "task": ex["task"].strip(),
             "hints_total": len(ex.get("hints") or [])}
 
@@ -1246,15 +1233,14 @@ def api_rule_hint(payload):
     ex = _rule_exercise()
     hints = (ex or {}).get("hints") or []
     if not hints:
-        return {"ok": False, "error": "Este ejercicio no tiene pistas."}
+        return {"ok": False, "error": i18n_msg.tr("srv.rule.hint.este.ejercicio.tiene")}
     level = payload.get("level")
     if isinstance(level, bool) or not isinstance(level, int):
         return {"ok": False,
-                "error": f"Pedí la pista con su número (1 a {len(hints)})."}
+                "error": i18n_msg.tr("srv.rule.hint.pedi.pista.con", p1=len(hints))}
     if not 1 <= level <= len(hints):
         return {"ok": False,
-                "error": f"Este ejercicio tiene {len(hints)} pistas; "
-                         f"pediste la {level}."}
+                "error": i18n_msg.tr("srv.rule.hint.este.ejercicio.tiene.2", p1=len(hints), level=level)}
     return {"ok": True, "level": level, "total": len(hints),
             "text": str(hints[level - 1]["text"]).strip()}
 
@@ -1371,8 +1357,7 @@ def api_training_exercise(payload):
     data = _training_data()
     level, item = track.find(data, payload.get("id"))
     if not item:
-        return {"ok": False, "error": f"No existe el ejercicio "
-                                      f"'{payload.get('id')}'."}
+        return {"ok": False, "error": i18n_msg.tr("srv.training.exercise.existe.ejercicio", p1=payload.get('id'))}
 
     stack = _training_stack(payload)
     scaffold = (payload.get("scaffold") or "S2").upper()
@@ -1399,7 +1384,7 @@ def api_training_check(payload):
     data = _training_data()
     level, item = track.find(data, payload.get("id"))
     if not item:
-        return {"ok": False, "error": "Ejercicio inexistente."}
+        return {"ok": False, "error": i18n_msg.tr("srv.training.check.ejercicio.inexistente")}
 
     stack = _training_stack(payload)
     prog = _progress()
@@ -1437,7 +1422,7 @@ def api_training_reveal(payload):
     data = _training_data()
     level, item = track.find(data, payload.get("id"))
     if not item:
-        return {"ok": False, "error": "Ejercicio inexistente."}
+        return {"ok": False, "error": i18n_msg.tr("srv.training.check.ejercicio.inexistente")}
 
     stack = _training_stack(payload)
     prog = _progress()
@@ -1463,8 +1448,7 @@ def _sigma_step(step_id, kind):
     found = sigma_steps.find(ctx["sigma"]["exercises"], step_id)
     if not found:
         return None, {"ok": False,
-                      "error": f"No existe el ejercicio Sigma "
-                               f"'{step_id}'.",
+                      "error": i18n_msg.tr("srv.sigma.step.existe.ejercicio.sigma", step_id=step_id),
                       "__status__": 404}
     if kind == "rule":
         ok_mode = found.get("mode") in ("write", "fix")
@@ -1472,8 +1456,7 @@ def _sigma_step(step_id, kind):
         ok_mode = found.get("mode") == "decision"
     if not ok_mode:
         return None, {"ok": False,
-                      "error": f"El ejercicio '{step_id}' es mode "
-                               f"'{found.get('mode')}', no '{kind}'.",
+                      "error": i18n_msg.tr("srv.sigma.step.ejercicio.mode", step_id=step_id, p2=found.get('mode'), kind=kind),
                       "__status__": 400}
     return found, None
 
@@ -1499,21 +1482,20 @@ def api_training_hint(payload):
             text = (scaffold.get("S1") or "").strip()
             if not text:
                 return {"ok": False,
-                        "error": "Este paso no tiene andamiaje S1."}
+                        "error": i18n_msg.tr("srv.training.hint.este.paso.tiene.2")}
             return {"ok": True, "scaffold": "S1", "hint": text}
         template = ((scaffold.get("S2") or {}).get("template") or "").strip()
         if not template:
             return {"ok": False,
-                    "error": "Este paso no tiene andamiaje S2."}
+                    "error": i18n_msg.tr("srv.training.hint.este.paso.tiene")}
         return {"ok": True, "scaffold": "S2", "template": template}
 
     data = _training_data()
     level, item = track.find(data, payload.get("id"))
     if not item:
-        return {"ok": False, "error": "Ejercicio inexistente."}
+        return {"ok": False, "error": i18n_msg.tr("srv.training.check.ejercicio.inexistente")}
     if level == "T0":
-        return {"ok": False, "error": "Los T0 no llevan andamiaje: "
-                                      "son de opción múltiple."}
+        return {"ok": False, "error": i18n_msg.tr("srv.training.hint.los.llevan.andamiaje")}
 
     stack = _training_stack(payload)
     want = (payload.get("scaffold") or "S2").upper()
@@ -1601,7 +1583,7 @@ def api_training_step(payload):
     if kind == "card":
         card = pathway.find_card(step_id, doc)
         if not card:
-            return {"ok": False, "error": f"No existe la ficha '{step_id}'."}
+            return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.ficha", step_id=step_id)}
         # Leerla ES completarla: no hay nada que verificar en un texto.
         prog.record_card(step_id)
         return {"ok": True, "kind": "card",
@@ -1621,7 +1603,7 @@ def api_training_step(payload):
         found = next((d for d in ctx["drills"]["signals"]
                       if d["id"] == step_id), None)
         if not found:
-            return {"ok": False, "error": f"No existe la señal '{step_id}'."}
+            return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.senal", step_id=step_id)}
         rubric = _matrix_rubric()
         return {
             "ok": True, "kind": "drill",
@@ -1640,7 +1622,7 @@ def api_training_step(payload):
         found = next((c for c in ctx["escalations"]["cases"]
                       if c["id"] == step_id), None)
         if not found:
-            return {"ok": False, "error": f"No existe el caso '{step_id}'."}
+            return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.caso", step_id=step_id)}
         criteria = yaml.safe_load(
             (ROOT / "rubrics" / "escalation.yaml").read_text(encoding="utf-8"))
         return {
@@ -1661,7 +1643,7 @@ def api_training_step(payload):
                       if s["id"] == step_id), None)
         if not found:
             return {"ok": False,
-                    "error": f"No existe la situación '{step_id}'."}
+                    "error": i18n_msg.tr("srv.training.step.existe.situacion", step_id=step_id)}
         # Mezcladas, no en el orden del YAML: servirlas en el orden en
         # que se curan (relevantes primero, distractores después)
         # convertía "elegir las primeras 4, en orden" en una estrategia
@@ -1707,8 +1689,7 @@ def api_training_step(payload):
                 "state": prog.judgment_state(step_id)}
 
     return {"ok": False,
-            "error": f"Tipo de paso desconocido: '{kind}'. "
-                     f"Los válidos son: {', '.join(pathway.KINDS)}."}
+            "error": i18n_msg.tr("srv.training.step.tipo.paso.desconocido", kind=kind, p2=', '.join(pathway.KINDS))}
 
 
 def api_training_judge(payload):
@@ -1729,7 +1710,7 @@ def api_training_judge(payload):
         found = next((d for d in ctx["drills"]["signals"]
                       if d["id"] == step_id), None)
         if not found:
-            return {"ok": False, "error": f"No existe la señal '{step_id}'."}
+            return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.senal", step_id=step_id)}
 
         answer = {
             "confidence": (payload.get("confidence") or "").strip().lower(),
@@ -1742,16 +1723,12 @@ def api_training_judge(payload):
         for field in ("confidence", "precision"):
             if answer[field] not in levels:
                 return {"ok": False,
-                        "error": f"'{field}' tiene que ser uno de: "
-                                 f"{', '.join(levels)}"}
+                        "error": i18n_msg.tr("srv.drill.answer.tiene.que.ser", field=field, p2=', '.join(levels))}
         if not answer["action"]:
-            return {"ok": False, "error": "Elegí una acción."}
+            return {"ok": False, "error": i18n_msg.tr("srv.drill.answer.elegi.una.accion")}
         if len(answer["error_cost"]) < 20:
             return {"ok": False,
-                    "error": "Falta el costo del error (mínimo 20 "
-                             "caracteres). ¿Qué se rompe si actuás y era "
-                             "legítimo? ¿Y qué pasa si no actuás y era un "
-                             "ataque real? Vale 20 puntos."}
+                    "error": i18n_msg.tr("srv.drill.answer.falta.costo.del")}
 
         score, notes = grade_drill(answer, found["key"], rubric)
         state = prog.record_judgment(step_id, score, 100, {"answer": answer})
@@ -1765,10 +1742,10 @@ def api_training_judge(payload):
         found = next((c for c in ctx["escalations"]["cases"]
                       if c["id"] == step_id), None)
         if not found:
-            return {"ok": False, "error": f"No existe el caso '{step_id}'."}
+            return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.caso", step_id=step_id)}
 
         if "escalate" not in payload:
-            return {"ok": False, "error": "¿Escalás o no? Falta la decisión."}
+            return {"ok": False, "error": i18n_msg.tr("srv.training.judge.escalas.falta.decision")}
 
         answer = {
             "escalate": bool(payload.get("escalate")),
@@ -1792,24 +1769,21 @@ def api_training_judge(payload):
         found = next((s for s in ctx["simulations"]
                       if s["id"] == step_id), None)
         if not found:
-            return {"ok": False, "error": f"No existe la situación '{step_id}'."}
+            return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.situacion", step_id=step_id)}
 
         order = payload.get("order")
         if (not isinstance(order, list) or len(order) != 4
                 or not all(isinstance(o, str) for o in order)):
             return {"ok": False,
-                    "error": "Elegí exactamente 4 pasos (como texto), en "
-                             "el orden en que los harías."}
+                    "error": i18n_msg.tr("srv.training.judge.elegi.exactamente.pasos")}
         if len(set(order)) != len(order):
             return {"ok": False,
-                    "error": "Hay un paso repetido en tu secuencia — "
-                             "elegí 4 pasos distintos."}
+                    "error": i18n_msg.tr("srv.training.judge.hay.paso.repetido")}
         valid_ids = {o["id"] for o in found["options"]}
         bad = [o for o in order if o not in valid_ids]
         if bad:
             return {"ok": False,
-                    "error": f"'{bad[0]}' no es una opción de esta "
-                             f"situación."}
+                    "error": i18n_msg.tr("srv.training.judge.una.opcion.esta", p1=bad[0])}
 
         labels = {o["id"]: o["label"] for o in found["options"]}
         score, notes = grade_simulation(order, found["key"], labels)
@@ -1822,8 +1796,7 @@ def api_training_judge(payload):
                 "key": found["key"], "state": state}
 
     return {"ok": False,
-            "error": "Solo los pasos de criterio se corrigen acá. "
-                     "Un ejercicio va por /api/training/check."}
+            "error": i18n_msg.tr("srv.training.judge.solo.los.pasos")}
 
 
 def api_training_rule(payload):
@@ -1886,8 +1859,7 @@ def api_training_decision(payload):
     action = (payload.get("action") or "").strip()
     if action not in sigma_steps.ACTIONS:
         return {"ok": False,
-                "error": f"La acción tiene que ser una de: "
-                         f"{', '.join(sigma_steps.ACTIONS)}.",
+                "error": i18n_msg.tr("srv.training.decision.accion.tiene.que", p1=', '.join(sigma_steps.ACTIONS)),
                 "__status__": 400}
     justification = payload.get("justification")
     if justification is None:
@@ -2013,7 +1985,7 @@ def api_edr_device(payload):
     """
     hostname = (payload.get("hostname") or "").strip()
     if not hostname:
-        return {"ok": False, "error": "Falta el hostname del dispositivo."}
+        return {"ok": False, "error": i18n_msg.tr("srv.edr.device.falta.hostname.del")}
 
     config = LAB.config
     engine = LAB.engine(config["stack"])
@@ -2021,8 +1993,7 @@ def api_edr_device(payload):
     processes = edr.device_activity(engine, hostname, "processes")
     if processes is None:
         return {"ok": False,
-                "error": f"No existe ningún dispositivo '{hostname}' en el "
-                         f"dataset de este caso."}
+                "error": i18n_msg.tr("srv.edr.device.existe.ningun.dispositivo", hostname=hostname)}
 
     session = LAB.load_session()
     return {
@@ -2046,14 +2017,13 @@ def api_edr_containment(payload):
     """
     hostname = (payload.get("hostname") or "").strip()
     if not hostname:
-        return {"ok": False, "error": "Falta el hostname del dispositivo."}
+        return {"ok": False, "error": i18n_msg.tr("srv.edr.device.falta.hostname.del")}
 
     config = LAB.config
     engine = LAB.engine(config["stack"])
     if edr.device_activity(engine, hostname, "processes") is None:
         return {"ok": False,
-                "error": f"No existe ningún dispositivo '{hostname}' en el "
-                         f"dataset de este caso."}
+                "error": i18n_msg.tr("srv.edr.device.existe.ningun.dispositivo", hostname=hostname)}
 
     contained = bool(payload.get("contained"))
 
@@ -2092,7 +2062,7 @@ def api_logmgmt_fields(payload):
     """
     source = (payload.get("source") or "").strip()
     if not source:
-        return {"ok": False, "error": "Falta el nombre de la fuente."}
+        return {"ok": False, "error": i18n_msg.tr("srv.logmgmt.fields.falta.nombre.fuente")}
 
     config = LAB.config
     engine = LAB.engine(config["stack"])
@@ -2112,7 +2082,7 @@ def api_logmgmt_run(payload):
     source = (payload.get("source") or "").strip()
     filters = payload.get("filters") or []
     if not source:
-        return {"ok": False, "error": "Falta el nombre de la fuente."}
+        return {"ok": False, "error": i18n_msg.tr("srv.logmgmt.fields.falta.nombre.fuente")}
 
     config = LAB.config
     engine = LAB.engine(config["stack"])
@@ -2159,7 +2129,7 @@ def api_logmgmt_run(payload):
 def api_threat_intel_lookup(payload):
     value = (payload.get("value") or "").strip()
     if not value:
-        return {"ok": False, "error": "Falta el indicador a buscar."}
+        return {"ok": False, "error": i18n_msg.tr("srv.threat.intel.lookup.falta.indicador.buscar")}
     detected_type = threat_intel.detect_type(value)
     match = threat_intel.lookup(value)
     if match:
@@ -2221,10 +2191,10 @@ def api_email_inbox(payload):
 def api_email_delete(payload):
     email_id = (payload.get("id") or "").strip()
     if not email_id:
-        return {"ok": False, "error": "Falta el id del correo a eliminar."}
+        return {"ok": False, "error": i18n_msg.tr("srv.email.delete.falta.del.correo")}
     inbox_ids = {e["id"] for e in email_security.load_inbox()}
     if email_id not in inbox_ids:
-        return {"ok": False, "error": f"No existe un correo con id {email_id!r}."}
+        return {"ok": False, "error": i18n_msg.tr("srv.email.delete.existe.correo.con", email_id=repr(email_id))}
     session = LAB.load_session()
     deleted = session.setdefault("email_deleted", [])
     if email_id not in deleted:
@@ -2261,7 +2231,7 @@ def api_options_ai_save(payload):
     provider = (payload.get("provider") or "").strip()
     if provider not in ai_credentials.PROVIDERS:
         return {"ok": False,
-                "error": f"Proveedor desconocido: {provider!r}."}
+                "error": i18n_msg.tr("srv.options.ai.save.proveedor.desconocido", provider=repr(provider))}
     key = payload.get("key") or ""
     ai_credentials.save_key(PROGRESS, provider, key)
     return {"ok": True, "providers": ai_credentials.status(PROGRESS)}
@@ -2295,15 +2265,15 @@ def _zip_from_payload(payload):
     largo es 413 y NO se decodifica; uno ilegible es ok: false."""
     raw = payload.get("zip_b64")
     if not isinstance(raw, str) or not raw:
-        return None, {"ok": False, "error": "Falta el archivo (zip_b64)."}
+        return None, {"ok": False, "error": i18n_msg.tr("srv.zip.from.payload.falta.archivo.zip")}
     if len(raw) > MAX_IMPORT_B64:
-        return None, {"ok": False, "error": "El archivo es demasiado grande.",
+        return None, {"ok": False, "error": i18n_msg.tr("srv.zip.from.payload.archivo.demasiado.grande"),
                       "__status__": 413}
     try:
         return base64.b64decode(raw, validate=True), None
     except (binascii.Error, ValueError):
         return None, {"ok": False,
-                      "error": "El archivo no se pudo leer (base64 inválido)."}
+                      "error": i18n_msg.tr("srv.zip.from.payload.archivo.pudo.leer")}
 
 
 def api_progress_export(_payload):
@@ -2370,7 +2340,7 @@ def api_progress_import(payload):
     `confirm: true` literal: un import es destructivo. El escenario activo
     se lee del disco en cada request, así que no hay caché que limpiar."""
     if payload.get("confirm") is not True:
-        return {"ok": False, "error": "Falta confirmar."}
+        return {"ok": False, "error": i18n_msg.tr("srv.progress.import.falta.confirmar")}
     data, err = _zip_from_payload(payload)
     if err is not None:
         return err
@@ -2577,19 +2547,18 @@ def api_update_apply(payload):
     if not _is_loopback(BOUND_HOST):
         return {"ok": False, "state": "no_aplica",
                 "version": app_update.local_version(REPO),
-                "error": "Por seguridad, la app sólo se actualiza sola "
-                         "cuando el servidor escucha en este mismo equipo.",
+                "error": i18n_msg.tr("srv.update.apply.por.seguridad.app"),
                 "restart": "manual", "boot_id": BOOT_ID,
                 "restart_hint": _restart_hint()}
     # Un solo merge aunque el botón se toque dos veces: una llamada
     # concurrente, o posterior a un reinicio ya pedido, no hace nada.
     if not _UPDATE_LOCK.acquire(blocking=False):
         return {"ok": False, "busy": True,
-                "error": "Ya se está actualizando."}
+                "error": i18n_msg.tr("srv.update.apply.esta.actualizando")}
     try:
         if _RESTART["requested"]:
             return {"ok": False, "busy": True,
-                    "error": "Ya se está actualizando."}
+                    "error": i18n_msg.tr("srv.update.apply.esta.actualizando")}
         # Estricto como `seen`: solo el bool `true` descarta cambios locales
         # (se guardan aparte con git stash); "true", 1 o ausente = False.
         result = dict(_updater().apply(
@@ -2612,7 +2581,7 @@ def api_update_seen(payload):
     v = payload.get("version")
     if not isinstance(v, int) or isinstance(v, bool) or v < 0:
         return {"__status__": 400, "ok": False,
-                "error": "version tiene que ser un entero."}
+                "error": i18n_msg.tr("srv.update.seen.version.tiene.que")}
     v = max(v, _seen_version())          # nunca retrocede
     _write_atomic(_app_version_path(), json.dumps({"seen": v}))
     return {"ok": True, "seen": v}
@@ -2683,12 +2652,11 @@ def _case_context(sid):
 def api_teacher_ask(payload):
     question_raw = payload.get("question")
     if not isinstance(question_raw, str):
-        return {"ok": False, "error": "Escribí una pregunta antes de enviar."}
+        return {"ok": False, "error": i18n_msg.tr("srv.teacher.ask.escribi.una.pregunta")}
     question = question_raw.strip()
     if len(question) > TEACHER_MAX_QUESTION_LEN:
         return {"ok": False,
-                "error": f"La pregunta es demasiado larga (máximo "
-                         f"{TEACHER_MAX_QUESTION_LEN} caracteres)."}
+                "error": i18n_msg.tr("srv.teacher.ask.pregunta.demasiado.larga", TEACHER_MAX_QUESTION_LEN=TEACHER_MAX_QUESTION_LEN)}
     session = LAB.load_session()
     # Revisión de un caso cerrado (spec 2026-12-13 §4): `review_sid` en
     # el payload pide el contexto de UN caso ya cerrado. La validación
@@ -2703,8 +2671,7 @@ def api_teacher_ask(payload):
                           for c in _reviewable_cases()))
         if not sid_ok:
             return {"ok": False,
-                    "error": f"El caso {review_sid!r} no está disponible "
-                             f"para revisión."}
+                    "error": i18n_msg.tr("srv.teacher.ask.caso.esta.disponible", review_sid=repr(review_sid))}
         case_report = _case_context(review_sid)
         if case_report is None:
             # Trampa #7: el informe puede no existir O existir sin poder
@@ -2713,7 +2680,7 @@ def api_teacher_ask(payload):
             _why = ("no se pudo leer (contenido ilegible)"
                     if _rp.exists() else "no existe más")
             return {"ok": False,
-                    "error": f"El informe de {review_sid} {_why}."}
+                    "error": i18n_msg.tr("srv.teacher.ask.informe", review_sid=review_sid, _why=_why)}
     else:
         # Modo post-cierre (§13.2): el informe del alumno viaja SOLO si la
         # sesión de ESTE caso se marcó al cerrarlo. Sin la bandera, aunque
@@ -2986,11 +2953,9 @@ def api_interview_next(payload):
     mode = payload.get("mode") or "single"
     kind = payload.get("kind") or None
     if mode not in ("single", "full"):
-        return {"ok": False, "error": f"Modo desconocido: {mode!r} "
-                                      "(single o full)."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.next.modo.desconocido.single", mode=repr(mode))}
     if kind and kind not in interview.KINDS:
-        return {"ok": False, "error": f"Tipo desconocido: {kind!r} "
-                                      f"({', '.join(interview.KINDS)})."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.next.tipo.desconocido", kind=repr(kind), p2=', '.join(interview.KINDS))}
     questions = interview.load_bank()["questions"]
     # El nivel recorta la pool ANTES del sorteo: pick_round y
     # pick_single no saben que existe, y la rúbrica / round_tally
@@ -3012,7 +2977,7 @@ def api_interview_next(payload):
     else:
         picked = interview.pick_single(pool, kind)
     if not picked:
-        return {"ok": False, "error": "No hay preguntas de ese tipo."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.next.hay.preguntas.ese")}
     # `started` identifica la ronda; no se escribe nada hasta la primera
     # respuesta (una ronda sin respuestas no queda en el historial).
     return {"ok": True, "mode": mode, "started": interview.now_iso(),
@@ -3022,16 +2987,14 @@ def api_interview_next(payload):
 def api_interview_answer(payload):
     bank, q = _interview_question(payload.get("id"))
     if q is None:
-        return {"ok": False, "error": f"No existe la pregunta "
-                                      f"{payload.get('id')!r}."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.answer.existe.pregunta", p1=repr(payload.get('id')))}
     answer = payload.get("answer")
     if not isinstance(answer, str) or not answer.strip():
-        return {"ok": False, "error": "La respuesta está vacía."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.answer.respuesta.esta.vacia")}
     answer = answer.strip()
     started = payload.get("started")
     if not isinstance(started, str) or not started:
-        return {"ok": False, "error": "Falta `started` (lo entrega "
-                                      "/api/interview/next)."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.answer.falta.started.entrega")}
     try:
         seconds = max(0, int(payload.get("seconds") or 0))
     except (TypeError, ValueError):
@@ -3075,15 +3038,12 @@ def api_interview_answer(payload):
 def api_interview_self_check(payload):
     bank, q = _interview_question(payload.get("id"))
     if q is None:
-        return {"ok": False, "error": f"No existe la pregunta "
-                                      f"{payload.get('id')!r}."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.answer.existe.pregunta", p1=repr(payload.get('id')))}
     marks = payload.get("marks") or {}
     valid = {r["id"] for r in bank["rubric"]}
     if (not isinstance(marks, dict) or set(marks) != valid
             or not all(isinstance(v, bool) for v in marks.values())):
-        return {"ok": False, "error": "`marks` tiene que marcar los "
-                                      f"{len(valid)} criterios de la rúbrica "
-                                      f"({', '.join(sorted(valid))})."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.self.check.marks.tiene.que", p1=len(valid), p2=', '.join(sorted(valid)))}
     started = payload.get("started")
     path = interview_path()
     data = interview.load_answers(path)
@@ -3098,8 +3058,7 @@ def api_interview_self_check(payload):
         if target:
             break
     if target is None:
-        return {"ok": False, "error": f"{q['id']} no tiene una respuesta "
-                                      "guardada en esa ronda."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.self.check.tiene.una.respuesta", p1=q['id'])}
     target["self_check"] = marks
     interview.save_answers(data, path)
     return {"ok": True, "id": q["id"], "self_check": marks}
@@ -3111,8 +3070,7 @@ def api_interview_round_summary(payload):
     round_entry = next((r for r in data["rounds"]
                         if r.get("started") == started), None)
     if not round_entry or not round_entry["answers"]:
-        return {"ok": False, "error": "Esa ronda no tiene respuestas "
-                                      "guardadas."}
+        return {"ok": False, "error": i18n_msg.tr("srv.interview.round.summary.esa.ronda.tiene")}
     summary = interview.round_tally(round_entry, interview.load_bank()["rubric"])
     return {"ok": True, "started": started, **summary}
 
@@ -3161,8 +3119,9 @@ def _exam_block(payload):
     block = payload.get("block")
     if block not in exam.BLOCKS + (exam.FINAL,):
         return None, {"ok": False,
-                      "error": f"Examen desconocido: {block!r}. Válidos: "
-                               + ", ".join(exam.BLOCKS + (exam.FINAL,))}
+                      "error": i18n_msg.tr(
+                          "srv.exam.unknown", block=repr(block),
+                          validos=", ".join(exam.BLOCKS + (exam.FINAL,)))}
     return block, None
 
 
@@ -3177,8 +3136,10 @@ def _exam_disponible(block):
                        if b["id"] == block), None)
     if estado is not None and estado["available"]:
         return None
-    return {"ok": False,
-            "error": (estado or {}).get("reason") or "Examen no habilitado."}
+    # El reason viene del pathway (contenido); el fallback es nuestro.
+    motivo = ((estado or {}).get("reason")
+              or i18n_msg.tr("srv.exam.not.ready"))
+    return {"ok": False, "error": motivo}
 
 
 def api_exam_start(payload):
@@ -3274,26 +3235,26 @@ def api_academy_judge(payload):
 
     aid = payload.get("id")
     if aid not in attacks:
-        return {"ok": False, "error": "Ficha desconocida.",
+        return {"ok": False, "error": i18n_msg.tr("srv.academy.judge.ficha.desconocida"),
                 "__status__": 404}
     attack = attacks[aid]
 
     unit = payload.get("unit")
     if type(unit) is not int or not (0 <= unit < len(attack["practice"])):
-        return {"ok": False, "error": "unit inválido.",
+        return {"ok": False, "error": i18n_msg.tr("srv.academy.judge.unit.invalido"),
                 "__status__": 400}
     exercise = attack["practice"][unit]
 
     mode = payload.get("mode")
     if mode not in ("junior", "advanced"):
-        return {"ok": False, "error": "mode inválido.",
+        return {"ok": False, "error": i18n_msg.tr("srv.academy.judge.mode.invalido"),
                 "__status__": 400}
 
     if mode == "junior":
         choice = payload.get("choice")
         opts = exercise["junior"]["options"]
         if type(choice) is not int or not (0 <= choice < len(opts)):
-            return {"ok": False, "error": "choice inválido.",
+            return {"ok": False, "error": i18n_msg.tr("srv.academy.judge.choice.invalido"),
                     "__status__": 400}
         try:
             res = academy.grade_choice(exercise, choice)
@@ -3308,7 +3269,7 @@ def api_academy_judge(payload):
         line = payload.get("line")
         if (type(line) is not int
                 or not (0 <= line < len(snip))):
-            return {"ok": False, "error": "line inválido.",
+            return {"ok": False, "error": i18n_msg.tr("srv.academy.judge.line.invalido"),
                     "__status__": 400}
         try:
             res = academy.grade_lines(exercise, line)
@@ -3360,12 +3321,12 @@ def api_academy_mixed_judge(payload):
 
     item_id = payload.get("id")
     if item_id not in indice:
-        return {"ok": False, "error": "Ejercicio desconocido.",
+        return {"ok": False, "error": i18n_msg.tr("srv.academy.mixed.judge.ejercicio.desconocido"),
                 "__status__": 404}
 
     mode = payload.get("mode")
     if mode not in ("junior", "advanced"):
-        return {"ok": False, "error": "mode inválido.", "__status__": 400}
+        return {"ok": False, "error": i18n_msg.tr("srv.academy.judge.mode.invalido"), "__status__": 400}
 
     seccion, item = indice[item_id]
 
@@ -3376,8 +3337,7 @@ def api_academy_mixed_judge(payload):
         pos = doc["terminal"].index(item)
         if pos >= int(cadena.get("unlocked") or 1):
             return {"ok": False,
-                    "error": "Nivel con candado: resolvé el anterior "
-                             "primero.", "__status__": 400}
+                    "error": i18n_msg.tr("srv.academy.mixed.judge.nivel.con.candado"), "__status__": 400}
         try:
             res = mixed.grade_cmd(item, payload.get("command"))
         except ValueError as e:
@@ -3398,8 +3358,7 @@ def api_academy_mixed_judge(payload):
             action = payload.get("action")
             if action not in sigma_steps.ACTIONS:
                 return {"ok": False,
-                        "error": f"La acción tiene que ser una de: "
-                                 f"{', '.join(sigma_steps.ACTIONS)}.",
+                        "error": i18n_msg.tr("srv.training.decision.accion.tiene.que", p1=', '.join(sigma_steps.ACTIONS)),
                         "__status__": 400}
             justification = payload.get("justification")
             if justification is None:
@@ -3757,14 +3716,14 @@ def _request_allowed(headers, post):
     """
     host = headers.get("Host")
     if host is not None and not _host_allowed(host):
-        return "Host no permitido."
+        return i18n_msg.tr("srv.dispatch.host.blocked")
     if post:
         origin = headers.get("Origin")
         if origin is not None:
             if host is None or urlparse(origin).netloc.lower() != host.strip().lower():
-                return "Origen no permitido."
+                return i18n_msg.tr("srv.dispatch.origin.blocked")
         if (headers.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
-            return "Origen no permitido."
+            return i18n_msg.tr("srv.dispatch.origin.blocked")
     return None
 
 
@@ -3820,6 +3779,9 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        # Idioma de la respuesta: se fija ANTES de cualquier salida
+        # temprana (spec i18n Fase 3). Sin header → es, siempre.
+        i18n_msg.set_lang(self.headers.get("X-Lang"))
         if self._blocked(False):
             return
         path = urlparse(self.path).path
@@ -3840,23 +3802,27 @@ class Handler(BaseHTTPRequestHandler):
                         f"  ERROR en {path}: {type(e).__name__}: {e}\n")
                     return self._json(
                         500, {"ok": False,
-                              "error": f"Error interno: {type(e).__name__}"})
-            return self._json(405, {"ok": False, "error": "Usá POST."})
+                              "error": i18n_msg.tr("srv.dispatch.error.interno", p1=type(e).__name__)})
+            return self._json(405, {"ok": False, "error": i18n_msg.tr("srv.dispatch.post.only")})
 
         if path in STATIC:
             f = HERE / STATIC[path]
             if not f.exists():
                 return self._json(404, {"ok": False,
-                                        "error": f"Falta {STATIC[path]}"})
+                                        "error": i18n_msg.tr("srv.dispatch.falta", p1=STATIC[path])})
             ctype = (mimetypes.guess_type(f.name)[0]
                      or "application/octet-stream")
             if ctype.startswith("text/") or ctype.endswith("javascript"):
                 ctype += "; charset=utf-8"
             return self._send(200, f.read_bytes(), ctype)
 
-        self._json(404, {"ok": False, "error": "No existe."})
+        self._json(404, {"ok": False, "error": i18n_msg.tr("srv.dispatch.not.found")})
 
     def do_POST(self):
+        # Mismo orden que do_GET: el idioma antes de cualquier respuesta
+        # temprana, para que un header viejo no quede pegado al siguiente
+        # request (spec i18n Fase 3).
+        i18n_msg.set_lang(self.headers.get("X-Lang"))
         path = urlparse(self.path).path
 
         # El body se drena ANTES de cualquier respuesta temprana: cerrar
@@ -3871,18 +3837,18 @@ class Handler(BaseHTTPRequestHandler):
             if length > MAX_BODY_BYTES:
                 self.close_connection = True
                 return self._json(413, {"ok": False,
-                                        "error": "El archivo es demasiado grande."})
+                                        "error": i18n_msg.tr("srv.zip.from.payload.archivo.demasiado.grande")})
             cuerpo = self.rfile.read(length) if length > 0 else b""
         except (ValueError, OSError) as e:
             return self._json(400, {"ok": False,
-                                    "error": f"Body ilegible: {e}"})
+                                    "error": i18n_msg.tr("srv.dispatch.body.ilegible", e=e)})
 
         if self._blocked(True):
             return
 
         handler = ROUTES.get(path)
         if handler is None:
-            return self._json(404, {"ok": False, "error": "No existe."})
+            return self._json(404, {"ok": False, "error": i18n_msg.tr("srv.dispatch.not.found")})
 
         gate_err = _analysis_gate_error(path)
         if gate_err is not None:
@@ -3891,11 +3857,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             payload = json.loads(cuerpo or b"{}")
         except (ValueError, json.JSONDecodeError) as e:
-            return self._json(400, {"ok": False, "error": f"JSON inválido: {e}"})
+            return self._json(400, {"ok": False, "error": i18n_msg.tr("srv.dispatch.json.invalido", e=e)})
 
         if not isinstance(payload, dict):
             return self._json(400, {"ok": False,
-                                    "error": "El cuerpo tiene que ser un objeto."})
+                                    "error": i18n_msg.tr("srv.dispatch.cuerpo.tiene.que")})
 
         try:
             result = handler(payload)
@@ -3909,7 +3875,7 @@ class Handler(BaseHTTPRequestHandler):
             # Un bug del servidor no debe tumbar la sesión del analista.
             sys.stderr.write(f"  ERROR en {path}: {type(e).__name__}: {e}\n")
             return self._json(500, {"ok": False,
-                                    "error": f"Error interno: {type(e).__name__}"})
+                                    "error": i18n_msg.tr("srv.dispatch.error.interno", p1=type(e).__name__)})
 
 
 def main():
