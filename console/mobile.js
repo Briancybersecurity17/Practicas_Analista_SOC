@@ -31,6 +31,12 @@
 (() => {
   "use strict";
 
+  /* i18n (spec 2026-12-21): el alias i18nT de shell.js vive en SU IIFE y
+     este archivo se carga antes; acá va otro con el mismo contrato (motor
+     con fallback a la clave). No colisiona: los dos están cerrados. */
+  const i18nT = (key, params) =>
+    window.SOCi18n ? window.SOCi18n.t(key, params) : key;
+
   const isTouch =
     (window.matchMedia && matchMedia("(pointer: coarse)").matches) ||
     /[?&]touch=1(?:&|$)/.test(location.search);
@@ -333,8 +339,13 @@
   /* ── Todo lo que necesita <body> ───────────────────────────────────────── */
   document.addEventListener("DOMContentLoaded", () => {
     // Splash: «un tap entra» (el click del splash ya entra; solo cambia el texto).
+    // data-i18n aparte: applyI18n lo repinta en cada cambio de idioma sin
+    // depender del orden de este listener respecto del de soc-lang.
     const press = document.querySelector("#splash-press span");
-    if (press) press.textContent = "Tocá para continuar";
+    if (press) {
+      press.dataset.i18n = "touch.splash.press";
+      press.textContent = i18nT("touch.splash.press");
+    }
 
     const DIALOGS = '[role="dialog"]:not([hidden])';
     // Texto que Atrás no puede tirar: informe, regla Sigma y justificación del
@@ -458,25 +469,30 @@
     // Qué dice el diálogo de salida según qué se perdería. `text` = campo
     // vigilado sin guardar; `exam` / `interview` = trabajo a medias que
     // shell.js reporta con workInProgress() (solo se consulta acá, en táctil).
-    const LEAVE = {
-      text: { eyebrow: "Texto sin guardar", title: "Salir de esta pantalla",
-              message: "Tenés texto sin guardar. ¿Salir igual?" },
-      exam: { eyebrow: "Examen en curso", title: "Salir del examen",
-              message: "Vas a salir del examen: se pierden tus respuestas. ¿Salir igual?" },
-      interview: { eyebrow: "Respuesta sin enviar", title: "Salir de la entrevista",
-                   message: "Vas a salir de la entrevista: se pierde la respuesta que escribiste. ¿Salir igual?" },
-    };
+    // Se arma en cada diálogo (no una vez al cargar): si cambiaste el
+    // idioma en Opciones, el diálogo sale en el idioma actual.
+    function leaveCopy(kind) {
+      const t = {
+        text: { eyebrow: i18nT("leave.text.eyebrow"), title: i18nT("leave.text.title"),
+                message: i18nT("leave.text.message") },
+        exam: { eyebrow: i18nT("leave.exam.eyebrow"), title: i18nT("leave.exam.title"),
+                message: i18nT("leave.exam.message") },
+        interview: { eyebrow: i18nT("leave.iv.eyebrow"), title: i18nT("leave.iv.title"),
+                     message: i18nT("leave.iv.message") },
+      };
+      return t[kind] || t.text;
+    }
 
     async function confirmLeave(kind) {
-      const c = LEAVE[kind] || LEAVE.text;
+      const c = leaveCopy(kind);
       const shell = window.SOCShell;
       if (shell && typeof shell.hudConfirm === "function") {
         return shell.hudConfirm({
           eyebrow: c.eyebrow,
           title: c.title,
           message: c.message,
-          confirmLabel: "Salir",
-          cancelLabel: "Quedarme",
+          confirmLabel: i18nT("leave.btn.exit"),
+          cancelLabel: i18nT("leave.btn.stay"),
         });
       }
       return window.confirm(c.message);
@@ -541,15 +557,17 @@
       toggle.type = "button";
       toggle.id = "btn-side-toggle";
       toggle.className = "small ghost side-toggle";
-      toggle.textContent = "Cola";
+      toggle.dataset.i18n = "mob.queue";
+      toggle.textContent = i18nT("mob.queue");
       toggle.setAttribute("aria-controls", side.id);
       toggle.setAttribute("aria-expanded", "false");
       topRight.insertBefore(toggle, topRight.firstChild);
       const close = document.createElement("button");
       close.type = "button";
       close.className = "small ghost side-close";
-      close.textContent = "✕";
-      close.setAttribute("aria-label", "Cerrar la cola de alertas");
+      close.textContent = "✕";   // símbolo: sólo el aria se traduce
+      close.dataset.i18nAria = "mob.queue.close";
+      close.setAttribute("aria-label", i18nT("mob.queue.close"));
       side.insertBefore(close, side.firstChild);
 
       const setSide = (open) => {
@@ -601,7 +619,8 @@
       toggle.type = "button";
       toggle.id = "btn-org-panel-toggle";
       toggle.className = "small";
-      toggle.textContent = "Inventario";
+      toggle.dataset.i18n = "mob.inventory";
+      toggle.textContent = i18nT("mob.inventory");
       toggle.setAttribute("aria-controls", "org-3d-panel");
       toggle.setAttribute("aria-expanded", "false");
       const overview = document.createElement("button");
@@ -609,14 +628,16 @@
       overview.id = "btn-org-overview";
       overview.className = "small";
       overview.dataset.orgOverview = "1";
-      overview.textContent = "↩ Vista general";
+      overview.dataset.i18n = "mob.overview";
+      overview.textContent = i18nT("mob.overview");
       tools.append(toggle, overview);
       edr3d.insertBefore(tools, edr3d.firstChild);
 
       const setPanel = (open) => {
         edr3d.toggleAttribute("data-panel-open", open);
         toggle.setAttribute("aria-expanded", String(open));
-        toggle.textContent = open ? "✕ Cerrar" : "Inventario";
+        toggle.dataset.i18n = open ? "mob.close" : "mob.inventory";
+        toggle.textContent = open ? i18nT("mob.close") : i18nT("mob.inventory");
       };
       toggle.addEventListener("click", () => setPanel(!edr3d.hasAttribute("data-panel-open")));
       overview.addEventListener("click", () => {
@@ -652,8 +673,10 @@
       back.type = "button";
       back.id = "btn-org-detail-back";
       back.className = "small ghost org-detail-back";
-      back.textContent = "◂ Edificio";
-      back.setAttribute("aria-label", "Volver al edificio");
+      back.dataset.i18n = "mob.building";
+      back.textContent = i18nT("mob.building");
+      back.dataset.i18nAria = "mob.building.aria";
+      back.setAttribute("aria-label", i18nT("mob.building.aria"));
       back.addEventListener("click", pressEscape);
       edr.insertBefore(back, edrDetail);
     }
@@ -679,11 +702,11 @@
           const a = document.activeElement;
           if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) a.blur();
           const ok = await shell.hudConfirm({
-            eyebrow: "Texto sin terminar",
-            title: "Volver al camino",
-            message: "Escribiste texto en este paso. Si volvés al camino se pierde. ¿Volver igual?",
-            confirmLabel: "Volver",
-            cancelLabel: "Quedarme",
+            eyebrow: i18nT("leave.step.eyebrow"),
+            title: i18nT("leave.step.title"),
+            message: i18nT("leave.step.message"),
+            confirmLabel: i18nT("leave.btn.back"),
+            cancelLabel: i18nT("leave.btn.stay"),
           });
           if (!ok) return;
         }
@@ -693,21 +716,26 @@
       camino.type = "button";
       camino.id = "btn-tr-camino";
       camino.className = "small ghost tr-camino";
-      camino.textContent = "◂ Camino";
-      camino.setAttribute("aria-label", "Volver a la lista del camino");
+      camino.dataset.i18n = "mob.path";
+      camino.textContent = i18nT("mob.path");
+      camino.dataset.i18nAria = "mob.path.aria";
+      camino.setAttribute("aria-label", i18nT("mob.path.aria"));
       camino.addEventListener("click", leaveStep);
       trHead.insertBefore(camino, trResume);
       let noticeBtn = null;
       if (notice) {
         const or = document.createElement("span");
         or.className = "rotate-or";
-        or.textContent = "o volvé a la lista del camino";
+        or.dataset.i18n = "mob.path.or";
+        or.textContent = i18nT("mob.path.or");
         noticeBtn = document.createElement("button");
         noticeBtn.type = "button";
         noticeBtn.id = "btn-rotate-camino";
         noticeBtn.className = "primary rotate-camino";
-        noticeBtn.textContent = "◂ Camino";
-        noticeBtn.setAttribute("aria-label", "Volver a la lista del camino");
+        noticeBtn.dataset.i18n = "mob.path";
+        noticeBtn.textContent = i18nT("mob.path");
+        noticeBtn.dataset.i18nAria = "mob.path.aria";
+        noticeBtn.setAttribute("aria-label", i18nT("mob.path.aria"));
         noticeBtn.addEventListener("click", leaveStep);
         notice.append(or, noticeBtn);
       }

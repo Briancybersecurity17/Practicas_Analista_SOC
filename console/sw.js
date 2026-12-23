@@ -10,7 +10,7 @@
      (un `git pull` se ve sin desinstalar nada). Lo único que install guarda
      es /offline.html, la página que se muestra si Termux no está corriendo.
    - Solo GET del mismo origen. */
-const CACHE = "soc-v2";
+const CACHE = "soc-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

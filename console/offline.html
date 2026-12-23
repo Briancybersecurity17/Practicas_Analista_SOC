@@ -46,7 +46,7 @@
 </style>
 </head>
 <body>
-<main>
+<main data-lang="es">
   <h1>El servidor de la consola no está corriendo</h1>
   <p>La app está instalada, pero no encuentra el servidor local. Arrancalo así:</p>
   <ol>
@@ -61,5 +61,34 @@
   </ol>
   <button type="button" onclick="location.reload()">Reintentar</button>
 </main>
+<main data-lang="en" lang="en" hidden>
+  <h1>The console server isn't running</h1>
+  <p>The app is installed, but it can't find the local server. Start it like this:</p>
+  <ol>
+    <li>Open <strong>Termux</strong> and run:
+      <code>bash ~/Practicas_Analista_SOC/scripts/android/start-soc.sh</code>
+    </li>
+    <li>Or tap the <strong>start-soc</strong> widget on the home screen.</li>
+    <li>Or start it by hand in Termux (it stays in the foreground with the log visible):
+      <code>cd ~/Practicas_Analista_SOC && python console/server.py</code>
+    </li>
+    <li>When the browser opens (or in a few seconds), tap Retry.</li>
+  </ol>
+  <button type="button" onclick="location.reload()">Retry</button>
+</main>
+<script>
+  /* Sin el motor de idiomas (esta página se ve con el server apagado):
+     el idioma sale del mismo localStorage de la consola; sin él, español. */
+  try {
+    var en = localStorage.getItem("soc-lang") === "en";
+    document.documentElement.lang = en ? "en" : "es";
+    document.title = en ? "SOC Console — server off"
+                        : "Consola SOC — servidor apagado";
+    var blocks = document.querySelectorAll("main[data-lang]");
+    for (var i = 0; i < blocks.length; i++) {
+      blocks[i].hidden = blocks[i].getAttribute("data-lang") !== (en ? "en" : "es");
+    }
+  } catch (e) { /* sin localStorage: queda en español */ }
+</script>
 </body>
 </html>

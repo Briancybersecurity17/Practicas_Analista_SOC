@@ -167,3 +167,7 @@ entradas:
     fecha: "2026-12-23"
     notas:
       - "Fase 3.5 del idioma: el onboarding del profesor, el chat del profesor y toda la Entrevista (pestañas, panel lateral, ronda, resumen, repaso y rúbrica) ahora también se traducen al inglés, con el mismo selector de Opciones y al instante. Si cambiás el idioma con la Entrevista abierta se repintan el panel lateral y el selector Revisar; con una ronda en curso, el texto que estás escribiendo se conserva."
+  - version: 35
+    fecha: "2026-12-23"
+    notas:
+      - "Fase 4 del idioma: la capa móvil también se traduce — los diálogos de salida (texto sin guardar, examen, entrevista y paso del camino), los botones de la variante angosta (Cola, Inventario, Vista general, Edificio y Camino) y el aviso de girar el celular. La página de «servidor apagado» ahora viene en español e inglés y usa el idioma elegido en Opciones."

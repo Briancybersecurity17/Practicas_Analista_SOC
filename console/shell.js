@@ -7610,7 +7610,7 @@ function hudConfirm(opts) {
   if (HCONF.open) closeHudConfirm(false); // un diálogo a la vez
 
   q("#hud-confirm-eyebrow").textContent = opts.eyebrow || i18nT("hud.confirm.default");
-  q("#hud-confirm-title").textContent = opts.title || "Confirmar";
+  q("#hud-confirm-title").textContent = opts.title || i18nT("hud.confirm.ok");
 
   const sub = q("#hud-confirm-sub");
   sub.textContent = opts.subtitle || "";
@@ -7639,7 +7639,7 @@ function hudConfirm(opts) {
   if (opts.moreLine) list.append(node("li", "hud-confirm-more", opts.moreLine));
   list.hidden = !list.childElementCount;
 
-  q("#hud-confirm-ok").textContent = opts.confirmLabel || "Confirmar";
+  q("#hud-confirm-ok").textContent = opts.confirmLabel || i18nT("hud.confirm.ok");
   q("#hud-confirm-cancel").textContent = opts.cancelLabel || i18nT("hud.confirm.cancel");
   // `single`: un aviso sin alternativa (sólo el botón primario).
   q("#hud-confirm-cancel").hidden = !!opts.single;
