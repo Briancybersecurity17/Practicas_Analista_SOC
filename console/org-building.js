@@ -836,20 +836,24 @@ function clearCallouts() {
   calloutSprites.length = 0;
 }
 
+// Textos del edificio en el idioma activo (sin dict, la clave).
+const obT = (k, p) => (window.SOCi18n ? window.SOCi18n.t(k, p) : k);
+const unitOf = (isServer) => obT(isServer ? "org.b.servers" : "org.b.endpoints");
+
 // Sub-linea del callout: fórmula congelada (spec §6/§2 containment).
 function calloutSub(floor) {
   const n = floor.devices.length;
   const x = floor.devices.filter(d => d.contained).length;
-  const unit = floor.isServer ? "SERVIDORES" : "ENDPOINTS";
-  if (n === 0) return `0 ${unit} · SIN EQUIPO`;
-  if (x === 0) return `${n} ${unit} · OPERATIVO`;
-  return `${n} ${unit} · ${x} AISLADO · ${n - x} OPERATIVO`;
+  const unit = unitOf(floor.isServer);
+  if (n === 0) return `0 ${unit} · ${obT("org.b.nodevices")}`;
+  if (x === 0) return `${n} ${unit} · ${obT("org.b.ok")}`;
+  return `${n} ${unit} · ${obT("org.b.isolated", { n: x })} · ${n - x} ${obT("org.b.ok")}`;
 }
 
 // Fragmento del sub a pintar en rojo ("X AISLADO") o "" si no hay.
 function calloutRed(floor) {
   const x = floor.devices.filter(d => d.contained).length;
-  return x > 0 ? `${x} AISLADO` : "";
+  return x > 0 ? obT("org.b.isolated", { n: x }) : "";
 }
 
 // Cinta del puntero (2026-10-17, "okey dale"): THREE.Line de 1px se
@@ -1318,6 +1322,14 @@ function wireInteraction() {
   });
 }
 
+// Cambio de idioma: carteles (textura nueva por planta) y panel se
+// regeneran con los textos nuevos; la escena no se reconstruye.
+document.addEventListener("soc-lang", () => {
+  if (!floors || !floors.length) return;
+  floors.forEach((f) => rebuildCallout(f));
+  renderPanel();
+});
+
 // Panel lateral: navegación pura (spec §7) — el prototipo tenía CRUD acá.
 // Re-invocable desde cualquier transición; jamás innerHTML (textContent).
 function renderPanel() {
@@ -1337,7 +1349,7 @@ function renderPanel() {
       // Color del depto: el mismo FLOOR_PALETTE que su callout en el
       // edificio — fila y cartel hablan igual (rediseño 2026-12-04).
       b.style.setProperty("--dept", dept.color);
-      const unit = dept.isServer ? "SERVIDORES" : "ENDPOINTS";
+      const unit = unitOf(dept.isServer);
       const aislados = dept.devices.filter(x => x.contained).length;
       const name = document.createElement("span");
       name.className = "org-3d-name";
@@ -1347,17 +1359,17 @@ function renderPanel() {
       qty.textContent = `${dept.devices.length} ${unit}`;
       const state = document.createElement("span");
       if (aislados > 0) {
-        state.textContent = `${aislados} AISLADO`; // rojo vía CSS (.org-3d-state-crit)
+        state.textContent = obT("org.b.isolated", { n: aislados }); // rojo vía CSS (.org-3d-state-crit)
         state.className = "org-3d-state-crit";
       } else if (dept.devices.length === 0) {
         // Recepción es planta 0 del edificio sin devices en el escenario
         // ("integrar ahora, datos después"): no mandar "OPERATIVO" con 0.
         // Pendiente de integrar = mismo rojo que un aislado (LED is-crit,
         // diseño aprobado 2026-12-04).
-        state.textContent = "SIN EQUIPO";
+        state.textContent = obT("org.b.nodevices");
         state.className = "org-3d-state-crit";
       } else {
-        state.textContent = "OPERATIVO";
+        state.textContent = obT("org.b.ok");
         state.className = "org-3d-state";
       }
       // LED de estado: el punto que makeLabel dibuja en los callouts,
