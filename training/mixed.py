@@ -60,6 +60,11 @@ CANTIDADES = {"scenarios": 15, "records": 15, "phishing": 15,
 
 TECNICAS = ["urgencia", "autoridad", "prueba social", "premio", "miedo",
             "personalización"]
+# `technique` es un id (no se traduce): en la copia en inglés, la opción
+# correcta nombra la técnica con su nombre en inglés.
+TECNICAS_EN = {"urgencia": "urgency", "autoridad": "authority",
+               "prueba social": "social proof", "premio": "prize",
+               "miedo": "fear", "personalización": "personalization"}
 
 # Whitelist de la terminal (spec §2.4): sólo esto se ejecuta server-side.
 # 17 comandos: los 12 de la ronda anterior + base64, cut, sort, uniq y tr
@@ -200,7 +205,8 @@ def validate(doc):
             ans = j.get("answer")
             elegida = opts[ans] if (type(ans) is int
                                     and 0 <= ans < len(opts)) else ""
-            if tec not in str(elegida).lower():
+            nombra = str(elegida).lower()
+            if tec not in nombra and TECNICAS_EN[tec] not in nombra:
                 errs.append(f"{e.get('id')}: la opción correcta "
                             f"({elegida!r}) no nombra la técnica "
                             f"{tec!r}.")
