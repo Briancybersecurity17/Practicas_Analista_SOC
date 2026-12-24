@@ -1,0 +1,157 @@
+# source-sha256: 24466ca4980eb873acece2f19852b3d6eb061fd4b5e1d4ac3d2db9c30ff27ebd
+# Rúbrica de la matriz de acción (SPEC §11.3)
+#
+# Lo que se evalúa NO es acertar la acción: es estimar bien los dos ejes.
+# Si estimaste bien, la acción sale sola de la matriz. Si estimaste mal,
+# acertar la acción fue suerte.
+version: 1.0
+model:
+  confidence:
+    asks: Is it real? — how sure are you that this is malicious
+    scale:
+      alta: |
+        You see it happen or multiple independent sources confirm it. Example: the EDR shows someone executing commands on a machine right now.
+      baja: |
+        It’s a weak or isolated indicator. Example: a single odd log with nothing else to back it up.
+    levels:
+    - baja
+    - media
+    - media-alta
+    - alta
+  precision:
+    asks: How precise is the signal? — if you act on it, how much benign activity will you catch along with it?
+    scale:
+      alta: |
+        Precise: it points almost exclusively to malicious activity, so acting on it catches little or nothing benign. Example: a fingerprint at a burglary scene points to a single person; in a SOC, it’s an indicator that appears only in malicious events.
+      baja: |
+        Broad: malicious activity is mixed with a lot of legitimate traffic, so acting on it catches a lot of benign activity. Example: “the suspect is tall” points to half the town; in a SOC, blocking outbound port 443 to stop malware takes down all web browsing.
+    levels:
+    - baja
+    - media
+    - media-alta
+    - alta
+action_guide:
+  BLOCK + HUNT:
+    name: Block and hunt
+    means: |
+      Cut the indicator in the controls (EDR, proxy, firewall) and hunt: actively search for that same indicator across the rest of the environment, without waiting for an alert. Only do this when you’re sure and blocking won’t hit anything legitimate.
+    example: |
+      Block on the firewall the address of a server that an intelligence provider confirmed is used only by attackers, and look for other hosts that connected to it.
+  DETECT + HUNT:
+    name: Alert and hunt
+    means: |
+      Don’t block, because it would pull in legitimate traffic. Leave an alert on the behavior and hunt: search for that behavior in the data to see how many cases exist.
+    example: |
+      Alert when a program copies many files to a USB drive outside business hours, and check if something similar happened in the last week.
+  CONTAIN + ESCALATE:
+    name: Contain and escalate
+    means: |
+      Contain the specific asset (isolate a host from the network, revoke an account’s sessions) and notify IR, the incident response team, so they can decide the next steps.
+    example: |
+      Isolate from the network a host where someone is executing commands right now, and notify IR with what you’ve already verified.
+  MONITOR / ENRICH:
+    name: Monitor and enrich
+    means: |
+      Don’t act yet. Keep the finding under observation and gather context (who owns the asset, what process generated it, if there’s a legitimate explanation) until you can better estimate.
+    example: |
+      Note down an isolated finding, ask the host owner what process generated it, and revisit it with that answer.
+matrix:
+  alta:
+    alta: BLOCK + HUNT
+    media-alta: BLOCK + HUNT
+    media: DETECT + HUNT
+    baja: CONTAIN + ESCALATE
+  media-alta:
+    alta: DETECT + HUNT
+    media-alta: DETECT + HUNT
+    media: DETECT + HUNT
+    baja: MONITOR / ENRICH
+  media:
+    alta: DETECT + HUNT
+    media-alta: DETECT + HUNT
+    media: MONITOR / ENRICH
+    baja: MONITOR / ENRICH
+  baja:
+    alta: MONITOR / ENRICH
+    media-alta: MONITOR / ENRICH
+    media: MONITOR / ENRICH
+    baja: MONITOR / ENRICH
+governing_rule: |
+  Strong control + weak evidence = high risk of disrupting legitimate activity. The forbidden quadrant is blocking with low confidence. Taking production down because of a false positive costs the SOC its credibility, and credibility is what lets you block next time.
+modifiers:
+- id: active_adversary
+  when: There is an open C2 channel or adversary activity in progress
+  effect: BLOCK + HUNT → CONTAIN + ESCALATE
+  why: |
+    Blocking an indicator while the adversary is inside lets them know you detected them and gives them time to switch channels. Containment cuts the access; escalation brings in those who can decide the full response.
+- id: beyond_authority
+  when: Proper containment exceeds the authority of an L2
+  examples:
+  - Disable a service account (breaks business processes)
+  - Shut down or isolate a production server
+  - Block a domain of a legitimate provider
+  effect: cualquier acción → + ESCALATE
+  why: |
+    It's the authority criterion: it's not about severity, it's because the decision isn't yours. An L2 who executes something outside of their authority creates a different problem.
+- id: credentials_compromised
+  when: Compromised credentials or tokens, not just a single endpoint
+  effect: BLOCK + HUNT → CONTAIN + ESCALATE
+  why: |
+    An endpoint is isolated; credentials travel. The potential scope stops being a single host and becomes everything that account touches.
+dimensions:
+- id: confidence_estimate
+  name: Confidence estimation
+  weight: 30
+  asks: Is your interpretation of the evidence defensible? Did you cite what supports it?
+  scoring:
+    excellent: Correct level, justified with concrete evidence
+    good: Correct or adjacent level, partial justification
+    fair: Adjacent to the correct level, without justification
+    poor: Two or more levels away, or without justification
+- id: precision_estimate
+  name: Precision estimation
+  weight: 30
+  asks: Did you size up how much benign activity the signal drags along?
+  why_it_matters: |
+    This is the most underestimated part. Everyone asks "Is it malicious?" and almost no one asks "How many innocents am I dragging along?".
+  scoring:
+    excellent: Correct level, and names the benign activity it would drag in
+    good: Correct or adjacent level with reasoning
+    fair: Adjacent level, without assessing impact
+    poor: Two or more levels away
+- id: action_coherence
+  name: Chosen action
+  weight: 20
+  asks: Is it consistent with YOUR estimations?
+  rule: coherence_over_correctness
+  note: |
+    It's evaluated against what YOU estimated, not against the key. If you estimated low precision and chose MONITOR, you score well even if the key said DETECT: your action is consistent with your reading.
+- id: error_cost
+  name: Error cost
+  weight: 20
+  asks: |
+    Did you state what breaks if you act and it was legitimate, and what happens if you don’t act and it was a real attack?
+  note: |
+    An L2 weighs the collateral impact before acting, and also the impact of not acting: mistakes are costly in both directions.
+penalties:
+- id: block_on_low_confidence
+  severity: disproportionate
+  when: Chose BLOCK while estimating low or medium confidence
+  why: |
+    It’s the error that the governing rule flags in red and the most costly one in a real SOC.
+- id: incoherent_action
+  severity: alta
+  when: The action contradicts the student's own estimations
+  examples:
+  - Estimate high confidence + high precision and choose MONITOR
+  - Estimate low confidence and choose BLOCK
+rules:
+- id: coherence_over_correctness
+  text: |
+    The action is judged against the STUDENT’s estimations, not against the key. What’s penalized is internal inconsistency, not the difference from the reference answer.
+- id: estimates_carry_the_weight
+  text: |
+    Confidence and precision add up to 60%. Getting the action right with poor estimations can’t earn a good score: it would have been luck.
+- id: no_multiple_choice
+  text: |
+    The student is never shown the confidence and precision levels before estimating them. With those values given, the action is deducible from the table without security knowledge.

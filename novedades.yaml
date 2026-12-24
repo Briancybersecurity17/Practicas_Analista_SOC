@@ -176,3 +176,9 @@ entradas:
     notas:
       - "Fase 5 del idioma: se cierra el backlog de la interfaz — la Organización (edificio 3D, panel de departamentos y las secciones Endpoint Security, Log Management, Threat Intel y Comunicación Interna), toda la pantalla de Referencias, la Academia (fichas, notas, ejercicios mixtos y terminal) y el camino de Entrenamiento (mapa, ejercicios, bloques y exámenes) ahora también se traducen al inglés. El cambio es al instante y sin recargar: con una pantalla abierta se repinta sola, se conserva el paso en curso y el idioma elegido persiste al recargar."
       - "También se traducen la pantalla de inicio, los resultados del examen (aprobado, respuesta modelo, qué repasar), los contadores de caracteres, las insignias de medición y los botones para volver dentro de Referencias. Si cambiás el idioma con el camino abierto, el motivo de cada candado también cambia."
+  - version: 37
+    fecha: "2026-12-24"
+    notas:
+      - "En inglés ahora se traduce también el contenido: bloques, exámenes, Academia, ejercicios, drills, simulaciones, Práctica Sigma, entrevista, fichas de referencia, alertas, descripción de cada caso, rúbricas y estas Novedades. Los datos de cada caso (logs, correos, equipos y cuentas) siguen en castellano, porque ACME es una empresa de habla hispana."
+      - "La traducción viene con la app: funciona sin conexión. El examen y los ejercicios aceptan respuestas en inglés o en castellano, y el profesor de IA, la entrevista y el evaluador responden en el idioma que elegiste."
+      - "Un informe escrito en inglés se califica igual que uno en castellano, y la corrección de drills, escalado, simulaciones y Práctica Sigma también aparece en inglés."

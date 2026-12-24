@@ -1,0 +1,135 @@
+# source-sha256: 25635d8d4244dbb489abf75dbc433f1731e86009400ecc3cdbf1e0750def0abe
+# Criterios de escalado a IR (SPEC §12.4)
+#
+# Versionados y ajustables por organización: cada SOC define su umbral según
+# su dotación, su autoridad delegada y su tolerancia al riesgo.
+#
+# El umbral importa EN LAS DOS DIRECCIONES:
+#   · Escalar de más quema al equipo de IR. Al tercer falso escalado dejan
+#     de atenderte rápido, y eso te cuesta el escalado que sí importaba.
+#   · Escalar de menos deja un incidente corriendo mientras investigás con
+#     herramientas de L2 algo que necesita autoridad de IR.
+version: 1.0
+triggers:
+- id: multiple_hosts
+  text: Multiple confirmed hosts
+  why: It stops being a case and becomes an incident
+  threshold: 2 or more hosts with confirmed malicious activity
+- id: privileged_credentials
+  text: Compromised privileged or service credentials
+  why: |
+    The potential scope expands beyond a host to everything the account touches. An endpoint can be isolated; credentials travel.
+- id: persistence_critical_asset
+  text: Persistence on a critical asset
+  why: Requires a business decision on downtime
+- id: exfiltration
+  text: Confirmed or probable exfiltration
+  why: Triggers legal and notification obligations
+- id: ransomware
+  text: Ransomware at any stage
+  why: The containment window is measured in minutes
+- id: beyond_authority
+  text: Proper containment exceeds your authority
+  why: |
+    Shutting down a production server or breaking backups isn’t decided by an L2. It’s not about severity: the decision isn’t yours.
+- id: active_adversary
+  text: Active adversary in the environment
+  why: Someone watching in real time can react to your containment
+decision_rules:
+- id: authority
+  name: authority criterion
+  rule: |
+    A containment is yours if it only cuts off a regular user’s device or account. It stops being yours if it disrupts business (a service account that processes depend on, a production server, a legitimate vendor’s domain): you don’t execute it, you escalate, and you tell IR what you didn’t do and why.
+  example: |
+    Isolating a salesperson’s laptop: yours. Shutting down the company‑wide intranet server: decided by the business with IR.
+- id: verify_first
+  name: verify-first criterion
+  rule: |
+    If there’s no damage progressing, verify first (within a minute: what ran, on how many hosts, whether there’s a legitimate explanation): that way IR gets concrete info and you don’t cut something that was working. If damage is progressing now (encryption in progress, an adversary operating), don’t wait: contain and escalate in parallel.
+  example: |
+    An account that failed the password three times and nothing else: check if it was the user themselves before alerting. Files encrypting right now: isolate and alert simultaneously.
+not_sufficient:
+- id: single_host_contained
+  text: A single host, contained, with no compromised credentials
+  instead: Close it yourself. You’re the case owner.
+- id: high_severity_alert
+  text: The alert came with "Critical" severity from the EDR
+  instead: |
+    Tool severity is a suggestion, not a verdict. You escalate based on what you found, not how it was labeled.
+- id: unfamiliar_malware
+  text: You don’t know that malware family
+  instead: |
+    Investigate and ask. Your own lack of knowledge isn’t a reason to escalate — if it were, you’d never learn.
+- id: lots_of_alerts
+  text: There are many alerts of the same type
+  instead: |
+    Volume is not severity. It may be a poorly tuned rule: that is solved with detection engineering (tuning the rule), not by escalating.
+- id: uncertainty
+  text: You’re not sure if it’s malicious
+  instead: |
+    Keep investigating or leave it in MONITOR. Escalating uncertainty hands your work over to IR.
+handoff:
+  success_criterion: |
+    IR can start without re‑investigating what you’ve already done and without asking you anything. Every question it would have to ask you costs you a point.
+  required_sections:
+  - id: why_escalates
+    name: Why it’s being escalated
+    must_have: The specific trigger, not “it’s severe”
+  - id: current_state
+    name: Current state
+    must_have: |
+      Is the adversary still active? Time of the last observed event. IR needs to know whether it’s still running or there’s time.
+  - id: already_done
+    name: Already done
+    must_have: Actions with their timestamps. What’s contained and since when.
+  - id: not_done
+    name: Not done / gaps
+    must_have: |
+      What you DIDN’T do, WITH THE REASON. "svc_backup NOT disabled — would break backups, requires IR decision" saves IR fifteen minutes and a blind decision.
+    weight_note: It’s the section that most distinguishes a good handoff
+  - id: access
+    name: Access
+    must_have: Where your queries, the timeline, and the evidence are
+  - id: contact
+    name: Contact
+    must_have: Who you are and until when you’re available
+rubric:
+  decision:
+    weight: 40
+    dimensions:
+    - id: correct_call
+      weight: 15
+      asks: Is the decision to escalate or not correct?
+    - id: justification
+      weight: 25
+      asks: |
+        Did you justify against concrete criteria, or just say “it’s severe”?
+      note: |
+        It weighs more than a yes/no. Getting it right without justification was luck; you could get the next one right for the wrong reason.
+  handoff:
+    weight: 60
+    dimensions:
+    - id: completeness
+      weight: 20
+      asks: Are the 6 sections present?
+    - id: not_done_explicit
+      weight: 20
+      asks: Is the not‑done part explicit and with its reason?
+    - id: actionable
+      weight: 20
+      asks: Can IR start without asking you anything?
+      how_to_check: |
+        Count the questions IR would have to ask you. Each one subtracts.
+  penalties:
+  - id: escalated_without_trigger
+    severity: alta
+    when: Escalated without any trigger being met
+    why: It burns the SOC’s credibility with IR
+  - id: missed_trigger
+    severity: disproportionate
+    when: Did not escalate even though triggers were met
+    why: |
+      Leaves an incident running. That’s the error penalized by dimension 4 of the L2 rubric, and it usually comes with incomplete scope.
+  - id: vague_justification
+    severity: media
+    when: Justified with “it’s severe” or “looks serious” instead of criteria

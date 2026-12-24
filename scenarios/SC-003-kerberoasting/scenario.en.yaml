@@ -1,0 +1,75 @@
+# source-sha256: fb7dd1523c30b36960701402c8aab65a083c0bc718a8dc2571b8118a3f72a58e
+# SC-003 — Ráfaga de solicitudes de tickets de servicio (Kerberos)
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+#
+# Igual que SC-002, las fuentes van SIN `takeaways` (R-02): revelarían
+# lo que el caso espera que el alumno encuentre. Se muestran al cerrar
+# el caso (viven en la clave, `debrief_takeaways`).
+id: SC-003
+title: Burst of Kerberos service ticket requests
+family: credential_access
+level: L2
+estimated_minutes: 45
+sources:
+- title: Kerberoasting (T1558.003)
+  publisher: MITRE ATT&CK
+  url: https://attack.mitre.org/techniques/T1558/003/
+- title: '4769(S, F): A Kerberos service ticket was requested'
+  publisher: Microsoft
+  url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769
+- title: Detect and remediate RC4 usage in Kerberos
+  publisher: Microsoft
+  url: https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos
+- title: Kerberoasting Activity - Initial Query
+  publisher: SigmaHQ
+  url: https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml
+environment:
+  org: ACME S.A.
+  sector: Financial services
+  endpoints: 2400
+  host: SRV-02 (Domain Controller, Windows Server 2022)
+  description: |
+    SRV-02 is the only domain controller for ACME (ACME.LOCAL). All Kerberos ticket requests in the organization are logged in its Security log, which is the only data from this server that reaches the SIEM. Since the RC4 hardening in 2026 (CVE-2026-20833) the domain uses AES by default. IT still needs to migrate the shared print service, which is legacy, and Finance reported Kerberos errors on an old ERP client that have not yet been fixed. Internal services (ERP SQL, printing, backup, deployment) run on SRV-03.
+alert:
+  id: ALERT-09
+  ts: 2026-10-27 13:41:12+00:00
+  severity: Alta
+  source: SIEM (correlación sobre log de Seguridad del DC)
+  title: Burst of Kerberos service ticket requests
+  description: |
+    An account was detected requesting service tickets (TGS) for several different service accounts within a very short time window, using weak encryption (RC4) on at least one of them.
+
+    This is the only information you have.
+  initial_indicators:
+    host: SRV-02
+    event_id: 4769
+    service_account: svc_sql
+objectives:
+- Determine if the alert is a true positive
+- Reconstruct what was requested, from where, and with which encryption
+- Determine the real scope (which service accounts are at risk)
+- Decide on containment and whether escalation is required
+- Document in the report, including what remains unconfirmed
+available_data:
+  kql:
+  - SecurityEvent
+  spl:
+  - index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security"
+  time_range:
+    start: 2026-10-27 00:00:00+00:00
+    end: 2026-10-27 23:59:59+00:00
+benign_corpus: acme-dc-7d
+hints:
+- level: 1
+  text: |
+    How many different service accounts did the same account/IP request, and within what time window?
+- level: 2
+  text: |
+    Not every account using RC4 encryption is an attack — some have it enabled by a legitimate exception. Does that account ALWAYS receive RC4, or is this the first time?
+- level: 3
+  text: |
+    Password cracking, if it happened, leaves no trace in this log.
+    Think about what you recommend when you cannot confirm the next step.

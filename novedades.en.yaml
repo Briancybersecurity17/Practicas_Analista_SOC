@@ -1,0 +1,272 @@
+# source-sha256: 03237d1e642a949aaebc7229a0a967601d2f5f7eb72e6a049d0ad7ae31176af6
+# Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
+# Cada entrega suma una entrada con `version` mayor que la anterior.
+# Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
+entradas:
+- version: 1
+  fecha: '2026-12-15'
+  notas:
+  - 'You can now play from an Android phone: using Termux and the app installed from Chrome (the step‑by‑step
+    guide is in ANDROID.md).'
+  - On the phone, the portrait screen is used wherever possible.
+  - 'In Options, “Organization graphics”: High to view the 3D building in more detail, or Low to keep
+    the phone lighter.'
+  - Carousels now scroll with your finger.
+  - 'You can transfer your progress between PC and phone: export on one and import on the other.'
+  - References and cards are easier to read, with text no longer spilling off the screen.
+  - The app notifies you when a new version is available and lets you update with a tap.
+- version: 2
+  fecha: '2026-12-15'
+  notas:
+  - After updating, the app restarts automatically and shows you these Release Notes with what changed.
+- version: 3
+  fecha: '2026-12-15'
+  notas:
+  - “Mixed exercises” and Sigma Practice open and grade much faster, especially on the phone.
+- version: 4
+  fecha: '2026-12-15'
+  notas:
+  - 'If you modified app files, you can still update: it tells you which files will be replaced and saves
+    your changes separately.'
+  - On the phone, the main‑menu images no longer shrink when you rotate the screen or return from another
+    section.
+- version: 5
+  fecha: '2026-12-15'
+  notas:
+  - 'The app opens instantly, even on a poor connection: update checks run in the background.'
+  - The update prompt no longer accepts an accidental tap or Enter; it defaults to “Later.”
+- version: 6
+  fecha: '2026-12-15'
+  notas:
+  - 'The update prompt now explains what happens: the app restarts on its own in a few seconds and your
+    progress is untouched.'
+- version: 7
+  fecha: '2026-12-15'
+  notas:
+  - 'We reviewed the study material: technical errors in cards, exercises, and the Academy were fixed
+    (for example, how credential theft is detected and what jitter is).'
+  - Reference cards and exercises no longer give away data from cases you haven’t played yet.
+  - The Android installation guide now walks you through, step by step, how to use the terminal from scratch.
+- version: 8
+  fecha: '2026-12-15'
+  notas:
+  - Exams now only cover what the path has already taught you, and a new card explains the confidence‑and‑precision
+    matrix before the drills.
+  - If a written exam answer fails, it tells you which ideas you missed. Copy‑pasting the prompt no longer
+    earns a pass.
+  - Simulations and drills state what’s required and why each rejected option is wrong; escalation drills
+    and cases now show their explanations when grading.
+  - The Rule tab shows what’s required and gives you one hint at a time when you ask for them.
+- version: 9
+  fecha: '2026-12-16'
+  notas:
+  - Each technical term (KQL, beaconing, C2, LOLBin, TP/FP, and many more) is now explained with an example
+    the first time it appears.
+  - The interview bank adds 7 classic level‑1 questions, and their answers are written for a junior analyst
+    without fabricating experience.
+- version: 10
+  fecha: '2026-12-17'
+  notas:
+  - 'The step‑by‑step exam now distinguishes a complete answer from a half one: naming only part of the
+    idea is not enough to pass.'
+  - 'The "Next" button no longer skips the exam of a previous module: if the next block is locked, it
+    warns you and tells you why.'
+  - The Academy cards have a "Learn more" toggle that expands and collapses, showing extra details whenever
+    you want to read them.
+  - 'The practice lines no longer have the answer pre‑written (ok, normal, no history): now you have to
+    look at the data, just like in real life.'
+  - Each advanced exercise in the 53 units teaches a new concept that the junior material doesn’t cover.
+  - The lab tables explain what each column is for, and in low & slow you now see the twelve 2 MB uploads
+    one by one to count them.
+  - The terminal drill explains the precision scale and the cost of error in both directions; the escalation
+    case adds an ambiguous story and a drill that tells you to verify before concluding.
+- version: 11
+  fecha: '2026-12-17'
+  notas:
+  - 'When you submit an exam, the answers to unanswered questions are no longer revealed: the grading
+    only covers what you attempted.'
+- version: 12
+  fecha: '2026-12-17'
+  notas:
+  - The exam question about the order of the steps now also asks how to avoid the problem, and an example
+    told in different words is now recognized as correct.
+- version: 13
+  fecha: '2026-12-17'
+  notas:
+  - The prompts for four free‑write exam questions (difference between where and project, pivot, evidence
+    and inference, and documenting a simulation) now ask precisely what the grading evaluates.
+- version: 14
+  fecha: '2026-12-18'
+  notas:
+  - In the where‑versus‑project question, stating how to avoid the issue in other words (e.g., "the where
+    before the project") already counts as a correct answer.
+- version: 15
+  fecha: '2026-12-18'
+  notas:
+  - 'The project guide was rewritten with you in mind: it now says everything runs from the app (on PC
+    or mobile) and the terminal is only used to launch it.'
+  - Each technical term (SOC, SIEM, EDR, triage…) is defined in plain language the first time it appears,
+    and the six cases explain what each one is about.
+  - The campaign, where the adversary reacts to what you contained, shows up as "coming soon in the app"
+    with an outline of how it will play out.
+  - 'It’s clarified that you don’t need API keys to play: the only one that uses them is optional, the
+    AI Professor.'
+- version: 16
+  fecha: '2026-12-18'
+  notas:
+  - The table of the six cases is now displayed as an actual table (previously it was all jammed into
+    one line).
+  - 'If you’ve never touched networking, you should first take the Cisco NetAcad course (Junior Cybersecurity
+    Analyst path): basic networking isn’t taught here.'
+  - The AI Professor is marked as in beta and notes that it only appears when you’re investigating an
+    alert.
+  - The project is marked as in beta and adds Instagram and LinkedIn contacts for reporting bugs or improvement
+    ideas.
+- version: 17
+  fecha: '2026-12-18'
+  notas:
+  - 'The guide now states there are 35 alerts in total: 6 full cases and 29 monitoring alerts for practice.'
+  - 'It’s clarified that you must pass the seven module exams (70%) and the final exam to view alerts:
+    no one sees an alert before they can answer it.'
+- version: 18
+  fecha: '2026-12-18'
+  notas:
+  - 'The license includes an exception for free cybersecurity bootcamps: they may use the project without
+    permission if it’s free access and they credit the author as creator.'
+  - The license clarifies that to request any other permission you can contact the author via GitHub,
+    LinkedIn, or Instagram, and the project guide reflects the same.
+- version: 19
+  fecha: '2026-12-18'
+  notas:
+  - 'The catalog ◆ References → Lab Fields no longer promises columns that the engine rejects: SecurityEvent
+    (Kerberos) and _Im_WebSession (access log) do not list AccountName/User because their events don’t
+    include the generic account.'
+  - 'The card about an event’s columns now explains where the account is in each case: in Kerberos it’s
+    in TargetUserName, in the cloud it’s in UserPrincipalName.'
+- version: 20
+  fecha: '2026-12-19'
+  notas:
+  - 'The event anatomy card clarifies that the Windows Event Viewer labels the TargetUserName of Kerberos
+    events as "Account Name": it’s a viewer label, not an extra column (that’s the confusion that led
+    to writing AccountName in KQL).'
+- version: 21
+  fecha: '2026-12-19'
+  notas:
+  - 'Updates now appear as 0.20 instead of 20: the app is in beta, and this makes the change history easier
+    to read.'
+- version: 22
+  fecha: '2026-12-19'
+  notas:
+  - 'The grading of your free‑text answers is now fairer in block 2: it now accepts ''the filter will
+    give the result to sort it'' (E2-10) and ''prioritize / which has the most'' (E2-09) as valid, after
+    reviewing actual exam responses.'
+- version: 23
+  fecha: '2026-12-19'
+  notas:
+  - When grading the exam, the question text is now shown again, so “your answer” can be understood without
+    having to remember what was asked.
+  - 'The wording of question E2-08 is now unambiguous: “For each file name, count how many process events
+    occurred” (previously “By file name” could also be read as counting by the name).'
+  - The grading for block 2 also recognizes “what is filtered” as the idea of sorting after filtering
+    (E2-10), based on an actual exam answer.
+- version: 25
+  fecha: '2026-12-19'
+  notas:
+  - 'Kerberos Sigma rules that use “User” now point to TargetUserName: they previously compiled against
+    AccountName, a column the catalog for those events doesn’t promise and the engine rejects.'
+  - The wording of question E3-07 is now “For each host, list the distinct destinations it contacted and
+    the total number of connections it made” (previously “By host” could also be read as a single overall
+    aggregation).
+- version: 26
+  fecha: '2026-12-19'
+  notas:
+  - 'New option under Settings, “AI‑assisted exam grading”, turned off by default: if a written answer
+    is missing just one idea to pass, the AI can add it only if that idea is already present in your own
+    answer, and the result is marked as “Reviewed with AI”. Without a saved key or if something fails,
+    grading falls back to the usual method.'
+  - The fix for block 2 also recognizes “sorting works on the filtered result” and “there’s nothing to
+    sort” as the idea of sorting after filtering (E2-10), after a real exam response.
+- version: 27
+  fecha: '2026-12-20'
+  notas:
+  - 'The splash screen lines (scanlines) are now smoother: they’re spaced out more and less intense, so
+    the background looks clean without losing the screen effect.'
+- version: 28
+  fecha: '2026-12-21'
+  notas:
+  - 'The project guide and the Android guide are now also in English: the README and ANDROID.md each have
+    a link at the top to switch languages, and the license has its translation (the official, binding
+    version remains the Spanish one).'
+- version: 29
+  fecha: '2026-12-21'
+  notas:
+  - 'The simulator can now be displayed in English: there’s a language selector (Español / English) in
+    Options that switches the UI instantly, and on first launch it automatically detects the browser’s
+    language. For now only the menu and the welcome screen; the rest of the screens stay in Spanish.'
+- version: 30
+  fecha: '2026-12-21'
+  notas:
+  - 'Language Phase 1: the headings of all screens (Options, Organization, Interview, Training, Monitoring,
+    and Exam) are now also translated, as is the entire Options section—text, buttons, help, and notices,
+    including those rendered on the fly by JavaScript. If you change the language while Options is open,
+    the screen repaints automatically, no reload needed.'
+- version: 31
+  fecha: '2026-12-21'
+  notas:
+  - 'The menu captions now also speak English: training progress, the Analyze lock, Academy, Organization,
+    Options, and the interview are translated when you switch language, even with the menu on screen.
+    We also fixed a silent bug: the language‑change notice didn’t reach the menu (it was being listened
+    for in the wrong place), so although you didn’t see it, the menu never refreshed.'
+- version: 32
+  fecha: '2026-12-22'
+  notas:
+  - 'Language Phase 2: the analysis console (the five tabs Case, Investigate, Matrix, Rule, and Report),
+    Monitoring, Incident Details, and the playbook wizard are now also translated into English. The switch
+    happens instantly without a reload: the ongoing investigation, executed queries, and table results
+    are preserved.'
+- version: 33
+  fecha: '2026-12-22'
+  notas:
+  - 'Language Phase 3: server messages (query and ticket errors, updater states, professor and interview
+    notifications, block‑path and analysis‑mode locks, and endpoint validation errors) are now also translated:
+    the console sends the selected language with each request and the server replies in Spanish or English.
+    The instructional material (the query engine explanations and the interview guide) deliberately remains
+    in Spanish.'
+- version: 34
+  fecha: '2026-12-23'
+  notas:
+  - 'Language Phase 3.5: the professor onboarding, professor chat, and the entire Interview (tabs, side
+    panel, round, summary, review, and rubric) are now also translated into English, using the same Options
+    selector and updating instantly. If you change the language while the Interview is open, the side
+    panel and the Review selector repaint; any text you’re typing during a round is kept.'
+- version: 35
+  fecha: '2026-12-23'
+  notas:
+  - 'Language Phase 4: the mobile layer is also translated — exit dialogs (unsaved text, exam, interview,
+    and path step), the narrow‑view buttons (Queue, Inventory, Overview, Building, and Path), and the
+    rotate‑phone notice. The “server down” page now appears in Spanish and English and follows the language
+    chosen in Options.'
+- version: 36
+  fecha: '2026-12-23'
+  notas:
+  - 'Language Phase 5: the rest of the interface is now translated — Organization (3D building, department
+    panel, and the Endpoint Security, Log Management, Threat Intel, and Internal Communication sections),
+    the entire References screen, Academy (cards, notes, mixed exercises, and terminal) and the Training
+    path (map, exercises, blocks, and exams) are now also translated into English. The switch happens
+    instantly without a reload: an open screen repaints on its own, the current step is kept, and the
+    chosen language persists after a refresh.'
+  - The home screen, exam results (passed, model answer, what to review), character counters, measurement
+    badges, and the back buttons within References are also translated. If you change the language while
+    the path is open, the reason for each lock also changes.
+- version: 37
+  fecha: '2026-12-24'
+  notas:
+  - 'In English, the content is also translated now: blocks, exams, Academy, exercises, drills, simulations,
+    Sigma Practice, interview, reference sheets, alerts, description of each case, rubrics, and these
+    Updates. The data for each case (logs, emails, devices and accounts) remain in Spanish, because ACME
+    is a Spanish‑speaking company.'
+  - 'The translation comes with the app: it works offline. The exam and the exercises accept answers in
+    English or Spanish, and the AI Professor, the interview, and the evaluator respond in the language
+    you chose.'
+  - A report written in English is graded the same as one in Spanish, and the grading of drills, escalation,
+    simulations, and Sigma Practice also appears in English.

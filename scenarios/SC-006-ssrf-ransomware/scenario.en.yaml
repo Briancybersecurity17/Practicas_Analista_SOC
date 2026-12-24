@@ -1,0 +1,88 @@
+# source-sha256: c69bdbd37845745b7b7affe1809ae59fc93c9f7c694b8b77d181a09b5a6890c6
+# SC-006 — SSRF en appliance de correo encadenado a ransomware
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2.4 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer de este escenario. No contiene
+# la solución: ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el
+# alcance real.
+#
+# Las fuentes van SIN `takeaways` (regla de los casos previos): revelarían
+# lo que el caso espera que el alumno encuentre. Se muestran al cerrar
+# el caso (viven en la clave, `debrief_takeaways`).
+id: SC-006
+title: Burst of internal connections from the mail gateway
+family: ssrf_ransomware
+level: L2
+estimated_minutes: 60
+sources:
+- title: 'CVE-2026-134624 — MailAssure / SpamExperts: Server-Side Request Forgery in relay LDAP synchronisation
+    connection check'
+  publisher: CVE Program (N-able como CNA)
+  url: https://www.cve.org/CVERecord?id=CVE-2026-134624
+  published: 2026-11-22
+- title: Known Exploited Vulnerabilities Catalog (KEV)
+  publisher: CISA
+  url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  published: 2026-11-23
+- title: 'MailAssure / SpamExperts: SSRF in relay LDAP synchronisation connection check'
+  publisher: N-able (advisory de seguridad)
+  url: https://me.n-able.com/s/security-advisory/aArVy0000002mrlKAA
+  published: 2026-11-22
+- title: T1190 — Exploit Public-Facing Application
+  publisher: MITRE ATT&CK
+  url: https://attack.mitre.org/techniques/T1190/
+- title: T1046 — Network Service Scanning
+  publisher: MITRE ATT&CK
+  url: https://attack.mitre.org/techniques/T1046/
+- title: T1486 — Data Encrypted for Impact
+  publisher: MITRE ATT&CK
+  url: https://attack.mitre.org/techniques/T1486/
+environment:
+  org: ACME S.A.
+  host: mail-gw01
+  description: |
+    The organization’s email is managed by a gateway appliance (spam filtering and SMTP relay) administered by IT via its API to sync directories and relays. IT reviews the spam dashboard and mail queues, but no one looks at the appliance’s internal outbound connections: it’s just another network box, not an endpoint with EDR. Internal servers (file shares, ERP, backups) trust connections that originate from the internal network.
+alert:
+  id: ALERT-38
+  ts: 2026-11-25 14:26:41+00:00
+  severity: Alta
+  source: Detección de red (vía SIEM)
+  title: Burst of internal connections from the mail gateway
+  description: |
+    Network monitoring detected that mail-gw01 connected to dozens of different internal hosts and ports within minutes, a pattern that doesn’t match its usual mail traffic. This is the only information you have. Everything else needs to be investigated.
+  initial_indicators:
+    host: mail-gw01
+    destinos: múltiples hosts y puertos internos en ráfaga
+objectives:
+- Determine if the alert is a true positive
+- Reconstruct what mail-gw01 is doing connecting to so many internal destinations, and since when
+- Discover what happened afterward on the hosts it reached
+- Determine the real scope (which systems were compromised, what data may have been exfiltrated)
+- Decide containment and whether to escalate to IR
+- Document in the report, including what remains unconfirmed
+available_data:
+  kql:
+  - DeviceNetworkEvents
+  - DeviceProcessEvents
+  - DeviceFileEvents
+  - DeviceRegistryEvents
+  spl:
+  - Sysmon:NetworkConnect
+  - Sysmon:ProcessCreate
+  - Sysmon:FileCreate
+  - Sysmon:RegistryEvent
+  - Sysmon:DnsQuery
+  time_range:
+    start: 2026-11-25 00:00:00+00:00
+    end: 2026-11-25 23:59:59+00:00
+benign_corpus: acme-7d
+hints:
+- level: 1
+  text: |
+    Start with triage: which destinations is mail-gw01 contacting, over what time frame, and since when? The spread of ports tells you more than any banner about what the source of those connections is looking for.
+- level: 2
+  text: |
+    If the appliance scanned internal hosts, ask yourself what happened on those hosts AFTERWARD. Three questions: were strange files created? Was something run that doesn’t belong to its role? Are there processes that shouldn’t be there?
+- level: 3
+  text: |
+    Containing the appliance does not contain the incident. Check the KEV catalog: is this version on the list and when is the remediation due? What other systems are within the range that was reached? (Dimension 2 of the rubric: real scope. Dimension 7: what remains unconfirmed.)

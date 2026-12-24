@@ -1,0 +1,83 @@
+# source-sha256: 13d5c16f2e65cc352cb30f4b5a8027bf41c483d9c4829be8c3e4b6fd38a103ff
+# SC-005 — Spyware dirigido con entrega por señuelo
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2.4 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+#
+# Las fuentes van SIN `takeaways` (regla de SC-003/SC-004): revelarían
+# lo que el caso espera que el alumno encuentre. Se muestran al cerrar
+# el caso (viven en la clave, `debrief_takeaways`).
+id: SC-005
+title: Executable created in a temporary folder by a script process
+family: targeted_spyware
+level: L2
+estimated_minutes: 60
+sources:
+- title: 'Protopterus: Surfacing Malware Targeting Azerbaijani Civil Society'
+  publisher: Citizen Lab (Report 196, en colaboración con Access Now)
+  url: https://citizenlab.ca/research/surfacing-malware-targeting-azerbaijani-civil-society/
+  published: 2026-12-01
+- title: T1566 — Phishing
+  publisher: MITRE ATT&CK
+  url: https://attack.mitre.org/techniques/T1566/
+- title: T1547.001 — Registry Run Keys / Startup Folder
+  publisher: MITRE ATT&CK
+  url: https://attack.mitre.org/techniques/T1547/001/
+- title: T1070.004 — File Deletion
+  publisher: MITRE ATT&CK
+  url: https://attack.mitre.org/techniques/T1070/004/
+environment:
+  org: ACME S.A.
+  sector: Financial services
+  endpoints: 2400
+  host: RRHH-PC-07
+  description: |
+    Human Resources workstation on the 2nd floor. HR staff receive agreements, payrolls, and third‑party consulting proposals by email, almost always as a password‑protected zip file whose password is written in the body of the message. IT deploys signed software and scripts over the network, but does not review the contents of the files that HR staff open on their own.
+alert:
+  id: ALERT-37
+  ts: 2026-11-24 08:47:31+00:00
+  severity: Alta
+  source: EDR
+  title: Executable created in a temporary folder by a script process
+  description: |
+    The EDR detected a script host process launching a shell that created an executable file inside a user's temporary folder on
+    RRHH-PC-07. This is the only information you have. Everything else needs to be investigated.
+  initial_indicators:
+    host: RRHH-PC-07
+    user: ACME\f.ortega
+    process: wscript.exe
+objectives:
+- Determine if the alert is a true positive
+- Reconstruct how the executable got onto the host and what it did afterward
+- Determine the true scope (what data may have been exfiltrated, which other hosts were affected)
+- Decide containment and whether to escalate to IR
+- Document in the report, including what remains unconfirmed
+available_data:
+  kql:
+  - DeviceProcessEvents
+  - DeviceFileEvents
+  - DeviceRegistryEvents
+  - DeviceNetworkEvents
+  spl:
+  - Sysmon:ProcessCreate
+  - Sysmon:FileCreate
+  - Sysmon:RegistryEvent
+  - Sysmon:NetworkConnect
+  - Sysmon:DnsQuery
+  time_range:
+    start: 2026-11-24 00:00:00+00:00
+    end: 2026-11-24 23:59:59+00:00
+benign_corpus: acme-7d
+hints:
+- level: 1
+  text: |
+    Start with triage: what did wscript.exe launch, with what command line, and what did it write afterward? The `cmdline` usually tells more than the process name.
+- level: 2
+  text: |
+    If the executable appeared in a temporary folder, ask yourself what put it there and what it did in the following minutes. Three questions:
+    Did it write files? Did it touch the registry? Did it connect to anything?
+- level: 3
+  text: |-
+    Containing the host is not containing the incident. Did the file that started everything arrive through a channel that other hosts also used? Is there something on the host that wasn't logged here?
+    (Rubric Dimension 2: true scope. Dimension 7: what remains unconfirmed.)

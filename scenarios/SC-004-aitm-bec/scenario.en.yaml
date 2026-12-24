@@ -1,0 +1,94 @@
+# source-sha256: 10f97758f98e9890b3f24a4019c644603bd6127eb95761118e183497c9ced6d3
+# SC-004 — Sesión de Microsoft 365 usada desde un origen inusual
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+#
+# Igual que SC-002/SC-003, las fuentes van SIN `takeaways`: revelarían
+# lo que el caso espera que el alumno encuentre. Se muestran al cerrar
+# el caso (viven en la clave, `debrief_takeaways`).
+#
+# Dominio: acme.example (RFC 2606). El diseño proponía acme.com.ar, pero
+# está registrado y en uso real (R-14, verificado 2026-11-03).
+id: SC-004
+title: Microsoft 365 session used from an unusual source
+family: identity_cloud
+level: L2
+estimated_minutes: 60
+sources:
+- title: 'From cookie theft to BEC: Attackers use AiTM phishing sites as entry point to further financial
+    fraud'
+  publisher: Microsoft Threat Intelligence
+  url: https://www.microsoft.com/en-us/security/blog/2022/07/12/from-cookie-theft-to-bec-attackers-use-aitm-phishing-sites-as-entry-point-to-further-financial-fraud/
+  published: 2022-07-12
+- title: Detecting and mitigating a multi-stage AiTM phishing and BEC campaign
+  publisher: Microsoft Threat Intelligence
+  url: https://www.microsoft.com/en-us/security/blog/2023/06/08/detecting-and-mitigating-a-multi-stage-aitm-phishing-and-bec-campaign/
+  published: 2023-06-08
+- title: Multistage AiTM phishing and BEC campaign abusing SharePoint
+  publisher: Microsoft Defender Security Research
+  url: https://www.microsoft.com/en-us/security/blog/2026/01/21/multistage-aitm-phishing-bec-campaign-abusing-sharepoint/
+  published: 2026-01-21
+- title: Token theft playbook
+  publisher: Microsoft
+  url: https://learn.microsoft.com/en-us/security/operations/token-theft-playbook
+- title: Track and investigate identity activities with linkable identifiers in Microsoft Entra
+  publisher: Microsoft
+  url: https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-track-linkable-identifiers
+environment:
+  org: ACME S.A.
+  sector: Financial services
+  tenant: acme.example (Microsoft 365 E5, Entra ID P2)
+  user: a.godoy (Finanzas — Cuentas a pagar)
+  description: |-
+    ACME syncs its Active Directory (ACME.LOCAL) with Entra ID; users log into Microsoft 365 as name@acme.example. Everyone has MFA with Microsoft Authenticator; conditional access requires MFA but not a managed device. Accounts Payable coordinates vendor payments with Treasury via email. Many employees use their mobile phones; IT frequently works through the corporate VPN. The offices reach the internet via 198.51.100.10 and the VPN via 198.51.100.20.
+
+    Automatic email forwarding to external domains is disabled by the outbound mail policy, with a single approved exception: a custom policy that allows forwarding receipts to the external accounting firm that audits Finance (estudioruiz.example).
+
+    The SIEM receives Entra ID sign‑ins (interactive and non‑interactive), Exchange Online audit logs, and network and DNS telemetry from the devices. Entra ID directory audit logs (MFA method changes, app consents, device registrations) and inbound/outbound mail logs ARE NOT sent to the SIEM.
+alert:
+  id: ALERT-10
+  ts: 2026-11-11 17:52:31+00:00
+  severity: Alta
+  source: Microsoft Entra ID Protection (vía SIEM)
+  title: Possible Microsoft 365 session hijacking (AiTM)
+  description: |-
+    Entra ID Protection flagged unusual properties (medium risk) on a sign‑in by a.godoy@acme.example with MFA satisfied.
+
+    This is the only information you have.
+  initial_indicators:
+    user: a.godoy@acme.example
+    risk_event_type: unfamiliarFeatures
+objectives:
+- Determine if the alert is a true positive
+- Reconstruct the chain (how did it get in, what did it do with the access, how does it persist?)
+- Determine the true scope (sessions, mailbox, affected third parties, since when)
+- Decide containment and whether to escalate to IR
+- Document in the report, including what you still cannot see
+available_data:
+  kql:
+  - SigninLogs
+  - AADNonInteractiveUserSignInLogs
+  - OfficeActivity
+  - DeviceNetworkEvents
+  spl:
+  - index=azure sourcetype="azure:monitor:aad"
+  - index=o365 sourcetype="o365:management:activity"
+  - index=endpoint sourcetype="Sysmon:NetworkConnect"
+  - index=endpoint sourcetype="Sysmon:DnsQuery"
+  - index=endpoint sourcetype="sysmon:linux"
+  time_range:
+    start: 2026-11-09 00:00:00+00:00
+    end: 2026-11-11 23:59:59+00:00
+benign_corpus: acme-m365-7d
+hints:
+- level: 1
+  text: From which IPs, countries, and user‑agents did a.godoy sign in on the previous days? Is the alert’s
+    sign‑in the only one outside that pattern, or are there others?
+- level: 2
+  text: An Entra ID sign‑in creates a session that persists beyond that moment. What was done with that
+    session, in which service, and from where?
+- level: 3
+  text: 'Changing the password does not close an already‑issued session. And anything that doesn’t reach
+    your SIEM hasn’t been dismissed: it remains unseen.'

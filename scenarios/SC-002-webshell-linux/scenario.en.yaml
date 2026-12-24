@@ -1,0 +1,79 @@
+# source-sha256: 9a1cde57a7239cef2f18aa806f61ec329fd8e7ca6c980eee0c589b59e81e3af1
+# SC-002 — Shell lanzado por el proceso del servidor web
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+#
+# A diferencia de SC-001, las fuentes van SIN `takeaways` (R-02): acá
+# revelarían justo lo que el caso espera que el alumno encuentre. Se
+# muestran al cerrar el caso (viven en la clave, `debrief_takeaways`).
+id: SC-002
+title: Shell spawned by the web server process
+family: web_intrusion
+level: L2
+estimated_minutes: 60
+sources:
+- title: Investigating an in-the-wild campaign using RCE in CraftCMS
+  publisher: SensePost / Orange Cyberdefense
+  url: https://sensepost.com/blog/2025/investigating-an-in-the-wild-campaign-using-rce-in-craftcms/
+  published: 2025-04
+- title: 'Cookie-controlled PHP webshells: A stealthy tradecraft in Linux hosting environments'
+  publisher: Microsoft Defender Security Research
+  url: https://www.microsoft.com/en-us/security/blog/2026/04/02/cookie-controlled-php-webshells-tradecraft-linux-hosting-environments/
+  published: 2026-04-02
+- title: 'Threat Brief: CVE-2025-31324 (SAP NetWeaver)'
+  publisher: Unit 42
+  url: https://unit42.paloaltonetworks.com/threat-brief-sap-netweaver-cve-2025-31324/
+  published: 2025-05-23
+environment:
+  org: ACME S.A.
+  sector: Financial services
+  endpoints: 2400
+  host: SRV-01
+  description: |
+    SRV-01 is a Debian 12 server with nginx + php-fpm 8.2. It hosts the public customer portal and the HR intranet (Craft CMS). IT logs in via SSH and deploys with composer on Tuesdays. The intranet sends email notifications. There are scheduled maintenance tasks for the application and certificate renewal. The portal is exposed to the internet and receives the usual scan noise.
+alert:
+  id: ALERT-08
+  ts: 2026-10-21 13:52:19+00:00
+  severity: Crítica
+  source: EDR
+  title: Shell process spawned by the web server's PHP process
+  description: |
+    The EDR flagged that php-fpm8.2 launched /bin/sh on SRV-01.
+    User: www-data.
+
+    This is the only information you have. Everything else needs to be investigated.
+  initial_indicators:
+    host: SRV-01
+    user: www-data
+    process: sh
+objectives:
+- Determine if the alert is a true positive
+- Reconstruct the chain (how did it get in, what did it execute, how does it persist?)
+- Determine the true scope (files, IPs, mechanisms, since when)
+- Decide containment and whether to escalate to IR
+- Document in the report
+available_data:
+  kql:
+  - DeviceProcessEvents
+  - DeviceNetworkEvents
+  - DeviceFileEvents
+  - _Im_WebSession
+  spl:
+  - index=endpoint sourcetype="sysmon:linux"
+  - index=web sourcetype=access_combined
+  time_range:
+    start: 2026-10-19 00:00:00+00:00
+    end: 2026-10-21 23:59:59+00:00
+benign_corpus: acme-linux-7d
+hints:
+- level: 1
+  text: |
+    What did that shell execute, with which command line? Is it the only child of php-fpm8.2?
+- level: 2
+  text: |
+    Every file on the web server has a history: who wrote it, when, and whether its content appears under another name.
+- level: 3
+  text: |
+    Deleting a file is not containment. Is something running on the server without anyone making a web request? Since when has the attacker been present?

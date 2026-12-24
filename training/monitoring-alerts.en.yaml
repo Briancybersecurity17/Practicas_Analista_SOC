@@ -1,0 +1,396 @@
+# source-sha256: 1a38757e02673842d7e42b78778bcb48e2b3d97e13b01bd068680b9a5cef68fb
+# El catálogo de alertas de Monitoring (spec
+# 2026-10-14-monitoring-casos-playbook-design.md §2, §3.1).
+#
+# SC-001 ES LA ÚNICA CON is_case: true. Su tarjeta NUNCA deriva de
+# scenarios/SC-001-macro-to-c2/generate.py (ese archivo tiene la cadena
+# completa evento-por-evento, que es la clave de corrección) — copia
+# literal el `alert.title`/`alert.description` PÚBLICOS de
+# scenarios/SC-001-macro-to-c2/scenario.yaml, que ya dicen
+# explícitamente "Esta es la única información que tenés".
+#
+# HALLAZGO DE LA REVISIÓN FINAL (2026-10-14): la primera versión de esta
+# tarjeta decía "macro maliciosa" y "con descarga posterior", y traía
+# MITRE ya asignado (T1566.001/T1204.002) — eso le regalaba al analista
+# la conclusión que el objetivo #1 del caso le pide determinar
+# ("¿es un verdadero positivo?"). Sin `mitre` acá: cualquier técnica
+# puesta de antemano presupone qué pasó, que es justo lo que el caso
+# pide investigar. Mismo patrón que las trampas #15/#16 de CLAUDE.md.
+#
+# Las demás (is_case: false) son genéricas, sin dataset propio — sirven
+# para validar que Monitoring/Investigation/Closed funcionan con más de
+# una alerta en pantalla. Ya se anticipó escalar esto a ~30 alertas
+# de varios tipos en una ronda futura.
+alerts:
+- id: SC-001
+  rule: Office application spawned an unusual child process
+  severity: Alta
+  alert_type: EDR
+  summary: 'WINWORD.EXE launched rundll32.exe on FIN-PC-07. User: ACME\j.morales (Finance, no admin privileges).'
+  is_case: true
+  scenario: SC-001
+  case_story: The DFIR Report documented intrusions in 2023 where a weaponized Excel macro
+    ended in Nokoyawa ransomware, and in 2025 the follow‑up on the Lunar Spider campaign showed that the
+    same chain persisted for almost two months. This scenario reproduces that real chain against a fictional
+    company.
+- id: ALERT-02
+  rule: SOC-170 — Passwd found in requested URL
+  severity: Alta
+  alert_type: Web Attack
+  mitre:
+  - T1190
+  summary: 'Possible LFI: ''passwd'' detected in requested URL'
+  hostname: SRV-01
+  source_ip: 106.55.45.162
+  destination_ip: 172.16.17.10
+  requested_url: https://intranet.acme.local/?file=../../../../etc/passwd
+  is_case: false
+- id: ALERT-03
+  rule: SOC-120 — Internal-to-internal phishing detected
+  severity: Media
+  alert_type: Phishing / Email
+  mitre:
+  - T1566.002
+  summary: Email with suspicious link sent from a compromised internal account
+  hostname: RRHH-PC-04
+  source_ip: 10.10.3.4
+  destination_ip: 10.10.2.8
+  is_case: false
+- id: ALERT-04
+  rule: SOC-165 — Possible SQL injection payload
+  severity: Alta
+  alert_type: Web Attack
+  mitre:
+  - T1190
+  summary: SQL injection pattern detected in web form parameter
+  hostname: SRV-01
+  source_ip: 198.51.100.23
+  destination_ip: 172.16.17.10
+  requested_url: https://portal.acme.local/login?user=admin' OR '1'='1
+  is_case: false
+- id: ALERT-08
+  rule: SOC-220 — Possible web shell on Linux server
+  severity: Crítica
+  alert_type: Web Attack
+  summary: Shell process spawned by the web server's PHP process
+  hostname: SRV-01
+  is_case: true
+  scenario: SC-002
+  case_candidate: true
+  case_story: In 2025 SensePost investigated a real‑world campaign that exploited a Craft CMS vulnerability
+    to compromise servers; in 2026 Microsoft documented web shells on Linux hosting that survive reboots.
+    Here you see what an analyst sees when that attack reaches your servers.
+- id: ALERT-09
+  rule: SOC-230 — Burst of Kerberos service ticket requests
+  severity: Alta
+  alert_type: Cloud/Identidad
+  summary: A domain account requested service tickets (TGS) for multiple different service accounts —
+    including svc_sql — in under 2 seconds, using RC4 encryption
+  service_account: svc_sql
+  hostname: SRV-02
+  is_case: true
+  scenario: SC-003
+  case_candidate: true
+  case_story: 'This isn’t a one‑off incident but a technique codified in MITRE ATT&CK (T1558.003) and
+    documented by Microsoft and SigmaHQ: abusing the Kerberos protocol to obtain credentials without touching
+    the domain. The case shows that technique from the analyst’s desk.'
+- id: ALERT-10
+  rule: SOC-240 — Possible Microsoft 365 session hijacking (AiTM)
+  severity: Alta
+  alert_type: Phishing / Email
+  summary: Sign-in by a.godoy (Finance) to Microsoft 365 with MFA satisfied, from an IP and user‑agent that
+    don’t match their history
+  user: a.godoy
+  is_case: true
+  scenario: SC-004
+  case_candidate: true
+  case_story: Microsoft Threat Intelligence has been tracking phishing campaigns since 2022 that steal
+    the browser session to get into the victim’s mailbox and end in financial fraud (BEC). It’s one
+    of the most lucrative attack vectors of recent years, and this case replicates that flow.
+- id: ALERT-11
+  rule: SOC-201 — PowerShell process with obfuscation flags
+  severity: Alta
+  alert_type: EDR
+  mitre:
+  - T1059.001
+  summary: powershell.exe with -EncodedCommand executed from cmd.exe on IT-PC-03
+  hostname: IT-PC-03
+  is_case: false
+- id: ALERT-12
+  rule: SOC-202 — Scheduled task created with a suspicious name
+  severity: Media
+  alert_type: EDR
+  mitre:
+  - T1053.005
+  summary: schtasks /create with a generic system name ("WindowsUpdateCheck") pointing to a binary in
+    AppData
+  hostname: FIN-PC-07
+  filename: zero.exe
+  is_case: false
+- id: ALERT-13
+  rule: SOC-203 — LSASS process memory dump
+  severity: Crítica
+  alert_type: EDR
+  mitre:
+  - T1003.001
+  summary: rundll32.exe invoked comsvcs.dll with MiniDump on the PID of lsass.exe
+  hostname: SRV-03
+  is_case: false
+- id: ALERT-14
+  rule: SOC-204 — Windows Defender disabled
+  severity: Alta
+  alert_type: EDR
+  mitre:
+  - T1562.001
+  summary: Set-MpPreference -DisableRealtimeMonitoring executed via PowerShell
+  hostname: RRHH-PC-04
+  is_case: false
+- id: ALERT-15
+  rule: SOC-205 — Signed binary executing unsigned code (LOLBin)
+  severity: Media
+  alert_type: EDR
+  mitre:
+  - T1218.011
+  summary: rundll32.exe loaded an unsigned DLL from a temporary folder
+  hostname: IT-PC-03
+  filename: upfilles.dll
+  is_case: false
+- id: ALERT-16
+  rule: SOC-206 — Windows event logs cleared
+  severity: Crítica
+  alert_type: EDR
+  mitre:
+  - T1070.001
+  summary: wevtutil cl Security executed by an account without the expected administrator privileges
+  hostname: SRV-02
+  is_case: false
+- id: ALERT-17
+  rule: SOC-207 — Persistence via WMI event subscription
+  severity: Alta
+  alert_type: EDR
+  mitre:
+  - T1546.003
+  summary: Creation of __EventFilter and __EventConsumer outside a known maintenance window
+  hostname: SRV-03
+  is_case: false
+- id: ALERT-18
+  rule: SOC-208 — Domain account enumeration
+  severity: Media
+  alert_type: EDR
+  mitre:
+  - T1087.002
+  summary: net user /domain executed on a workstation outside the IT team
+  hostname: FIN-PC-07
+  is_case: false
+- id: ALERT-19
+  rule: SOC-181 — Multiple 404 responses on an admin path
+  severity: Baja
+  alert_type: Web Attack
+  mitre:
+  - T1595.003
+  summary: More than 200 requests to non‑existent /admin/* paths from the same IP within 5 minutes
+  hostname: SRV-01
+  source_ip: 198.51.100.88
+  is_case: false
+- id: ALERT-20
+  rule: SOC-182 — File with executable extension uploaded
+  severity: Alta
+  alert_type: Web Attack
+  mitre:
+  - T1190
+  summary: SRV-01 file‑upload form received a .php with binary content
+  hostname: SRV-01
+  source_ip: 203.0.113.201
+  sha256: b7f3c9a1d4e28f6051ab77c9d3e4f8120a5b6c7d8e9f0a1b2c3d4e5f60718293
+  is_case: false
+- id: ALERT-21
+  rule: SOC-183 — Automated scanning tool User-Agent
+  severity: Baja
+  alert_type: Web Attack
+  mitre:
+  - T1595.002
+  summary: User-Agent 'sqlmap/1.7' detected in requests to SRV-01
+  hostname: SRV-01
+  source_ip: 185.220.101.12
+  is_case: false
+- id: ALERT-22
+  rule: SOC-121 — Macro-enabled attachment detected
+  severity: Media
+  alert_type: Phishing / Email
+  mitre:
+  - T1566.001
+  summary: Email with .docm attachment received by j.morales, unknown external sender
+  user: j.morales
+  is_case: false
+- id: ALERT-23
+  rule: SOC-122 — Typosquatted phishing domain
+  severity: Media
+  alert_type: Phishing / Email
+  mitre:
+  - T1566.002
+  summary: Email with link to 'acme-portal-login.com' (domain not belonging to ACME) received by rrhh@acme.local
+  user: rrhh
+  domain: acme-portal-login.com
+  is_case: false
+- id: ALERT-24
+  rule: SOC-123 — Suspicious auto-forwarding rule
+  severity: Alta
+  alert_type: Phishing / Email
+  mitre:
+  - T1114.003
+  summary: New automatic forwarding rule to an external address created in the it-notificaciones mailbox
+  user: it-notificaciones
+  is_case: false
+- id: ALERT-25
+  rule: SOC-124 — Mass phishing campaign detected
+  severity: Media
+  alert_type: Phishing / Email
+  mitre:
+  - T1566.002
+  summary: The same email subject reached 40+ recipients within 10 minutes, with an identical shortened
+    link
+  user: j.morales
+  is_case: false
+- id: ALERT-26
+  rule: SOC-301 — DNS traffic with tunneling pattern
+  severity: Alta
+  alert_type: Red/Network
+  mitre:
+  - T1071.004
+  summary: More than 500 DNS TXT queries to unusually long subdomains from IT-PC-03 within one hour
+  hostname: IT-PC-03
+  destination_ip: 219.155.193.98
+  is_case: false
+- id: ALERT-27
+  rule: SOC-302 — Periodic connection at exact intervals (possible beaconing)
+  severity: Alta
+  alert_type: Red/Network
+  mitre:
+  - T1071.001
+  summary: SRV-03 connects to the same external IP exactly every 60 seconds, without variation
+  hostname: SRV-03
+  destination_ip: 27.202.21.192
+  is_case: false
+- id: ALERT-28
+  rule: SOC-303 — SSH brute force against bastion host
+  severity: Media
+  alert_type: Red/Network
+  mitre:
+  - T1110.001
+  summary: More than 100 failed SSH login attempts against SRV-01 from a single IP within 10 minutes
+  hostname: SRV-01
+  source_ip: 185.220.101.45
+  is_case: false
+- id: ALERT-29
+  rule: SOC-304 — Large-volume data transfer to external IP
+  severity: Alta
+  alert_type: Red/Network
+  mitre:
+  - T1048.003
+  summary: SRV-03 transferred 2.3 GB to an IP outside ACME's internal ranges within 15 minutes
+  hostname: SRV-03
+  destination_ip: 125.41.228.202
+  filename: sihosts.exe
+  is_case: false
+- id: ALERT-30
+  rule: SOC-305 — Connection to a newly registered domain
+  severity: Media
+  alert_type: Red/Network
+  mitre:
+  - T1071.001
+  summary: FIN-PC-07 resolved and connected to a domain registered less than 48 hours ago
+  hostname: FIN-PC-07
+  destination_ip: 125.25.101.114
+  is_case: false
+- id: ALERT-31
+  rule: SOC-210 — Off-hours service account logon
+  severity: Alta
+  alert_type: Cloud/Identidad
+  mitre:
+  - T1078.002
+  summary: svc_backup authenticated from an external IP (outside ACME's internal ranges) at 02:47, outside
+    the scheduled backup window
+  service_account: svc_backup
+  source_ip: 185.220.101.45
+  is_case: false
+- id: ALERT-32
+  rule: SOC-211 — Multiple MFA failures followed by a success
+  severity: Alta
+  alert_type: Cloud/Identidad
+  mitre:
+  - T1621
+  summary: j.morales received 8 rejected MFA requests and one approved within 3 minutes (possible MFA
+    fatigue)
+  user: j.morales
+  is_case: false
+- id: ALERT-33
+  rule: SOC-212 — Account permission change outside change management
+  severity: Media
+  alert_type: Cloud/Identidad
+  mitre:
+  - T1098
+  summary: The it-notificaciones account was added to a privileged group without an associated change ticket
+  user: it-notificaciones
+  is_case: false
+- id: ALERT-34
+  rule: SOC-125 — Phishing link with double‑extension attachment
+  severity: Alta
+  alert_type: Phishing / Email
+  mitre:
+  - T1566.002
+  summary: Email with link to 'cdn.discordapp.com' and double‑extension attachment received by s.lucero@acme.local
+    (Reception)
+  hostname: REC-PC-03
+  user: s.lucero
+  domain: cdn.discordapp.com
+  is_case: false
+- id: ALERT-35
+  rule: SOC-126 — External link flagged by the gateway
+  severity: Media
+  alert_type: Phishing / Email
+  mitre:
+  - T1566.002
+  summary: Email with link to 'beneficios-empleados.cl' (unknown external domain) received by c.ibarra@acme.local
+    (Reception)
+  hostname: REC-PC-01
+  user: c.ibarra
+  domain: beneficios-empleados.cl
+  is_case: false
+- id: ALERT-36
+  rule: SOC-127 — Notification with external portal link
+  severity: Baja
+  alert_type: Phishing / Email
+  mitre:
+  - T1566.002
+  summary: Email with link to 'mensajeria-express.com' received by m.quiroga@acme.local (Reception)
+  hostname: REC-PC-02
+  user: m.quiroga
+  domain: mensajeria-express.com
+  is_case: false
+- id: ALERT-37
+  rule: SOC-209 — Executable created in a temporary folder by a script process
+  severity: Alta
+  alert_type: EDR
+  summary: wscript.exe launched cmd.exe, which created an executable file inside the user's temporary
+    folder on RRHH-PC-07
+  hostname: RRHH-PC-07
+  user: f.ortega
+  is_case: true
+  scenario: SC-005
+  case_candidate: true
+  case_story: 'On 2026-12-01, Citizen Lab and Access Now published the report “Protopterus”: surveillance
+    malware targeting civil society in Azerbaijan. The case takes that real chain — phishing as the entry
+    point, then covering tracks — and applies it to the exercise company.'
+- id: ALERT-38
+  rule: SOC-306 — Burst of connections to internal hosts and ports from the mail gateway
+  severity: Alta
+  alert_type: Red/Network
+  summary: mail-gw01 connected to more than 40 different internal hosts and ports within 5 minutes
+  hostname: mail-gw01
+  is_case: true
+  scenario: SC-006
+  case_candidate: true
+  case_story: 'CISA included CVE-2026-134624 in its catalog of exploited vulnerabilities: a critical‑severity
+    (CVSS 9.3) SSRF in the N‑able MailAssure mail gateway. An authenticated API user can cause the appliance
+    to connect to arbitrary internal hosts and ports; it is being actively exploited and CISA’s remediation
+    deadline has already passed.'

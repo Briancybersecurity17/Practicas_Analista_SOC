@@ -1,0 +1,81 @@
+# source-sha256: 1819ad38c100062ae6dc6233e780cb9cb52af409f99015ff66e0fb79e2227de8
+# SC-001 — Macro de Office a C2
+#
+# ⚠️ ESTE ARCHIVO ES PÚBLICO (SPEC §4.2 / scenarios/ISOLATION.md)
+# Es lo único que el orquestador puede leer. No contiene la solución:
+# ni qué eventos son maliciosos, ni qué TTPs se usaron, ni el alcance real.
+id: SC-001
+title: Office macro to C2
+family: commodity_malware
+level: L2
+estimated_minutes: 45
+sources:
+- title: IcedID Macro Ends in Nokoyawa Ransomware
+  publisher: The DFIR Report
+  url: https://thedfirreport.com/2023/05/22/icedid-macro-ends-in-nokoyawa-ransomware/
+  published: 2023-05-22
+  takeaways:
+  - Initial access via Excel macro (spearphishing)
+  - 'Execution: rundll32.exe <dll>, DllRegisterServer'
+  - Cobalt Strike beaconing with sleep ~62 s and jitter 37 %
+- title: 'From a Single Click: How Lunar Spider Enabled a Near Two-Month Intrusion'
+  publisher: The DFIR Report
+  url: https://thedfirreport.com/2025/09/29/from-a-single-click-how-lunar-spider-enabled-a-near-two-month-intrusion/
+  published: 2025-09-29
+  takeaways:
+  - 'Persistence: HKCU\...\CurrentVersion\Run, value ''Update'', created by rundll32'
+  - DLL placed in AppData and executed by LOLBin
+environment:
+  org: ACME S.A.
+  sector: Financial services
+  endpoints: 2400
+  description: |
+    Corporate office. The IT team runs signed PowerShell scripts daily (inventory, backups). Finance uses legitimate Excel macros for monthly closings. There is a vulnerability scanner that runs on Tuesdays.
+alert:
+  id: A-1041
+  ts: 2026-03-14 09:25:00+00:00
+  severity: Alta
+  source: EDR
+  title: Office application spawned an unusual child process
+  description: |
+    The EDR flagged that WINWORD.EXE launched rundll32.exe on FIN-PC-07.
+    User: ACME\j.morales (Finance, no admin privileges).
+
+    This is the only information you have. Everything else needs to be investigated.
+  initial_indicators:
+    host: FIN-PC-07
+    user: ACME\j.morales
+    process: rundll32.exe
+objectives:
+- Determine if the alert is a true positive
+- Reconstruct the full attack chain
+- Establish the real scope (all affected hosts and accounts)
+- Decide containment and whether to escalate to IR
+- Document in the report (template §12.2)
+available_data:
+  kql:
+  - DeviceProcessEvents
+  - DeviceNetworkEvents
+  - DeviceFileEvents
+  - DeviceRegistryEvents
+  spl:
+  - Sysmon:ProcessCreate
+  - Sysmon:NetworkConnect
+  - Sysmon:DnsQuery
+  - Sysmon:FileCreate
+  - Sysmon:RegistryEvent
+  time_range:
+    start: 2026-03-14 00:00:00+00:00
+    end: 2026-03-14 23:59:59+00:00
+hints:
+- level: 1
+  text: |
+    Start with triage: what did WINWORD.EXE launch and with what command line?
+    The `cmdline` usually reveals more than the process name.
+- level: 2
+  text: |
+    If rundll32 loaded a DLL, ask yourself where that DLL came from and what it did afterward. Three questions: did it write files? did it touch the registry?
+    Did it connect to anything?
+- level: 3
+  text: |
+    Containing the host is not containing the incident. Were there other active accounts on that machine? Did any other machine talk to the same destination? (Dimension 2 of the rubric: real scope.)

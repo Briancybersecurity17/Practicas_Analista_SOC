@@ -1,0 +1,86 @@
+# source-sha256: a224678a59c1cef0fa883f319c1933b2e14f4899587bdb4585611cae3d5ef365
+# Checklist de cierre L2 (SPEC §13)
+#
+# Origen: checklist profesional de SOC N2 aportado por el autor. No es una
+# invención del spec — es el que usan los analistas.
+#
+# Uso: auto-evaluación primero, evaluación después. La BRECHA entre ambas
+# es la señal más valiosa: marcar "sí" en algo que no hiciste es
+# sobre-confianza, un hueco de criterio más grave que no haberlo hecho.
+version: 1.0
+principle: |
+  A good Tier 2 analyst investigates, correlates, and leaves the incident better prepared for the next decision.
+items:
+- n: 1
+  id: hypothesis
+  question: Did you define the hypothesis and the requirements?
+  verifies: You investigated with direction, not blindly
+  evaluated_in: rubrica.dim3
+  how_to_check: |
+    Do the queries show a line of investigation, or are they random attempts? A progressively narrowing sequence indicates a hypothesis.
+- n: 2
+  id: internal_telemetry
+  question: Did you corroborate with internal telemetry?
+  verifies: You didn’t conclude solely with external intelligence
+  evaluated_in: rubrica.dim1
+  how_to_check: |
+    Does each statement in the report have an environment event behind it, or are there conclusions based on "that’s how this malware family works"?
+- n: 3
+  id: evidenced_ttps
+  question: Did you map TTPs only where there is evidence?
+  verifies: You didn’t decorate the report with MITRE
+  evaluated_in: rubrica.dim7
+  how_to_check: |
+    Each technique in the report is checked against attck_coverage in the answer key. Any that are in attck_not_evidenced and that the analyst states as fact COST points.
+- n: 4
+  id: control_translation
+  question: Did you translate findings into block / detect / hunt / monitor actions?
+  verifies: You arrived at a control, not a description
+  evaluated_in: matriz_accion
+  how_to_check: |
+    Does the report end with a concrete action, or does it only describe what happened? A report without a recommended decision is a status report.
+- n: 5
+  id: evidence_vs_inference
+  question: Did you separate evidence from inference?
+  verifies: You distinguish what you saw from what you deduced
+  evaluated_in: rubrica.dim7
+  how_to_check: |
+    Look for factual statements WITHOUT an event citation. Without `evt-id`, it is inference by definition — and presenting it at the same level as evidence causes IR to start with a false mental model.
+- n: 6
+  id: pivots_timestamps
+  question: Did you document pivots and timestamps?
+  verifies: Your investigation is reproducible
+  evaluated_in: rubrica.dim6
+  how_to_check: |
+    Could the next shift redo your investigation from what you wrote?
+- n: 7
+  id: confidence_gaps
+  question: Did you assess confidence and gaps?
+  verifies: You graded the certainty and declared what is missing
+  evaluated_in: informe.12_3
+  how_to_check: |
+    Is there a gaps section with real content? Omitting it is the costliest mistake: IR assumes coverage that doesn’t exist.
+- n: 8
+  id: escalation_decision
+  question: Do you know whether to escalate to IR/T3?
+  verifies: You made the threshold decision consciously
+  evaluated_in: escalation
+  how_to_check: |
+    Is there an explicit, justified decision against the criteria? Silence is not "do not escalate": it’s not having thought about it.
+gap_reporting:
+  self_yes_eval_no:
+    label: Overconfidence
+    severity: alta
+    note: |
+      You think you did it when you didn’t. Worse than not doing it, because you won’t review it again. It’s tracked as a signal of its own (§14).
+  self_no_eval_no:
+    label: Recognized gap
+    severity: media
+    note: You know what’s missing. It’s honest and actionable.
+  self_no_eval_yes:
+    label: Underconfidence
+    severity: baja
+    note: You did it but you don’t acknowledge it. It usually comes from not documenting it.
+  self_yes_eval_yes:
+    label: Calibrated
+    severity: none

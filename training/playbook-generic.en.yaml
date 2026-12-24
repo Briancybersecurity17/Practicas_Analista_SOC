@@ -1,0 +1,79 @@
+# source-sha256: 2d480c01a50a2d67574693d2b828a9099a27e8a81e0eac825d571ca2a70dc1a8
+# El playbook genérico del bloque Monitoring (spec
+# 2026-10-14-monitoring-casos-playbook-design.md §3.2/§4).
+#
+# QUÉ ES: un árbol de preguntas que ORDENA la investigación, no la
+# CORRIGE. Ninguna opción es "la incorrecta" — cada una lleva al
+# siguiente paso lógico de la misma forma. La evaluación de qué tan bien
+# se investigó sigue viviendo en el veredicto TP/FP del ticket y, a
+# futuro, en una dimensión nueva de rubrics/L2.yaml (fuera de esta
+# etapa).
+#
+# EL NODO DE CONTENCIÓN (`contain_confirm`) ES SÍ/NO SIN VERIFICAR NADA:
+# no consulta engine/edr.py en el momento, no bloquea si la respuesta no
+# coincide con la realidad. Decisión explícita en revisión: el playbook
+# ayuda, no vigila — fallar acá es parte de aprender. La declaración
+# queda guardada en session["ticket"]["playbook_progress"] con su
+# timestamp, lista para que una evaluación posterior (fuera de esta
+# etapa) la compare contra el estado real si hace falta.
+nodes:
+  start:
+    question: Is the traffic/activity malicious?
+    options:
+    - label: 'Yes'
+      next: attack_type
+    - label: No — false positive
+      next: close_fp
+  attack_type:
+    question: What type of attack is it?
+    options:
+    - label: Command Injection
+      next: planned_check
+    - label: IDOR
+      next: planned_check
+    - label: LFI/RFI
+      next: planned_check
+    - label: SQL Injection
+      next: planned_check
+    - label: XSS
+      next: planned_check
+    - label: Malware/Macro
+      next: planned_check
+    - label: Other
+      next: planned_check
+  planned_check:
+    question: Is it a planned test (pentest, announced simulation)?
+    options:
+    - label: Planned
+      next: close_fp
+    - label: Unplanned
+      next: traffic_direction
+  traffic_direction:
+    question: Traffic direction?
+    options:
+    - label: Internal → Internal
+      next: contain_decision
+    - label: Internal → Internet
+      next: contain_decision
+    - label: Internet → Internal
+      next: contain_decision
+  contain_decision:
+    question: Should you contain (isolate the endpoint)?
+    options:
+    - label: 'Yes'
+      next: contain_confirm
+    - label: 'No'
+      next: finish_investigate
+  contain_confirm:
+    question: Did you already isolate the endpoint via Endpoint Security?
+    options:
+    - label: Yes, I already contained it
+      next: finish_investigate
+    - label: Not yet
+      next: finish_investigate
+  close_fp:
+    terminal: true
+    outcome: fp
+  finish_investigate:
+    terminal: true
+    outcome: investigate

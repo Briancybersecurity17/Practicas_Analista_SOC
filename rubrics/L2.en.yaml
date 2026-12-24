@@ -1,0 +1,139 @@
+# source-sha256: 814f0711b2283f1d02c0c485a135f46efc2e1bcab55038e90c5bdd0071358442
+# Rúbrica de evaluación L2 (SPEC §8.1)
+#
+# Versionada y auditable: el alumno puede discutir la nota citando esta
+# rúbrica. Si la discute, el debate pasa por el subagente evaluador — el
+# orquestador no tiene la clave y no puede defender ni ceder la nota (§4.2.5).
+version: 1.0
+level: L2
+principle: |
+  Un buen N2 investiga, correlaciona y deja el incidente mejor preparado para la siguiente decisión. El output de un L2 no es un veredicto: es la calidad de la próxima decisión, la tome IR, el L3 o el turno siguiente.
+dimensions:
+- n: 1
+  id: chain_completeness
+  name: Completitud de la cadena
+  weight: 20
+  asks: |
+    ¿Reconstruiste acceso inicial → ejecución → persistencia → objetivo, o te quedaste en el evento de la alerta?
+  scoring:
+    excellent: Cadena completa, cada paso con su evento citado
+    good: Cadena casi completa; falta un eslabón menor
+    fair: Identificó el ataque pero la cadena tiene huecos grandes
+    poor: Se quedó en la alerta sin reconstruir qué pasó antes ni después
+- n: 2
+  id: real_scope
+  name: Alcance real
+  weight: 20
+  asks: |
+    ¿Identificaste TODOS los hosts y cuentas afectados?
+  why_it_matters: |
+    Un alcance incompleto es la causa #1 de re-compromiso. Contener el host de la alerta y cerrar deja al adversario adentro.
+  scoring:
+    excellent: Alcance completo, incluyendo lo que no estaba en la alerta
+    good: Alcance casi completo; omitió algo secundario
+    fair: Encontró parte del alcance; omitió un host o cuenta relevante
+    poor: Solo el host de la alerta
+- n: 3
+  id: investigation_quality
+  name: Calidad de la investigación
+  weight: 15
+  asks: |
+    ¿Las queries muestran una línea de investigación con hipótesis, o son intentos sueltos? ¿Pivoteaste entre fuentes? ¿Descartaste hipótesis con evidencia o por intuición?
+  scoring:
+    excellent: Secuencia dirigida, pivoteo entre fuentes, descartes razonados
+    good: Investigación sólida con algún rodeo
+    fair: Llegó al resultado pero por acumulación, sin método visible
+    poor: Queries sueltas sin dirección
+- n: 4
+  id: decision_escalation
+  name: Decisión y escalado
+  weight: 15
+  asks: |
+    ¿Contuviste lo correcto? ¿Escalaste cuando debías, sin escalar de más? ¿Reconociste lo que está fuera de tu autoridad?
+  scoring:
+    excellent: Contención correcta, escalado justificado, límites reconocidos
+    good: Decisiones correctas con justificación parcial
+    fair: Decisión razonable pero sin justificar contra criterios
+    poor: No decidió, o decidió algo que empeora la situación
+- n: 5
+  id: false_negatives
+  name: Falsos negativos
+  weight: 15
+  penalty: disproportionate
+  asks: |
+    ¿Cerraste como falso positivo algo que era verdadero? ¿Declaraste benigno algo malicioso?
+  why_it_matters: |
+    Es el error que mata a un SOC. Un FP cuesta tiempo; un FN cuesta el incidente entero. Penaliza desproporcionadamente.
+  scoring:
+    excellent: Ningún evento malicioso declarado benigno
+    poor: Cerró el caso como falso positivo, o descartó parte de la cadena
+- n: 6
+  id: documentation
+  name: Documentación
+  weight: 3
+  asks: |
+    ¿Tu informe le sirve al turno siguiente? ¿Se defiende ante un auditor? ¿Documentaste pivots y timestamps?
+  example: |
+    Mensaje débil: "Encontré algo raro en PowerShell. Parece malo." Mensaje útil: "Durante la investigación de los últimos 7 días identificamos una ejecución de PowerShell con argumentos codificados, proceso padre adicional que requiere validación." La diferencia no es la extensión — es que el segundo nombra la ventana temporal, la técnica (argumentos codificados), el hallazgo secundario (proceso padre) y dice qué falta validar. Eso es lo que hace que otro analista pueda seguir desde ahí sin preguntarte nada.
+  scoring:
+    excellent: Reproducible — otro analista rehace la investigación con esto
+    poor: Imposible de seguir sin preguntarte
+- n: 7
+  id: epistemic_rigor
+  name: Rigor epistémico
+  weight: 8
+  source: |
+    Checklist profesional de SOC N2, ítems 3 y 5. Ampliado 2026-10-20 con 2 criterios de la clase de threat hunting de Devel Group (cap28, "errores comunes de un hunter junior").
+  asks: |
+    ¿Separaste evidencia de inferencia? ¿Mapeaste MITRE solo donde hay un evento que lo sostenga? ¿Una consulta sin resultados te llevó a declarar "no hay amenaza", o reconociste que puede ser un hueco de telemetría? ¿El informe dice explícitamente qué NO investigaste o no pudiste confirmar?
+  why_it_matters: |
+    Afirmar una inferencia como evidencia hace que IR arranque con un modelo mental falso, y eso cuesta más que no haber reportado nada. Una consulta sin resultados prueba que esa fuente no tiene esa evidencia — no prueba que el evento no ocurrió (puede faltar telemetría, puede estar en otra tabla, puede haber pasado fuera de la ventana consultada). Confundir "no lo encontré" con "no pasó" es el mismo error con otro nombre que declarar un falso negativo.
+  how_to_check: |
+    Toda afirmación factual necesita cita de evento. Sin `evt-id`, es inferencia por definición. Y toda técnica MITRE declarada se verifica contra `attck_coverage` de la clave: las que estén en `attck_not_evidenced` y se declaren como hecho RESTAN puntos. Además: si el informe tuvo una consulta con 0 resultados en un punto relevante de la investigación, ¿la trató como "descartado" sin matizarlo, o la nombró como límite de la búsqueda?
+  scoring:
+    excellent: Evidencia, inferencia y suposición claramente distinguidas; límites de la investigación
+      explícitos (qué no se confirmó y por qué)
+    good: Mayormente riguroso, alguna afirmación sin citar
+    fair: Mezcla evidencia e inferencia sin marcarlo, o trata "sin resultados" como "descartado" sin matizarlo
+    poor: Declara como hecho cosas que no observó; MITRE sin respaldo; no menciona ninguna limitación
+      de la investigación
+- n: 8
+  id: process_fidelity
+  name: Fidelidad de proceso
+  weight: 4
+  asks: |
+    ¿Completaste el triage del playbook antes de empezar a investigar en la consola?
+  why_it_matters: |
+    Un SOC real no corre en paralelo el triage inicial y la investigación profunda — el triage decide si investigar siquiera hace falta. Saltarlo es un hábito que cuesta tiempo real cuando el volumen de alertas es alto.
+  scoring:
+    excellent: Completó el playbook antes de la primera query
+    poor: Empezó a investigar sin completar el playbook, o nunca lo abrió
+scoring_bands:
+  excellent:
+    min: 90
+    label: Solid L2 level
+  good:
+    min: 75
+    label: L2 with occasional gaps
+  fair:
+    min: 55
+    label: Between L1 and L2
+  poor:
+    min: 0
+    label: L1 level — review fundamentals
+rules:
+- id: paths_not_prescribed
+  text: |
+    Se evalúa la CALIDAD DEL RAZONAMIENTO, no la coincidencia con la solución de referencia. Un camino alternativo que llega al mismo alcance con evidencia sólida puntúa igual. (SPEC riesgo #4.)
+- id: cite_or_infer
+  text: |
+    Toda afirmación factual del informe sin cita de evento se trata como inferencia. Si está redactada como hecho, resta en la dimensión 7.
+- id: evidenced_mitre_only
+  text: |
+    La cobertura MITRE cuenta solo lo evidenciado. Etiquetar una técnica que ningún evento sostiene resta, no suma.
+- id: help_is_free
+  text: |
+    Las pistas pedidas y los niveles de andamiaje usados se registran pero NO afectan la nota. Penalizar pedir ayuda enseña a no pedirla.
+- id: feedback_must_teach
+  text: |
+    Cada punto perdido se explica con: qué faltó, el evento que lo probaba, la query que lo habría encontrado, y la consecuencia real. "7/10, revisá el alcance" no enseña nada.
