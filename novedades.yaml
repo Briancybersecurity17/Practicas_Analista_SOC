@@ -221,3 +221,7 @@ entradas:
     fecha: "2026-12-24"
     notas:
       - "Referencias → Campos del lab: con el celular en horizontal (o en tablet) cada campo es una fila con KQL, SPL y qué responde lado a lado. Entran unas tres veces más campos por pantalla. En vertical sigue apilado como antes."
+  - version: 46
+    fecha: "2026-12-24"
+    notas:
+      - "La Entrevista técnica tiene fondo propio: la misma escena de la entrevista que ves en su tarjeta del menú."

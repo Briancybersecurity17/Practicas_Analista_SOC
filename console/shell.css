@@ -671,6 +671,15 @@
    centro; anclar a la derecha deja al analista a la vista en celular. */
 .opt-scene img { object-position: 70% center; }
 
+/* Entrevista: la entrevistadora está a la izquierda del centro; anclar
+   ahí la deja a la vista en celular, frente al candidato. */
+.iv-scene img { object-position: 32% center; }
+/* El cartel luminoso del fondo cae detrás de las pestañas y del texto de
+   arriba: la viñeta oscurece más el tercio superior. */
+.iv-scene::after {
+  background: linear-gradient(180deg, rgba(0, 8, 22, .84), rgba(0, 8, 22, .64) 45%, rgba(0, 5, 17, .78));
+}
+
 .sub-head {
   display: flex;
   align-items: center;

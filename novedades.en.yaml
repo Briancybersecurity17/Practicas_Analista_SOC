@@ -1,4 +1,4 @@
-# source-sha256: feb56c24610fbcccf62c18f6a207e4ac4c5c835a2bbfd1105bd31a585d8ea73d
+# source-sha256: 245da14405fd72a11a64e43c58998f9df3b0ea2394bafbc1a01d964a2bd7a4fc
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -326,3 +326,7 @@ entradas:
   - 'References → Lab fields: when you hold your phone horizontally (or use a tablet), each field appears
     as a row with KQL, SPL and what it answers side by side. About three times as many fields fit on the
     screen. In portrait mode it stays stacked as before.'
+- version: 46
+  fecha: '2026-12-24'
+  notas:
+  - 'Technical interview now has its own background: the same interview scene you see on its menu card.'
