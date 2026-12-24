@@ -1,4 +1,4 @@
-# source-sha256: e5c43ad30e39624529a9e38bbf2ba3310e6a45e0765f233a9f21a8e3d33a2484
+# source-sha256: 09943b450c637fc3d109f018bdb2b693dc5ab1ac27c6fc23a6d208f9922f8949
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -315,3 +315,8 @@ entradas:
   fecha: '2026-12-24'
   notas:
   - 'Options has a new background: the analyst choosing on a holographic panel.'
+- version: 44
+  fecha: '2026-12-24'
+  notas:
+  - 'In the Training path, each block’s progress bar is the same size for all and stays aligned, even
+    on your phone: previously a long title or a lock would shrink it.'

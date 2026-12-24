@@ -213,3 +213,7 @@ entradas:
     fecha: "2026-12-24"
     notas:
       - "Opciones tiene fondo nuevo: el analista eligiendo en un panel holográfico."
+  - version: 44
+    fecha: "2026-12-24"
+    notas:
+      - "En el camino de Entrenamiento, la barra de avance de cada bloque mide lo mismo en todos y queda alineada, también en el celular: antes un título largo o con candado la achicaba."

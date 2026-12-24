@@ -1272,10 +1272,17 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
    resetea su estilo nativo (fondo, borde, fuente) para que se lea igual que
    antes, pero siendo clicable y navegable por teclado. Ocupa todo el ancho
    para que el área de clic sea el header entero, no solo el título. */
+/* Grilla de columnas fijas (2026-12-24): con flex la barra se llevaba el
+   espacio que le dejaba el título, así que un título largo o partido en
+   dos renglones (B2 en el celular) la achicaba, y el candado de B4–B6 la
+   corría. Ahora todas las barras miden lo mismo y quedan alineadas; la
+   columna del candado existe aunque el bloque no lo tenga. */
 .tr-block-h {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) clamp(48px, 24%, 170px) minmax(5.2ch, max-content) 14px 6px;
+  grid-template-areas: "k t bar n lock chev";
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -1296,6 +1303,8 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
   border-radius: 0;
 }
 .tr-block-k {
+  grid-area: k;
+  white-space: nowrap;
   font: 700 13px/1 var(--display, var(--mono, monospace));
   color: var(--accent, #4da3ff);
   letter-spacing: .08em;
@@ -1314,6 +1323,7 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
   vertical-align: middle;
 }
 .tr-block-t {
+  grid-area: t;
   font: 700 12px/1.2 var(--display, var(--sans, sans-serif));
   letter-spacing: .03em;
   color: var(--fg, #d6dde6);
@@ -1321,10 +1331,7 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
 /* Mini-barra de avance en el header. Con los bloques colapsados es la única
    señal de cuánto falta de cada tramo, así que tiene que verse sin abrir. */
 .tr-bar-mini {
-  flex: 1 1 auto;
   height: 3px;
-  min-width: 30px;
-  margin-left: 4px;
   background: var(--bg-input, #0a0e14);
   border: 1px solid var(--line-soft, #1d242e);
   overflow: hidden;
@@ -1340,7 +1347,12 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
    los dos textos bajo el umbral de la pantalla. El hover ya usaba
    --fg-dim, así que ahora el reposo y el hover se leen igual — el estado
    de completo sigue marcándose con --ok. */
+/* La barra sólo toma la grilla dentro del encabezado: .tr-bar-mini también
+   se usa en otras pantallas con su layout propio. */
+.tr-block-h > .tr-bar-mini { grid-area: bar; }
 .tr-block-n {
+  grid-area: n;
+  justify-self: end;
   font: 500 10px/1 var(--mono, monospace);
   color: var(--fg-dim, #8b97a6);
   white-space: nowrap;
@@ -1351,6 +1363,7 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
    vez de un glifo para que escale nítido y herede el color sin depender de la
    fuente. */
 .tr-block-chev {
+  grid-area: chev;
   width: 0;
   height: 0;
   margin-left: 2px;
@@ -6404,6 +6417,7 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
    marca que el bloque está encadenado y pinta el título en ámbar — el
    mismo código de "atención" que el meta bloqueado del menú. */
 .tr-block-lock {
+  grid-area: lock;
   font-size: 11px;
   line-height: 1;
 }
