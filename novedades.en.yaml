@@ -1,4 +1,4 @@
-# source-sha256: b35502fdb310aa82202651ac30b15cd1b0d35a9af5085b4c277cd6e288b9322b
+# source-sha256: e5c43ad30e39624529a9e38bbf2ba3310e6a45e0765f233a9f21a8e3d33a2484
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -311,3 +311,7 @@ entradas:
   - 'References has a new background: the analyst in the SOC, behind the carousel.'
   - 'In the join card, the “filter the right side” row no longer splits into four cells: the query pipe
     now stays inside its column.'
+- version: 43
+  fecha: '2026-12-24'
+  notas:
+  - 'Options has a new background: the analyst choosing on a holographic panel.'

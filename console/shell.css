@@ -667,6 +667,10 @@
   box-shadow: inset 0 0 150px 45px rgba(0, 0, 8, .55);
 }
 
+/* Opciones: el sujeto está a la derecha y el panel holográfico al
+   centro; anclar a la derecha deja al analista a la vista en celular. */
+.opt-scene img { object-position: 70% center; }
+
 .sub-head {
   display: flex;
   align-items: center;

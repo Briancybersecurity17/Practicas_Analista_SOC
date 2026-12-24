@@ -209,3 +209,7 @@ entradas:
     notas:
       - "Referencias tiene fondo nuevo: la escena del analista en el SOC, detrás del carrusel."
       - "En la ficha de join, la fila «filtrar la derecha» ya no se parte en cuatro celdas: el pipe de la query se muestra dentro de su columna."
+  - version: 43
+    fecha: "2026-12-24"
+    notas:
+      - "Opciones tiene fondo nuevo: el analista eligiendo en un panel holográfico."

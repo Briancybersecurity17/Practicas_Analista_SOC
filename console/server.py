@@ -3631,6 +3631,8 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/img/org-scene.jpg": "img/org-scene.jpg",
           # Fondo de Referencias (2026-12-24): escena del autor en JPEG.
           "/img/ref-scene.jpg": "img/ref-scene.jpg",
+          # Fondo de Opciones (2026-12-24), mismo origen.
+          "/img/opt-scene.jpg": "img/opt-scene.jpg",
           # Banners del menú (rediseño 2026-12-04): seis ilustraciones
           # del autor —entrenamiento y analiza, espejadas— más el frame
           # quieto del GIF para prefers-reduced-motion.
