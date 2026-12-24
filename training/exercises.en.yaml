@@ -1,0 +1,1260 @@
+# source-sha256: 147e278416c4444c4e5bc47c63e49fc017fbf6bf4ff3d0ca124ebbbc70de6629
+# Ejercicios de la pista de herramientas (SPEC §9.2)
+#
+# T0 — orientación: dónde vive cada dato. Se responde eligiendo, no escribiendo.
+# T1 — operadores base: filtrar, proyectar, ordenar, contar, agrupar.
+# T2 — pivoteo: join + bin. El umbral técnico de L2.
+#
+# Todos corren sobre training/toy-datasets/oficina-limpia.yaml: limpio, chico,
+# sin adversario. El objetivo es dominar el operador, no cazar al atacante.
+#
+# `expect` es lo que el motor debe devolver. El verificador lo comprueba de
+# verdad ejecutando la query del alumno — no compara texto con la solución,
+# así que cualquier query que llegue al resultado correcto vale.
+dataset: toy-datasets/oficina-limpia.yaml
+T0:
+- id: T0-1
+  question: In which table/sourcetype would you look for process creation?
+  options:
+    kql:
+    - DeviceNetworkEvents
+    - DeviceProcessEvents
+    - DeviceRegistryEvents
+    spl:
+    - Sysmon:NetworkConnect
+    - Sysmon:ProcessCreate
+    - Sysmon:RegistryEvent
+  answer: 1
+  summary: where each telemetry lives
+  teaches: |
+    Each type of telemetry lives in its own table. Before writing a
+    query, the first question is always "where does this data live?".
+- id: T0-2
+  question: And a DNS query?
+  options:
+    kql:
+    - DeviceDnsEvents
+    - DeviceProcessEvents
+    - DeviceNetworkEvents
+    spl:
+    - Sysmon:NetworkConnect
+    - Sysmon:ProcessCreate
+    - Sysmon:DnsQuery
+  answer: 2
+  summary: how each stack resolves DNS
+  teaches: |
+    Each stack solves the DNS problem in its own way — and that's where
+    the difference between KQL and Splunk lies. Trick question in KQL: **Defender
+    does not have a DNS table**. DNS queries are inside
+    DeviceNetworkEvents, mixed in with connections. In Splunk there is a
+    dedicated sourcetype.
+
+    This is the stack difference that causes the most counting errors.
+- id: T0-3
+  question: You want to know which program opened another program. Which field do you look at?
+  options:
+    kql:
+    - FileName
+    - DeviceName
+    - InitiatingProcessFileName
+    spl:
+    - Image
+    - host
+    - ParentImage
+  answer: 2
+  summary: process parent-child field
+  teaches: |
+    The parent-child relationship is the heart of endpoint detection.
+    `WINWORD.EXE` spawning `powershell.exe` is suspicious; `explorer.exe`
+    spawning `WINWORD.EXE` is a user double-clicking.
+- id: T0-4
+  question: Where is the timestamp of an event?
+  options:
+    kql:
+    - EventTime
+    - Timestamp
+    - _time
+    spl:
+    - Timestamp
+    - _time
+    - EventTime
+  answer: 1
+  summary: names change by stack
+  teaches: |
+    Switching stacks is harder because of column names than because
+    of syntax: the same data has a different name in each one. In KQL it is
+    `Timestamp`; in SPL, `_time`.
+T1:
+- id: T1-1
+  task: Pull all process creation events from host PC-VENTAS-01.
+  requires: where · ==
+  teaches: where + equality
+  expect:
+    rows: 4
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where DeviceName == "PC-VENTAS-01"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-VENTAS-01"
+      explain: |
+        `where` filters rows: it only lets through those that meet the condition.
+        In KQL, equality is written as `==` (double), not `=`.
+        In SPL, the filter goes in the base search, with no operator.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where ______ == "PC-VENTAS-01"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ______="PC-VENTAS-01"
+    S1: Filter processes by hostname. (In SPL, `index=endpoint` is the Splunk "drawer" where these events
+      live, and it's already written.)
+- id: T1-2
+  task: Show only the timestamp, host, and command line for each process.
+  requires: project / table
+  teaches: project / table
+  expect:
+    rows: 10
+    columns: 3
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | project Timestamp, DeviceName, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | table _time, host, CommandLine
+      explain: |
+        `project` (KQL) and `table` (SPL) choose which columns to view. Without this,
+        a real table returns 40 columns and you won't see a thing.
+
+        An analyst who projects well reads faster. It's not cosmetic.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | ______ Timestamp, DeviceName, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | ______ _time, host, CommandLine
+    S1: Reduce the output to three columns - timestamp, host, and command line.
+- id: T1-3
+  task: Find the processes whose command line mentions PowerShell.
+  requires: where · contains / wildcard
+  teaches: contains / wildcards
+  expect:
+    rows: 3
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where ProcessCommandLine contains "powershell"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="*powershell*"
+      explain: |
+        `contains` searches for a substring in any position.
+        SPL has no operator for this: it uses wildcards. `"*x*"` is equivalent to contains,
+        `"x*"` to startswith, `"*x"` to endswith.
+
+        Neither of them is case-sensitive.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where ProcessCommandLine ______ "powershell"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="______powershell______"
+    S1: Search for "powershell" anywhere in the command line.
+- id: T1-4
+  task: Sort the processes from most recent to oldest.
+  requires: order by / sort · desc / -
+  teaches: order by / sort
+  expect:
+    rows: 10
+    first_field: Timestamp
+    order: desc
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | order by Timestamp desc
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | sort -_time
+      explain: |
+        In SPL, the `-` before the field means descending; `+` ascending.
+        In KQL, it is written with words: `desc` / `asc`.
+
+        To reconstruct an attack chain, you almost always want `asc`:
+        to read the events in the order they happened.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | order by Timestamp ______
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | sort ______time
+    S1: Sort by timestamp, from newest to oldest.
+- id: T1-5
+  task: Count how many processes were created on each host.
+  requires: summarize / stats · count() by
+  teaches: summarize / stats
+  expect:
+    rows: 4
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | summarize count() by DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | stats count by host
+      explain: |
+        Grouping and counting is the basis of triage: it tells you where to look first.
+        A host with 400 processes when the rest have 20 is the one you open.
+
+        `by` defines the groups; the function defines what is calculated per group.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | summarize ______ by DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | stats ______ by host
+    S1: Group by host and count how many events there are on each one.
+- id: T1-6
+  task: List the distinct hosts that appear in the network events.
+  requires: distinct / dedup
+  teaches: distinct / dedup
+  expect:
+    rows: 4
+  scaffold:
+    S3:
+      kql: |
+        DeviceNetworkEvents
+        | distinct DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | dedup host
+      explain: |
+        `distinct` answers "which ones?" and `summarize count()` answers
+        "how many of each?". Choose based on the question you have.
+    S2:
+      kql: |
+        DeviceNetworkEvents
+        | ______ DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | ______ host
+    S1: Get the list of unique hosts from the network table.
+- id: T1-7
+  task: Show the processes created between 09:00 and 10:00 on 10 March 2026.
+  requires: where · between · earliest · latest
+  teaches: time range
+  expect:
+    rows: 3
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where Timestamp between (datetime(2026-03-10 09:00:00) .. datetime(2026-03-10 10:00:00))
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+          earliest="2026-03-10T09:00:00" latest="2026-03-10T10:00:00"
+      explain: |
+        Narrowing down the time range is the first thing you do in a real incident. Without
+        this you query months of data and the query takes minutes.
+
+        KQL uses `between` with `datetime()`. SPL uses `earliest`/`latest` in
+        the base search.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where Timestamp ______ (datetime(2026-03-10 09:00:00) .. datetime(2026-03-10 10:00:00))
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+          ______="2026-03-10T09:00:00" ______="2026-03-10T10:00:00"
+    S1: Filter the processes to the 09:00 to 10:00 window.
+- id: T1-8
+  task: Find processes launched by an Office application.
+  requires: where · contains / wildcard
+  teaches: where + contains / wildcard
+  expect:
+    rows: 2
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFolderPath contains "Office16"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*Office16*"
+      explain: |
+        Office launching another program is the most common initial access pattern
+        that exists. Here both results are legitimate — Outlook
+        opening Word, and Excel running an IT inventory script.
+
+        That is precisely the difficulty: the suspicious pattern and the normal one
+        look the same. What separates them is the **intent** in the command
+        line, not the parent-child relationship.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFolderPath ______ "Office16"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="______Office16______"
+    S1: Search for processes whose parent is in the Office folder.
+- id: T1-9
+  task: |
+    Show time, host, and process name — but only for processes
+    launched by an Office application.
+
+    Watch out for the order: if you filter by a column, it has to still
+    be there when you filter.
+  requires: where · contains / wildcard · project / table
+  teaches: pipeline order
+  expect:
+    rows: 2
+    columns: 3
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFolderPath contains "Office16"
+        | project Timestamp, DeviceName, FileName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*Office16*"
+        | table _time, host, Image
+      explain: |
+        **The pipeline runs from top to bottom, and each stage only sees what
+        the previous one passed to it.**
+
+        If you had written this:
+
+            DeviceProcessEvents
+            | project Timestamp, DeviceName, FileName
+            | where InitiatingProcessFolderPath contains "Office16"
+
+        it fails. And the reason is not that `InitiatingProcessFolderPath`
+        doesn't exist — it's right there in the table. The reason is that
+        `project` kept only 3 columns, so by the time the next `where` runs,
+        the others are gone.
+
+        **It's not that `where` must go first as a rule.** It's that the filter
+        needs the column to be available at the moment it filters. There are
+        two ways to fix it:
+
+          · put the `where` above the `project`
+          · or add the column to the `project` list
+
+        And there is a reason to prefer the first one: filtering early
+        means the following stages process fewer rows. In a SIEM with
+        millions of events, the order is the difference between a
+        2-second query and a 2-minute one.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | ______ InitiatingProcessFolderPath contains "Office16"
+        | ______ Timestamp, DeviceName, FileName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*Office16*"
+        | ______ _time, host, Image
+    S1: |-
+      Filter by Office parent processes and show only three columns.
+      The order of the two stages matters.
+- id: T1-10
+  task: |
+    A web server process (php-fpm8.2) launched direct children.
+    List them: time, PID (the number the system uses to identify a
+    process while it runs), and command line.
+  requires: where · == / wildcard · project / table
+  teaches: where + equality (Linux)
+  expect:
+    rows: 2
+    columns: 3
+  dataset: toy-datasets/oficina-linux.yaml
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFileName == "php-fpm8.2"
+        | project Timestamp, ProcessId, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*php-fpm8.2*"
+        | table _time, ProcessId, CommandLine
+      explain: |
+        Same `where` as T1-1, different schema. On Linux there is no domain
+        (`ACME\\usuario`) and there are no paths with `\` — the engine and the
+        operator don't change, only what's inside the columns.
+
+        `InitiatingProcessFileName` already comes as the basename
+        (`php-fpm8.2`), derived from the full path
+        (`/usr/sbin/php-fpm8.2`). In SPL, `ParentImage` is the full path
+        and there is no separate basename — hence the wildcard.
+
+        Two of the children of `php-fpm8.2` are normal (a health
+        check, a shell running `id`). Nothing in this view tells you which is
+        which — that is exactly what T1-11/T1-12 teach.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFileName ______ "php-fpm8.2"
+        | ______ Timestamp, ProcessId, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="______php-fpm8.2______"
+        | ______ _time, ProcessId, CommandLine
+    S1: Filter by the parent process (the web server) and show three columns.
+- id: T1-11
+  task: |
+    Find the process whose command line decodes something in
+    base64 (`base64 -d`).
+  requires: where · contains / wildcard
+  teaches: contains / wildcards (Linux)
+  expect:
+    rows: 1
+  dataset: toy-datasets/oficina-linux.yaml
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where ProcessCommandLine contains "base64 -d"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="*base64 -d*"
+      explain: |
+        Same `contains`/wildcard as T1-3. `base64 -d` decodes text
+        encoded in base64 — a common way to hide a command
+        from a filter looking for clear text. Seeing the pattern in the
+        command line is the first step; decoding it manually (or
+        with `base64 -d`) is the second, and this query doesn't do that.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where ProcessCommandLine ______ "base64 -d"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="______base64 -d______"
+    S1: Search for "base64 -d" in the command line.
+- id: T1-12
+  task: |
+    How many processes did `cron` (the task scheduler) launch in this
+    dataset?
+  requires: summarize / stats · count
+  teaches: summarize / stats (Linux)
+  expect:
+    rows: 1
+  dataset: toy-datasets/oficina-linux.yaml
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFileName == "cron"
+        | summarize count()
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*cron*"
+        | stats count
+      explain: |
+        `cron` is the Linux equivalent of a Windows scheduled task: a legitimate administration mechanism that is also a real persistence mechanism — an attacker who successfully writes a line in a crontab survives a reboot without touching any binaries.
+
+        Here you're just counting how many times it ran: `summarize count()` without `by` returns a single number, just like T1-5 but without grouping. Knowing HOW MANY times (once, or every 5 minutes for a week?) is the difference between a maintenance task and persistence.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFileName == "cron"
+        | ______ count()
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*cron*"
+        | ______ count
+    S1: Filter by the parent process cron and count how many there are in total.
+- id: T1-13
+  task: |
+    Who requested the service ticket for `svc_toy1`, and when?
+    Show who requested it, not whose account it is.
+  requires: where · == · project / table
+  teaches: requester (TargetUserName) ≠ service_account (ServiceName)
+  expect:
+    rows: 7
+    columns: 2
+  dataset: toy-datasets/oficina-kerberos.yaml
+  scaffold:
+    S3:
+      kql: |
+        SecurityEvent
+        | where ServiceName == "svc_toy1"
+        | project TimeGenerated, TargetUserName
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+        | table _time, TargetUserName
+      explain: |
+        Typical mistake: confusing who REQUESTS the ticket (`TargetUserName`) with the account that OWNS the service (`ServiceName`). `ServiceName` is the service account (`svc_toy1`), `TargetUserName`/`requester` is who requested it. If you invert the fields, "who requested it" always gives you the same service account, never the actual people who asked for it.
+    S2:
+      kql: |
+        SecurityEvent
+        | where ServiceName == "svc_toy1"
+        | ______ TimeGenerated, TargetUserName
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" ServiceName="svc_toy1"
+        | ______ _time, TargetUserName
+    S1: Filter by the service account and show who requested the ticket.
+- id: T1-14
+  task: |
+    How many **TGT** requests are in this dataset?
+
+    In Kerberos, the **TGT** is the "festival entry wristband": you get it once when you authenticate. The **TGS** is the request to enter a specific stage: one for each service you access.
+  requires: where · == · summarize / stats · count
+  teaches: TGT (4768) vs TGS (4769) — they are not the same
+  expect:
+    rows: 1
+  dataset: toy-datasets/oficina-kerberos.yaml
+  scaffold:
+    S3:
+      kql: |
+        SecurityEvent
+        | where EventID == 4768
+        | summarize count()
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768
+        | stats count
+      explain: |
+        The TGT (Event 4768, "you got the festival entry wristband") is ONE request per session. The TGS (Event 4769, "you requested entry to a specific stage") is one for each service you access during that session — that's why in this same dataset there are many more 4769s than 4768s. Filtering by the correct type (here, `EventID`/`EventCode`) is the first step before any other question about Kerberos.
+    S2:
+      kql: |
+        SecurityEvent
+        | where EventID == ______
+        | ______ count()
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=______
+        | stats ______
+    S1: Filter by the EventID/EventCode of the TGT (4768) and count.
+- id: T1-15
+  task: |
+    Show the REAL service accounts that received a ticket (TGS) in this dataset — excluding machine accounts and `krbtgt`.
+
+    This is the starting list for **Kerberoasting**: the attacker requests service account tickets and cracks them offline, because the ticket is encrypted with a key derived from the account password. An account is **roasteable** if a person chose that password; machine accounts and `krbtgt` are not (they are random and extremely long).
+  requires: where · not · != · endswith / wildcard · distinct / dedup
+  teaches: exclude noise (machine accounts/krbtgt, the majority on a real DC)
+  expect:
+    rows: 3
+  dataset: toy-datasets/oficina-kerberos.yaml
+  scaffold:
+    S3:
+      kql: |
+        SecurityEvent
+        | where EventID == 4769
+        | where not(ServiceName endswith "$")
+        | where ServiceName != "krbtgt"
+        | distinct ServiceName
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+        | dedup ServiceName
+      explain: |
+        Most 4769s on a real DC are machine accounts (`HOST$`) and `krbtgt` renewals — neither of which is roasteable (their passwords are random and extremely long). Without this filter, any count or aggregation on `ServiceName` gets inflated with noise that will never be the answer. This is the same filter used by real Kerberoasting Sigma rules.
+    S2:
+      kql: |
+        SecurityEvent
+        | where EventID == 4769
+        | where not(ServiceName ______ "$")
+        | where ServiceName != "______"
+        | ______ ServiceName
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*______" ServiceName!="______"
+        | ______ ServiceName
+    S1: Exclude ServiceName ending in "$" and the "krbtgt" account.
+- id: T1-16
+  task: |
+    List the login attempts that failed due to invalid credentials (error code "50126") in this dataset.
+  requires: where · == · project / table
+  teaches: ResultType is a STRING, even if the value looks like a number
+  expect:
+    rows: 4
+    columns: 2
+  dataset: toy-datasets/oficina-m365.yaml
+  scaffold:
+    S3:
+      kql: |
+        AADNonInteractiveUserSignInLogs
+        | where ResultType == "50126"
+        | project TimeGenerated, UserPrincipalName
+      spl: |
+        index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="50126"
+        | table _time, properties.userPrincipalName
+      explain: |
+        In real Entra ID, `ResultType`/`status.errorCode` is a TEXT column even if its values look like numbers:
+        0: success
+        50126: invalid credentials
+        50053: account locked out
+        Treating it as a number works by chance in this simplified engine — but writing it without quotes is the habit that breaks you in a real SIEM, where a string column compared to a numeric literal without quotes might match nothing. Always compare it as a string.
+
+        The 4 failing accounts all come from the SAME IP in less than two minutes — that's spraying, not an occasional typo. A single IP trying passwords against several different accounts.
+    S2:
+      kql: |
+        AADNonInteractiveUserSignInLogs
+        | where ResultType == "______"
+        | ______ TimeGenerated, UserPrincipalName
+      spl: |
+        index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="______"
+        | ______ _time, properties.userPrincipalName
+    S1: Filter by the error code (as a string) and show the time and account.
+- id: T1-17
+  task: |
+    What mailbox operations did IP `203.0.113.77` perform, regardless of the source port?
+  requires: where · startswith / wildcard · project / table
+  teaches: ClientIP has the port attached — use startswith, not ==
+  expect:
+    rows: 2
+    columns: 2
+  dataset: toy-datasets/oficina-m365.yaml
+  scaffold:
+    S3:
+      kql: |
+        OfficeActivity
+        | where ClientIP startswith "203.0.113.77"
+        | project Operation, UserId
+      spl: |
+        index=o365 sourcetype="o365:management:activity" ClientIP="203.0.113.77*"
+        | table Operation, UserId
+      explain: |
+        `ClientIP` in `OfficeActivity`/M365 auditing is never just the IP: it includes the source port attached with a ":" ("203.0.113.77:51515"). A plain `== "203.0.113.77"` matches NO rows — no IP in the dataset appears bare. `startswith` (KQL) or a trailing wildcard (SPL) are the correct operators when the value you care about is a prefix, not the full field.
+    S2:
+      kql: |
+        OfficeActivity
+        | where ClientIP ______ "203.0.113.77"
+        | ______ Operation, UserId
+      spl: |
+        index=o365 sourcetype="o365:management:activity" ClientIP="203.0.113.77______"
+        | ______ Operation, UserId
+    S1: Filter by the IP prefix (the port varies) and show the operation and account.
+- id: T1-18
+  task: |
+    Find the mailbox rule that forwards mail to an external domain (`evil-example.net`), by searching inside the rule parameters.
+  requires: where · contains / wildcard · project / table
+  teaches: multivalue field (Parameters{}.Value) — contains matches any position
+  expect:
+    rows: 1
+    columns: 2
+  dataset: toy-datasets/oficina-m365.yaml
+  scaffold:
+    S3:
+      kql: |
+        OfficeActivity
+        | where Parameters contains "evil-example.net"
+        | project Operation, UserId
+      spl: |
+        index=o365 sourcetype="o365:management:activity" Parameters{}.Value="*evil-example.net*"
+        | table Operation, UserId
+      explain: |
+        The M365 audit API delivers `Parameters` as a list of Name/Value pairs per rule (sender, folder, condition...). In SPL, Splunk extracts this into a real MULTIVALUE field (`Parameters{}.Value`): `contains` matches if ANY element in the list has it, regardless of position — in this dataset, the external domain is the SECOND value, not the first. In KQL, `Parameters` remains as raw JSON (text): `contains` performs the same substring search across the set of values, with the same practical result.
+    S2:
+      kql: |
+        OfficeActivity
+        | where Parameters ______ "evil-example.net"
+        | ______ Operation, UserId
+      spl: |
+        index=o365 sourcetype="o365:management:activity" Parameters{}.Value="______evil-example.net______"
+        | ______ Operation, UserId
+    S1: Search for the external domain within the rule parameters (contains/wildcard), not with an exact
+      equality.
+T2:
+- id: T2-1
+  task: |
+    Group the network connections into 1-hour intervals and count how many occurred in each.
+  requires: bin / timechart · span · summarize / stats · count() by
+  teaches: bin / timechart
+  expect:
+    rows: 4
+  scaffold:
+    S3:
+      kql: |
+        DeviceNetworkEvents
+        | summarize count() by bin(Timestamp, 1h)
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | timechart span=1h count
+      explain: |
+        `bin()` rounds each timestamp down to the interval, so nearby events fall into the same bucket.
+
+        **Why it matters:** without this, you see "340 connections". With this, you see "one connection every exact 60 seconds for 6 hours" — that's C2 beaconing (periodic connections to the same destination) and no human does that.
+    S2:
+      kql: |
+        DeviceNetworkEvents
+        | summarize count() by ______(Timestamp, 1h)
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | timechart ______=1h count
+    S1: Group the connections by hour and count each bucket.
+- id: T2-2
+  task: |
+    Host SRV-FILE-01 wrote files. What processes were created on that same host? Join the two sources using the host as a key.
+  requires: join · where · ==
+  teaches: join
+  expect:
+    rows: 2
+  scaffold:
+    S3:
+      kql: |
+        DeviceFileEvents
+        | where DeviceName == "SRV-FILE-01"
+        | join (DeviceProcessEvents) on DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
+        | join host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+      explain: |
+        **This is the L2 threshold.** An L1 runs queries against a single table;
+        an L2 correlates across sources.
+
+        A join pairs each row on the left with **all** rows on the right that share the join key. Here: 1 file × 2 processes = 2 rows. The result multiplies, it doesn't add.
+
+        Keep this in mind: a poorly read join inflates counts and makes you report "there were 40 events" when there were actually 8.
+
+        **Note: a real SIEM join has defaults you don't see here.**
+        · KQL: if you don't set `kind=`, Kusto uses `innerunique`, which before joining keeps only ONE single row from the left for each key value. To request "all combinations", write `kind=inner` (T2-7 and T2-10 do this).
+        · SPL: the `join` in Splunk defaults to `max=1`: it joins each row on the left with ONLY one match from the subsearch. To get all of them, you must write `max=0`. This simulator doesn't use `max` and returns all matches, so in a real Splunk instance the example above would yield 1 row, not 2 (source: Splunk `join` command documentation).
+
+        What this enables: "which user accounts logged into all three compromised hosts?" cannot be answered with a single table. And that question is dimension 2 of the rubric — actual scope.
+    S2:
+      kql: |
+        DeviceFileEvents
+        | where DeviceName == "SRV-FILE-01"
+        | ______ (DeviceProcessEvents) on ______
+      spl: |
+        index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
+        | ______ host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+    S1: Join the file table with the process table using the host as the key.
+- id: T2-3
+  task: |
+    For each host, list the distinct destinations it contacted and the total connections it made.
+  requires: dcount / dc · summarize / stats · count() by
+  teaches: dcount + multiple aggregations
+  expect:
+    rows: 4
+    columns: 3
+  scaffold:
+    S3:
+      kql: |
+        DeviceNetworkEvents
+        | summarize Destinos = dcount(RemoteIP), Total = count() by DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | stats dc(DestinationIp) as Destinos, count as Total by host
+      explain: |
+        `dcount` counts **distinct** values, not rows. The difference between the two numbers tells you a lot:
+
+        · 500 connections to 1 destination → beaconing
+        · 500 connections to 480 destinations → scanning
+
+        In KQL it's called `dcount`, in SPL `dc`.
+    S2:
+      kql: |
+        DeviceNetworkEvents
+        | summarize Destinos = ______(RemoteIP), Total = count() by DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | stats ______(DestinationIp) as Destinos, count as Total by host
+    S1: Per host, count unique destinations and total connections.
+- id: T2-4
+  task: |
+    Count ONLY actual network connections — excluding DNS queries. Leave three columns: timestamp, host, and destination IP.
+  requires: where · != · project / table
+  teaches: knowing the stack schema
+  expect:
+    rows: 5
+    columns: 3
+  scaffold:
+    S3:
+      kql: |
+        DeviceNetworkEvents
+        | where ActionType != "DnsQueryResponse"
+        | project Timestamp, DeviceName, RemoteIP
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | table _time, host, DestinationIp
+      explain: |
+        This exercise doesn't teach a new operator: it teaches you **not to trust the table name**.
+
+        `DeviceNetworkEvents` sounds like "network connections", but Defender doesn't have a DNS table and puts those queries right in there. If you count without filtering, you inflate the number. In Splunk, the sourcetype already separates them, and the same question needs no filter.
+
+        **This happens in real SOCs all the time.** Before reporting a number, look at what is actually in the table. A wrong count in a report is a scope error (dimension 2 of the rubric).
+    S2:
+      kql: |
+        DeviceNetworkEvents
+        | where ______ != "DnsQueryResponse"
+        | ______ Timestamp, DeviceName, RemoteIP
+      spl: |
+        index=endpoint sourcetype="______"
+        | ______ _time, host, DestinationIp
+    S1: |
+      Before counting, look at what row types each stack brings: a DNS query is not a connection. Project timestamp, host, and destination.
+- id: T2-5a
+  task: |
+    You start a threat hunt with a hypothesis: "someone is using PowerShell for domain reconnaissance." You're not looking for the culprit yet — you're looking for candidates.
+
+    First query: list all executions of powershell.exe, showing the timestamp, host, user account, PID, and command line.
+  requires: where · =~ / wildcard · project / table
+  teaches: guided pivoting — 1/4, finding candidates
+  expect:
+    rows: 3
+    columns: 5
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where FileName =~ "powershell.exe"
+        | project Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" Image="*powershell.exe"
+        | table _time, host, User, ProcessId, CommandLine
+      explain: |
+        **The first query of a hunt is broad on purpose.** You don't filter for "malicious stuff" because you don't yet know what malicious looks like in this network: first, you look at what normal looks like.
+
+        Three rows. Read them before moving on: a backup service on a server, an admin on their workstation, a sales user. That is your **baseline** — what PowerShell usage looks like in this organization. If you jumped straight to a narrow filter, you would never know what you discarded.
+
+        Two syntax details that matter:
+
+          · `=~` is **case-insensitive** equality. Windows doesn't distinguish `PowerShell.exe` from `POWERSHELL.EXE`; your filter shouldn't either. Using `==` makes you miss variants.
+          · You filter by the **binary** (`FileName`/`Image`), not the command line. If you searched for "powershell" in the `cmdline`, you would also bring up processes that merely mention it.
+
+        The `project` isn't cosmetic: you choose the columns you'll need for the next step. The PID (`ProcessId`) seems useless now — it's the key for step 3.
+
+        Hypothesis source: MITRE ATT&CK T1059.001 — PowerShell.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where FileName ______ "powershell.exe"
+        | ______ Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" Image="______powershell.exe"
+        | ______ _time, host, User, ProcessId, CommandLine
+    S1: |
+      Filter by the PowerShell binary (case-insensitive) and keep five columns: time, host, user, PID, and command line.
+- id: T2-5b
+  task: |
+    Second query. Out of the 3 candidates from the previous step, which one executes code written directly on the command line instead of running a script saved on disk?
+
+    Show the same five columns from step 1.
+  requires: where · =~ / wildcard · contains / wildcard · project / table
+  teaches: guided pivoting — 2/4, refining by suspicious arguments
+  expect:
+    rows: 1
+    columns: 5
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where FileName =~ "powershell.exe"
+        | where ProcessCommandLine contains "-Command"
+        | project Timestamp, DeviceName, AccountName, ProcessId, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" Image="*powershell.exe" CommandLine="*-Command*"
+        | table _time, host, User, ProcessId, CommandLine
+      explain: |
+        **Refining means reading the arguments, not the process name.** PowerShell is used by admins, backups, and attackers: the binary alone tells you nothing. What distinguishes them is *what they were asked to do*.
+
+        Why `-Command` and not `-File`: with `-File` the code lives in a file you can collect and read. With `-Command` (or its obfuscated version, `-EncodedCommand`) the code exists only on the command line and in memory. MITRE T1059.001 documents that usage: downloading and executing "without touching disk".
+
+        **Strong signal vs. weak signal — this is what matters most:**
+
+          · Strong: `-EncodedCommand`/`-enc`, `IEX`, `DownloadString`, `-WindowStyle Hidden`. Try them here: they yield **0 rows**. That's not a query error — it's a negative finding, and it goes into the report ("searched for X, Y, Z: no results").
+          · Weak: `-Command` alone. Any admin uses it.
+          · Trap: `-NoProfile` appears in many lists of "suspicious flags". Here, it matches the nightly backup. A rule using that flag alone is a false positive factory.
+
+        You're left with 1 candidate with a weak signal. That is not a verdict: it's where to keep looking.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where FileName =~ "powershell.exe"
+        | where ProcessCommandLine ______ "-Command"
+        | project Timestamp, DeviceName, AccountName, ProcessId, ______
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" Image="*powershell.exe" CommandLine="______-Command______"
+        | table _time, host, User, ProcessId, ______
+    S1: |
+      Start from the query in step 1 and add a filter: have the command line contain `-Command`.
+- id: T2-5c
+  task: |
+    Third query. You already have a candidate from the previous step. What processes did it launch?
+
+    Search for processes whose parent is the PID of that candidate, on the same host. Show the timestamp, parent name, child name, child PID, and its command line.
+  requires: where · == · and · project / table
+  teaches: guided pivoting — 3/4, process relationships
+  expect:
+    rows: 1
+    columns: 5
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
+        | project Timestamp, InitiatingProcessFileName, FileName, ProcessId, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
+        | table _time, ParentImage, Image, ProcessId, CommandLine
+      explain: |
+        **An isolated process almost never tells the whole story. The tree does.**
+        `powershell -Command Get-Service` is harmless; what matters
+        is what came after it.
+
+        How to read the tree:
+
+          · **Upward** (who launched it) is already in the same row:
+            `InitiatingProcessFileName` / `ParentImage`. In step 2
+            you could see it: explorer.exe — a person opened it from the
+            desktop, not a service or an Office document.
+          · **Downward** (what it launched) needs to be looked up: the children are
+            the rows whose *parent* PID matches your candidate's PID. That's why
+            you saved `ProcessId` in step 1.
+
+        **Why the host goes in the filter, even if it doesn't matter here:** a
+        PID doesn't identify a process, it identifies a process *on a host,
+        at a given time*. Windows recycles PIDs; the 8100 on PC-IT-03 and
+        an 8100 on another machine have nothing to do with each other. Filtering only by
+        PID in a network of 2,000 machines mixes unrelated trees — and you report
+        a relationship that never existed.
+
+        The child is `net.exe user a.lopez /domain`: a domain account
+        query. It is exactly what MITRE T1087.002
+        (Domain Account Discovery) describes. The hypothesis just gained weight.
+        It is not a verdict yet.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where DeviceName == "PC-IT-03" and ______ == 8100
+        | project Timestamp, InitiatingProcessFileName, FileName, ProcessId, ______
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ______=8100
+        | table _time, ParentImage, Image, ProcessId, ______
+    S1: |
+      A process's children are the rows whose parent PID is the candidate's
+      PID: a PowerShell on PC-IT-03 with PID 8100. Filter
+      by host as well.
+- id: T2-5d
+  task: |
+    Fourth query: what happened next? If `net.exe` was attacker
+    reconnaissance, you would expect something from that tree to hit the network.
+
+    Join the child you found in step 3 with the network connections
+    of that same host from that moment (2026-03-10 09:22:30) until the end
+    of the day. Real connections only, no DNS queries.
+  requires: join · where · != · between · earliest · latest · project / table
+  teaches: guided pivot — 4/4, what happened next
+  expect:
+    rows: 1
+    columns: 7
+  scaffold:
+    S3:
+      kql: |
+        DeviceProcessEvents
+        | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
+        | join (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on DeviceName
+        | project Timestamp, FileName, ProcessCommandLine, Timestamp1, InitiatingProcessFileName1, InitiatingProcessId1, RemoteUrl
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
+        | join host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="2026-03-10T09:22:30" latest="2026-03-10T23:59:59"]
+        | table _time, Image, CommandLine, _time1, Image1, ProcessId1, DestinationHostname
+      explain: |
+        **The step that separates an L2: crossing data sources.** Up to now
+        you've worked in a single table. The question "did this have
+        consequences?" lives in another.
+
+        There is 1 row. And the temptation is to read it as "net.exe connected
+        to github.com". **That's not what it says.** Look at the columns with the suffix
+        `1` — those are from the right side of the join:
+
+          · the process that connected is chrome.exe, with a different PID
+          · the connection is almost two hours later
+
+        The join matches by **host**, not by cause. It tells you "these two
+        things happened on the same machine", never "one caused the other".
+        Confusing the two is the most common way to bloat a report with an
+        attack chain that never existed.
+
+        In KQL you had to exclude `DnsQueryResponse` (T2-4: Defender puts
+        DNS in the network table); in SPL the sourcetype separates it already.
+
+        **Closing the hunt, which is about judgment and not syntax:** interactive
+        PowerShell from explorer.exe, on an IT machine, by an admin
+        account, a single query for *one* specific account (not a
+        sweep of all of them), and nothing from the tree hit the network. MITRE T1087.002
+        flags this same query when made "from non-admin machines" — and this
+        one is an admin machine. Sustainable conclusion: *probable administrative
+        activity, medium confidence; confirm with the help desk ticket.* **Do not
+        escalate.** A hunt that ends with "it's nothing, and I can prove it"
+        is also a well-executed hunt.
+    S2:
+      kql: |
+        DeviceProcessEvents
+        | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
+        | ______ (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on ______
+        | project Timestamp, FileName, ProcessCommandLine, Timestamp1, InitiatingProcessFileName1, InitiatingProcessId1, ______
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
+        | ______ host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="______" latest="2026-03-10T23:59:59"]
+        | table _time, Image, CommandLine, _time1, Image1, ProcessId1, ______
+    S1: |
+      Start from the step 3 query and join it with the network table by host,
+      limiting the network data to 09:22:30 onwards.
+- id: T2-6
+  task: |
+    The web server wrote a file. Did that exact file (same
+    content, same SHA256) actually run as a process?
+    Join `file_create` with `process_creation` using the hash as
+    the key — not the host, not the name.
+  requires: join
+  teaches: join by hash (file identity, not name)
+  expect:
+    rows: 1
+  dataset: toy-datasets/oficina-linux.yaml
+  scaffold:
+    S3:
+      kql: |
+        DeviceFileEvents
+        | join (DeviceProcessEvents) on SHA256
+      spl: |
+        index=endpoint sourcetype="Sysmon:FileCreate"
+        | join SHA256 [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+      explain: |
+        T2-2 already taught you about `join`, but by **host** — "this happened on
+        the same machine". Here the key is `SHA256`: "this is literally
+        the exact same content", regardless of the path or filename
+        it lives under.
+
+        It's the difference between asking "what processes ran on
+        this server?" (noise: dozens) and "did this specific file
+        actually get executed?" (one answer, yes or no). An attacker who
+        uploads a file and renames it, or copies it to another folder, still
+        has the same hash — the name and path are the easiest things to
+        change, the content is not.
+
+        1 file × 1 process with the same hash = 1 row. If the join
+        gives you 0 rows, the file was written but never executed
+        (yet) — a conclusion just as valid as any other.
+    S2:
+      kql: |
+        DeviceFileEvents
+        | ______ (DeviceProcessEvents) on ______
+      spl: |
+        index=endpoint sourcetype="Sysmon:FileCreate"
+        | ______ ______ [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+    S1: Join the files table with the processes table using SHA256 as the key.
+- id: T2-7
+  task: |
+    Read the baseline of `svc_toy1` by WHO requested the tickets: group
+    the TGS by user and encryption type, and keep only the
+    accounts that logged in (TGT) in this data. Leave three
+    columns: who requested it, encryption type, and count.
+
+    A naming detail: in KQL the encryption type is called
+    `TicketEncryptionType_CF` — a calculated column created by this
+    laboratory when ingesting the event; in Splunk it appears as
+    `TicketEncryptionType`.
+
+    The ticket encryption is what gives Kerberoasting away: **AES** is the
+    modern algorithm and **RC4** is the old one, much easier to crack
+    offline. An account that always received AES and suddenly gets RC4
+    has suffered a **downgrade** (its encryption was lowered): it's worth
+    looking into. A **legacy** account (old, which always used RC4)
+    isn't a sign: it's normal for them.
+  requires: join · summarize / stats · count() by · where · == · project / table
+  teaches: baseline by account — downgrade vs legacy
+  expect:
+    rows: 3
+    columns: 3
+  dataset: toy-datasets/oficina-kerberos.yaml
+  scaffold:
+    S3:
+      kql: |
+        SecurityEvent
+        | where EventID == 4769
+        | where ServiceName == "svc_toy1"
+        | summarize Tickets = count() by TargetUserName, TicketEncryptionType_CF
+        | join kind=inner (SecurityEvent | where EventID == 4768 | project TargetUserName) on TargetUserName
+        | project TargetUserName, TicketEncryptionType_CF, Tickets
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName="svc_toy1"
+        | stats count AS Tickets by TargetUserName, TicketEncryptionType
+        | join TargetUserName [search index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768 | table TargetUserName]
+        | table TargetUserName, TicketEncryptionType, Tickets
+      explain: |
+        `svc_toy1` gets AES almost always (5 out of 7) and RC4 twice.
+        That is NOT the same as `svc_toy2` (another account in the dataset), which always
+        gets RC4 — for that one, RC4 is its baseline, a known
+        legacy exception, not a signal. For `svc_toy1`, instead, the
+        RC4 is a change from its own behavior: a
+        downgrade. The signal is never "does this account use RC4?" alone —
+        it is "did this account CHANGE from what it normally uses?".
+
+        Grouped by WHO requested it, the table splits in two: a.lopez
+        (2 AES + 1 RC4 — the downgrade at 14:00 is theirs) and b.ruiz
+        (3 AES, spotless). The join with TGTs (4768) is what yields
+        that table: only those who logged on in this data make it through, and the
+        query ends up with three columns — who, encryption type, how many.
+
+        Notice that the join takes `kind=inner`: without `kind`, Kusto uses
+        `innerunique` and keeps only ONE row from the left for
+        each `TargetUserName`, so a.lopez would lose one of their two
+        rows (AES or RC4) and the table would turn out wrong. It is the same trap
+        that explains T2-10.
+
+        And here is what the join leaves OUT: x.curioso requested an
+        RC4 ticket for svc_toy1 and doesn't show up, because their
+        TGT is not in this data. Absence of data is not absence of a session — the 4768 can
+        be outside the log window. Before concluding "this
+        user requested nothing", check what your join leaves outside.
+    S2:
+      kql: |
+        SecurityEvent
+        | where EventID == 4769
+        | where ServiceName == "svc_toy1"
+        | ______ Tickets = count() by TargetUserName, TicketEncryptionType_CF
+        | ______ kind=inner (SecurityEvent | where EventID == 4768 | project TargetUserName) on ______
+        | ______ TargetUserName, TicketEncryptionType_CF, Tickets
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName="svc_toy1"
+        | ______ count AS Tickets by TargetUserName, TicketEncryptionType
+        | ______ ______ [search index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768 | table TargetUserName]
+        | ______ TargetUserName, TicketEncryptionType, Tickets
+    S1: |
+      Group the TGS requests for svc_toy1 by who requested them and their encryption
+      type, and join them with the TGTs (4768) to keep only
+      those who logged on in this data.
+- id: T2-8
+  task: |
+    Group ticket requests (TGS, excluding machine accounts and
+    `krbtgt`) by who requested them and in 5-minute windows, counting
+    how many DIFFERENT service accounts each user requested in each
+    window.
+  requires: dcount / dc · bin · where · not · != · summarize / stats
+  teaches: burst per time window (dcount + bin) — the core Kerberoasting signal
+  expect:
+    rows: 9
+  dataset: toy-datasets/oficina-kerberos.yaml
+  scaffold:
+    S3:
+      kql: |
+        SecurityEvent
+        | where EventID == 4769
+        | where not(ServiceName endswith "$")
+        | where ServiceName != "krbtgt"
+        | summarize dcount(ServiceName) by TargetUserName, bin(TimeGenerated, 5m)
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+        | bin _time span=5m
+        | stats dc(ServiceName) by TargetUserName, _time
+      explain: |
+        Every person in this dataset requested a single service
+        account per 5-minute window — except one, who requested THREE different
+        accounts in under a minute. That pattern (many different
+        service accounts in a few minutes) is the signal for
+        Kerberoasting: it's not that a person
+        requested a ticket (that's normal, happens every day), it's that they requested
+        MANY, for DIFFERENT accounts, in VERY little time. `dcount` +
+        `bin` is how this is measured in a real query — never by eyeballing it.
+    S2:
+      kql: |
+        SecurityEvent
+        | where EventID == 4769
+        | where not(ServiceName endswith "$")
+        | where ServiceName != "krbtgt"
+        | summarize ______(ServiceName) by TargetUserName, ______(TimeGenerated, 5m)
+      spl: |
+        index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName!="*$" ServiceName!="krbtgt"
+        | ______ _time span=5m
+        | stats ______(ServiceName) by TargetUserName, _time
+    S1: Count distinct service accounts per person, grouping time into 5-minute windows.
+- id: T2-9
+  task: |
+    From the SUCCESSFUL non-interactive logins, group by
+    `SessionId` and count how many distinct IPs originated them. Does any
+    session appear from more than one IP?
+  requires: dcount / dc · summarize / stats · where · ==
+  teaches: dcount to detect session reuse from multiple origins (token theft)
+  expect:
+    rows: 2
+    columns: 2
+  dataset: toy-datasets/oficina-m365.yaml
+  scaffold:
+    S3:
+      kql: |
+        AADNonInteractiveUserSignInLogs
+        | where ResultType == "0"
+        | summarize dcount(IPAddress) by SessionId
+      spl: |
+        index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+        | stats dc(properties.ipAddress) by properties.sessionId
+      explain: |
+        A `SessionId` identifies a session, not an IP: a legitimate
+        user refreshes their token several times from the
+        SAME connection, so their session yields `dcount(IPAddress) == 1`.
+        If the SAME session appears from two different IPs, it's not that
+        the person traveled between one refresh and the next — it is
+        the signal that someone else has the token. Here there are 2
+        successful sessions: one stays on 1 IP (the legitimate one),
+        the other appears from 2 (the compromised one). `dcount` is the only
+        way to measure this without checking row by row.
+    S2:
+      kql: |
+        AADNonInteractiveUserSignInLogs
+        | where ResultType == "0"
+        | ______ ______(IPAddress) by SessionId
+      spl: |
+        index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+        | stats ______(properties.ipAddress) by properties.sessionId
+    S1: Group by SessionId and count DISTINCT IPs (dcount/dc), not the total rows.
+- id: T2-10
+  task: |
+    Correlate the successful non-interactive logon of the
+    compromised account with the forwarding operations it performed on
+    its mailbox (`New-InboxRule`). The logon identifies the
+    account by `UserPrincipalName`; the mailbox audit log, by
+    `UserId` — same value, two different field names.
+  requires: join · rename · where · == · project / table
+  teaches: join on fields with different names ($left/$right in KQL; rename + join in SPL)
+  expect:
+    rows: 2
+    columns: 3
+  dataset: toy-datasets/oficina-m365.yaml
+  scaffold:
+    S3:
+      kql: |
+        AADNonInteractiveUserSignInLogs
+        | where ResultType == "0"
+        | join kind=inner (OfficeActivity) on $left.UserPrincipalName == $right.UserId
+        | where Operation == "New-InboxRule"
+        | project UserPrincipalName, Operation, ClientIP
+      spl: |
+        index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+        | rename properties.userPrincipalName AS UserId
+        | join UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
+        | table UserId, Operation, ClientIP
+      explain: |
+        Two tables, the same person, two column names: the sign-in
+        calls it `UserPrincipalName`, the mailbox audit log calls it
+        `UserId`. In KQL you solve that directly with
+        `$left.Campo == $right.Campo`. Real SPL doesn't have that syntax
+        — `join` always joins on the SAME field name on both
+        sides — so you first have to `rename` one of the two so that
+        they match.
+
+        The result has 2 rows, not 1: the compromised account had 2
+        successful sign-ins (one for each attacker IP), and both
+        join with the SAME forwarding rule. But in REAL Kusto
+        (Microsoft Sentinel) `join` WITHOUT `kind` defaults to
+        `innerunique`: it deduplicates the LEFT side on the join key
+        BEFORE joining, so this same query without an explicit
+        `kind=inner` would return 1 row, not 2 — even though there are 2
+        different sign-ins. That's why this solution sets `kind=inner` on
+        purpose: it's the way to ask for "all combinations" instead of
+        relying on a default that already collapses duplicates. It's a
+        real interview trap — someone who doesn't know that the `join`
+        default is `innerunique` may swear that a query returns every
+        row when it has actually already lost duplicates without
+        any warning.
+    S2:
+      kql: |
+        AADNonInteractiveUserSignInLogs
+        | where ResultType == "0"
+        | join kind=inner (OfficeActivity) on $______.UserPrincipalName == $______.UserId
+        | where Operation == "New-InboxRule"
+        | ______ UserPrincipalName, Operation, ClientIP
+      spl: |
+        index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
+        | rename properties.userPrincipalName AS ______
+        | ______ UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
+        | ______ UserId, Operation, ClientIP
+    S1: The two identity fields have the same value but different names — unify the name before/during
+      the join.

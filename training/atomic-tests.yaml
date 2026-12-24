@@ -51,7 +51,7 @@ reference:
   tests:
     - id: T1218.011
       technique: "T1218.011 — System Binary Proxy Execution: Rundll32"
-      name: Dump de LSASS con comsvcs.dll (variante del atomic #2 de T1003.001)
+      name: "Dump de LSASS con comsvcs.dll (variante del atomic #2 de T1003.001)"
       connects_to:
         adversary: alertas de LOLBin
         describe: >

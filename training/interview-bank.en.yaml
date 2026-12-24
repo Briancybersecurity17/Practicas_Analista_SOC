@@ -1,0 +1,836 @@
+# source-sha256: ccf290be82218d82ca9b39a464165fc3f2ef754bb81d00931168d53930d43c57
+# Banco de preguntas de entrevista técnica SOC (SPEC §14bis.3)
+#
+# Lo que esto entrena NO es conocimiento: es COMUNICACIÓN bajo presión.
+# El spec entero te evalúa por lo que escribís con tiempo; una entrevista
+# te pone una alerta en pantalla y pregunta "¿qué hacés primero?".
+#
+# Regla del ejercicio: se responde de una sola vez, sin editar ni volver
+# atrás. Editar convierte el ejercicio en redacción, que es la habilidad
+# que ya entrenan §12 y §13.
+#
+# Todas las respuestas están entrenadas en el spec. Si una pregunta de acá
+# no tiene su correspondencia en el spec, falta contenido, no pregunta.
+version: 1.0
+rubric:
+- id: structure
+  weight: 30
+  asks: Did you start with triage or jump straight into the technical details?
+  good: |
+    Lay out your approach before diving deep:"first I confirm if it's a TP, then I look for the scope, then I decide on containment." The interviewer wants to see a method, not have you recite commands.
+  bad: |
+    Starting with "I run a query on DeviceProcessEvents filtering by..." without saying what you're trying to establish sounds like someone who just memorized queries.
+- id: declares_gaps
+  weight: 25
+  asks: Did you state what information you're missing instead of making it up?
+  good: |
+    "Based on this, I can't tell if the account was used on other hosts; I would need authentication logs from the DC." Naming the gap is the strongest sign of judgment you can show in 2 minutes.
+  bad: |
+    You state things that the alert doesn't say. It's the same flaw as mixing what you saw with what you deduced in a report, but here it's noticed much faster: the interviewer knows the case and sees the fabrication.
+- id: audibility
+  weight: 25
+  asks: Is your answer understandable to someone who didn't see the alert?
+  good: |
+    Provide context in one sentence before getting into the details. Many interviews are conducted by HR or a technical lead from another area.
+  bad: |
+    Jargon without grounding: "I pivot on the parent and see the LOLBin." It might be correct and still sound bad.
+- id: honest_confidence
+  weight: 20
+  asks: Did you acknowledge what you don't know without sounding insecure?
+  good: |
+    "I haven't worked with Carbon Black, but the reasoning is the same: I look for the parent process and the command line." Admit the gap and show that your core skills are transferable.
+  bad: |
+    Two extremes, both bad: making up an answer, or collapsing into "I don't know" without offering what you do know.
+questions:
+- id: Q-01
+  kind: concepto
+  difficulty: L1
+  question: Explain the difference between an IOC and an IOA to me.
+  time_hint: 90
+  spec_ref: §12.2 (bloque IOC/IOA del informe)
+  expected_points:
+  - IOC = concrete artifact (hash, IP, domain, path). It expires.
+  - IOA = behavior (a parent-child relationship, a sequence). It survives the attacker's rebuild.
+  - The point that separates an L2 from an L1 is explaining WHY the difference matters, not just defining
+    it.
+  - 'Pyramid of Pain (David Bianco): changing a hash or an IP costs the attacker almost nothing; changing
+    their behavior (TTP) is what hurts them the most.'
+  strong_answer: |
+    An IOC is an artifact: a hash, an IP, a domain. It's specific and easy to block, but it expires — the attacker recompiles and the hash changes.
+
+    An IOA is a behavior: "a non-system process opens lsass.exe asking for permission to read its memory". It's harder to detect without false positives, but it survives: the attacker can recompile Mimikatz a thousand times and the hash changes every time, but to dump credentials from memory they still have to open LSASS (the Windows process that stores them in memory). To evade it they have to change their way of operating, not just recompile.
+
+    That's what David Bianco's Pyramid of Pain shows: a hash or an IP cost the attacker almost nothing to change; their TTPs (the techniques and procedures they operate with) are the most expensive to change. The higher up you detect, the more it hurts them.
+
+    In practice you use both: IOCs for immediate blocking, IOAs for detection that will still be useful to you next month.
+  weak_answer: |
+    Defines IOC and IOA well but doesn't say why the difference matters: it's just vocabulary, with no judgment behind it. If the Pyramid of Pain or 'expires vs. survives' is missing, it's an L1 answer.
+  tell: |
+    If they only give the definitions, it's L1. If they say "the IOC expires and the IOA doesn't, that's why I write the rule around the behavior", it's L2.
+- id: Q-02
+  kind: concepto
+  difficulty: L2
+  question: What is a LOLBin and why does it complicate detection?
+  time_hint: 90
+  spec_ref: §6.1 tradecraft_level, §10.3 durabilidad
+  expected_points:
+  - Legitimate system binary used for malicious purposes (rundll32, mshta, certutil, regsvr32).
+  - 'It complicates things because you can''t block the binary: Windows uses it.'
+  - Detection focuses on the PARAMETERS and the context (who launched it, from where it loads).
+  - 'There is a public catalog of these binaries and how they are abused: the LOLBAS project.'
+  strong_answer: |
+    A LOLBin is a Microsoft-signed binary that's already on the system and that the attacker uses for their purpose — rundll32, mshta, certutil, regsvr32.
+
+    It complicates detection because the binary is legitimate: you can't block rundll32, Windows needs it. And a rule that says "rundll32 running" gives you hundreds of false positives per day.
+
+    What actually works is looking at the context: what parameters it receives (certutil with -urlcache downloading a file from the internet? regsvr32 with /i: pointing to a remote .sct?), who launched it (a process that normally doesn't launch anything?), where it connects to. The signal is in the combination, not in the process.
+
+    To avoid relying on memory, I use the public catalog of the LOLBAS project, which lists every abusable Windows binary and the parameters used to abuse it.
+  weak_answer: |
+    Stops at 'it's a legitimate binary, that's why it's hard' without naming LOLBAS or an example with its parameters. Sounds like a textbook definition, not someone who has actually detected one.
+  tell: |
+    If they name concrete examples and then talk about parameters instead of process names, they truly understand the problem.
+- id: Q-03
+  kind: concepto
+  difficulty: L2
+  question: What's the difference between containment and remediation?
+  time_hint: 75
+  spec_ref: §11 matriz de acción, §12.4 escalado
+  expected_points:
+  - Containment = stop the advance now (isolate host, disable account).
+  - Remediation = eradicate the root cause and persistence (delete the scheduled task, rotate credentials,
+    patch) and recovery (return to production verifying nothing is left).
+  - A contained host with persistence inside is NOT remediated.
+  strong_answer: |
+    Containment is stopping the bleeding: I isolate the host, disable the account, block the C2 domain (the server from which the attacker controls the infected machine). It's done quickly and with incomplete information, on purpose.
+
+    Remediation has two parts. Eradication is eliminating the root cause: I delete the persistence, rotate the credentials that were compromised, patch what was exploited. Recovery is returning to production verifying that nothing was left behind: only then does the machine go back on the network.
+
+    The important thing is that they are not substitutes. An isolated host with a malicious scheduled task inside is still compromised: when you put it back on the network, the implant connects again. And if the attacker stole credentials, isolating the host does you no good — the account works from anywhere.
+  weak_answer: |
+    Blurs the two: 'I contain and remediate the host' without separating stopping the bleeding from removing the root cause. If they don't say that an isolated host with the attacker still inside isn't remediated, the answer is incomplete.
+  tell: |
+    The last paragraph is what differentiates someone who lived it from someone who just read the definition.
+- id: Q-04
+  kind: situacional
+  difficulty: L1
+  question: |
+    You get an alert: PowerShell executed with -EncodedCommand on an HR workstation. What do you do?
+  time_hint: 150
+  spec_ref: §4-8 flujo de investigación, benign-corpus (IT usa EncodedCommand legítimo)
+  expected_points:
+  - First, DECODE the command. Everything else depends on that.
+  - Ask who launched PowerShell (the parent process).
+  - Check if it is a known environment pattern — IT often uses EncodedCommand legitimately.
+  - Do not conclude "malicious" just because it's encoded.
+  strong_answer: |
+    The first thing is to decode the base64: everything I decide afterwards depends on what the command says. It's a 30-second step that completely changes your triage.
+
+    In parallel, I look at the parent process. If a management agent or an IT scheduled task launched it, it's probably legitimate — EncodedCommand is widely used to avoid escaping issues in deployment scripts. If the browser or PDF reader launched it, that's a different story.
+
+    And before escalating, I check if that same command appears on other hosts with the same pattern. If it's on 40 machines every Monday at 8 AM for months and always launched by the same agent, it's an inventory script, not an attack.
+
+    What I wouldn't do is conclude it's malicious just because it's encoded. "Encoded" is not "intentionally obfuscated".
+  weak_answer: |
+    Starts by isolating the host because 'EncodedCommand is an attacker thing', without decoding it or looking at the parent process. Concludes before verifying, exactly the mistake the question is designed to catch.
+  tell: |
+    If they decode first, they know how to triage. If they start by isolating the host, they're just reacting to the word "PowerShell". And watch out for "it's on many machines": it's only reassuring if it's an old pattern with the same legitimate parent; the same command across multiple machines, new and all at once, is the exact opposite.
+- id: Q-05
+  kind: situacional
+  difficulty: L2
+  question: |
+    An endpoint connects exactly every 60 seconds to a domain you've never seen before on port 443. Is it C2?
+  time_hint: 150
+  spec_ref: §7.2 señuelos, benign-corpus (agente APM con beaconing legítimo)
+  expected_points:
+  - The regular interval is suspicious but NOT conclusive.
+  - 'There is legitimate software that does beaconing: monitoring agents, APM, telemetry.'
+  - What decides it is WHICH PROCESS does it and if the domain has recent reputation/registration.
+  - 'Neither regularity nor jitter decide this alone: exact 60s is the default for Cobalt Strike (sleep
+    60s, 0% jitter) AND the normal rhythm of a monitoring agent. With jitter (random variation of the
+    interval, e.g., 20-40 %), the exact opposite happens: a C2 uses it not to look like a clock, but a
+    legitimate client with retries also varies.'
+  strong_answer: |
+    It's suspicious, but not enough. The first thing I look at is what process generates the traffic: if it's a signed APM or monitoring agent, checking in every 60 seconds is literally its job.
+
+    Then the domain: when was it registered? Does it have a reputation? Does it resolve to cheap hosting infrastructure?
+
+    And a detail that I think is important: the exact interval doesn't reassure or alarm me. Exactly 60 seconds is what a monitoring agent does, but it's also the default value for Cobalt Strike (60-second sleep, 0 jitter): an unconfigured beacon looks exactly the same. And if there is jitter — a percentage of random variation over the interval, which C2s add so they don't look like a clock — I still don't conclude anything, because legitimate software with retries also varies.
+
+    So the regularity makes me look, but what decides it is the process, the destination and its history: whether it's new on this host or has always been there.
+  weak_answer: |
+    Says 'it's a beacon, I'm blocking it' based on the interval alone. No process, no domain, no history: confuses a suspicion with a verdict, which is what the question measures.
+  tell: |
+    What sets an L2 apart: they don't fall for "exact interval = legitimate" or for "exact interval = C2". Knowing that the Cobalt Strike default is 60s with no jitter, and that a perfect interval is therefore NOT reassuring, shows they've read real reports, not just course material.
+- id: Q-06
+  kind: situacional
+  difficulty: L2
+  question: |
+    You find that a service account made an interactive logon from a user's workstation during business hours. What does it mean?
+  time_hint: 150
+  spec_ref: rubrics/escalation.yaml
+  expected_points:
+  - A service account authenticating from a workstation is anomalous by design.
+  - 'First I confirm the facts: 4624 with LogonType 2 (or 10); I don''t just trust the alert summary.'
+  - 'Then I ask: account owner or change ticket, within 15 minutes.'
+  - 'Only if there''s no explanation do I escalate: a service account has a scope that a user account
+    doesn''t.'
+  - Containing the host does not contain the account.
+  strong_answer: |
+    First I confirm the facts instead of taking the summary at face value: I search for the 4624 and look at Logon Type — 2 (or 10, remote desktop) — to make sure the interactive logon actually happened and from which host.
+    I also check if there's a change ticket: an admin who used the account as a quick workaround is the most common benign explanation.
+
+    Then I ask: I message the account owner or check the ticket, and I give them 15 minutes. A service account shouldn't log in to a workstation — its use case is server-to-server — but "never" is a strong word and most of the time there's a human reason behind it.
+
+    If there is no explanation, I escalate to IR (Incident Response): a compromised service account usually has broad permissions, and containing it requires coordinating with the owners of the systems that use it. If I disable it without warning, I break integrations and production jobs that depend on it. What I'm missing to close the case is that response from the owner: without it, it's a suspicion, not an incident.
+  weak_answer: |
+    Jumps straight to 'credential theft, I'm escalating' without confirming the 4624 or asking the owner. Skips the order: verify the data, ask, and only then escalate.
+  tell: |
+    The order (I confirm the facts, I ask, and only then I escalate) is the verify-before-you-escalate rule, and it's what sets an L2 apart. "Containing the host does not contain the account" is still the strongest line, and naming the 4624 with its Logon Type shows they know where this is actually checked.
+- id: Q-07
+  kind: situacional
+  difficulty: L2
+  question: When would you escalate to IR (Incident Response)? Give me a criterion, not an example.
+  time_hint: 150
+  spec_ref: §12.4, rubrics/escalation.yaml
+  expected_points:
+  - 'Criterion, not a list: when containment exceeds your authority, when there are multiple hosts/accounts,
+    when credentials are compromised, when the adversary is active.'
+  - 'What does NOT justify it: the severity set by the EDR, not knowing the malware family, the alert
+    volume, your own uncertainty. '
+  - Over-escalating burns your credibility.
+  strong_answer: "My criteria are: I escalate when the correct response exceeds what \nI can execute,\
+    \ or when the scope is no longer just a single \nhost incident.\n\nSpecifically: domain-wide compromised\
+    \ credentials, \nmore than one affected system, evidence that the adversary is \ncurrently active,\
+    \ or when the required containment has a \nproduction impact and making that decision isn't my call.\n\
+    \nAnd there are things that do NOT make me escalate, even if they feel uncomfortable: the EDR \nsaying\
+    \ \"critical\", not knowing which malware family it is, having \nlots of alerts, or feeling insecure.\
+    \ Escalating due to your own \nuncertainty is what burns your credibility — by the third false escalation,\
+    \ \nIR stops responding to you quickly, and the cost of that is paid by the \nnext incident.\n"
+  weak_answer: "Throws out random examples ('ransomware, obviously') instead of a criterion. If they can't\
+    \ separate what \ngets escalated from what doesn't, they have nothing to fall back on with a new case.\n"
+  tell: "Saying what does NOT justify escalation is the most valuable part of this \nresponse. Almost\
+    \ no one mentions it.\n"
+- id: Q-08
+  kind: trampa
+  difficulty: L2
+  question: "What experience do you have with CrowdStrike Falcon? \n(Assume you've never used it.)\n"
+  time_hint: 90
+  spec_ref: §9.5 equivalencia entre stacks
+  expected_points:
+  - 'Admitting you haven''t used it, straight up. '
+  - 'Mentioning what you HAVE practiced, clarifying that it was in a lab and not in production, and what
+    is transferable. '
+  - "The key concept: the investigation questions are the same; \nthe syntax and table names change."
+  strong_answer: "I haven't used it. I practiced with Defender XDR and Splunk on Sysmon in \na lab: a\
+    \ SOC simulator with sample data, not in \nproduction. I'd rather tell you this straight than suggest\
+    \ more \nexperience than I actually have.\n\nWhat I feel is transferable is almost everything: the\
+    \ questions I \nask the telemetry are the same — what process launched what, with what \ncommand line,\
+    \ what connections went out afterward. What changes is \nthe table names and the query syntax.\n\n\
+    For example, the parent process field: in Defender it's \nInitiatingProcessFileName, in Sysmon it's\
+    \ ParentImage. Different \nname, same question. So I figure the initial learning curve is \nshort,\
+    \ though I can't be sure until I use it.\n"
+  weak_answer: "Answers 'yes, a little, at work' without specifying anything. Padding your resume is what\
+    \ this \nquestion measures: a clear 'no, I practiced in a lab' is worth much more.\n"
+  tell: "This question doesn't measure Falcon knowledge: it measures whether you pad your resume. \nA vague\
+    \ \"yeah, I touched it a bit\" is worse than a clear \"no\" with \nthe transferable skills explained.\
+    \ And for a junior, saying \"it was in a \nlab\" is honesty that adds points, not a confession.\n"
+- id: Q-09
+  kind: trampa
+  difficulty: L1
+  question: "You closed an alert as a false positive and a week later \nit turned out to be the start\
+    \ of a ransomware attack. What happened?\n"
+  time_hint: 150
+  spec_ref: §8.1 dimensión 5 (falsos negativos, penalización desproporcionada)
+  expected_points:
+  - 'First, notify and reopen the case with IR (incident response); analyzing the mistake comes later. '
+  - 'Don''t get defensive or blame the EDR or the process. '
+  - 'Reconstruct what information you had and what you missed looking at. '
+  - 'Say what you would change: in detection, in the closure process, in your own checklist. '
+  - 'Honesty > justification. '
+  strong_answer: "The first thing is to notify: I reopen the case and immediately hand it over to IR \n\
+    (the incident response team) along with what I closed and why. The \nanalysis of my mistake comes\
+    \ after, not before.\n\nThen I reconstruct what I saw and what I didn't check. Often a \nfalse negative\
+    \ is a question I didn't ask with the data I had; other \ntimes it's telemetry that didn't exist,\
+    \ and what changes there is requesting \nthat source.\n\nI suppose the most likely thing is that I\
+    \ validated the process and not the \nscope — I confirmed that host looked good and didn't check if\
+    \ the \nsame signal was elsewhere, or if the account had been used \nanywhere else.\n\nAnd what I\
+    \ would change isn't \"being more distrustful\": that's not \nactionable. It would be having an explicit\
+    \ closing criterion, like \"I don't \nclose without having searched for the signal across the rest\
+    \ of the environment\". A \nchecklist, not an attitude.\n"
+  weak_answer: "Starts defending why the original false-positive call was right instead of starting \nby\
+    \ raising the alarm. The mistake wasn't the wrong hypothesis: it was closing without checking.\n"
+  tell: "Looking for the root cause in your own method, rather than in the EDR or workload, is the tell.\
+    \ \nAnd \"a checklist, not an attitude\" shows you know that good intentions don't scale.\n"
+- id: Q-10
+  kind: situacional
+  difficulty: L2
+  question: "Your new detection rule generates 300 alerts per day. It works: \nit detects what it's supposed\
+    \ to. Do you deploy it?\n"
+  time_hint: 120
+  spec_ref: §10.2 ejecución doble, §10.5 corpus benigno
+  expected_points:
+  - 'No. A rule with 300 FPs/day is not deployed: it gets ignored, which is worse than having no rule
+    at all. '
+  - 'The real cost is alert fatigue: it trains the shift to close without looking. '
+  - 'What to do: harden it using FP sources, or downgrade it to hunt/monitor instead of an alert. '
+  strong_answer: "No. A rule with 300 alerts per day is not deployed as an alert, \nbecause within a week\
+    \ the shift will close it without reading it — and then \non the day it's true they'll also close\
+    \ it without reading it. An \nignored rule is worse than having no rule: it gives a false sense of\
+    \ \ncoverage.\n\nWhat I would do is look at where the false positives are coming from. Almost \nalways\
+    \ there are two or three sources that account for 90%: a management \nagent, an installer, a scanner.\
+    \ With those exclusions, the rule \ncan drop to a manageable volume.\n\nAnd if it can't be hardened\
+    \ without losing detection, I downgrade it to hunt or \nmonitoring: the query stays saved for periodic\
+    \ review, but it \ngenerates no ticket. It still detects, without burning out the shift.\n"
+  weak_answer: "Defends the rule because \"it actually detects\" and proposes silencing the false positives.\
+    \ \nWithout hardening, downgrading to threat hunting, or measuring, the noise remains and isn't being\
+    \ solved.\n"
+  tell: "\"An ignored rule is worse than having no rule\" is the correct \nanswer. And offering hunt/monitor\
+    \ as an out (hunt = periodic \nsearch done by a person, without automated alerts) shows you \nknow\
+    \ the four outcomes: block, detect, hunt, or monitor.\n"
+- id: Q-11
+  kind: concepto
+  difficulty: L1
+  question: "What's the difference between an alert that wasn't an attack and an attack \nthat detection\
+    \ missed? Which of the two hurts more?\n"
+  time_hint: 90
+  spec_ref: §8.1 dimensión 5 (falsos negativos), §7.2 el ruido
+  expected_points:
+  - 'False positive = an alert that wasn''t an attack; false negative = the attack went through without
+    alerting. '
+  - 'The false negative hurts more: it''s the incident continuing to run while no one is watching. '
+  - 'A false positive isn''t free: accumulated, it trains the shift to close alerts without looking.'
+  - Asymmetry explains why a false negative weighs much more than a false positive.
+  strong_answer: |
+    A false positive is an alert that wasn't an attack: someone in IT compiled a script, a scanner swept the network, an agent updated. It costs time, and accumulated, it trains the shift to close without looking — which is precisely what later causes a true one to slip by.
+
+    A false negative is the opposite: the attack happened and detection didn't alert. There you didn't lose time, you lost the incident — and while you don't know it, the attacker is still inside. That's why it weighs much more: the cost of one is an afternoon, the cost of the other can be weeks of unseen persistence.
+
+    In practice, I treat the two differently: I turn off the false positive by tweaking the rule, and I turn off the false negative by asking myself what I didn't ask. And when I close an alert, the evidence of why I closed it is what allows me to distinguish one case from the other a week later.
+  weak_answer: |
+    It sticks to definitions and doesn't say how it treats the two differently. Without the impact (one burns time, the other leaves the attack inside), it's vocabulary, not judgment.
+  tell: |
+    If it only defines the two terms, it's L1. If it says "the false negative is the incident still running" and connects the fatigue of closing with the next false negative, it truly understands the asymmetry.
+- id: Q-12
+  kind: concepto
+  difficulty: L2
+  question: |
+    A report says "user user.demo was compromised". Is that evidence or is it a conclusion? What evidence would you need to support it?
+  time_hint: 120
+  spec_ref: §13.2 evidencia vs inferencia, §12.1 criterio accionable
+  expected_points:
+  - |
+    Evidence = what the telemetry shows; inference = what you conclude from multiple pieces of data.
+  - |
+    The alert is evidence of an EVENT, not of an intent: it says the process ran, not that it was an attack.
+  - |
+    A report that separates what you saw from what you deduced can be audited; one that mixes them cannot.
+  - |
+    To support 'compromised': a login from an unusual source, plus an action the user says they didn't perform.
+  - |
+    Marking the inference as an inference is what gives it value to IR (Incident Response): they can audit your reasoning.
+  strong_answer: |
+    Evidence is what telemetry shows: "process X executed at 14:02 with this command line and opened this connection". Inference is what I conclude from that: "that indicates the attacker had remote control of the host".
+
+    An alert by itself is evidence of an event, not of an intent. It says something happened, not why it happened or with what purpose. The leap from "it happened" to "it was an attack" is an inference, and it has to be marked as such.
+
+    "Compromised user" is a conclusion. To support it, I would need concrete evidence: for example, a login to that account from an unusual source, followed by an action the user says they didn't perform. With only one of those pieces of data, it's a suspicion, not a conclusion.
+
+    A report that mixes what I saw with what I deduced cannot be audited: the reviewer doesn't know which data supports which conclusion, and if the conclusion was wrong, they can't correct it either.
+
+    In practice, I write the report with two columns: what I saw and what I infer. If the inference falls apart, the evidence still stands and I know exactly what I'm missing.
+  weak_answer: |
+    Answers 'yes, it's evidence' or 'no, it's a conclusion' without asking what's missing to support it.
+    A good answer names the concrete evidence that would turn that sentence into a provable fact.
+  tell: |
+    Saying "the alert is evidence of an event, not an intent" separates an L2 from someone who just repeats the workflow. The column with marked inferences is the detail that almost never appears in junior answers.
+- id: Q-13
+  kind: concepto
+  difficulty: L2
+  question: |
+    When do you block an IOC (a concrete indicator: a hash, an IP, a domain) and when do you write a behavioral detection?
+  time_hint: 120
+  spec_ref: §11 matriz de acción, §11.1 El modelo
+  expected_points:
+  - |
+    The criteria are how much the artifact changes and how much the false positive costs if you block it.
+  - |
+    Block when it is stable and cheap to block (hash, confirmed C2 domain).
+  - |
+    Detect when the artifact changes but the behavior is durable.
+  - |
+    Hunt or monitor when there is not enough signal to alert without burning out the shift.
+  strong_answer: |
+    I don't pick from a list of options: it's a decision with two variables — how much the artifact changes and how much a false positive costs me if I act. There are four possible outcomes: block, detect, hunt, or monitor.
+
+    I block when the artifact is stable: a hash that doesn't change, a C2 domain I already confirmed. Cheap and low risk.
+
+    I detect when the artifact changes but the behavior is durable: the attacker recompiles the binary, but to dump credentials they still have to open LSASS. That's when the rule targets behavior, not the hash.
+
+    I hunt or monitor when I don't have the signal to alert: I suspect the pattern but I don't see it yet, or the volume of false positives would burn out the shift. The query is saved and reviewed instead of generating a ticket.
+
+    And what I don't do is choose from memory: if the artifact is going to change tomorrow, blocking it today is a false sense of control.
+  weak_answer: |
+    Says 'I block everything I find' or picks from memory without justifying it. If the decision isn't driven by how much the artifact changes, there's no judgment behind it, just a recipe.
+  tell: |
+    If they frame the decision around "how much the artifact changes and how much the false positive costs", they've understood the criterion. If they just list the four options with no criterion for choosing between them, it's memorization.
+- id: Q-14
+  kind: situacional
+  difficulty: L1
+  question: |
+    A user reports that their email sent messages they didn't write. Where do you start?
+  time_hint: 150
+  spec_ref: §4-8 flujo de investigación, §12.4 escalado a IR
+  expected_points:
+  - |
+    Review what was sent and to whom: the actual sent item, not the user's version of events.
+  - |
+    Check client sessions and authentications (from where, with what token, the session cookie issued after MFA, or with what password).
+  - |
+    Containment before convenience: revoke sessions and rotate the credential, but save the evidence first.
+  - |
+    Check inbox rules (external forwarding) and apps with consent: if the attacker left one behind, rotating the password won't kick them out.
+  - If the pattern repeats across other users, it's a scope issue and you escalate.
+  strong_answer: |
+    I start with the fact, not the narrative: I look at what actually went
+    out of the mailbox and to whom. An email the user didn't write
+    could be a simple spoofed sender, or someone might have an
+    active session — both cases look different in the
+    sent items.
+
+    Next, I check the client's authentications: what IP they
+    came from, with what token or password, how long ago. I can't
+    tell if it was a credential theft or token theft until I review the
+    authentication logs, but the source tells me where the
+    trail leads next.
+
+    Containment doesn't wait for certainty: I revoke active sessions
+    and rotate the credential, but first I preserve the evidence of those
+    sessions — if I delete it first, I lose the entry point.
+
+    And I check if the attacker left anything behind to return: inbox
+    rules forwarding to an external address and applications given
+    consent. If there's one, changing the password doesn't remove it.
+
+    And one thing that requires escalation: if the same pattern appears in other
+    users, it's no longer just a single account case. That's scope, and
+    scope is an IR (Incident Response team) decision,
+    not mine.
+  weak_answer: |
+    Starts by changing the password without checking sessions or inbox rules. Without checking
+    for forwarding or consented apps, they leave persistence active, which is the check that makes the difference.
+  tell: |
+    If they start by changing the password without checking the sessions, they're
+    closing the door without removing the intruder. Mentioning the gap — that
+    the password doesn't account for the token — is the sign of good judgment.
+- id: Q-15
+  kind: situacional
+  difficulty: L2
+  question: |
+    You find a scheduled task running a script in %TEMP% every
+    hour, and that host has no open incidents. What do you do?
+  time_hint: 150
+  spec_ref: §10.3 durabilidad, §11 matriz de acción
+  expected_points:
+  - |
+    First, the origin: what process created the task and when (a task doesn't explain its own origin).
+  - |
+    Scope before action: search for the same pattern across other hosts before deciding.
+  - 'Contain or remediate based on scope: if isolated, remove persistence; if widespread, escalate. '
+  - 'Before deleting, copy the script and note the hash: without that, you can''t search other hosts. '
+  - 'Don''t close it as ''just a task'': persistence is what stays behind when you''re no longer looking. '
+  strong_answer: "The first priority is provenance, not the task: what process created it, when, and from\
+    \ where. A script in %TEMP% running every hour might be a leftover from a badly uninstalled IT tool or it might\
+    \ be persistence — the difference lies in the parent process and the script content, not the folder\
+    \ name.\n\nNext comes scope: I look for the same pattern on other hosts before touching anything.\
+    \ If it's on one machine, it's a single-host incident; if it's on eight with the same signature, it's\
+    \ a campaign and containment must be coordinated.\n\nBased on that, I decide. If isolated, before\
+    \ deleting I copy the script and record its hash: without that, I can't hunt for it on other hosts.\
+    \ Then I remove the persistence and verify what triggered the task, because deleting it without understanding\
+    \ the origin leaves the attacker able to recreate it. If widespread, I escalate with the data: the\
+    \ host table, timestamps, and signature.\n\nAnd I don't close it as \"just a task.\" Persistence is\
+    \ precisely what remains when you're no longer looking: it's the part of the incident that outlives\
+    \ your shift.\n "
+  weak_answer: "Deletes it right away to \"clean up\" without asking who created it or preserving the\
+    \ evidence. Without a hash or a hunt across other hosts, they don't know whether they closed the case or just\
+    \ moved the problem.\n"
+  tell: "If they delete it and move on, they don't understand what persistence is. Asking \"who created\
+    \ it?\" before \"what do I do with it?\" and checking other hosts before deciding is how an L2\
+    \ works.\n"
+- id: Q-16
+  kind: situacional
+  difficulty: L2
+  question: |
+    A colleague on shift closed 40 alerts in 5 minutes, all dismissed
+    with the exact same comment. What do you do?
+  time_hint: 150
+  spec_ref: §7.2 el ruido, §13 checklist de cierre
+  expected_points:
+  - 'Don''t accuse: the number alone proves nothing; what matters is the evidence behind those closures.'
+  - 'Sample: open 2 or 3 closed tickets and use telemetry to reconstruct whether the dismissal holds up.'
+  - If the pattern holds, it's a process or noise issue, not a personal one.
+  - 'Escalate with data: focus on the closures lacking evidence, not your colleague''s intention.'
+  strong_answer: |
+    From the number alone, I can't tell whether those closures were legit: 40 closures in 5
+    minutes could mean a clean shift or just closing on autopilot.
+    What I can do is look at the closures.
+
+    I would open two or three at random and reconstruct them with the telemetry
+    in front of me: what did they look at, why did they dismiss it. If the dismissal holds up
+    with the data, the shorthand comment is a formatting issue,
+    not a judgment call. If there is no trace of why they were dismissed, that's
+    where the problem lies: they were closed without investigation.
+
+    And if the pattern holds across the sample, it's no longer a
+    story about my colleague. It's a noise problem: either the detection
+    is weak and generating noise, or queue incentives are pushing people to close
+    quickly. Both are fixed in the process, not in a conversation
+    with the individual.
+
+    What I would bring to the post-mortem review is the
+    sample: these three closures,
+    without evidence, with the telemetry right next to them. With data, the
+    conversation is about the process; without data, it's about someone's
+    intention, which is the worst kind of meeting to be in.
+  weak_answer: |
+    Accuses the colleague of bad faith based solely on the number of closures. Without opening a sample and
+    reconstructing it with telemetry, they're mistaking a suspicion for a finding.
+  tell: |
+    This question measures whether they're looking for someone to blame or for a root cause. Accusing
+    a teammate with nothing but the number puts the team on the defensive; sampling
+    the closures and talking about the process is thinking like an L2.
+- id: Q-17
+  kind: trampa
+  difficulty: L1
+  question: |
+    In your most recent alert-handling practice (a real shift,
+    a lab, or a simulator), how many did you close? Give me a number.
+  time_hint: 75
+  spec_ref: §13 checklist de cierre, §8.1 dimensiones
+  expected_points:
+  - 'Don''t make things up: if you weren''t tracking it, or if it was in a lab rather than a real shift,
+    say so — a made-up number is easily spotted in an interview.'
+  - If you have a real number, provide it along with context (alert types, full or half shift, or lab
+    cases).
+  - 'The number alone means nothing: explaining what you would measure (how many required investigation,
+    how many escalated) demonstrates proper judgment.'
+  strong_answer: |
+    Let me give you that with context, because on its own it means nothing. My practice
+    was in a lab, not on a real SOC shift: a simulator
+    with pre-built cases. There, I wasn't counting individual alerts but closed
+    cases, and I prefer to tell you that rather than inventing a round
+    number to sound more experienced.
+
+    What I can tell you is how I worked each case: what I looked at
+    first, what I decided, and what I left open due to a lack of data.
+
+    And fundamentally: the number alone means nothing. Closing 40 alerts in a
+    quiet shift and closing 40 during an active incident are two
+    different jobs with the same number. On a real shift, I would measure
+    how many required real investigation, how many escalated,
+    and how many stayed open — that actually tells you how demanding
+    the shift was. (If you have worked real shifts, give your real number, with
+    that same context.)
+  weak_answer: |
+    Makes up or rounds an alert count to look good. A number on its own means
+    nothing: it's better to explain how they worked each case and what they looked at before closing it.
+  tell: |
+    This measures whether they inflate the number or make it up to look good. A round
+    number without context is the answer that sinks them; saying
+    "it was in a lab" or "I wasn't tracking it" and explaining what they would measure
+    is honesty with good judgment, which is exactly what this
+    trap is looking for.
+- id: Q-18
+  kind: trampa
+  difficulty: L2
+  question: |
+    During the post-incident review (post-mortem), a colleague's rule change
+    is what let the real alert through. What do you say?
+  time_hint: 120
+  spec_ref: §10.2 ciclo escribir → probar → endurecer, §10.4 qué se evalúa en una regla
+  expected_points:
+  - 'Don''t blame the person: the post-mortem looks for the process, not the culprit.'
+  - 'Reconstruct how that change passed the review (or why there wasn''t one): the system allowed the
+    change.'
+  - 'What to take away as a lesson: dual control for detection changes, or testing against a benign corpus
+    before integrating the change.'
+  - 'Be honest about your own part too: what your own review missed before you approved it.'
+  strong_answer: |
+    The first thing I say is that this isn't about the person: the change went
+    through a process that let it pass, and the process is what I can
+    fix.
+
+    What I reconstruct is how that rule reached production without anyone
+    looking at it with critical eyes. If there was a review, what did the reviewer see
+    — probably that the query caught what it was meant to, not how much noise
+    it brought. If there was no review, that's the failure, not the author.
+
+    And the lesson has to remain as a control, not just a warning.
+    Something concrete: have a detection change run against the benign corpus
+    before integration, or have changes that lower the threshold
+    require two pairs of eyes.
+
+    I also state what I missed: if I reviewed that change and approved it,
+    my green light is part of the chain. A post-mortem where everyone
+    points to the last link fixes nothing — next time the
+    error will be one link higher up and no one will see it.
+  weak_answer: |
+    Points the finger at whoever wrote the rule. If the lesson doesn't become a control
+    (running the benign corpus before deploying), the team gets a warning, not a change.
+  tell: |
+    The question measures whether they look for a culprit or a cause. Pointing fingers at
+    a coworker or justifying themselves fails; talking about the review process
+    and adding what they missed themselves is the honesty this
+    question is looking for.
+- id: Q-19
+  kind: concepto
+  difficulty: L1
+  question: |
+    What is the difference between an IDS, an IPS, an EDR, and a SIEM?
+  time_hint: 120
+  spec_ref: §14bis.3 (pregunta clásica de entrevista L1)
+  expected_points:
+  - IDS = detects and alerts, doesn't touch anything. IPS = detects and also tries to stop the activity
+    (usually inline, where the traffic passes).
+  - 'EDR = agent installed on each PC or server: records processes, files, and connections, and allows
+    you to take action on that machine (for example, isolating it).'
+  - SIEM = gathers logs from many sources in one place and allows you to search, correlate, and alert
+    on them.
+  - 'They don''t compete: each one sees a part (network, endpoint) and the SIEM is where they intersect.'
+  strong_answer: |
+    All four look at different things. An IDS looks at traffic and alerts when
+    something matches a signature or unusual behavior, but doesn't
+    touch anything. An IPS is the same with one difference: besides alerting,
+    it tries to stop it. Example: both see an exploitation attempt
+    against a web server; the IDS generates the alert, the IPS also
+    drops those packets.
+
+    An EDR is an agent installed on each PC or server. It records
+    what program launched which other program, what files are touched, and what
+    connections go out, and lets you take action on the machine, for example
+    isolating it from the network.
+
+    A SIEM doesn't see anything on its own: it gathers logs from everything else
+    (firewall, EDR, servers, email) in a single place, and that's where I can
+    search and cross-reference them. Example: an EDR alert on a machine and
+    a weird login from the same user in email are two
+    separate notices in each tool; in the SIEM I see them together.
+
+    To me, they don't compete: the IDS or IPS sees the network, the EDR sees the endpoint,
+    and the SIEM is where they intersect. I don't know what specific products your
+    company uses, but the reasoning is the same with any of them.
+  weak_answer: |
+    Recites the acronyms without saying what each one sees or where they intersect. It's pure memorization:
+    it's missing the closing line, 'they don't compete, they complement each other'.
+  tell: |
+    If they only recite the acronyms, it's rote memory. If they say what each one sees and where
+    they come together, they understand the map. A detail of good judgment: not promising that
+    "the IPS stops everything"; automatic blocking can also cut off
+    legitimate traffic.
+- id: Q-20
+  kind: concepto
+  difficulty: L1
+  question: |
+    What is the Cyber Kill Chain and how does it differ from MITRE ATT&CK?
+  time_hint: 120
+  spec_ref: §14bis.3 (pregunta clásica de entrevista L1)
+  expected_points:
+  - 'Kill Chain (Lockheed Martin) = 7 phases in order: reconnaissance, weaponization, delivery, exploitation,
+    installation, command and control, actions on objectives.'
+  - 'ATT&CK = catalog of tactics (the ''why'': e.g., credential access) and techniques (the ''how'': e.g.,
+    credential dumping), with an ID per technique.'
+  - The Kill Chain tells you how far the attacker progressed; ATT&CK tells you what they did, using a
+    name everyone understands.
+  - Saying that attackers don't always follow the order of the chain.
+  strong_answer: |
+    The Cyber Kill Chain is a model by Lockheed Martin that describes an
+    attack as seven phases in order: reconnaissance, weaponization, delivery,
+    exploitation, installation, command and control, and actions on
+    objectives. It helps me figure out how advanced an attack is:
+    if I see command and control, it already went through the previous phases.
+
+    MITRE ATT&CK is not a sequence, it's a catalog of what attackers do in
+    practice, observed in real attacks. It has tactics, which are the "why"
+    (for example, credential access), and techniques, which are the "how",
+    each with an ID: T1105, Ingress Tool Transfer, is
+    downloading a tool to an already compromised machine.
+
+    The practical difference: the Kill Chain tells me where the attack is;
+    ATT&CK tells me what it did, and lets me write a report or a
+    detection with a name that any colleague understands. Besides, attackers
+    do not always follow the chain's order, which is why I don't use it
+    as a rigid rule.
+
+    I don't know all techniques by heart; what I do is look them up
+    at attack.mitre.org and read what detection each one suggests.
+  weak_answer: |
+    Lists the seven phases from memory without saying what they're for. Without the practical
+    difference (where the attack is vs what it did), it doesn't prove you ever used it.
+  tell: |
+    If they recite the seven phases without saying what they are for, it's just memory. If
+    they explain that one locates the progress and the other names the behavior,
+    and admit they look things up in ATT&CK instead of knowing everything, it sounds like someone
+    who actually uses it.
+- id: Q-21
+  kind: concepto
+  difficulty: L1
+  question: |
+    What is the difference between TCP and UDP, and what ports do you recognize from
+    memory?
+  time_hint: 90
+  spec_ref: §14bis.3 (pregunta clásica de entrevista L1)
+  expected_points:
+  - 'TCP = connection-oriented: established first and confirms data arrived. UDP = connectionless: sends
+    without confirming, it''s lighter.'
+  - 'Common ports: 22 SSH, 25 mail (SMTP), 53 DNS, 80 HTTP, 443 HTTPS, 88 Kerberos, 389 LDAP, 445 SMB
+    (file shares), 3389 Remote Desktop (RDP).'
+  - 'A port doesn''t prove what''s on the other end: port 443 can carry normal web traffic or a channel
+    from an attacker trying to blend in.'
+  - 445 or 3389 between workstations, or open to the internet, are worth looking into.
+  strong_answer: |
+    TCP establishes a connection before sending data and confirms that
+    it arrived; that's why it's used for web, email, or SSH. UDP sends without
+    establishing anything and without confirming, it's lighter; that's why DNS
+    or time synchronization use it, where speed matters. DNS uses
+    UDP mostly, and falls back to TCP for large responses.
+
+    From memory: 22 is SSH, 25 outgoing mail, 53 DNS, 80 HTTP,
+    443 HTTPS, 88 Kerberos, 389 LDAP, 445 SMB (Windows shared files)
+    and 3389 Remote Desktop.
+
+    The important thing for the job is that the port doesn't prove what
+    service is running: an attacker uses port 443 precisely because almost everything
+    lets it through. What does make me look is what's out of place: 3389 or 445
+    open to the internet, or 445 between workstations that shouldn't
+    talk to each other.
+  weak_answer: |
+    They stick to the list of ports. If they don't say that the port doesn't prove what ran nor
+    how they confirm it with telemetry, it's textbook trivia, not analyst knowledge.
+  tell: |
+    The list of ports is the least of it. What separates a useful junior
+    is saying "the port doesn't prove the service" and naming which
+    combination is actually weird.
+- id: Q-22
+  kind: situacional
+  difficulty: L1
+  question: |
+    A user forwards you an email they think looks weird. What do you look at to
+    decide if it's phishing?
+  time_hint: 150
+  spec_ref: §14bis.3 (pregunta clásica de entrevista L1)
+  expected_points:
+  - 'Real sender: the address, not the visible name; if From, Return-Path, and Reply-To point to different
+    domains.'
+  - 'Authentication results in the header (Authentication-Results: SPF, DKIM, DMARC): fail or none adds
+    suspicion, but doesn''t prove anything by itself.'
+  - Links (where they actually point, domains very similar to a real one) and attachments (don't open
+    them on your PC).
+  - 'Scope: whether other users received the same email and if anyone clicked or opened the attachment.'
+  strong_answer: |
+    First I look at the real sender, not the name you see. An email that
+    says "IT Support" but comes from an address like
+    support@mycompany-helpdesk.example is not from my company. I also check
+    if the Reply-To sends replies to a different domain than the From.
+
+    Then the authentication headers, in the
+    Authentication-Results field. SPF says if the sending IP is authorized
+    by the domain. DKIM is a signature the domain puts on the message.
+    DMARC requires the From domain to align with the SPF or DKIM one, and
+    tells the receiver what to do if it doesn't. A fail adds
+    suspicion, but I don't use it alone: a mailing list or a legitimate
+    forward can also break SPF or DKIM.
+
+    Then the links, checking where they actually point (without clicking)
+    and if the domain looks like a real one, and the attachments, which I don't open
+    on my PC but in an isolated environment or with an analysis tool.
+
+    And what matters most to me: scope. I check if other users
+    received the same email and if anyone clicked or opened the attachment,
+    because that decides if it's an email or an incident.
+  weak_answer: |
+    They focus on spelling and the logo, and stop there. Without the real sender,
+    Authentication-Results (SPF/DKIM/DMARC), or scope, they can't tell phishing from a poorly written email.
+  tell: |
+    If they only say "I check for typos", that's the basics. If
+    they work through sender, authentication, links, and scope in order, and clarify that an
+    SPF or DKIM fail doesn't prove anything by itself, they have a method.
+- id: Q-23
+  kind: situacional
+  difficulty: L1
+  question: |
+    You stop receiving logs from an important source (for example, a
+    firewall or a domain controller). What do you do?
+  time_hint: 120
+  spec_ref: §14bis.3 (pregunta clásica de entrevista L1)
+  expected_points:
+  - 'Confirm they actually stopped arriving: the timestamp of the last event compared to the usual baseline.'
+  - Rule out benign causes (maintenance, crashed agent, full disk, network issue) by talking to the system
+    owner.
+  - 'If there''s no explanation, treat it as potential evasion (an attacker can turn off logging, MITRE
+    T1562.002) and escalate.'
+  - 'Declare the gap: while logs are not coming in, nothing can be ruled out for that period.'
+  strong_answer: |-
+    First, I confirm it's real: I check the timestamp of the last incoming event and compare it to the baseline. Sometimes the source didn't go down, it's just delayed.
+
+    Then I look for the boring explanation, which is the most likely one: maintenance, a dropped agent, a full disk, a network outage. I talk to the system owner or check the change log.
+
+    If there's no explanation, I treat it as potential evasion. Disabling event logging is a known attacker technique (MITRE T1562.002), and a source that goes silent right before something happens is suspicious. I escalate with what I know: which source, since when, and what remains unexplained.
+
+    And I declare the gap: while that source is down, I can't rule out anything during that period; an empty query doesn't mean it's clean. I also note which detections relied on that source, because they are blind during the outage.
+  weak_answer: 'It says ''I''m escalating it, we''re being attacked'' without confirming if the source
+    really went down or asking the owner. Or vice versa: ''it''s just a technical outage'' and closes the ticket
+    without declaring the gap.'
+  tell: 'What is being measured is the order: confirm, rule out the benign, and only then suspect. And
+    note the phrase "an empty query doesn''t mean it''s clean": without logs, empty doesn''t mean safe.'
+- id: Q-24
+  kind: situacional
+  difficulty: L1
+  question: 'You get an alert for something you don''t know: a tool, malware, or a command you''ve never
+    seen before. What do you do?'
+  time_hint: 120
+  spec_ref: §14bis.3 (pregunta clásica de entrevista L1)
+  expected_points:
+  - 'Don''t escalate just because you don''t know it: not knowing is a knowledge gap, not an escalation
+    criterion.'
+  - 'Investigate with what you do know: what process launched it, with what command line, where it connected
+    to, which user.'
+  - Search reliable sources (documentation, MITRE, the hash in an analysis service) and consult a colleague
+    with what you've already done.
+  - Escalate based on what you find (scope, credentials, active adversary), not due to your own uncertainty.
+  strong_answer: |-
+    The first rule is not to freeze just because I don't recognize it: not knowing what it is isn't a reason to escalate. I start with what I can read: what process launched it, with what command line, from which folder, under which user, and where it connected afterward. That tells me a lot even if I don't know the name.
+
+    Then I search: product or tool documentation, the MITRE ATT&CK catalog, and the hash in an analysis service. I write down everything I find.
+
+    If I still don't understand, I ask a colleague with what I've already done: not "what is this?", but "this is what I saw, what am I missing?". That saves time and helps you learn.
+
+    And I only escalate if what I find justifies it: other endpoints with the same thing, compromised credentials, or an active adversary. Not because I feel insecure.
+  weak_answer: It stops at 'I don't know it, I'll ask a colleague' without searching documentation or
+    noting what was found. Escalating without investigating first is just passing the problem to someone
+    else.
+  tell: A junior who says "I'm escalating because I don't know it" burns their credibility. One who says
+    "I'll investigate what I can read and ask with what I've already done" shows both autonomy and humility.
+- id: Q-25
+  kind: situacional
+  difficulty: L1
+  question: Why do you want to work in a SOC? How do you handle night shifts and weekends?
+  time_hint: 90
+  spec_ref: §14bis.3 (pregunta clásica de entrevista L1)
+  expected_points:
+  - A concrete reason, not a cliché (not just a flat "I'm passionate about cybersecurity").
+  - Evidence that you've practiced it (a lab, a simulator, a course), without exaggerating.
+  - 'Show that you understand what real work is like: shifts, repetition, noise, making decisions with
+    incomplete data.'
+  - 'About shifts: say honestly what you can and cannot do, and ask how they are organized.'
+  strong_answer: |-
+    What attracts me is investigating with incomplete information and justifying a decision: what I looked at, what I concluded, and what I'm missing. It's what I practiced the most in a lab with a SOC simulator, and it's what I liked the most, even when the case turned out to be a false positive.
+
+    I know real work has less attractive parts: a lot of noise, repetitive tasks, and shifts that include nights and weekends. Regarding shifts: I can organize my schedule to cover them, and I'd like to know how they rotate and what the onboarding support is like at first, because I want to learn your procedures rather than improvise.
+
+    What I don't have yet is production experience, and I'm not going to present it to you as if I do. What I do bring is methodology and a willingness to learn the team's processes.
+  weak_answer: '"I''m passionate about cybersecurity and want to grow in the field", without anything
+    concrete behind it. If someone promises to be always available and doesn''t ask how shifts rotate,
+    they''re just selling themselves.'
+  tell: A generic reason ("I'm passionate") says nothing. What adds value is a concrete reason, real evidence
+    of practice, and the candidate showing they know how hard the job is. Promising what you can't deliver
+    regarding shifts is worse than being honest about what you actually can do.

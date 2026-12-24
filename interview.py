@@ -42,13 +42,17 @@ ROOT = Path(__file__).resolve().parent
 
 import yaml  # noqa: E402
 
+if str(ROOT / "engine") not in sys.path:
+    sys.path.insert(0, str(ROOT / "engine"))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+
 BANK = ROOT / "training" / "interview-bank.yaml"
 PROFILE = "brian"
 ANSWERS = ROOT / "progress" / PROFILE / "interview.json"
 
 
 def load_bank():
-    return yaml.safe_load(BANK.read_text(encoding="utf-8"))
+    return load_content_yaml(BANK)
 
 
 # `path` es opcional para que la consola web (console/server.py) use el

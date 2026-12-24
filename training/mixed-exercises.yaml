@@ -245,7 +245,7 @@ mixed_exercises:
         destruidas. El cifrado sólo es negocio si no podés volver atrás,
         por eso el segundo movimiento es borrar las copias de sombra y los
         respaldos antes de cobrar. Ante esto: aislar la estación, no
-        pagar, y restaurar desde una copia posterior al incidente y
+        pagar, y restaurar desde una copia anterior al incidente y
         verificada.
     - id: mx-s9
       title: "Subdominios aleatorios a cualquier hora"
@@ -420,7 +420,7 @@ mixed_exercises:
         Miraste tres indicios juntos: recursos al tope sin tarea
         conocida, un puerto externo raro y un proceso que resucita. El
         material te dijo que el minero no esconde su hambre de CPU ni
-        su conversión con el pool — lo que sí intenta es volver después
+        su conversación con el pool — lo que sí intenta es volver después
         de cada cierre. La señal es el ciclo, no el pico aislado.
     - id: mx-s15
       title: "El pulso cada 60 segundos, día y noche"
@@ -512,7 +512,7 @@ mixed_exercises:
         subida de 40 MB a las 23:41. El volumen saliendo (no entrando) y
         el horario fuera del patrón del usuario son el clásico de
         exfiltración. Un manual de 1.2 MB a las 14:47 en horario laboral
-        es el ruido con el que hay que costumbre — la anomalía siempre se
+        es el ruido con el que hay que acostumbrarse — la anomalía siempre se
         mide contra el patrón del usuario, no contra un umbral único.
     - id: mx-r3
       title: "Correos de una mañana en el gateway"
@@ -1420,7 +1420,7 @@ mixed_exercises:
         Miraste el premio envuelto en un trámite: una beca valiosa
         que sólo tenés si pagás «la inscripción» ya. El material te
         dijo que el premio combina ganancia y apuro — acá las dos
-        técnica se apoyan, pero la que manda es la promesa de algo
+        técnicas se apoyan, pero la que manda es la promesa de algo
         gratis que exige un pago por adelantado. Ese es el criterio:
         nada premiado te pide plata por cobrar.
     - id: mx-p14
@@ -1815,7 +1815,7 @@ mixed_exercises:
       goal_check: {file: "/home/analista/nota del turno.txt", contains: "TURNO-7719"}
       teach: |
         Miré el nombre con `ls` y vi que tiene espacios; al escribirlo
-        sin comillas, la terminal lo separó en cuatro palabras y `cat`
+        sin comillas, la terminal lo separó en tres palabras y `cat`
         buscó «nota», que no existe. Con comillas el nombre viaja
         entero, el archivo se abre y ahí estaba la clave.
 

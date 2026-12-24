@@ -1,0 +1,246 @@
+# source-sha256: 81bfaf0a63657b63d568b856c31b7ec4ac4bbc9fac2562550354eaef3e526ef6
+# Sysmon explicado en sí mismo (2026-10-12; intro reescrita en la revisión
+# didáctica de 2026-12-15)
+#
+# QUÉ ES ESTO
+# ───────────
+# Sysmon (System Monitor, Mark Russinovich y Thomas Garnier, parte de
+# Sysinternals/Microsoft) se menciona de pasada en atomic-tests.yaml,
+# telemetry-architecture.yaml, forensic-triage.yaml y event-ids.yaml — IDs
+# 1, 3, 10, 13 — siempre como "esto es lo que Sysmon vería". Acá se explica
+# como sistema propio: su filosofía de diseño, su config XML, y el catálogo
+# completo de 29 Event IDs que tiene.
+#
+# LA FILOSOFÍA, en palabras de su propia documentación (Microsoft Learn):
+# "Sysmon no provee análisis de los eventos que genera, ni intenta
+# ocultarse de un atacante". Es un sensor, no un motor de detección — el
+# motor es el SIEM (o este simulador) que lee lo que Sysmon escribió.
+#
+# No se instala la herramienta — mismo patrón que el resto de las fichas.
+# Se aprende qué ve cada Event ID y qué mitad de la historia aporta que los
+# logs nativos de Windows no tienen.
+#
+# VERIFICACIÓN: catálogo completo de los 29 Event IDs (+ el 255 de error)
+# y la tabla de condiciones de filtrado, confirmados contra la página
+# oficial de Microsoft Learn (learn.microsoft.com/sysinternals/downloads/
+# sysmon, autoría de Mark Russinovich, 2026-10-12). No se copia la página
+# completa — se cita la tabla y se profundiza solo en los IDs que conectan
+# con contenido ya existente del simulador.
+version: 1.0
+reference:
+  title: 'Sysmon: what each Event ID shows, and why it matters'
+  intro: |
+    **Sysmon** (System Monitor) is a free Microsoft program that you
+    install on a Windows PC and that writes to a log every process that is
+    created, every network connection and every registry key touched. Example: without
+    Sysmon, the Windows Security log doesn't tell you what command line
+    `rundll32.exe` used; with Sysmon, event 1 gives you the full one.
+
+    **Where you read it:** in Event Viewer, under `Applications and
+    Services Logs / Microsoft / Windows / Sysmon / Operational`. Your SIEM
+    ingests it from there.
+
+    **The fields you'll see most** (on the right, the name they have in
+    Defender XDR when there is one):
+    - `Image`: the program that performed the action, with its path. Example:
+      `C:\Windows\System32\rundll32.exe` (Defender: `FolderPath`).
+    - `ParentImage`: the program that launched it. Example: `WINWORD.EXE` launching
+      `powershell.exe` (Defender: `InitiatingProcessFolderPath`).
+    - `CommandLine`: the full command line (Defender:
+      `ProcessCommandLine`). `Hashes`: the executable's fingerprint.
+    - `DestinationIp` / `DestinationPort`: where the process connected to, in
+      event 3 (Defender: `RemoteIP` / `RemotePort`).
+    - `QueryName`: the domain a process resolved, in event 22.
+    - `TargetObject` and `Details`: in registry events (12, 13, 14), the
+      key touched and the value written.
+    - `SourceImage`, `TargetImage` and `GrantedAccess`: in event 10, who
+      opened whom and with what permissions. Example: `GrantedAccess 0x0010` =
+      only the permission to read the target process's memory.
+
+    This card includes the catalog of the 29 Event IDs it can generate and, in
+    depth, the ones most used in an investigation.
+
+    The design idea worth keeping: Sysmon **logs
+    behavior**, it doesn't judge it. The same Event ID 10 (ProcessAccess)
+    fires for an antivirus reading a process's memory AND for an
+    attacker stealing credentials from LSASS — Sysmon doesn't tell them apart, you
+    do, with the filtering config and your own judgment.
+  further_reading:
+  - label: Sysmon — Sysinternals (Microsoft Learn, Mark Russinovich)
+    url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+    note: 'Primary and complete source: the 29 Event ID entries, the XML configuration syntax, and the
+      filtering conditions. The table is cited; the full page is not reproduced.'
+  full_catalog:
+    note: The 29 Event IDs Sysmon can generate (plus 255 for errors). Not all are enabled by default —
+      several (network, ImageLoad) must be explicitly requested in the config because they are the noisiest.
+    events:
+    - id: 1
+      name: ProcessCreate
+      what: Process creation, with full command line and hash
+    - id: 2
+      name: FileCreateTime
+      what: File creation time was modified (typical anti-forensic technique)
+    - id: 3
+      name: NetworkConnect
+      what: Outbound TCP/UDP connection — disabled by default
+    - id: 4
+      name: ServiceStateChange
+      what: The Sysmon service itself started or stopped
+    - id: 5
+      name: ProcessTerminate
+      what: A process terminated
+    - id: 6
+      name: DriverLoad
+      what: A driver was loaded into the kernel
+    - id: 7
+      name: ImageLoad
+      what: A DLL was loaded into a process — disabled by default, very noisy
+    - id: 8
+      name: CreateRemoteThread
+      what: A process created a thread INSIDE another process (code injection)
+    - id: 9
+      name: RawAccessRead
+      what: Raw disk/volume read (bypasses normal file access control)
+    - id: 10
+      name: ProcessAccess
+      what: A process opened a handle to another (e.g., to read its memory)
+    - id: 11
+      name: FileCreate
+      what: A file was created or overwritten
+    - id: 12
+      name: RegistryEvent (create/delete)
+      what: A registry key/value was created or deleted
+    - id: 13
+      name: RegistryEvent (value set)
+      what: A DWORD/QWORD value was written to the registry
+    - id: 14
+      name: RegistryEvent (rename)
+      what: A registry key or value was renamed
+    - id: 15
+      name: FileCreateStreamHash
+      what: An alternate data stream was created (e.g., Zone.Identifier of a downloaded file)
+    - id: 16
+      name: ServiceConfigurationChange
+      what: Sysmon’s own configuration was changed
+    - id: 17
+      name: PipeEvent (created)
+      what: A named pipe was created (IPC, also used by malware)
+    - id: 18
+      name: PipeEvent (connected)
+      what: A client connected to a named pipe
+    - id: 19
+      name: WmiEvent (filter)
+      what: A WMI event filter was registered — persistence mechanism
+    - id: 20
+      name: WmiEvent (consumer)
+      what: A WMI consumer was registered
+    - id: 21
+      name: WmiEvent (binding)
+      what: A WMI consumer was linked to a filter — completes the WMI persistence
+    - id: 22
+      name: DNSEvent
+      what: A process resolved a DNS name
+    - id: 23
+      name: FileDelete (archived)
+      what: A file was deleted, and Sysmon keeps a copy
+    - id: 24
+      name: ClipboardChange
+      what: Clipboard content changed
+    - id: 25
+      name: ProcessTampering
+      what: Process hollowing/herpaderping techniques detected
+    - id: 26
+      name: FileDeleteDetected
+      what: A file was deleted without keeping a copy (light version of 23)
+    - id: 27
+      name: FileBlockExecutable
+      what: Sysmon BLOCKED the creation of an executable (active action, not just a log)
+    - id: 28
+      name: FileBlockShredding
+      what: Sysmon blocked a file shredding attempt (e.g., SDelete)
+    - id: 29
+      name: FileExecutableDetected
+      what: An executable file was created (detected, not blocked)
+    - id: 255
+      name: Error
+      what: Sysmon internal error
+  design:
+    title: How it is configured (philosophy, not a full manual)
+    body: |
+      The config is an XML with `include`/`exclude` rules per Event ID.
+      Rules for the same field are combined with OR; different fields with AND.
+      Available conditions: `is`, `contains`, `excludes`, `begin
+      with`, `end with`, `image` (matches against the binary name regardless of the full path), among others.
+
+      Why this matters more than memorizing syntax: enabling EVERYTHING (e.g., Event ID 7, ImageLoad, every DLL each process loads) drowns the SIEM in volume without adding signal. The real config for an environment is almost always a curation — community configs (e.g., SwiftOnSecurity's) are exactly that: years of tuning to keep the volume that matters and discard the noise.
+    example: |
+      <NetworkConnect onmatch="exclude">
+        <Image condition="contains">iexplore.exe</Image>
+      </NetworkConnect>
+  deep_dives:
+  - id: sysmon-7-imageload
+    event_id: 7
+    name: ImageLoad
+    question: Which DLL was loaded, in which process, with what signature?
+    why_it_matters: Disabled by default — "generates a significant amount of logging" according to Microsoft's
+      own documentation. When enabled, you see the exact moment a DLL enters a process's memory, with
+      its hash and whether it is signed.
+    connects_to:
+    - ref: atomic-tests.yaml#T1218.011
+      why: 'What to do with this: that card (rundll32 + comsvcs.dll) looks at event 1 (rundll32.exe is created)
+        and 10 (ProcessAccess toward lsass). The moment comsvcs.dll is LOADED inside rundll32 is what
+        ID 7 sees: if you have it enabled, it’s another clue, with the DLL’s hash.'
+    - ref: event-ids.yaml#4688
+      why: 'A typical case: rundll32 loads a newly written DLL in a user folder (e.g., Temp or AppData)
+        instead of System32. ID 7 would see that specific load, with the DLL’s hash — complementary to
+        FileCreate (ID 11) which sees the file being written to disk.'
+    trap: 'Enabling it without a filter drowns the log: every process loads dozens of legitimate system
+      DLLs at startup. The useful signal is almost always "Was this DLL loaded from a path that is NOT
+      System32/Program Files?" — the same principle we saw in the T1036.005 trap.'
+  - id: sysmon-22-dns
+    event_id: 22
+    name: DNSEvent
+    question: Which process resolved which name, and to what IP did it resolve?
+    why_it_matters: No native Windows Security Event ID logs DNS queries — Windows security auditing does
+      not cover this. Without Sysmon 22 (or a network sensor, as telemetry-architecture.yaml already explained),
+      a process’s DNS resolution is invisible to the endpoint SIEM.
+    connects_to:
+    - ref: event-ids.yaml#4688
+      why: |
+        Beaconing malware needs to resolve its C2 domain before it can connect. Sysmon event ID 22 is the real source for that step — without it enabled, the DNS resolution performed by a suspicious process leaves no endpoint trace.
+    - ref: telemetry-architecture.yaml#network-sensors
+      why: |
+        Zeek would also see this resolution, but from the network side. Sysmon 22 sees it from the endpoint, with the process that originated it — something a network sensor alone cannot attribute to a specific process.
+    trap: |
+      Availability depends on the OS version: "the telemetry for this event was added in Windows 8.1 and is not available on Windows 7 or earlier" (Microsoft Learn, verbatim). An older host simply doesn’t have it, regardless of any configuration.
+  - id: sysmon-12-14-registry-lifecycle
+    event_id: 12 / 14
+    name: RegistryEvent (create/delete, rename)
+    question: |
+      When was the key CREATED, not just when a value was written to it?
+    why_it_matters: |
+      ID 13 records when a registry value is SET. But if the mechanism first needs the KEY to exist, that is captured by ID 12,
+      a distinct and earlier event. Example: create a new service subkey (ID 12) and then write the value
+      `ImagePath` (ID 13). ID 14 completes the family with the rename.
+    connects_to:
+    - ref: atomic-tests.yaml#T1547.001
+      why: |
+        What to do with this: the Run key card relies on ID 13 (value set). If the mechanism you’re investigating creates a subkey that didn’t exist, ID 12 is the first trace, before 13 captures the value.
+    trap: |
+      The standard `Run` key already EXISTS on a clean Windows installation — what gets created is the VALUE inside it (for example one named "WinHelper"), not the key itself. Therefore, for a Run key, the relevant event is 13 (value set), not 12 (key create). Event 12 matters for mechanisms that do need a new key (e.g., a service subkey created from scratch).
+  - id: sysmon-8-createremotethread
+    event_id: 8
+    name: CreateRemoteThread
+    question: |
+      Did a process inject an execution thread INTO another process?
+    why_it_matters: |
+      It’s the classic code‑injection signature: a process (the
+      attacker) creates a thread that runs inside the memory space of
+      ANOTHER process (the victim) — a technique used to hide malicious code running "inside" a legitimate process such as
+      explorer.exe or svchost.exe.
+    connects_to:
+    - ref: atomic-tests.yaml#T1003.001
+      why: |
+        What to do with this: the ProcDump-on-LSASS card uses ProcessAccess (ID 10, opening a READ handle). Code injection is a more aggressive step — not just reading another process’s memory, but WRITING execution into it. It’s the natural follow‑up question to ProcessAccess: "Did it only look, or did it also inject code?"
+    trap: |
+      Not every CreateRemoteThread is malicious — debuggers and some legitimate automation tools also inject threads. Just like with ProcessAccess, the TARGET process is the strongest indicator: a thread injected into lsass.exe or a browser process carries far more weight than one injected into a known diagnostic tool.

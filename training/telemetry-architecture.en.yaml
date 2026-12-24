@@ -1,0 +1,130 @@
+# source-sha256: 2be78091f5e90181636e522480719df98be59ed0c3883ff95f2c57b4663240ce
+# DetectionLab: de dónde sale cada log y por qué a veces no está (2026-10-12)
+#
+# QUÉ ES ESTO Y POR QUÉ NO SE INSTALA EL LAB
+# ────────────────────────────────────────────
+# DetectionLab (Chris Long, github.com/clong/DetectionLab, licencia MIT) es
+# un framework que levanta un dominio Windows completo — DC, servidor de
+# Windows Event Forwarding, workstations — pre-cargado con la telemetría
+# que un SOC real necesita: Sysmon con config modular, WEF, PowerShell
+# logging, osquery+Fleet, Zeek/Suricata.
+#
+# No es una técnica ni un comando — es ARQUITECTURA: qué fuente de
+# telemetría existe, qué aporta que las demás no, y por qué casi nunca
+# viene habilitada por defecto. Es el hueco que quedaba entre
+# event-ids.yaml (qué Event ID importa) y atomic-tests.yaml (qué comando lo
+# genera): falta la pregunta "¿por qué NO tengo este log, y qué tendría que
+# estar configurado para tenerlo?" — pregunta real de L1/L2, no teórica.
+#
+# No se levanta el lab (serían varias VMs de Windows Server + Domain
+# Controller, fuera de alcance de "un comando, sin npm, sin build"). Se
+# aprende el mapa que el lab ya resuelve en producción.
+#
+# VERIFICACIÓN: arquitectura confirmada contra el README del repositorio
+# (2026-10-12). Los campos de Sysmon/WEF ya mencionados en otras fichas
+# (ej. ProcessAccess de T1003.001 en atomic-tests.yaml) se referencian
+# cruzado para que la conexión sea explícita, no una lista aislada.
+version: 1.0
+reference:
+  title: 'Where each log comes from: telemetry architecture'
+  intro: |
+    So far you've looked at WHAT a log says (Event IDs) and WHAT command generates it
+    (Atomic Red Team). What's missing is the question an analyst asks when a
+    log that should be there isn't: **what source does it depend on, and why
+    isn't it enabled by default?**
+
+    A real environment doesn't have all possible telemetry turned on. Every
+    source costs something—volume, licenses, performance—and "we don't have
+    that log" is a valid operational answer, not a dead end.
+    Knowing what to ask to have enabled is part of the job.
+  further_reading:
+  - label: DetectionLab — repository (Chris Long, MIT)
+    url: https://github.com/clong/DetectionLab
+    note: |
+      A framework that automates a complete Windows domain pre-loaded
+      with this telemetry. The architecture is described here; the lab is not
+      spun up within this project.
+  sources:
+  - id: sysmon
+    name: Sysmon
+    question: What process telemetry/red/registro do I have BEYOND what Windows audits natively?
+    what_it_adds: |
+      Native Windows (4688, 4624...) audits broad security events.
+      Sysmon is more granular: Event ID 1 (process creation, with hash
+      always included, not optional like in 4688), ID 3 (network
+      connection), ID 10 (ProcessAccess — which process opened a handle to
+      another), ID 11 (file creation), ID 13 (registry
+      modification).
+    why_it_is_missing: |
+      It doesn't come installed on Windows — it's a separate Sysinternals/Microsoft tool that someone has to deploy and install
+      with a config (the XML file that decides what to filter, because
+      logging everything without a filter drowns the SIEM in volume). No environment
+      has it "by accident".
+    connects_to:
+    - ref: atomic-tests.yaml#T1003.001
+      why: |
+        The field that truly distinguishes a legitimate LSASS dump from a malicious one is Sysmon Event ID 10 (ProcessAccess) — and that card already clarified "not all environments enable it due to volume." Here is why: ID 10 is noisy if not filtered well, because reading memory from another process happens all the time for legitimate reasons (antivirus, debuggers).
+    - ref: event-ids.yaml#4688
+      why: |
+        4688 is the native equivalent of Sysmon Event ID 1 — same data, two different sources. If the environment has Sysmon, 4688 can be redundant; if it doesn't, 4688 (with cmdline enabled) is all you have.
+    trap: |
+      Having Sysmon installed doesn't mean you have the signal you're looking for: the XML config decides what gets logged. A Sysmon with Microsoft's default config filters almost nothing useful — the configs that matter (e.g., Olaf Hartong's or SwiftOnSecurity's) are community-curated, not factory defaults.
+  - id: wef
+    name: Windows Event Forwarding (WEF)
+    question: How do events from 500 endpoints reach a single place, without a third-party agent?
+    what_it_adds: |
+      A NATIVE Windows mechanism (without installing anything additional on the
+      endpoint) where each machine subscribes to a collector server
+      and forwards the events that match an XML filter. The collector
+      server is where the SIEM actually reads.
+    why_it_is_missing: |
+      Requires configuring subscriptions (which events to forward, to which collector) via GPO across the entire domain — administration work, not something that "already comes that way". Without WEF, each log lives only on the machine that generated it: if that machine turns off or the local log is cleared, it's lost. It's the difference between "does this host have the event?" and "does the SIEM have it?" — two different questions that an L1 analyst sometimes confuses.
+    connects_to:
+    - ref: event-ids.yaml
+      why: |
+        All the Event IDs in the reference assume that somehow they reach the SIEM. WEF (or a third-party agent, which does the same with another mechanism) is the "how" that each Event ID card doesn't need to explain, but without it, the Event ID never leaves the local machine.
+    trap: |
+      "I didn't find the event" has two very different causes: it didn't occur, or it did occur but never reached the SIEM (the WEF filter didn't include it, or the host wasn't subscribed). Confirm the absence of an event directly on the machine (if access is available) before concluding "it didn't happen".
+  - id: powershell-logging
+    name: PowerShell logging (ScriptBlock + Transcript)
+    question: Do I see the CODE that ran, or just that it "ran powershell.exe"?
+    what_it_adds: |
+      Module Logging and Script Block Logging write the actual content of the executed script or command — including dynamically generated code (e.g., something decoded from base64 and executed in memory, where 4688 would only see the `-enc` and the encoded string, not what that string actually does once decoded).
+    why_it_is_missing: |
+      Disabled by default in almost all Windows versions. Enabled via GPO ("Turn on PowerShell Script Block Logging"). The volume is high — PowerShell is constantly used for legitimate IT tasks — so many environments postpone it.
+    connects_to:
+    - ref: event-ids.yaml#4688
+      why: |
+        The already documented 4688 trap ("it does NOT include the command line by default") is a smaller problem than this: even with cmdline enabled, 4688 sees the command AS IT WAS TYPED, not the code that ends up executing after decoding or deobfuscating. Script Block Logging does see it.
+    trap: |
+      Seeing `-enc` followed by a base64 string is not inherently suspicious — it's a common and legitimate way to pass long scripts via the command line. Without Script Block Logging to automatically decode it, the only option is to decode the string by hand, which turns a 10-second triage into 10 minutes.
+  - id: osquery
+    name: osquery
+    question: |
+      What is the CURRENT state of the endpoint, not an event that happened in the past?
+    what_it_adds: |
+      SQL-like queries against the live state of the machine: running processes right now, open network connections right now, local users, scheduled tasks, installed browser extensions. It's not an event log — it's a snapshot at the moment the query is run.
+    why_it_is_missing: |
+      It is an AGENT that must be deployed and enrolled against a management server (Fleet is the one DetectionLab uses). Without the agent installed, there is nothing to query — the difference from Windows Event Log is that there the system logs on its own; here someone has to install something first.
+    connects_to:
+    - ref: atomic-tests.yaml#T1547.001
+      why: |
+        The Run key card explains that there is no native Event ID for "registry value modified" except Sysmon 13. An osquery query against the `startup_items` table would answer the same thing without depending on having had Sysmon running AT THE MOMENT the key was written — it's current state, not historical.
+    trap: |
+      osquery answers "what is there now", not "what happened". If persistence was already removed between the attacker putting it there and you investigating, an osquery query won't find it — for that you need the historical event (Sysmon, WEF), not the current state.
+  - id: network-sensors
+    name: Zeek / Suricata (network sensors)
+    question: What does the NETWORK see that the endpoint cannot hide about itself?
+    what_it_adds: |
+      Visibility from a vantage point different from the endpoint:
+      connection metadata (Zeek, enriched NetFlow style) and intrusion
+      signatures (Suricata) on the traffic passing through the wire or
+      switch, not on what the operating system decides to report.
+    why_it_is_missing: |
+      Requires a network capture point (SPAN port, TAP, or inline) — it's not something you "enable" on an endpoint, it's separate network infrastructure. Environments without a network team involved in security almost never have it.
+    connects_to:
+    - ref: event-ids.yaml
+      why: |
+        No endpoint Event ID sees network traffic directly (a C2 beacon is seen by the PROCESS making the call, not by the content of the connection). A network sensor would see that same beacon from the network side, even if the endpoint were compromised to the point of tampering with its own logs.
+    trap: |
+      If the adversary compromised the host, any log that host generates is, in theory, something the adversary could tamper with given enough access. A network sensor does not depend on the endpoint telling the truth — that's why it complements, rather than duplicates, endpoint telemetry. "I have an EDR" is not the same as "I have network visibility".

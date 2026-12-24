@@ -1,0 +1,181 @@
+# source-sha256: e013f74ee1bda0b4b5b6607cf9cc68316c03e83750b5fbe45f9e70584ed7423c
+# PowerShell para un analista SOC: triage en el endpoint + leer lo que el
+# atacante ofusca (2026-10-12)
+#
+# QUÉ ES ESTO Y POR QUÉ NO ES UN TERCER MOTOR DE QUERY
+# ───────────────────────────────────────────────────────
+# KQL y SPL son el mecanismo central del modo análisis: toda la
+# investigación del caso pasa por ahí, contra el dataset neutral del
+# escenario. PowerShell no juega ese rol para un analista SOC — se usa
+# para dos cosas distintas, ninguna de las cuales es "consultar el
+# dataset del caso":
+#
+#   (a) TRIAGE EN EL ENDPOINT: los mismos cmdlets nativos de Windows que
+#       responden la pregunta que ya cubrimos con Velociraptor y osquery
+#       ("¿qué hay en esta máquina AHORA?") — Get-Process, Get-WinEvent,
+#       Get-NetTCPConnection, Get-ItemProperty sobre el registro. No es
+#       contenido nuevo: es la sintaxis nativa de la misma pregunta.
+#
+#   (b) LEER LO QUE EL ATACANTE EJECUTÓ: PowerShell es el lenguaje
+#       preferido para ofuscar comandos (-enc con base64, -nop, -w hidden)
+#       — un analista necesita reconocer esos flags y poder decodificar
+#       a mano cuando el log no lo hizo por vos (telemetry-architecture.yaml
+#       ya explicó por qué Script Block Logging, que decodificaría solo,
+#       no siempre está habilitado).
+#
+# Por eso esto NO es un motor ejecutable nuevo — sería un salto de escala
+# real (sintaxis de cmdlets, pipeline de OBJETOS no de texto, semántica
+# propia) para un lenguaje que un analista SOC usa de forma secundaria,
+# no como herramienta principal de investigación. Es referencia + criterio,
+# mismo patrón que Atomic Red Team y Sysmon: sin instalar ni ejecutar nada,
+# aprendiendo a reconocer y decidir.
+#
+# VERIFICACIÓN: los cmdlets de triage son los mismos ya documentados en
+# forensic-triage.yaml (Velociraptor) y telemetry-architecture.yaml
+# (osquery) — se cita la sintaxis real de PowerShell para la misma
+# pregunta. El mecanismo de -enc (base64 sobre UTF-16LE, no UTF-8) se
+# verificó ejecutando la codificación real, no de memoria. El ejercicio
+# T0-9 usa un comando de EJEMPLO, ficticio a propósito: está en el Bloque 0,
+# que el alumno recorre antes de investigar SC-001, así que no puede citar
+# ningún evento ni línea de comandos real de ese caso (trampa #15;
+# training/test_block0_no_sc001.py lo verifica contra el motor). El base64
+# del ejemplo es UTF-16LE de "Start-BitsTransfer -Source http://...",
+# cortado a 28 caracteres: decodifica a "Start-Bits" + un carácter roto
+# (verificado ejecutando base64.b64decode(...).decode("utf-16-le")).
+version: 1.0
+reference:
+  title: 'PowerShell for SOC: Triage and Reading Obfuscated Commands'
+  intro: |
+    You already saw how Velociraptor and osquery answer "what is on the endpoint right now?" with their own query language. PowerShell answers the EXACT same question with native Windows cmdlets — you don't need to install anything, it's already on any Windows machine.
+
+    The other half: PowerShell is the language attackers use most to execute obfuscated code (that's why `-enc` appears so often in real logs). Recognizing suspicious flags and knowing how to decode manually is a triage skill, not a scripting skill.
+  further_reading:
+  - label: about_PowerShell (Microsoft Learn)
+    url: https://learn.microsoft.com/en-us/powershell/scripting/overview
+  triage_cmdlets:
+  - id: ps-get-process
+    cmdlet: Get-Process
+    question: What is running right now on this machine?
+    example: Get-Process | Where-Object { $_.Path -notlike 'C:\Windows\*' }
+    connects_to:
+      ref: forensic-triage.yaml#running-processes
+      why: |
+        Same purpose as Velociraptor's `Windows.System.Pslist` — a snapshot of running processes at the moment of the query. The difference is that `Get-Process` is already on any Windows; Velociraptor is a platform that you have to deploy.
+    trap: |
+      Without `-IncludeUserName` (which requires running as admin), `Get-Process` doesn't tell you WHAT ACCOUNT launched each process — an easy detail to assume comes for free when it doesn't.
+  - id: ps-get-winevent
+    cmdlet: Get-WinEvent
+    question: What does the Windows log say, without opening Event Viewer?
+    example: Get-WinEvent -FilterHashtable @{LogName='Security'; ID=4688} -MaxEvents 20
+    connects_to:
+      ref: event-ids.yaml
+      why: |
+        It's the cmdlet that already appears in the `how_to_enable.view` field of every Event ID in the Windows reference — not new, it's the same tool you were already citing, now explained in its own right.
+    trap: |
+      `Get-EventLog` (without "Win") is the OLD cmdlet, slower, and doesn't support the new "Applications and Services" logs where Sysmon lives. Microsoft marks it as legacy — if something takes forever to return results, it might be the wrong cmdlet, not a slow machine.
+  - id: ps-get-nettcpconnection
+    cmdlet: Get-NetTCPConnection
+    question: Who is this machine talking to right now?
+    example: Get-NetTCPConnection -State Established | Select-Object LocalPort, RemoteAddress, RemotePort
+    connects_to:
+      ref: forensic-triage.yaml#netstat-live
+      why: |
+        Same purpose as Velociraptor's `Windows.Network.Netstat` and the old `netstat.exe` — active TCP connections at the moment of the query. The advantage over `netstat.exe` is that it returns objects (you can filter and sort with a pipeline), not text to parse with regex.
+    trap: |
+      Same limit already explained in the Velociraptor card: it only sees connections ACTIVE right now. A beacon with a long sleep might be between pulses when the query runs.
+  - id: ps-get-itemproperty-run
+    cmdlet: Get-ItemProperty
+    question: What's in the registry Run key, without opening regedit?
+    example: Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    connects_to:
+      ref: forensic-triage.yaml#run-keys-live
+      why: |
+        Same purpose as Velociraptor's `Windows.Sys.StartupItems`, applied to a specific key instead of enumerating all of them. It's the cmdlet that would confirm in seconds if a suspicious Run key (T1547.001) is still active on a real machine.
+    trap: |
+      `Get-ItemProperty` over `HKCU` reads the registry of the user WHO EXECUTES powershell.exe, not necessarily the compromised user's registry. If you investigate using your own session, you're looking at your own Run key, not the incident user's — you need to load the correct user's hive or run remotely against that session.
+  obfuscation:
+    title: 'What the attacker does with PowerShell: -enc and suspicious flags'
+    body: |
+      Three flags that almost always appear together in malicious execution, and why each one:
+
+      - **`-nop`** (`-NoProfile`): does not load the user's PowerShell profile. A legitimate IT script normally doesn't need to bypass the profile; an attacker definitely wants to prevent anything in the profile from interfering or logging too much.
+      - **`-w hidden`** (`-WindowStyle Hidden`): does not open a visible window. No legitimate interactive use needs this — it's practically exclusive to automated execution that doesn't want the user to notice.
+      - **`-enc`** (`-EncodedCommand`): the command that follows is in **Base64**, and PowerShell decodes it internally before executing. Real legitimate use: passing a long script via command line without special characters breaking quoting. Malicious use: hiding the real command from a quick log read.
+
+      None of the three is proof of anything on its own — it's the COMBINATION of all three, plus context (who executed it, from what parent process) that matters. A real administrator automating a task might also use `-enc` to avoid quoting issues with special characters.
+    how_to_decode: |
+      The real mechanism: `-enc` encodes the text in **UTF-16LE**, not UTF-8 — the most common trap when decoding by hand is assuming UTF-8 and getting garbage or cut-off text.
+
+      ```powershell
+      # Decodificar a mano (sin ejecutar el resultado):
+      [System.Text.Encoding]::Unicode.GetString(
+        [System.Convert]::FromBase64String("<el texto despues de -enc>")
+      )
+      ```
+
+      `Unicode` in .NET means UTF-16LE — a confusing name, but the one you have to use. `UTF8.GetString` on this same thing gives an incorrect result.
+    verified_example: |
+      Example verified by running it (UTF-16LE, the format that `-enc` requires). How to generate the base64 of a command:
+
+      ```powershell
+      [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('Get-Process'))
+      ```
+
+      Result: `RwBlAHQALQBQAHIAbwBjAGUAcwBzAA==`. With that text, `powershell.exe -enc RwBlAHQALQBQAHIAbwBjAGUAcwBzAA==` executes `Get-Process`. And when decoding it with the snippet above (`Encoding.Unicode`), `Get-Process` comes out again.
+
+      Watch out for the reverse error: if you encode the same text as UTF-8 (what Linux `base64` does by default on a text file), the result is another base64 that `-enc` does NOT execute properly and that, when decoded with `Encoding.Unicode`, yields nonsense characters.
+    trap: |
+      Decoding base64 is not "solving" the incident — it's getting to another string that might be obfuscated again (another layer of base64, or compression, or a nested IEX). 3-4-layer obfuscation chains are common in real malware; decoding once and finding nothing legible doesn't mean there's nothing there.
+exercises:
+- id: T0-9
+  question: |
+    You are triaging an alert on WS-LOG-04 (a Logistics team endpoint). The event that triggered it has this command line, with mshta.exe as the parent process:
+
+        powershell.exe -nop -w hidden -enc UwB0AGEAcgB0AC0AQgBpAHQAcwBU
+
+    You try to decode the base64 and it gives you cut-off text that doesn't fully make sense. What do you conclude about the command line as a whole?
+  options:
+    kql:
+    - If the base64 doesn't decode to complete legible text, the command is not a real threat
+    - You should ignore the event until you get the fully decoded command
+    - The decoding error means the log is corrupted
+    - The three flags together (-nop -w hidden -enc) are already the strong signal, with or without being
+      able to read the full command — automated execution, windowless, with the command hidden
+    spl:
+    - If the base64 doesn't decode to complete legible text, the command is not a real threat
+    - You should ignore the event until you get the fully decoded command
+    - The decoding error means the log is corrupted
+    - The three flags together (-nop -w hidden -enc) are already the strong signal, with or without being
+      able to read the full command — automated execution, windowless, with the command hidden
+  answer: 3
+  summary: decision making with obfuscated evidence
+  teaches: |
+    What can you decide with a half-decoded obfuscated line:
+    that's the question in this exercise. The combination
+    `-nop -w hidden -enc` is, in itself, a strong
+    signal — BEFORE you manage to decode anything. No legitimate
+    interactive use needs all three things together: bypassing the profile,
+    hiding the window, AND encoding the command. An administrator running a
+    scheduled script might use one or two of these flags for operational
+    reasons; all three together are almost exclusively seen in execution that doesn't
+    want to be seen or read.
+
+    The decoding error itself doesn't invalidate anything: the text
+    in this example is deliberately truncated (it decodes to
+    "Start-Bits" and a broken character) — in a real incident, a command
+    might be cut off by the log length limit, or have more
+    layers of obfuscation behind it (another layer of base64, compression). Not
+    decoding cleanly is not the same as "there's nothing to see" — it's
+    incomplete information, and you still have the execution metadata:
+    who, when, from which parent process (mshta.exe, in
+    this case — a LOLBin launching hidden PowerShell is, again,
+    behavior rather than artifact). And even cut off, "Start-Bits"
+    already suggests `Start-BitsTransfer`, a download cmdlet: the
+    fragment guides the next question (was there an outbound connection?)
+    even if it doesn't answer it.
+
+    The other three options share the same mistake: they treat
+    decoding as a necessary condition to take action. In a real
+    SOC, many triage decisions are made with partial
+    information — waiting to have the complete picture is, very often,
+    waiting too long.
