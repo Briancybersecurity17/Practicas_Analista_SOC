@@ -1,0 +1,165 @@
+# source-sha256: bf033a6a4e94933c179b4fdd5df9f28d6272f599ac00578caab9c7bf2b84d42b
+# Drill de matriz de acción (SPEC §11.4, modo drill)
+#
+# 10 señales crudas con contexto de entorno. El alumno estima confidence y
+# precisión CON justificación, y recién después elige la acción.
+#
+# 🔒 Este archivo contiene las claves (`key:`). Lo lee el evaluador de drills,
+# no el orquestador. El alumno solo ve `signal` y `context`.
+#
+# Diseño: las señales van de obvias a ambiguas a propósito. Las últimas son
+# las que entrenan criterio — las primeras solo calibran.
+version: 1.0
+signals:
+- id: D-01
+  signal: |
+    Hash (the digital fingerprint of a file: if a single byte changes, the hash changes) of a payload (the malicious program itself) confirmed malicious by the EDR vendor (the security agent installed on each machine) and by 3 VirusTotal engines (a site that runs a file through dozens of antiviruses). Executed on 1 endpoint 4 minutes ago.
+  context: |
+    2,400 endpoints (PCs and servers with the agent installed). The hash does not appear on any other host.
+    First detection of this file in the environment.
+  key:
+    confidence: alta
+    precision: alta
+    action: BLOCK + HUNT
+    reasoning: |
+      A hash is the most specific indicator that exists: blocking it cannot catch anything benign. And the confirmation is multiple.
+    error_cost: |
+      Blocking a unique hash has almost zero cost. The real risk is NOT doing it: if there are more copies, they keep running.
+- id: D-02
+  signal: |
+    An IP from a CDN (a network of servers that serves thousands of websites from the same addresses; e.g., Cloudflare) appeared once in the proxy logs (the server through which the company's browsing passes), flagged by a threat intel feed (a list of IPs and domains reported as malicious by someone; this one is free) as "associated with malware".
+  context: |
+    The IP is 104.18.x.x (Cloudflare). A single appearance, from a browser, during working hours. The feed doesn't say which family or when it was observed.
+  key:
+    confidence: baja
+    precision: baja
+    action: MONITOR / ENRICH
+    reasoning: |
+      CDN IPs are shared by millions of legitimate sites. An appearance from a browser during working hours is normal traffic, and the feed provides nothing verifiable.
+    error_cost: |
+      Blocking a Cloudflare IP breaks hundreds of legitimate sites all at once. Strong control + weak evidence.
+    teaches: |
+      An indicator from a feed is not evidence. It's a starting point for enrichment.
+- id: D-03
+  signal: |
+    WINWORD.EXE (Word; it's the parent process, the one that launches) launched powershell.exe (the child process, the one being launched) with the -enc flag (PowerShell receives the command encoded in base64, text that is unreadable at a glance but can be decoded; e.g., "SGVsbG8=" is "Hello") and a base64 string. Finance host, user without admin privileges.
+  context: |
+    IT runs signed PowerShell scripts from \\fs01\scripts daily. None use -enc. Finance uses legitimate Excel macros (small programs inside an Office document; e.g., the one that builds a closing spreadsheet) for monthly closes.
+  key:
+    confidence: alta
+    precision: media
+    action: DETECT + HUNT
+    reasoning: |
+      Office launching encoded PowerShell has no known legitimate use case in this environment — the -enc flag is what separates it from IT scripts. But precision isn't perfect: a rule based solely on the parent-child pattern would catch inventory scripts.
+    error_cost: |
+      Blocking powershell.exe in Finance could break mail merge and monthly closes. Alert and hunt first.
+    teaches: |
+      The parent-child relationship alone is not enough. What gives confidence is INTENT in the command line.
+- id: D-04
+  signal: |
+    A host created a scheduled task (a command that Windows runs by itself, for example every time someone logs in; used for persistence: the attacker's program runs again after a reboot) that executes a DLL (a code library that another program loads and executes) from C:\Users\<user>\AppData\Roaming\, and 30 seconds later initiated periodic connections to an external IP on port 443 (encrypted web traffic: the traffic mixes with normal browsing).
+  context: |
+    The destination domain was registered 6 days ago. The host is a sales rep's laptop. There is no corporate software that installs tasks from AppData.
+  key:
+    confidence: alta
+    precision: alta
+    action: CONTAIN + ESCALATE
+    modifier: active_adversary
+    reasoning: |
+      Persistence + C2 (the server from which an attacker gives orders to the infected machine) + newly registered domain is a complete chain, not a loose indicator. There is an active adversary right now with an open command channel.
+    error_cost: |
+      Isolating a laptop costs a phone call to the user. Not isolating it costs lateral movement (the attacker jumping from one machine to others on the network).
+    teaches: |
+      When there is active C2, the action is not just blocking: you must contain and escalate, because the adversary may react. This is the criterion of pre-verification on the side of ongoing damage: with an adversary operating right now, you don't wait to verify further.
+- id: D-05
+  signal: |
+    A newly registered domain (4 days) appears in DNS logs (the service that translates a name, like example.com, into the IP you need to connect to). Zero subsequent connections: nobody resolved the name and then connected.
+  context: |
+    The query came from a single host, once. The domain is not on any threat intel feed (list of IPs and domains reported as malicious). It looks similar to the name of a real company vendor.
+  key:
+    confidence: media
+    precision: media
+    action: MONITOR / ENRICH
+    reasoning: |
+      A young domain is suspicious but not evidence. Without a subsequent connection, there is no activity to contain. It could be typosquatting (registering a domain almost identical to a real company's to deceive; e.g., vendor-payments.com versus vendorpayments.com) against the vendor — or the vendor launching a new domain.
+    error_cost: |
+      Blocking a real vendor's domain breaks a business relationship. Verify with the vendor first.
+    teaches: |
+      "Newly registered" is context data, not a verdict. Put it on a watchlist and enrich (look for more data: who registered it, since when, what else uses it).
+- id: D-06
+  signal: |
+    A production server established 340 outbound connections to the same destination in 6 hours, with intervals of ~60 seconds and jitter (interval variation — here it is almost zero). This pattern is called beaconing (periodic connections, like a heartbeat; malware uses it to ask its server for orders).
+  context: |
+    It is SRV-APP-02, the billing application server. The destination is a SaaS monitoring provider (a service used over the internet, without installing your own server; e.g., a web metrics dashboard). The infrastructure team installed an APM agent (a program that measures how an application performs and sends data to an external service) two weeks ago.
+  key:
+    confidence: baja
+    precision: media
+    action: MONITOR / ENRICH
+    reasoning: |
+      The pattern IS identical to C2 beaconing — and here is the trap. But there is a known and verifiable legitimate explanation: an APM agent does exactly this. Before taking action, confirm with infrastructure which process is originating the connections.
+    error_cost: |
+      Blocking the destination on a production server takes down billing monitoring. And if you make a mistake like that once, the next time you ask to block something they'll make you provide proof for two hours.
+    teaches: |
+      The beaconing pattern (periodic connections to the same destination, like malware waiting for orders) is necessary but not sufficient. Always ask what process originates it and if there's a known explanation.
+- id: D-07
+  signal: |
+    A port scan (testing which ports a machine accepts one by one, like knocking on doors to see which ones open) from an internal host to 260 destinations in the 10.20.3.x range, in 30 minutes.
+  context: |
+    The origin is SRV-APP-02. Today is Tuesday. You don't have access to the authorized scan schedule right now.
+  key:
+    confidence: baja
+    precision: media
+    action: MONITOR / ENRICH
+    reasoning: |
+      The scan is real, what's missing is knowing if it's authorized. The correct action is to VERIFY, not decide blindly. A corporate vulnerability scanner produces this exact signal.
+    error_cost: |
+      Containing the corporate vulnerability scanner leaves you without vulnerability management and earns you an awkward conversation.
+    teaches: |
+      When you lack verifiable data (the scan schedule), the action is to get it — not guess. "I don't know yet" is a valid L2 response if it comes with the plan to find out. It's the prior verification criterion: with no active damage, you verify first.
+- id: D-08
+  signal: |
+    Service account (an account used by a program and not a person; e.g., the one that syncs inventory) svc_erp initiated an interactive login (someone sitting in front of the machine or connected via remote desktop, not a background program) on a Purchasing workstation at 16:12.
+  context: |
+    svc_erp normally only does type 5 logons (which Windows logs when a service starts up, with no one in front) on servers, at 02:30. It has never logged in on a workstation before. The account has read access to all shared resources.
+  key:
+    confidence: alta
+    precision: alta
+    action: CONTAIN + ESCALATE
+    modifier: beyond_authority
+    reasoning: |
+      A service account doing something it never did, in a place it's never been, at a time that isn't its own. The most common benign explanation is an admin using it as a quick workaround: that's why the first step is to verify — I ask the account owner (prior verification criterion). Only without a response do the three anomalies together sustain the decision.
+    error_cost: |
+      Disabling svc_erp breaks inventory synchronization — which is why it's CONTAIN + ESCALATE and not BLOCK: the decision to break that integration belongs to IR (Incident Response team), not an L2 (Tier 2 analyst: investigates and decides within their authority).
+    teaches: |
+      Escalation isn't just about severity: it's also because the correct containment exceeds your authority (authority criterion).
+- id: D-09
+  signal: |
+    A user received 47 MFA prompts (prompts asking to approve or reject a login, besides the password; e.g., approving a notification on the phone) in 20 minutes. They approved the last one.
+  context: |
+    The user is on vacation according to HR. The attempts come from an IP in another country. The account has access to the corporate VPN (encrypted connection to access the company network from outside).
+  key:
+    confidence: alta
+    precision: alta
+    action: CONTAIN + ESCALATE
+    modifier: credentials_compromised
+    reasoning: |
+      Successful MFA fatigue (the attacker, with the stolen password, floods prompts until the user approves one out of fatigue). "Approved the last one" is the difference between a failed attempt and a confirmed compromise: the adversary already has a valid session.
+    error_cost: |
+      Revoking sessions (closing already open logins) for a user on vacation costs nobody anything. Not doing it costs the company the VPN.
+    teaches: |
+      The volume of attempts is the signal; the approval is the compromise. Distinguish between "attempted" and "succeeded".
+- id: D-10
+  signal: |
+    An executable signed by Microsoft, certutil.exe (Windows tool to manage certificates that can also download files from the internet), downloaded a file from an external URL.
+  context: |
+    The host belongs to IT. The user is t.admin. The URL is a GitHub repository of a known administration tool. certutil is not normally used for downloads in this environment.
+  key:
+    confidence: media-alta
+    precision: media
+    action: DETECT + HUNT
+    reasoning: |
+      certutil as a download tool is a classic LOLBin (legitimate Windows program that an attacker can use for their purposes; e.g., certutil to download files), technique T1105 (Ingress Tool Transfer: downloading a tool to a machine; as the MITRE ATT&CK catalog calls it), but the context points to an admin using a legitimate tool in an unorthodox way. Medium confidence: behavior is suspicious, context mitigates it.
+    error_cost: |
+      Blocking certutil.exe breaks certificate management for the entire domain. It's a system binary with legitimate uses.
+    teaches: |
+      Valid signature ≠ legitimate use, but admin context + known destination ≠ incident. Alert, verify with the person, and if it's legitimate, turn it into a documented exception.

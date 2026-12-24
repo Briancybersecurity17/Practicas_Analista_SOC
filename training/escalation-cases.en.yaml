@@ -1,0 +1,143 @@
+# source-sha256: 507118a946201be62a5d6841747e0d224b7604526f9d1eed5f0ba1cc72ac8716
+# Casos de decisión de escalado (SPEC §12.4, parte A)
+#
+# 🔒 Contiene las claves. Lo lee el evaluador, no el orquestador.
+#
+# Diseño: 5 de 11 NO escalan. Entrenar el "no" importa tanto como el "sí" —
+# escalar de más quema al equipo de IR, y al tercer falso escalado dejan de
+# atenderte rápido. Eso te cuesta el escalado que sí importaba.
+version: 1.0
+cases:
+- id: E-01
+  case: |
+    An Office macro (a small program inside a document; e.g., the one that builds a spreadsheet) executed a DLL (a code library that another program loads and executes) on a Finance laptop. The user is not an admin. You isolated the host (cut it off the network), disabled the account, and removed the Run key (a Windows registry key that starts a program every time someone logs in: this is persistence). You verified that no other host contacted the C2 (the server from which the attacker gives orders to the infected machine) or has the hash (the digital fingerprint of the file). No other account logged into that machine.
+  key:
+    escalate: false
+    triggers: []
+    reasoning: |
+      A host, contained, with no compromised credentials, verified scope. You are the case owner — that is exactly what is expected of an L2 (Tier 2 analyst: investigates thoroughly and decides on containment within their authority).
+    teaches: |
+      The important thing here is that you VERIFIED the scope before deciding. Without that verification, "a single host" is an assumption, not a fact.
+- id: E-02
+  case: |
+    Same case as E-01 (Office macro that executed a DLL on a Finance laptop, non-admin user, isolated host), but when grouping by account on the compromised host, svc_backup appears with a process: rundll32 (a Windows program that runs functions stored in a DLL) launched encoded PowerShell (the command is in base64, unreadable at a glance) with that account. svc_backup is a service account (used by a program, not a person) for the nightly backups of all organization servers: it has read access to all of them, and if disabled, those backups stop running.
+  key:
+    escalate: true
+    triggers:
+    - privileged_credentials
+    - beyond_authority
+    reasoning: |
+      A compromised service account is no longer a single-host incident: that account touches everything it touches. And disabling it breaks the backups, which is not an L2 decision (authority criteria).
+    teaches: |
+      The difference from E-01 is a single event. That event changes the potential scope from an endpoint to the entire organization.
+- id: E-03
+  case: |
+    The EDR (the security agent installed on each machine) flagged an alert as "Critical": Mimikatz detection (a public tool that extracts credentials from Windows memory; pentesters also use it) by signature (the EDR recognized the file by comparing it to a list of known malicious programs). You investigated: it is the internal pentesting team's machine (people who attack the company on purpose and with permission, to find flaws before a real attacker), with an authorized test window approved by the CISO (the organization's chief information security officer) for this week.
+  key:
+    escalate: false
+    triggers: []
+    reasoning: |
+      Authorized and verified activity. The severity assigned by the tool is a suggestion, not a verdict.
+    teaches: |
+      You escalate based on what you FOUND, not how the alert was labeled. Escalating this costs you credibility with IR (the incident response team, whom you escalate to when a case exceeds your capability).
+- id: E-04
+  case: |
+    You received 340 identical alerts for "PowerShell with suspicious parameters" in 2 hours, all from the same IT inventory script that runs daily from \\fs01\scripts.
+  key:
+    escalate: false
+    triggers: []
+    reasoning: |
+      Volume is not severity. It is a poorly tuned rule generating noise, not an incident.
+    teaches: |
+      This is resolved with detection engineering (writing and tuning detection rules): an allowlist (an exception list: known, legitimate things that the rule lets pass) for the signed script. Escalating detection noise to IR is passing your tuning problem on to them (adjusting a rule to stop alerting on legitimate activity; e.g., excluding an inventory script).
+- id: E-05
+  case: |
+    An HR host has persistence (the attacker's program runs again on its own after a reboot) via a scheduled task (a command that Windows runs by itself; e.g., every hour) and active beaconing (periodic connections, like a heartbeat, to the attacker's server). It is a standard workstation, the user is not an admin. You can isolate it yourself. Last adversary event: 3 minutes ago.
+  key:
+    escalate: true
+    triggers:
+    - active_adversary
+    reasoning: |
+      The adversary is inside RIGHT NOW. Even if you can contain the host, someone watching in real time can react: switch channels, speed up, or move before you finish.
+    teaches: |
+      "I can contain it myself" doesn't settle the question when there is a human operator on the other side. Adversary speed is a criterion: with an adversary operating right now, you don't wait to verify further (prior verification criterion).
+- id: E-06
+  case: |
+    A billing application server has a webshell (a minimal program that an attacker leaves on a web server to run commands from the browser) in the public directory (the folder the server publishes to the internet). Confirmed: commands were executed through it.
+    It's production, used by 400 people.
+  key:
+    escalate: true
+    triggers:
+    - persistence_critical_asset
+    - beyond_authority
+    reasoning: |
+      Taking a billing server offline is a business decision. And persistence on a critical asset requires coordinating downtime.
+    teaches: |
+      Here you don't escalate because you don't know what to do — you know perfectly well that it needs to be taken down. You escalate because the decision is not yours (authority criteria).
+- id: E-07
+  case: |
+    You detected a 4 GB transfer from a file server to a personal cloud storage service, off-hours, by a regular employee account who resigned last week and is still active.
+  key:
+    escalate: true
+    triggers:
+    - exfiltration
+    reasoning: |
+      Probable exfiltration with insider context (volume, personal destination, off-hours, account of someone who already left). It can trigger legal and notification obligations, and likely involves Legal and HR. The account is neither privileged nor a service account: the fact that it is still active is a finding to request its deactivation, not a second trigger.
+    teaches: |
+      Confirmed or probable exfiltration escalates even if the volume seems small. The threshold is not technical: it is legal. Which obligations apply depends on the jurisdiction and the type of data (for example, customer personal data); you do not decide that, Legal and the data protection officer evaluate it.
+- id: E-08
+  case: |
+    You found a malware family you've never seen before. The host is isolated, there is no lateral movement, no compromised credentials. You don't understand what the binary does.
+  key:
+    escalate: false
+    triggers: []
+    reasoning: |
+      Focused and concise. Not knowing the family is a knowledge gap, not an escalation criterion.
+    teaches: |
+      Investigate, ask, send the hash for analysis. If personal unfamiliarity justified escalation, you would never learn — plus, IR doesn't know every family either.
+- id: E-09
+  case: |
+    Three workstations from three different departments executed the same binary
+    in 20 minutes. IT confirms they didn't deploy it and aren't familiar with it, and the
+    EDR sandbox analysis flags it as malicious. You haven't found
+    the entry vector yet.
+  key:
+    escalate: true
+    triggers:
+    - multiple_hosts
+    reasoning: |
+      Three simultaneous hosts is no longer a case, it's an incident — and not knowing the entry vector means it could still be coming in.
+    teaches: |
+      You don't need to understand everything to escalate. "Three hosts and I don't know how it got in" is sufficient and urgent information: the bare minimum IR needs is how many hosts, what binary, and since when. They investigate the vector together. That said: before escalating for multiple hosts, rule out legitimate activity. Three computers with the same binary could be an IT deployment; here, IT denies it and the sandbox flags it, which is why the threshold of confirmed hosts is met.
+- id: E-10
+  case: |
+    An endpoint (a PC or server) shows ongoing file encryption:
+    200 files with a new extension in 90 seconds, and a process
+    deleting shadow copies (automatic copies that Windows keeps to
+    restore files; deleting them prevents recovery without an external
+    backup).
+  key:
+    escalate: true
+    triggers:
+    - ransomware
+    - active_adversary
+    reasoning: |
+      Active ransomware (malware that encrypts a victim's files and demands a ransom to return them). The containment window is measured in minutes and the response exceeds a single analyst.
+    teaches: |
+      You escalate AND contain in parallel, not sequentially. There is no time to wait for a response here: isolate the host while notifying. This is the pre-verification rule: with damage in progress you don't verify first, you contain and escalate in parallel.
+- id: E-11
+  case: |
+    A Support user reported that their PC downloaded an executable file
+    (a program, `.exe`) from a link sent via the company's internal
+    chat. The antivirus didn't flag anything, the file is no longer in
+    the downloads folder, and the user says they opened it "to see what
+    it was." Afterward, the machine ran slow for a bit. IT installed a
+    new remote access tool on that computer yesterday, and the user doesn't
+    remember what time the download happened.
+  key:
+    escalate: false
+    triggers: []
+    reasoning: |
+      The data is mixed and nothing is confirmed: a download via an internal channel, clean antivirus, file already deleted, a vague symptom (slowness) that is also explained by the tool IT installed yesterday, and an unconfirmable timestamp. This lacks evidence of an incident or ongoing damage: escalating now would hand IR a suspicion with nothing to pursue. First, identify what that file was (hash: the file signature, and who launched the process) and ask IT if their tool explains the slowness; only then do you make a decision.
+    teaches: |
+      A "no" must also be justified with data: it lacks the evidence that turns a suspicion into an incident. Naming what is missing and how to get it is the answer; escalating doubt passes your work to IR and burns your credibility for the next real case.

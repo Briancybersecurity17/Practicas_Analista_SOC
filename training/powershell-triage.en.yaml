@@ -148,7 +148,7 @@ exercises:
     - The three flags together (-nop -w hidden -enc) are already the strong signal, with or without being
       able to read the full command — automated execution, windowless, with the command hidden
   answer: 3
-  summary: decision making with obfuscated evidence
+  summary: acting on obfuscated evidence
   teaches: |
     What can you decide with a half-decoded obfuscated line:
     that's the question in this exercise. The combination

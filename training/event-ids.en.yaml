@@ -677,7 +677,7 @@ exercises:
     - 'You need to investigate: there is no routine legitimate case for manually deleting the log, and
       local telemetry prior to that time was lost'
   answer: 3
-  summary: 'log deletion: two interpretations'
+  summary: 'log deletion: two readings'
   teaches: |
     A log deletion event allows for two opposite interpretations — this
     exercise trains which one applies. **Deleting logs is a signal, not a

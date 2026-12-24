@@ -1,0 +1,133 @@
+# source-sha256: 95aead51d27c0d94a8a082d8d8d9e4227cdce439980e17773904f9729256fdea
+# Ejercicio de detección de SC-004 — 🔒 lo lee el evaluador, no el orquestador.
+#
+# `target`/`evaluation.must_detect` nombran eventos de la cadena: SELLADO.
+# `reference_rule`/`durability`/`evasion`/`hardening_lesson` los entrega
+# api_rule_reference a pedido (solución bajo pedido, mismo precedente que
+# SC-001/SC-003) — por eso no nombran evt-ids ni campos de la clave.
+#
+# Números de la lección MEDIDOS con engine/sigma/measure.py (KQL y SPL dan
+# lo mismo), no asumidos: engine/sigma/test_reference_rules.py los fija.
+id: DET-SC-004
+scenario: SC-004
+title: Mailbox rule that hides email
+task: |
+  You have already investigated this case. Write a Sigma rule that would have detected what the attacker configured in the mailbox, without generating alerts for what people configure in theirs every day.
+
+  Your rule is tested twice:
+    · against the case dataset         → true positives (TP)
+    · against 7 days of normal activity  → false positives (FP)
+
+  A rule with too many FPs is not deployed: nobody looks at it by the third day.
+  You choose `logsource.category` based on the source where you saw the
+  activity (if you choose one that doesn't exist in this lab, the error lists the
+  available ones).
+target:
+  chain_event: evt-0017
+  technique: T1564.008
+hints:
+- level: 1
+  text: |
+    Open the mailbox audit events left by the attacker in your investigation. What was the operation, and in which field is what they configured? Watch out for the format: it can be a list of values, not a simple text.
+- level: 2
+  text: |
+    Measure the broadest condition first (just the operation) and look at the FPs: people configure their mailboxes every day. What distinguishes the attacker is the EFFECT they are looking for on what the mailbox owner sees.
+    Which configuration values express that effect?
+- level: 3
+  text: |
+    The intent consists of two halves joined with `and`: one about the main effect and another about an additional action that reinforces it. The values
+    are written as they appear in YOUR data (including language): compare with the
+    actual event before copying a public rule.
+reference_rule: |
+  title: Mailbox rule that moves email to an unmonitored folder and marks it
+  id: 4af32369-df09-5a2f-81be-841454609903
+  status: experimental
+  description: |
+    A mailbox rule (OWA/PowerShell: New-InboxRule/Set-InboxRule;
+    Desktop Outlook: UpdateInboxRules) that sends email to a folder
+    that nobody watches (Archive, RSS, Conversation History) and also
+    triggers a boolean action (mark as read / stop rules). This is the
+    way an attacker with access to the mailbox hides the replies of the
+    person they are scamming.
+  references:
+    - https://www.microsoft.com/en-us/security/blog/2022/07/12/from-cookie-theft-to-bec-attackers-use-aitm-phishing-sites-as-entry-point-to-further-financial-fraud/
+    - https://attack.mitre.org/techniques/T1564/008/
+  tags:
+    - attack.defense-evasion
+    - attack.t1564.008
+  logsource:
+    category: mailbox_audit
+    product: m365
+    service: exchange
+  detection:
+    rule_change:
+      Operation:
+        - New-InboxRule
+        - Set-InboxRule
+        - UpdateInboxRules
+    hidden_folder:
+      Parameters:
+        - Archivo
+        - Archive
+        - RSS Feeds
+        - Fuentes RSS
+        - Suscripciones RSS
+        - Historial de conversaciones
+        - Conversation History
+    flag:
+      Parameters: 'True'
+    condition: rule_change and hidden_folder and flag
+  falsepositives:
+    - A person who archives and purposely marks a sender as read (vendor newsletter)
+  level: medium
+evaluation:
+  must_detect:
+  - evt-0017
+  - evt-0034
+  durability:
+    fragile_patterns:
+    - pattern: The name of the rule
+      why: The attacker gives it whatever name they want ("." or "Invoice"); changing it is free.
+    - pattern: The vendor domain in the condition
+      why: It changes with every fraud victim; the attacker expands it on the fly.
+    - pattern: The "Archive" folder written in English
+      why: Folder names are localized — in a Spanish mailbox the folder is "Archivo". The same rule in
+        English yields 0 hits here.
+    - pattern: The IP from which the rule was created
+      why: The attacker connects from whatever infrastructure they want; the IP dies within hours.
+    durable_patterns:
+    - pattern: Move to an unmonitored folder + an action that hides it (mark as read / delete)
+      why: This is what the rule has to DO to be useful to the attacker. Without hiding the reply, the
+        fraud gets discovered.
+    - pattern: The three ways to create the rule (New-InboxRule, Set-InboxRule, UpdateInboxRules)
+      why: From OWA/PowerShell and from Desktop Outlook they leave different operations; looking at just
+        one lets the other slip by.
+    - pattern: Correlate with the session that created it (SessionId from a risky login)
+      why: The context (IPs /country/UA foreign to the person) cannot be chosen by the attacker after
+        stealing the cookie.
+  evasion:
+  - technique: Use a new folder with an innocent name ("Vendors 2025") instead of Archive/RSS
+    defeats: hidden_folder
+    note: The rule stops seeing the folder. That is why durable detection is the COMBINATION with the
+      risky session, not just the folder alone.
+  - technique: Delete the messages (DeleteMessage) instead of moving them
+    defeats: hidden_folder
+    survives: flag — the boolean action is still there
+    note: Hardening it by adding the delete action is the natural next step.
+  - technique: Create the rule via Graph/EWS with another client
+    defeats: nothing — the audit logs the operation anyway
+    survives: rule_change
+  - technique: Don't create any rule and manually delete every reply
+    defeats: rule_change
+    note: What you get there are SoftDelete/MoveToDeletedItems from the stolen session — another rule,
+      another source.
+hardening_lesson: |
+  The INTENT is not "someone created a mailbox rule": it is "someone made a person's replies disappear before the mailbox owner could see them". Measured against the case noise + 7 days of corpus:
+
+  · "Any new or modified rule" (Operation in all three forms): detects, but generates 13 FPs — people organize their mailboxes all the time. Undeployable.
+  · "External forwarding" (Parameters contains '@'): the most well-known BEC indicator, and here it yields 0 TPs. The attacker didn't forward anything: they hid it. The only thing it finds is the approved forwarding to the accounting firm and internal rules.
+  · "Archive folder": 0 TPs. The mailbox is in Spanish; the folder is named
+    "Archivo". Copying an English rule without looking at the actual data fails silently.
+  · "Archivo folder" alone: detects, but also catches anyone who archives paid invoices without marking them as read.
+
+  The reference combines the two halves of "hiding": moving to a folder nobody watches AND a boolean action. Honest limit: Parameters{}.Value brings the VALUES without the parameter name, so 'True' could be MarkAsRead or StopProcessingRules. In real Sentinel, Parameters is a JSON with Name/Value and it's better to query MarkAsRead:True by name. And in a real tenant, legitimate "archive + mark as read" rules DO exist: 0 FPs here doesn't prove the rule is perfect, it proves this corpus doesn't have that case. The production version is cross-referenced with the session that created the rule (risky login, IP/ASN foreign to the person).

@@ -1,0 +1,152 @@
+# source-sha256: caf912ce18e5aada9f20f545258f56d5b187f592173739ff8c887a18d771f945
+# Ejercicio de detección de SC-006 — 🔒 lo lee el evaluador, no el orquestador.
+#
+# `target`/`evaluation.must_detect` nombran eventos de la cadena: SELLADO.
+# `reference_rule`/`durability`/`evasion`/`hardening_lesson` los entrega
+# api_rule_reference a pedido (solución bajo pedido) — por eso no nombran
+# evt-ids ni campos de la clave.
+#
+# Números de la lección MEDIDOS con engine/sigma/measure.py (KQL y SPL dan
+# lo mismo), no asumidos: engine/sigma/test_reference_rules.py los fija.
+id: DET-SC-006
+scenario: SC-006
+title: Burst of internal connections from the mail gateway
+task: |
+  You have already investigated this case. Write a Sigma rule that would have detected the anomalous network activity you identified, without alerting on legitimate internal fleet traffic (synchronizations, scripts, remote administration).
+
+  Your rule is tested in two ways:
+    · against the case dataset         → true positives (TPs)
+    · against 7 days of normal activity  → false positives (FPs)
+
+  A rule with too many FPs won't be deployed: nobody looks at it by the third day.
+  You choose the `logsource.category` based on the source where you saw the activity (if you choose one that doesn't exist in this lab, the error will list the available ones).
+target:
+  chain_event: evt-0200
+  technique: T1046
+  vector: T1190
+hints:
+- level: 1
+  text: |
+    Ask yourself first FROM WHERE this traffic should not originate. Compare that origin against the 7 days of normal activity: an origin that never does this in the healthy corpus is a much better anchor than any port.
+- level: 2
+  text: |
+    If you list the "bad" things (administration ports, internal destinations), you're going to drag down the entire fleet: that is also normal on other machines. Change the question: what is normal for THAT origin, based on the role it fulfills?
+- level: 3
+  text: |
+    Two questions, one condition for each: from where should this traffic not originate? towards which services SHOULD it talk (its role)? Think about how to combine them to alert on what falls outside that role, and what happens the day a new service is added to that machine.
+reference_rule: |
+  title: Out-of-role internal traffic from the mail gateway
+  id: 9e1f6a44-4b2e-4d28-b1f5-2e8b60c4d918
+  status: experimental
+  description: |
+    Outbound connection to an internal network destination (here, 10.x) from
+    the mail gateway on a port that does not belong to its role. Role
+    ports denied by the rule: mail (25, 465, 587, and 2525 for SMTP; 993 IMAPS;
+    995 POP3S), DNS (53), web (80, 443), and directory (389 LDAP, 636 LDAPS).
+    The intersection is the source anchor plus the role port filter: offensive ports
+    are not listed — the list of "malicious ports" is chosen by the attacker — but
+    everything that actually belongs to the appliance is denied.
+  references:
+    - https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    - https://www.cve.org/CVERecord?id=CVE-2026-134624
+    - https://attack.mitre.org/techniques/T1046/
+  tags:
+    - attack.discovery
+    - attack.t1046
+    - attack.initial-access
+  logsource:
+    category: network_connection
+    product: windows
+  detection:
+    selection:
+      host: mail-gw01
+      DestinationIp|startswith: '10.'
+    filter_mail_ports:
+      DestinationPort: [25, 465, 587, 993, 995, 53, 80, 443, 389, 636, 2525]
+    condition: selection and not filter_mail_ports
+  falsepositives:
+    - A new appliance integration talking to an internal service over a port outside the role list (validate with the service owner before silencing)
+  level: high
+evaluation:
+  must_detect:
+  - evt-0200
+  - evt-0245
+  durability:
+    fragile_patterns:
+    - pattern: The list of "offensive" ports (22, 3389, 1433, 445…)
+      why: 'It is chosen by the attacker: tomorrow they scan from another binary against other ports and
+        the list falls short. Furthermore, those ports already appear in legitimate administration (SSH,
+        WinRM, RDP), so the list incurs FPs while failing to cover variants.'
+    - pattern: The window or burst threshold (X connections in N minutes)
+      why: 'It is a detector parameter, not a data fact: by lowering the rate (slow scan, one host per
+        minute) the window won''t trigger, and a legitimate sync peak might cross it. Neither direction
+        is stable.'
+    - pattern: The scanner's binary or command line (nmap -sT -Pn…)
+      why: 'It is replaced by any other scanner or by manually opened connections from a script: the process
+        name does not survive the tool change, which is free for the attacker.'
+    - pattern: The specific destination IP or range
+      why: 'Targets change per campaign and per network: each round sweeps different hosts. A rule tied
+        to 10.10.0.0/16 dies on the first segment the attacker doesn''t touch.'
+    durable_patterns:
+    - pattern: The source anchor by ROLE — the mail gateway as the sole emitter
+      why: 'It''s the relationship the attacker cannot break without stopping the use of the appliance:
+        if they move to another host, it ceases to be the SSRF against the product and the detection is
+        rebuilt using the inventory list of gateways. The compromised host cannot "rename" it.'
+    - pattern: The NEGATIVE filter of role ports (mail, DNS, web, and directory)
+      why: 'What changes little is the service role, not the attacker''s ports: denying what actually
+        belongs to the appliance keeps the filter growing very few times a year and survives any scanning
+        variant using arbitrary ports.'
+    - pattern: Dispersion from a single origin (many destinations/ports, few bytes)
+      why: 'It is the aggregated pattern that the source describes as hard to hide without stopping scanning:
+        a real client talks on its role ports with long sessions; the scanner opens and closes with minimal
+        bytes. Correlation by origin is what doesn''t fragment.'
+    - pattern: The emitting process (the mail daemon vs a shell or scanner)
+      why: 'Who makes the connection is determined by the service role: the relay does not generate interactive
+        shells or scanning binaries. Changing the binary forces spinning up another execution context
+        in the box, which is exactly what leaves the most traces.'
+  evasion:
+  - technique: Scanning only ports from the role filter (probing 25/465/587 on each host)
+    defeats: filter_mail_ports — the list of role ports that the rule denies
+    note: 'The filter providing robustness is also the loophole: against internal destinations on mail
+      ports, the reference does not alert. That is why the rule is the DURABLE anchor, not the complete
+      solution: the dispersion of real ports (many different ones, not just 25) remains the pattern the
+      analyst must look at in the aggregate by origin.'
+  - technique: Slow scan — one host or one port per minute
+    defeats: the window/burst threshold — the fragile temporal pattern
+    note: 'The reference uses no time: only who talks to where and with what role ports. Slowing down
+      changes neither the origin nor the absence of role ports; one would still need to look at the window
+      for grouping, which is analysis, not a rule.'
+  - technique: Moving the scan to another host (not exiting through the gateway)
+    defeats: the mail-gw01 host anchor — the fragile pattern of "the exact host"
+    note: 'The rule dies if the attacker stops using the appliance, but then they stop exploiting the
+      product''s SSRF: remediation is the list of gateways/generations from inventory, not a host wildcard.'
+  - technique: Write a custom scanner without nmap (same network signature)
+    defeats: none — the reference rule doesn't look at binaries or commands, only network
+    note: 'Changing tools doesn''t alter what the rule selects: source role, internal destination, port
+      out of role. The fragile "binary" pattern is covered precisely by not being in the selection.'
+hardening_lesson: |
+  The INTENTION is not "there were internal connections" nor "a weird port": it is "a box whose role is to speak mail, DNS, web, and directory with its peers connected to dozens of internal hosts on ports that are not its own, in a burst." Measured against the case noise + 7 days of benign corpus (KQL and SPL measure the same thing):
+
+  · "DestinationIp starts with '10.'" (any internal destination): 48 TPs and
+    238 FPs — normal fleet internal traffic (syncs, scripts,
+    administration) also lives in 10.x. Undeployable: 238 FPs.
+  · "DestinationPort in [22, 3389, 5985]" (the "suspicious" port): 12 TPs and
+    76 FPs — fleet administration via SSH/WinRM uses exactly those
+    ports all day long. Undeployable: 76 FPs.
+  · "Internals + list of sensitive ports" (the catalog combination):
+    30 TPs and 214 FPs — the intersection of "everything internal" with "everything
+    administrable" is the most common legitimate traffic on the network.
+    Undeployable: 214 FPs.
+
+  The reference rule crosses the two halves of the intention: WHERE that traffic
+  shouldn't go out (the gateway anchor, which doesn't appear in the benign corpus)
+  over WHAT ports actually belong to it (the role negative filter):
+  46 TPs / 0 FPs, deployable across both stacks. 0 FPs doesn't prove the rule
+  is perfect: it proves this corpus doesn't have the gateway talking
+  internally outside its role. Honest limit: the role filter is an
+  organization default — if the appliance talks to a new internal service
+  tomorrow, you have to add it manually; and against a scan confined to
+  role ports the reference rule stays silent (port dispersion, looked at
+  in the aggregate by source, is what complements it). Bottom line: the product's
+  CVE is in the KEV catalog with remediation due 2026-11-26 — overdue:
+  patching the appliance is urgent with or without a rule deployed.

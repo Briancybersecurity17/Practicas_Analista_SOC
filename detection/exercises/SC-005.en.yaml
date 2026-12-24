@@ -1,0 +1,135 @@
+# source-sha256: 2e365deb597772550d86fe32ed52791c75def3c1c9c1b75e75f4af9c2b16a458
+# Ejercicio de detección de SC-005 — 🔒 lo lee el evaluador, no el orquestador.
+#
+# `target`/`evaluation.must_detect` nombran eventos de la cadena: SELLADO.
+# `reference_rule`/`durability`/`evasion`/`hardening_lesson` los entrega
+# api_rule_reference a pedido (solución bajo pedido, mismo precedente que
+# SC-001/SC-003) — por eso no nombran evt-ids ni campos de la clave.
+#
+# Números de la lección MEDIDOS con engine/sigma/measure.py (KQL y SPL dan
+# lo mismo), no asumidos: engine/sigma/test_reference_rules.py los fija.
+id: DET-SC-005
+scenario: SC-005
+title: Persistence in Run written from a temp folder
+task: |
+  You have already investigated this case. Write a Sigma rule that would have detected the change the attacker made on the machine, without alerting on the equivalent legitimate changes that the fleet makes every day.
+
+  Your rule is measured twice:
+    · against the case dataset         → true positives (TP)
+    · against 7 days of normal activity  → false positives (FP)
+
+  A rule with too many FPs is not deployed: nobody looks at it by the third day.
+  You choose the `logsource.category`, depending on the source where you saw the activity (if you choose one that does not exist in this lab, the error will list the available ones).
+target:
+  chain_event: evt-0035
+  technique: T1547.001
+hints:
+- level: 1
+  text: |
+    Describe in your own words the change the attacker made: what was modified, what process modified it, and where that process runs from. These are three distinct pieces of data and each can be a condition.
+- level: 2
+  text: |
+    Measure with a single condition, that of the modified object, and look at the FPs: it is what the fleet legitimately does every day. What is different about the process that did it in your case compared to the legitimate ones?
+    Look at the location of its file.
+- level: 3
+  text: |
+    The intention is the intersection of two halves: WHAT is modified and WHO modifies it. Be careful with how much the "who" half covers: a location chosen by the attacker is something that changes for free the next time. Think about how broad or narrow it is wise to write it.
+reference_rule: |
+  title: Persistence in Run written by a temp binary
+  id: 7c1f6a44-9b3e-4d28-a1f5-2e8b60c4d917
+  status: experimental
+  description: |
+    HKCU Run registry value written by a process whose binary lives
+    in a user Temp directory: the attacker uses the download path as staging
+    instead of writing from a permanent location.
+  references:
+    - https://citizenlab.ca/research/surfacing-malware-targeting-azerbaijani-civil-society/
+    - https://attack.mitre.org/techniques/T1547/001/
+  tags:
+    - attack.persistence
+    - attack.t1547.001
+  logsource:
+    category: registry_set
+    product: windows
+  detection:
+    selection:
+      TargetObject|contains: CurrentVersion\Run
+      Image|contains: '\Temp\'
+    condition: selection
+  falsepositives:
+    - A legitimate installer writing its Run from a user temp (rare: installed software runs from Program Files)
+  level: medium
+evaluation:
+  must_detect:
+  - evt-0035
+  - evt-0614
+  durability:
+    fragile_patterns:
+    - pattern: The name of the Run value or the binary ("the software name")
+      why: 'The attacker chooses it: renaming the value or the file is free and does not change behavior.
+        A rule that lists names dies with the first rename.'
+    - pattern: The exact staging folder (the temporary one with timestamp)
+      why: 'The attacker chooses it each round — another folder, another temp, another user. The source
+        describes staging as transient: it is deleted and re-created.'
+    - pattern: The downloader's domain or IP
+      why: 'Attacker infrastructure: changes per campaign and even per victim. A domain dies in hours;
+        an IP, in days.'
+    - pattern: The exact deletion line (rmdir /s /q with its ping delay)
+      why: 'The same result comes out with del /f /q, with Remove-Item or deleting manually: the command
+        form is chosen by the attacker (and 7 of the 11 rmdirs in the dataset are legitimate cleanups).'
+    durable_patterns:
+    - pattern: Who writes the key (a binary that lives in a user Temp directory)
+      why: 'It is the relationship the attacker cannot break without changing tactics: to survive installation,
+        they need ephemeral staging and an active key. They can change the name, not the temporary → Run
+        relationship.'
+    - pattern: Run key pointing to a binary OUTSIDE Program Files
+      why: Installed legitimate software runs from Program Files; the payload lives in AppData. It is
+        the origin distinction that the source describes as hard to evade without losing stealth.
+    - pattern: SHA256 correlation between staging, payload, and re-downloads
+      why: 'The same hash links the binary''s appearances throughout the day: rename and new folder do
+        not change the hash.'
+    - pattern: The complete sequence (download, installation, Run, and staging deletion in the same window)
+      why: 'No single piece is conclusive: the noise has cleanups, Run keys, and wscript scripts. The
+        complete sequence is the one that cannot be explained as routine.'
+  evasion:
+  - technique: Install from another folder (Downloads, network drive) instead of a temporary one
+    defeats: selection — the Image|contains '\Temp\'_ filter
+    note: 'The rule stops seeing the write. That is why the durable intersection is "origin outside Program
+      Files + persistence", not the exact path: the path is chosen by the attacker.'
+  - technique: Write the Run from an already permanent binary (without going through staging)
+    defeats: selection — the temporary writer filter
+    note: What remains are the hash pivot (if the binary passed through Temp at some point) and the installation
+      → key → cleanup sequence; the reference ignores where it comes from and looks at what it writes.
+  - technique: Rename the value and the binary each round
+    defeats: none — the rule does not list names; it is exactly what the fragile "name" pattern does not
+      survive
+    note: 'The rename is free for the attacker and does not change who writes the key: that is why the
+      reference does not contain the value name.'
+  - technique: Change the cleanup to another tool (del, Remove-Item, manual deletion)
+    defeats: the exact deletion line — lesson attempt 2
+    note: 'No durable detection relies on the command text: deletion is a step in the chain, not an indicator.'
+hardening_lesson: |
+  The INTENTION is not "a Run key was written" or "a temp file was deleted":
+  it's "a binary living in a user's temporary folder installed itself
+  to persist automatically, and then cleaned up its staging." Measured against
+  the noise of the case + 7 days of benign corpus (KQL and SPL measure the same):
+
+  · "ParentImage endswith wscript.exe" (the alert's parent): 3 TPs and
+    8 FPs — fleet logon and startup scripts launch processes from
+    wscript all the time. Undeployable: 8 FPs.
+  · "CommandLine contains 'rmdir /s /q'" (the exact deletion command line):
+    4 TPs and 7 FPs — cleanup tasks use the same command. Undeployable:
+    7 FPs.
+  · "Any write to CurrentVersion\Run": 4 TPs and 70 FPs — the
+    legitimate auto-start of Google Update, OneDrive, Teams, and
+    SecurityHealth across the entire fleet. Undeployable: 70 FPs.
+
+  The reference crosses the two halves of the intention: WHO writes the
+  key (a binary in \Temp\) to WHAT key it writes (Run):
+  4 TP / 0 FP, deployable across both stacks. 0 FPs doesn't prove the rule
+  is perfect: it proves this corpus doesn't have a legitimate installer
+  writing to Run from a temp folder. Honest limit: the staging path is
+  chosen by the attacker — tomorrow they might install from Downloads or from a
+  network drive and the rule will miss it. What lasts is the intersection with
+  persistence (a binary outside of Program Files configured to auto-start),
+  not the exact path.

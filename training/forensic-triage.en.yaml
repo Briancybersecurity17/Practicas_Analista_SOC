@@ -1,0 +1,154 @@
+# source-sha256: add0a11718564530b19f18967e9adc7b36f4f05508b90cedc6c288f9782d7850
+# Velociraptor: cuando el log no alcanza, hay que ir a preguntarle al endpoint
+# (2026-10-12)
+#
+# QUÉ ES ESTO Y POR QUÉ NO SE INSTALA LA HERRAMIENTA
+# ────────────────────────────────────────────────────
+# Velociraptor (Velocidex, github.com/Velocidex/velociraptor, licencia
+# AGPLv3) es una plataforma de visibilidad de endpoints para forense e IR.
+# Su pieza central es VQL (Velociraptor Query Language): el analista
+# escribe una query y la ejecuta contra uno o más endpoints en vivo, para
+# traer evidencia puntual — procesos corriendo ahora, conexiones activas,
+# claves de persistencia, historial de PowerShell, archivos prefetch.
+#
+# LA DIFERENCIA DE FONDO con todo lo anterior (event-ids.yaml,
+# atomic-tests.yaml, telemetry-architecture.yaml): esos responden "¿qué
+# dice el log?" o "¿por qué no hay log?". Esto responde una pregunta
+# distinta — EL LOG YA NO ALCANZA, hay que ir a preguntarle al endpoint
+# directamente. Es la herramienta de la fase de triage/forense activo,
+# posterior a la detección: ya tenés la alerta, necesitás confirmar o
+# descartar algo puntual en la máquina real.
+#
+# No se instala la herramienta — mismo patrón que Sigma y Atomic Red Team.
+# Se aprende qué PREGUNTA resuelve cada artifact y por qué un log por sí
+# solo no la responde.
+#
+# VERIFICACIÓN: arquitectura y ejemplos de VQL confirmados contra la
+# documentación pública del proyecto (docs.velociraptor.app) y el
+# repositorio de artifacts (2026-10-12). Los artifacts reales de
+# Velociraptor tienen nombres como `Windows.System.Pslist`,
+# `Windows.Sys.StartupItems`, `Windows.System.Powershell.PSReadline` — se
+# citan esos nombres, no inventados (verificados 2026-12-15 contra
+# docs.velociraptor.app/artifact_references; `Windows.Registry.RunKeys`,
+# que figuraba antes, no existe).
+version: 1.0
+reference:
+  title: 'Velociraptor: when logs aren''t enough'
+  intro: |
+    So far, you've seen what a log says, what command generates it, and which source its existence depends on. This is the fourth question: **what is NOW on the endpoint that the log never captured, or that was already lost because the telemetry source wasn't running at the time?**
+
+    A log is an event someone decided to write. The endpoint has much more state than any log records — and sometimes going to look directly is the only way to confirm something.
+  further_reading:
+  - label: Velociraptor — repository (Velocidex, AGPLv3)
+    url: https://github.com/Velocidex/velociraptor
+    note: |
+      Real platform for forensic collection via VQL. Real artifacts and questions are cited; the tool is not installed in this project.
+  - label: Velociraptor — VQL documentation
+    url: https://docs.velociraptor.app/docs/vql/
+  artifacts:
+  - id: running-processes
+    name: Running processes (with hash)
+    velociraptor_artifact: Windows.System.Pslist
+    question: What is running NOW on this machine, and with what hash?
+    what_it_gives: |
+      Complete list of live processes at the time of the query, with their full path, command line, and hash — without depending on any Event ID having captured the creation of that process.
+    why_a_log_is_not_enough: |
+      If the process was created BEFORE 4688/Sysmon auditing was enabled, or if the logging agent was installed after the incident, there is no historical event of that creation — but the process might still be running, and therefore IS visible now.
+    connects_to:
+    - ref: atomic-tests.yaml#T1036.005
+      why: |
+        The masquerading card explains that the hash is what gives away an executable with a forged name. Pslist brings that hash live, without depending on 4688/Sysmon 1 having logged it when the process started.
+    trap: |
+      It's a snapshot of the moment. If the process has already terminated or the adversary killed it before you got to query, Pslist won't show it — for that, you need the historical event (log), not the current state. The two things complement each other, neither replaces the other.
+  - id: run-keys-live
+    name: Programs that start automatically (Run keys and Startup folder)
+    velociraptor_artifact: Windows.Sys.StartupItems
+    question: What programs run automatically at logon on this host, whether they are in a log or not?
+    what_it_gives: |
+      Enumerates registry Run keys (for the machine and each user) and the contents of the Startup folders in a single query — not one by one, manually, using `reg query`.
+
+      Services and scheduled tasks are other artifacts:
+      `Windows.System.Services` and `Windows.System.TaskScheduler`.
+    why_a_log_is_not_enough: |
+      As telemetry-architecture.yaml already explained: Windows does not have a native "registry value modified" Event ID unless Sysmon is running with Event ID 13 enabled at that exact moment. If the Run key was written BEFORE Sysmon was deployed on that machine, there is no log — but the key is still there, alive, and a direct query finds it.
+    connects_to:
+    - ref: atomic-tests.yaml#T1547.001
+      why: |
+        The Run key card describes what Sysmon 13 leaves behind when a value is written. This query finds that value immediately, regardless of whether Sysmon 13 managed to capture the moment it was written.
+    - ref: telemetry-architecture.yaml#osquery
+      why: |
+        Same principle as osquery (current state via SQL, not historical event) — Velociraptor applies it to ad-hoc incident forensics; osquery is used more for continuous monitoring.
+    trap: |
+      Finding a suspicious Run key does NOT prove when it was created or who created it — for that part of the story you need the log (if it exists) or file metadata (creation date, which can also be manipulated). The artifact confirms that SOMETHING exists now; chronology needs another source.
+  - id: netstat-live
+    name: Active network connections
+    velociraptor_artifact: Windows.Network.Netstat
+    question: Who is this machine talking to RIGHT NOW?
+    what_it_gives: |
+      Active TCP/UDP connections at the time of the query, with the process that opened them — useful when you suspect an implant that keeps beaconing but whose traffic never passed through an Event ID (endpoint logs don't see content or necessarily every connection, unless Sysmon Event ID 3 is enabled).
+    why_a_log_is_not_enough: |
+      The network log depends on someone having configured that auditing BEFORE the incident. If it wasn't, the only way to see the active connection is to query the live state of the socket — which only works while the connection remains open.
+    connects_to:
+    - ref: telemetry-architecture.yaml#network-sensors
+      why: |
+        Zeek/Suricata see traffic from the network; Netstat sees it from the endpoint itself — different angles of the same question ("who is this machine talking to?"), and one does not substitute the other if the host is compromised to the point of lying about its own sockets.
+    trap: |
+      Only shows ACTIVE connections at the time of the query. A beacon with a long interval (example: a connection every 5 minutes, with jitter — the percentage of random variation of that interval) may be between pulses when the query is run, and it might look like there is nothing — you have to run it more than once, or cross-reference it with network history if it exists.
+  - id: powershell-history-live
+    name: PowerShell console history
+    velociraptor_artifact: Windows.System.Powershell.PSReadline
+    question: What was typed in an interactive console, even if script block logging was turned off?
+    what_it_gives: |
+      The PSReadLine history (`ConsoleHost_history.txt`) saves every line typed in an interactive PowerShell session in a plain text file in the user's profile — independent of any Windows auditing configuration.
+    why_a_log_is_not_enough: |
+      As telemetry-architecture.yaml already explained: Script Block Logging is turned off by default in most environments. The PSReadLine history exists anyway because it is a PowerShell usability feature, not a security one — and that's why it survives in environments where no one thought to enable logging.
+    connects_to:
+    - ref: telemetry-architecture.yaml#powershell-logging
+      why: |
+        That card explains what happens when Script Block Logging IS enabled. This is the alternative when it is not: a file artifact, not a Windows log.
+    trap: |
+      It's a file on disk in the USER PROFILE — it lives in `%APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\`. If the attacker ran as another user, or deleted the file (something as simple as `Remove-Item` on their own history), this source disappears. It's not a source that a careful attacker leaves alive on purpose.
+exercises:
+- id: T0-8
+  question: |
+    You are investigating an alert on WS-LOG-04 (a Logistics team workstation). The user opened an .hta two days ago, and the analysis of that file says that when executed with mshta.exe, it writes a Run key called "OneDriveUpdater" to the user's registry — but in this environment, Sysmon was just deployed AFTER that moment, so there is no Event ID 13 that captured it. You need to confirm if persistence is still active on the machine now. What do you request?
+  options:
+    kql:
+    - 'Nothing: if there is no Event ID 13, there is no way to know if persistence exists'
+    - Wait for Sysmon to generate the event retroactively
+    - Request Event 4688 for process mshta.exe, which does capture registry writes
+    - A Velociraptor query with the Windows.Sys.StartupItems artifact against that host, to check the
+      current registry state without depending on a log that was never captured
+    spl:
+    - 'Nothing: if there is no Event ID 13, there is no way to know if persistence exists'
+    - Wait for Sysmon to generate the event retroactively
+    - Request Event 4688 for process mshta.exe, which does capture registry writes
+    - A Velociraptor query with the Windows.Sys.StartupItems artifact against that host, to check the
+      current registry state without depending on a log that was never captured
+  answer: 3
+  summary: choose the evidence type
+  teaches: |
+    Not every question is answered with the same type of evidence — this
+    exercise trains you to choose the right one. A log is an EVENT that someone
+    captured at the exact moment it happened; a Velociraptor query
+    (or any live triage tool) queries the CURRENT STATE,
+    which does not depend on having logged it at that precise moment.
+
+    The other three options repeat the same underlying mistake:
+
+    - "Wait for Sysmon to generate the event retroactively" — a log
+      is never generated for something that already happened. Sysmon does not have
+      a memory of the past, it only observes what happens while it is running.
+    - "4688 captures the registry write" — it does not; Event 4688
+      is for PROCESS creation, not registry modification. Confusing which event
+      covers what is, in itself, one of the most common L1 traps.
+    - "There is no way to know" — this is the conclusion of someone who only
+      knows the historical log path. Live forensic triage exists precisely
+      for this scenario.
+
+    Outside of this exercise: the important thing is not memorizing
+    `Windows.Sys.StartupItems` as an artifact name — it is internalizing
+    the question *"is this something that happened (I need a log) or something that
+    exists right now (I can go look at it)?"*. The Run key for WS-LOG-04 is
+    persistent state: it stays there until someone deletes it. That
+    makes it queryable live, unlike a beacon that already occurred.

@@ -1,0 +1,490 @@
+# source-sha256: cd24491152180c231b0ae9038ef90b893db2a46017425355ac7078590a5fc4e2
+# Bloque 5 del camino: simulaciones de decisión (SPEC-v2 §3.4).
+#
+# QUÉ ES CADA SITUACIÓN
+# ──────────────────────
+# `situation` es lo que le llega al alumno: varias alertas a la vez, sin
+# que ninguna diga qué hacer. `options` son los pasos posibles — más de
+# los 4 que hay que elegir, a propósito: parte del criterio es DESCARTAR
+# lo irrelevante, no solo ordenar lo que importa.
+#
+# LA CLAVE: ORDEN PARCIAL, NO UNA LISTA (§3.4)
+# ─────────────────────────────────────────────
+# `required_before` es una lista de pares [antes, despues] sobre los
+# `id` de `options`. No dice "este es el paso 1" — dice "si elegís los
+# dos, este va antes que aquel". Cualquier secuencia de 4 pasos que
+# respete todos los pares puntúa completo en esa parte, sin importar en
+# qué posición exacta caiga cada uno.
+#
+# `relevant` es el subconjunto de `options` que de verdad hace falta
+# elegir. El resto son distractores: irrelevantes, tardíos, o
+# directamente malos (como cerrar el ticket sin investigar).
+#
+# `why_not` (S2, ola 3) es un "por qué no" por CADA opción que no está en
+# `relevant`, con su clase: `irrelevant` (no aporta a esta situación),
+# `late` (sirve, pero después o no entre estos 4) o `bad` (daña o salta la
+# investigación). La pantalla lo muestra al corregir, junto a la clave.
+#
+# CRITERIOS COMPARTIDOS (S3/S5): el razonamiento cita con estos nombres
+# exactos los dos criterios que definen rubrics/escalation.yaml
+# (`decision_rules`) y que también citan los drills y los casos de
+# escalado: «criterio de autoridad» y «criterio de verificación previa».
+#
+# 🔒 AISLAMIENTO: este archivo tiene el enunciado Y la clave juntos,
+# igual que action-drills.yaml y escalation-cases.yaml. El servidor
+# manda `situation`+`options` sin `key`; `key` sale recién en la
+# respuesta de /api/training/judge, después de responder.
+#
+# SIN SC-001: los hosts y nombres de estas 8 situaciones son ficticios
+# propios. Ninguno referencia el caso que el alumno investiga en el modo
+# análisis — ver la trampa #15 de CLAUDE.md.
+version: '1.0'
+situations:
+- id: SIM-01
+  title: 09:42, Tuesday
+  situation: |
+    Three alerts came in over the last 4 minutes:
+
+      [High]   WS-COMP-02 · mshta.exe executed a .hta downloaded from the Internet
+      [Medium]  WS-COMP-02 · Outbound connection to a domain registered 3 days ago
+      [Crit]   DC-SUR-01 · 847 authentication failures in 2 minutes
+  options:
+  - id: cmdline
+    label: Check the mshta cmdline (what .hta, from where)
+  - id: isolate_ws
+    label: Isolate WS-COMP-02
+  - id: dc_origin
+    label: Check the source of the 847 failures
+  - id: disable_acct
+    label: Disable the r.sosa account
+  - id: notify_ir
+    label: Notify IR
+  - id: domain_rep
+    label: Check the reputation of the new domain
+  - id: restart_ws
+    label: Reboot WS-COMP-02
+  - id: close_tix
+    label: Close the ticket as a false positive
+  key:
+    required_before:
+    - - cmdline
+      - isolate_ws
+    - - dc_origin
+      - disable_acct
+    relevant:
+    - cmdline
+    - isolate_ws
+    - dc_origin
+    - domain_rep
+    why_not:
+      disable_acct:
+        kind: late
+        text: |
+          Without knowing the source of the failures, you don't know if they are targeting one account or many, and disabling just one is containing without knowing what against. That comes after checking the source.
+      notify_ir:
+        kind: late
+        text: |
+          You still don't know what each alert is. Notifying IR with "there are three alerts" gives them nothing concrete; first check the cmdline and the source of the failures, so the notification, if warranted, has substance.
+      restart_ws:
+        kind: bad
+        text: |
+          Rebooting clears memory and running processes, which is precisely what shows what the .hta did. To cut off the network, isolation exists, which leaves the machine powered on.
+      close_tix:
+        kind: bad
+        text: |
+          Closing as a false positive without checking what mshta executed or where the failures came from is discarding three alerts with no evidence. If they were real, the case gets closed and nobody looks at it again.
+    reasoning: |
+      The DC with 847 failures has a higher impact than the endpoint alert: prioritizing its source comes before acting on WS-COMP-02. But within WS-COMP-02, checking what mshta executed before isolating tells you whether it's an attack or a legitimate .hta, and what to search for on other hosts.
+    error_cost: |
+      Isolating without checking the cmdline is acting blind, but it does not destroy evidence: EDR network isolation cuts the connection and leaves the machine powered on, with the process and memory intact (the agent stays connected to the EDR service). What does destroy volatile evidence is shutting down or rebooting. What you lose by isolating without looking is an informed decision: you don't know if you cut off a user for nothing. And disabling the account before seeing the source of the failures is containing without knowing what against: the logs keep the source, but you don't know if it's one targeted account or many (password spraying: the same password tried against many accounts), and disabling just one cuts off nothing.
+- id: SIM-02
+  title: 14:10, Thursday
+  situation: |
+    A single alert, but with a strange detail:
+
+      [Medium]  WS-RRHH-03 · PowerShell with -enc launched by WINWORD.EXE
+  options:
+  - id: decode_b64
+    label: Decode the base64 from the -enc
+  - id: check_macro
+    label: Check if the document has a macro
+  - id: isolate_host
+    label: Isolate WS-RRHH-03
+  - id: block_hash
+    label: Block the hash of the decoded payload
+  - id: call_user
+    label: Call the user first thing
+  - id: escalate_ir
+    label: Escalate to IR right off the bat
+  - id: close_benign
+    label: Close as benign IT activity
+  - id: full_av_scan
+    label: Run a full antivirus scan
+  key:
+    required_before:
+    - - decode_b64
+      - block_hash
+    - - check_macro
+      - isolate_host
+    relevant:
+    - decode_b64
+    - check_macro
+    - isolate_host
+    - block_hash
+    why_not:
+      call_user:
+        kind: late
+        text: |
+          Calling the user helps contrast what you already saw (what document they opened and where they received it). "First thing" is asking without knowing what to ask, and the user might not remember or not know.
+      escalate_ir:
+        kind: late
+        text: |
+          It's a single medium-severity alert and you still don't know what it executed. Without evidence or a met trigger, escalating burns credibility with IR. If the decoded content turns out to be serious, then yes.
+      close_benign:
+        kind: bad
+        text: |
+          Office launching PowerShell with an encoded command is almost never routine IT work. Closing without decoding is claiming something you didn't verify, when verifying it takes a minute.
+      full_av_scan:
+        kind: irrelevant
+        text: |
+          A full scan takes a long time and answers a different question ("is there anything known on disk?"). Here, what matters is what this command executed and whether the vector was a macro, and the antivirus doesn't tell you that.
+    reasoning: |
+      You can't block a hash that hasn't been extracted yet: decoding comes before blocking. And before isolating the host, it's wise to know if the vector was a macro from that same document — if it was, isolating cuts nothing that hasn't already executed, but it does tell you what to look for.
+    error_cost: |
+      Blocking a hash blindly (without decoding) can block the wrong string. Isolating before reviewing the macro isn't critical, but losing the investigation order does delay understanding the real vector.
+- id: SIM-03
+  title: 03:15, Saturday
+  situation: |
+    Two alerts in the early morning, weekend:
+
+      [High]  SRV-WEB-02 · Web process spawned a shell (w3wp.exe → cmd.exe)
+      [Low]   SRV-WEB-02 · Sustained CPU spike 20 minutes ago
+  options:
+  - id: check_shell_cmd
+    label: Check what commands the shell ran
+  - id: isolate_web
+    label: Isolate SRV-WEB-02 from the network
+  - id: check_webshell
+    label: Search for a webshell in the site directory
+  - id: notify_oncall
+    label: Notify the on-call before touching anything
+  - id: restart_iis
+    label: Restart the IIS service
+  - id: check_cpu_hist
+    label: Compare the CPU spike with historical data
+  - id: patch_now
+    label: Apply the latest security patch now
+  - id: delete_shell
+    label: Delete the file of the shell found
+  key:
+    required_before:
+    - - check_shell_cmd
+      - isolate_web
+    - - check_webshell
+      - delete_shell
+    relevant:
+    - check_shell_cmd
+    - check_webshell
+    - isolate_web
+    - notify_oncall
+    why_not:
+      restart_iis:
+        kind: bad
+        text: |
+          Restarting the service kills the web process and clears its memory, which is where the shell's execution history resides. Plus, the shell file is still there: you closed nothing and lost evidence.
+      check_cpu_hist:
+        kind: irrelevant
+        text: |
+          For now it doesn't matter: the CPU spike is a low alert and doesn't change what to do with the shell. It's checked later, to scope what else the attacker ran.
+      patch_now:
+        kind: late
+        text: |
+          Patching closes the door they entered through, but doing so before containing and preserving evidence alters server files you haven't analyzed yet. It comes later, as a coordinated change.
+      delete_shell:
+        kind: late
+        text: |
+          Deleting the shell before analyzing it loses the only copy of the artifact. First it is found and preserved; only then is it removed.
+    reasoning: |
+      A compromised web server in the early morning on a weekend is high impact: checking what the shell ran before isolating decides whether isolation cuts off an ongoing action or just shuts a door already used. Finding the webshell before deleting it preserves the sample for analysis — and notifying the on-call is appropriate: isolating a production server cuts service to the business, and that falls under the authority criterion: containment that breaks something in the business isn't decided alone, it's coordinated.
+    error_cost: |
+      Deleting the webshell before analyzing it loses the only copy of the artifact. Isolating without checking the shell's commands may be premature if the real impact already happened 20 minutes ago.
+- id: SIM-04
+  title: 11:30, Monday
+  situation: |
+    An email alert involving an attachment:
+
+      [Medium]  l.gomez@acme.local received a .exe attachment disguised as .pdf,
+               opened it 6 minutes ago
+  options:
+  - id: check_process
+    label: Check if the .exe generated a process on the host
+  - id: isolate_laptop
+    label: Isolate l.gomez's laptop
+  - id: check_network
+    label: Check if the host made any new connections
+  - id: delete_email
+    label: Delete the email from other inboxes
+  - id: reset_password
+    label: Reset l.gomez's password
+  - id: check_other_recipients
+    label: Check if anyone else received the same attachment
+  - id: reply_sender
+    label: Reply to the sender asking what it is
+  - id: scan_usb
+    label: Check if a USB was connected that day
+  key:
+    required_before:
+    - - check_process
+      - isolate_laptop
+    - - check_process
+      - check_network
+    relevant:
+    - check_process
+    - check_network
+    - isolate_laptop
+    - check_other_recipients
+    why_not:
+      delete_email:
+        kind: late
+        text: |
+          Removing the email from other inboxes is a good remediation step, but it comes after scoping: this is how you know who to look for and what each person opened.
+      reset_password:
+        kind: late
+        text: |
+          There is no indication that credentials were stolen. If the process turns out to be a password stealer, you reset after confirming it and isolating the machine: with the laptop still compromised, a new password will just be stolen again.
+      reply_sender:
+        kind: bad
+        text: |
+          Replying to the sender gives you no reliable data (the attacker can reply with anything), and the CISA guide for suspicious messages is not to reply. What actually clarifies what the attachment is doing is looking at what it did on the machine.
+      scan_usb:
+        kind: irrelevant
+        text: |
+          You already have the vector (an email with an attachment opened minutes ago). Checking USBs answers a question this alert isn't asking.
+    reasoning: |
+      Before isolating or checking the network, you need to confirm whether the .exe actually ran — an opened attachment doesn't always execute anything. Seeing if others received the same attachment measures the scope of the campaign, which is exactly what separates "a user" from "a targeted attack on HR".
+    error_cost: |
+      Isolating without knowing if the process ran is reacting to an alert, not a confirmed fact. Not checking other recipients underestimates the scope: if it was a mass mailing, more laptops are in the same situation right now.
+- id: SIM-05
+  title: 16:50, Wednesday
+  situation: |
+    A potential exfiltration alert:
+
+      [High]  WS-DEV-11 · 2.3 GB uploaded to a cloud storage
+              service in the last 10 minutes
+  options:
+  - id: check_what_files
+    label: Check which files were uploaded
+  - id: block_upload
+    label: Block the upload in the proxy
+  - id: check_user_role
+    label: Check if the user has a legitimate reason (backup, deploy)
+  - id: isolate_dev
+    label: Isolate WS-DEV-11
+  - id: escalate_dpo
+    label: Escalate to the Data Protection Officer
+  - id: check_data_class
+    label: Check if those files contain sensitive data
+  - id: shutdown_host
+    label: Shut down WS-DEV-11 immediately
+  - id: call_legal
+    label: Call legal before anything else
+  key:
+    required_before:
+    - - check_what_files
+      - escalate_dpo
+    - - check_user_role
+      - isolate_dev
+    relevant:
+    - check_what_files
+    - check_user_role
+    - check_data_class
+    - isolate_dev
+    why_not:
+      escalate_dpo:
+        kind: late
+        text: |
+          Escalating to the Data Protection Officer without knowing what files left is an empty notification. First you need to see what was uploaded and if it contains sensitive data; with that, the escalation states what happened.
+      block_upload:
+        kind: late
+        text: |
+          Defensible, but it falls outside the top four: it's a lighter containment than isolation, and the exercise only counts one containment. Like isolation, it's only done after confirming the upload doesn't have a legitimate reason (a backup, a deploy). And it cuts off a single service: the endpoint can exfiltrate data another way.
+      shutdown_host:
+        kind: bad
+        text: |
+          Shutting down the machine destroys the volatile memory (processes, connections) that explains what uploaded the files, and it's unnecessary: isolating it from the network cuts off the upload while leaving it powered on.
+      call_legal:
+        kind: late
+        text: |
+          Legal comes in when there are facts to evaluate (what files left, if they contained personal data). "Before anything else" means calling without anything to tell them, and it doesn't stop an ongoing upload.
+    reasoning: |
+      Escalating to data protection without knowing what files were uploaded is an empty escalation. And isolating without checking if the user has a legitimate reason (a dev uploading a build to a bucket is routine on some teams) can disrupt a real business process due to a hasty reading of the volume.
+    error_cost: |
+      Escalating without verifying the content wastes the DPO's time with an unfounded alarm. Isolating without checking the role can break an ongoing deploy based on a signal that had an explanation.
+- id: SIM-06
+  title: 08:05, Friday
+  situation: |
+    Two alerts on the same account, days apart:
+
+      [Medium]  svc_sql account used for an interactive logon (type 2) yesterday
+      [High]   svc_sql executed a non-database-related command just now
+  options:
+  - id: check_cmd_svc
+    label: Check what command svc_sql executed
+  - id: disable_svc
+    label: Disable the svc_sql account
+  - id: check_jobs
+    label: Confirm that nightly database jobs won't break by disabling it
+  - id: check_logon_src
+    label: Check which host the interactive logon yesterday originated from
+  - id: rotate_creds
+    label: Rotate svc_sql credentials
+  - id: notify_ir
+    label: 'Notify IR: service account with anomalous usage'
+  - id: ignore_alert
+    label: 'Mark as noise: service accounts generate false positives'
+  - id: restart_db_svc
+    label: Restart the database service
+  key:
+    required_before:
+    - - check_cmd_svc
+      - notify_ir
+    - - check_jobs
+      - disable_svc
+    relevant:
+    - check_cmd_svc
+    - check_logon_src
+    - check_jobs
+    - disable_svc
+    why_not:
+      rotate_creds:
+        kind: late
+        text: |
+          Rotating credentials cuts off the use of the old password, but it breaks the exact same jobs as disabling the account (they depend on that password), so it falls under the same authority criteria. And before rotating, you have to know from where and how it was used.
+      notify_ir:
+        kind: late
+        text: |
+          It's not a bad idea, it's the next step: notifying IR is correct and comes right after, but the exercise counts four steps and measures how you reach that decision (what ran, from where, if backups depend on the account, and whose containment it is). Choosing it instead of one of those four means notifying with less substance.
+      ignore_alert:
+        kind: bad
+        text: |
+          "Service accounts give false positives" is an assumption, and here we have two signals on the same account, one outside its function. A service account behaves very predictably: that's why anything out of the ordinary matters more, not less.
+      restart_db_svc:
+        kind: irrelevant
+        text: |
+          Restarting the database service answers nothing about the account (what command ran, from where) and could interrupt an ongoing nightly process.
+    reasoning: |
+      A service account with an interactive logon and a command outside its function is, by definition, privileged credentials with anomalous usage — that triggers escalation (ticket "When to escalate, and what isn't enough"), but only after seeing what command ran: it takes a minute of work and is the bare minimum for IR to receive something concrete. That wait is the prior verification criterion: it's valid because there is no visible damage progressing here; if there were (active encryption, an operating adversary), you escalate in parallel without waiting, like in the ransomware simulation. Confirming the jobs is what determines whose decision it is to disable, according to the authority criterion: if no nightly job depends on the account, containing it is yours; if they depend on it, disabling it breaks production and is no longer an L2's decision: you don't disable it, you escalate, and you tell IR that you didn't do it and why.
+    error_cost: |
+      Disabling svc_sql without checking the jobs could interrupt the nightly database process. Notifying IR without knowing what command ran is an empty escalation.
+- id: SIM-07
+  title: 19:20, Tuesday
+  situation: |
+    An ongoing ransomware alert:
+
+      [Crit]  WS-CONT-05 · Massive file encryption detected, in progress
+  options:
+  - id: isolate_now
+    label: Isolate WS-CONT-05 from the network NOW
+  - id: check_spread
+    label: Check if the encryption has already reached any network shares
+  - id: escalate_ir_now
+    label: Escalate to IR immediately
+  - id: identify_family
+    label: Identify the ransomware family by the note/extension
+  - id: check_backups
+    label: Verify that backups are not on the same segment
+  - id: negotiate
+    label: Contact the person who left the ransom note
+  - id: full_report
+    label: Write the complete report before taking action
+  - id: reimage_now
+    label: Reimage WS-CONT-05 immediately
+  key:
+    required_before:
+    - - isolate_now
+      - identify_family
+    - - isolate_now
+      - check_backups
+    relevant:
+    - isolate_now
+    - check_spread
+    - escalate_ir_now
+    - check_backups
+    why_not:
+      identify_family:
+        kind: late
+        text: |
+          Knowing the family helps decide what else to look for, but with encryption in progress every minute counts: stopping the propagation comes first. The family can be identified once the machine is already isolated.
+      negotiate:
+        kind: bad
+        text: |
+          Contacting the person who left the note is not an analyst's decision. Negotiation, if any, is decided by management, Legal, and IR, and writing to them opens a channel with the attacker without anyone having approved it.
+      full_report:
+        kind: bad
+        text: |
+          Writing the complete report before acting lets the encryption advance while you write. The report is done afterwards, based on what you already contained.
+      reimage_now:
+        kind: bad
+        text: |
+          Reimaging destroys forensic evidence (how they got in, what they executed) before IR can analyze it. It is done at the end, when IR gives the green light.
+    reasoning: |
+      With encryption IN PROGRESS, isolation comes first — it is the only reversible and cheap action that truly stops the damage while the rest is investigated. Ransomware with active encryption always triggers an escalation (see card "When to escalate, and what isn't enough"): that doesn't wait for triage to finish, it's the pre-verification criterion from the other side: with ongoing damage you don't verify first, you contain and escalate in parallel. Isolating a workstation is within your scope (authority criterion): it doesn't break business operations. Identifying the family and checking backups matter, but after cutting off the propagation.
+    error_cost: |
+      Not isolating first lets the encryption keep advancing while the family is being identified. Reimaging before IR steps in destroys the incident's forensic evidence.
+- id: SIM-08
+  title: 10:00, Thursday
+  situation: |
+    A low-volume alert that repeats frequently:
+
+      [Low]  340 identical alerts for "PowerShell executed a signed script"
+             in the last 30 minutes, all from the same IT agent
+  options:
+  - id: check_script_sig
+    label: Confirm that the script is signed by IT
+  - id: check_source_host
+    label: Check if the 340 come from the same host or multiple hosts
+  - id: escalate_volume
+    label: 'Escalate due to volume: 340 alerts is too many'
+  - id: tune_rule
+    label: Tune the rule so it doesn't trigger on this signed script
+  - id: isolate_all
+    label: Isolate all hosts that triggered the alert
+  - id: disable_it_agent
+    label: Disable the IT agent running it
+  - id: close_as_fp
+    label: Close all 340 as a false positive without further checks
+  - id: notify_it_team
+    label: Notify the IT team that generated the volume
+  key:
+    required_before:
+    - - check_script_sig
+      - tune_rule
+    - - check_source_host
+      - tune_rule
+    relevant:
+    - check_script_sig
+    - check_source_host
+    - tune_rule
+    - notify_it_team
+    why_not:
+      escalate_volume:
+        kind: bad
+        text: |
+          Volume is not severity. 340 identical alerts from a single known agent are usually a poorly tuned rule; escalating based on quantity passes your tuning work to IR and burns your credibility.
+      isolate_all:
+        kind: bad
+        text: |
+          Isolating all hosts that fired cuts off machines working normally, with no evidence that anything is wrong. It's the strongest control applied to the weakest evidence.
+      disable_it_agent:
+        kind: bad
+        text: |
+          Disabling the IT agent disrupts legitimate admin tasks across the network, and it's not an analyst's decision. The problem isn't the agent, it's the rule.
+      close_as_fp:
+        kind: bad
+        text: |
+          "Without further checks" means closing without confirming the signature or the source. If it's a false positive, you must be able to prove it; and if someone were hiding behind a signed script, the case would be closed anyway.
+    reasoning: |
+      High volume of the same signed script from a known agent is a poorly tuned rule, not an incident — the card "When to escalate, and what isn't enough" explicitly states it: volume feels like severity and it isn't.
+      However, tuning the rule blindly (without confirming signature and source) could open a real blind spot if someone were to forge that signature later.
+    error_cost: |
+      Escalating by volume without verifying burns credibility for the next real escalation. Tuning the rule without confirming signature + source can create an exception that a future attacker exploits.

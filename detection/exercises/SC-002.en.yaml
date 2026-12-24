@@ -1,0 +1,167 @@
+# source-sha256: 7a045c50aefa18678a44e8f579a3a8dc6585021b72af4cae0e90328325f90fdb
+# Ejercicio de detección para SC-002 (SPEC §10)
+#
+# 🔒 Contiene la regla de referencia. Lo lee el evaluador, no el orquestador.
+#
+# Lo que la consola expone tal cual (api_rule_reference): `reference_rule`,
+# `evaluation.durability`, `evaluation.evasion` y `hardening_lesson`. Esas
+# cuatro claves son material didáctico público: no nombran artefactos de la
+# cadena (archivos, IPs, hashes). `target` y `evaluation.must_detect` no se
+# exponen.
+#
+# El ciclo: escribir → probar (ejecución doble) → endurecer → re-medir.
+scenario: SC-002
+title: Detect the web shell through the process that gives it away
+task: |
+  You already investigated this case. Now the goal is to make sure that next time you don't depend on the EDR having a good rule: write a Sigma rule that would have detected what the attacker executed, without naming hosts or users from the case.
+
+  Your rule is measured twice:
+    · against the case dataset         → true positives (TP)
+    · against 7 days of normal activity  → false positives (FP)
+
+  A rule with too many FPs won't get deployed: nobody looks at it by day three.
+  You choose the `logsource.category`, depending on the source where you saw the activity (if you choose one that doesn't exist in this lab, the error lists the available ones).
+
+  Watch out: in the normal activity there's something legitimate that looks like what you found, and it happens every day. A rule that doesn't distinguish it won't get deployed.
+target:
+  chain_event: evt-1755
+  describe: |
+    Commands launched by the php-fpm worker (parent) through a shell, other than PHP mail()'s sendmail invocation
+  attck:
+  - T1505.003
+  - T1059.004
+hints:
+- level: 1
+  text: |
+    What is the EXACT name of the parent process in this environment? Look at the parent path field in your investigation events, not the name you expect it to have: a condition with the wrong name matches neither the attack nor the legitimate activity.
+- level: 2
+  text: |
+    Measure the simplest rule (just the parent) and see where the FPs are coming from. What does that legitimate command do? Who launches it: a person, or the application itself on purpose?
+- level: 3
+  text: |
+    To get rid of that FP you have two paths: exclude everything that "contains" the legitimate command's word, or exclude only the EXACT command line the application uses. Think about which of the two leaves an open door for the attacker.
+reference_rule: |
+  title: Web Server Worker Spawning Unexpected Child Process (Linux)
+  id: 3c9e5a17-8b42-4f0d-9e61-2a7d4c8b05f3
+  status: experimental
+  description: >
+    Detects any child process of the web server worker (php-fpm,
+    Apache, nginx) other than the known PHP mail() invocation. A
+    web worker executing system commands is the core symptom of a
+    web shell (T1505.003): the attacker cannot rename the process that
+    handles requests.
+  references:
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_webshell_detection.yml
+    - https://www.microsoft.com/en-us/security/blog/2026/04/02/cookie-controlled-php-webshells-tradecraft-linux-hosting-environments/
+    - https://www.php.net/manual/en/mail.configuration.php
+  logsource:
+    category: process_creation
+    product: linux
+  detection:
+    selection_parent:
+      ParentImage|contains:
+        - '/php-fpm'
+        - '/php-cgi'
+        - '/apache2'
+        - '/httpd'
+        - '/nginx'
+        - '/lighttpd'
+    filter_main_php_mail:
+      CommandLine: 'sh -c "/usr/sbin/sendmail -t -i"'
+    condition: selection_parent and not 1 of filter_main_*
+  falsepositives:
+    - Applications that invoke legitimate binaries (ImageMagick, wkhtmltopdf, git) — added as an exact filter, one by one
+  level: high
+  tags:
+    - attack.persistence
+    - attack.t1505.003
+    - attack.execution
+    - attack.t1059.004
+evaluation:
+  must_detect:
+  - evt-1755
+  - evt-1757
+  - evt-1759
+  - evt-1761
+  - evt-1766
+  - evt-1769
+  - evt-1774
+  - evt-1781
+  - evt-1784
+  - evt-1786
+  - evt-1854
+  - evt-1856
+  - evt-1862
+  must_not_flag:
+    describe: The decoys from the benign corpus that a poorly made rule drags in.
+    examples:
+    - sh -c "/usr/sbin/sendmail -t -i" launched by php-fpm (PHP mail(), intranet notifications)
+    - Cron jobs launching sh (application maintenance)
+    - certbot launched by systemd (certificate renewal)
+    - IT SSH sessions (bash → systemctl, journalctl, git, composer)
+  durability:
+    fragile_patterns:
+    - pattern: 'ParentImage|endswith: ''/php-fpm'''
+      why: |
+        In Debian the binary is called php-fpm8.2 (it includes the version). The "generic" name never matches: 0 TPs even if the logic is correct. This is the mistake of copying a hunting query without checking what the process is actually named on YOUR server.
+    - pattern: 'ParentImage|endswith: ''/php-fpm8.2'''
+      why: |
+        Fixes the previous issue but breaks with the next apt upgrade to 8.3. The version is an environment detail, not an attack detail.
+    - pattern: The name of the web shell .php file in the URL
+      why: Breaks with a rename — it's the artifact, not the behavior
+    - pattern: The source IP of the attacker's requests
+      why: Disposable — a VPS or a new proxy per campaign
+    - pattern: The hash of the web shell
+      why: Changes with a single byte (and in SPL, Sysmon for Linux doesn't even report it)
+    durable_patterns:
+    - pattern: ParentImage of the web worker (php-fpm / apache2 / httpd)
+      why: |
+        The attacker doesn't choose who executes their commands: it's the process handling the request. They cannot rename it without stopping to be a web shell.
+    - pattern: Any child, not just sh/bash/dash
+      why: |
+        What's anomalous is the worker executing processes, not WHICH process. Not depending on a list of shells closes the shell-less variant.
+    - pattern: Exact equality exception filter ('sh -c "/usr/sbin/sendmail -t -i"')
+      why: |
+        Excludes exactly the command that PHP mail() generates (default sendmail_path: "/usr/sbin/sendmail -t -i", according to php.net) and nothing else: anything appended to that line will alert again. If IT changes sendmail_path, the filter gets updated — and that's desirable.
+  evasion:
+  - technique: Hiding the command behind legitimate sendmail (sh -c "/usr/sbin/sendmail -t -i; id")
+    defeats: Rules that exclude with CommandLine|contains 'sendmail'
+    survives: The reference filter using exact equality
+  - technique: Executing without a shell — proc_open() with an array (PHP ≥ 7.4) launches the binary directly,
+      without /bin/sh
+    defeats: Rules that require Image|endswith '/sh', '/bash', '/dash' (like Microsoft's hunting)
+    survives: The reference, which doesn't look at what child it is but rather that one exists
+    note: |
+      Source: php.net, proc_open — "As of PHP 7.4.0, command may be passed as array of command parameters. In this case the process will be opened directly (without going through a shell)".
+  - technique: Updating or changing the runtime (php-fpm8.3, php-cgi, Apache mod_php)
+    defeats: Rules with the versioned binary name or a single server variant
+    survives: ParentImage|contains on the web process family
+  - technique: Web shell operating solely within PHP (reading/writing files, opening sockets) without
+      spawning processes
+    defeats: This rule
+    note: |
+      Legitimate: a rule covers a TTP, not all of them. That variant is seen in other sources — www-data writing .php to the webroot (file_create), outbound connections from php-fpm (network_connection), and the access log. And persistence (cron) needs its own rule: a cron doesn't have php-fpm as a parent.
+hardening_lesson: |
+  The first typical attempt is to copy the Microsoft hunting query
+  ("Web Server Spawning Shell"):
+
+      parent: ParentImage|endswith: ['/php-fpm', '/apache2', '/nginx']
+      child:  Image|endswith: ['/sh', '/bash', '/dash']
+      condition: parent and child
+
+  That rule yields 0 TP and 0 FP. It looks clean and is useless: on this server the
+  binary is named php-fpm8.2, so it doesn't match anything — neither the attack nor
+  legitimate activity. 0 FP against a corpus is not a good rule if it doesn't detect anything either.
+
+  The second attempt fixes the name (ParentImage|contains '/php-fpm') and
+  detects, but generates 115 FP: all the intranet email notifications.
+  PHP mail() doesn't speak SMTP, it spawns `sh -c "/usr/sbin/sendmail -t -i"`.
+  On a PHP server, "php-fpm spawns a shell" happens every day.
+
+  The conceptual leap is twofold. First, the parent-child relationship describes
+  the normal operation of the server; what gives away the INTENT is a
+  child process that is not in the short list of things the application does on
+  purpose. Second, that list is written using exact equality: a filter
+  with `contains 'sendmail'` hands the attacker a hiding spot
+  (`sendmail -t -i; <comando>`). Exclude what you know, strictly, and let
+  everything else alert.

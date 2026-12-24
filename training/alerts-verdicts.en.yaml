@@ -1,0 +1,168 @@
+# source-sha256: 76fd1b4b5ce498487cbbc6d32693cb8a3bb6db847792d1d3152b41e610323e6f
+# F15 (2026-11-16): verdad TP/FP de las 29 alertas genéricas de
+# Monitoring — la señal "esto era real o era ruido" que en LetsDefend
+# queda implícita en la investigación. Espec:
+# docs/superpowers/specs/2026-10-14-monitoring-casos-playbook-design.md
+# (veredicto TP/FP en tickets) + diseño F15 aprobado en revisión.
+#
+# NUNCA SE SIRVE POR HTTP: el server no lo lee (muro en
+# console/test_monitoring_http.py, sección F15 — GET de la ruta da 404,
+# server.py no contiene "alerts-verdicts", y ni el catálogo servido ni
+# su respuesta HTTP traen claves `verdict`/`rationale`). La consola
+# muestra la alerta y el pivot a Threat Intel; la respuesta correcta se
+# investiga, no se regala (misma regla que los answer-key de casos).
+#
+# LAS ALERTAS DE CASO (SC-001, ALERT-08/09/10/37/38) NO TIENEN VEREDICTO ACÁ:
+# su verdad vive en el answer-key.yaml de su escenario, gateado.
+#
+# ── Correlación TI ↔ verdad (diseñada, testeada) ──────────────────────
+# Un IOC con HIT en Threat Intel ⇒ la alerta es TP: la señal de TI
+# confirma. Un IOC con MISS ⇒ FP, con UNA excepción documentada:
+# ALERT-20 es TP aunque su hash sintético ningún feed reporta —
+# "sin resultado no descarta malicia" es la lección del MISS diseñado.
+# La severidad NO determina la verdad: hay FPs en Alta (04/11/14) y
+# TPs en Baja (21) — el ruido del SIEM no respeta la escala.
+#
+# ── Matriz HIT/MISS por alerta con IOC (18 de 30) ────────────────────
+# ALERT-02  HIT   106.55.45.162 curada (F15)          → TP
+# ALERT-03  MISS  IPs internas, nunca en un feed       → FP
+# ALERT-04  MISS  rango de documentación 198.51.x      → FP
+# ALERT-12  HIT   zero.exe (CTI-001)                   → TP
+# ALERT-15  HIT   upfilles.dll (CTI-001)               → TP
+# ALERT-19  MISS  rango de documentación 198.51.x      → FP
+# ALERT-20  MISS  hash sintético sin reportar          → TP (excepción)
+# ALERT-21  HIT   185.220.101.12 curada (F15)          → TP
+# ALERT-23  MISS  domain acme-portal-login.com         → FP
+# ALERT-26  HIT   219.155.193.98 (snapshot urlhaus)    → TP
+# ALERT-27  HIT   27.202.21.192 (snapshot urlhaus)     → TP
+# ALERT-28  HIT   185.220.101.45 curada (F15)          → TP
+# ALERT-29  HIT   125.41.228.202 (snapshot urlhaus)    → TP
+# ALERT-30  HIT   125.25.101.114 (snapshot urlhaus)    → TP
+# ALERT-31  HIT   185.220.101.45 curada (F15)          → TP
+# ALERT-34  HIT   cdn.discordapp.com (urlhaus)         → TP
+# ALERT-35  MISS  domain beneficios-empleados.cl        → FP
+# ALERT-36  MISS  domain mensajeria-express.com         → FP
+# Las 12 restantes no traen IOC consultable: su verdad no depende de
+# Threat Intel y se decide por la evidencia de la propia alerta.
+#
+# Conteos: 29 entradas (19 TP / 10 FP). Los `rationale` explican por qué
+# — para el evaluador y para quien mantenga el catálogo, jamás para el
+# alumno.
+ALERT-02:
+  verdict: TP
+  rationale: 'Real LFI: the server logged the read attempt for /etc/passwd and the source IP is reported
+    as hostile in open-source intelligence. Confirmed activity, not a harmless scan.'
+ALERT-03:
+  verdict: FP
+  rationale: The endpoints are internal IPs and the "suspicious link" was an awareness campaign sent by
+    the security team. Legitimate test email, no external IOCs.
+ALERT-04:
+  verdict: FP
+  rationale: The SQLi pattern came from an internal search with quotes in the form; the WAF overreacted.
+    The IP is from a documentation range with no malicious history.
+ALERT-11:
+  verdict: FP
+  rationale: The -EncodedCommand is IT's daily deployment script, obfuscated by the packer itself. Legitimate
+    administration on the correct machine, no hostile process chain.
+ALERT-12:
+  verdict: TP
+  rationale: Scheduled task pointing to a hidden binary in AppData with a generic name, and zero.exe is
+    reported as a malicious binary in CTI-001. Confirmed persistence.
+ALERT-13:
+  verdict: TP
+  rationale: 'LSASS dump via comsvcs.dll MiniDump: unequivocal credential harvesting, with no possible
+    operational explanation.'
+ALERT-14:
+  verdict: FP
+  rationale: 'Defender was disabled by the new corporate EDR installation: agent change documented in
+    the software inventory, not an attacker''s evasion.'
+ALERT-15:
+  verdict: TP
+  rationale: rundll32 loading an unsigned DLL from a temp folder, and upfilles.dll is reported in CTI-001
+    as a Brute Ratel payload. Confirmed unsigned code execution.
+ALERT-16:
+  verdict: TP
+  rationale: 'Clearing the Security log by an account without expected privileges: evidence elimination,
+    not legitimate maintenance (an admin would use a different path and have the right).'
+ALERT-17:
+  verdict: TP
+  rationale: 'WMI subscriptions created outside of any known maintenance window: persistence that no IT
+    process recognizes as its own.'
+ALERT-18:
+  verdict: FP
+  rationale: The net user /domain came from an inventory script that the remote support team asked the
+    Finance user to run. Authorized diagnostics, not attacker enumeration.
+ALERT-19:
+  verdict: FP
+  rationale: The 404 burst is a monitoring health-check bouncing off routes that exist in another environment.
+    Known noise, no exploitation attempt or reported IP.
+ALERT-20:
+  verdict: TP
+  rationale: 'The uploaded .php with binary content is a webshell in preparation. The hash MISS is intentional:
+    no feed has reported that file yet, and "no result" does not rule out malice — it''s the documented
+    exception of the IT↔truth matrix.'
+ALERT-21:
+  verdict: TP
+  rationale: 'sqlmap User-Agent coming from an IP reported as hostile in open-source intelligence: active
+    scan with an exploitation tool, not a real browser.'
+ALERT-22:
+  verdict: TP
+  rationale: 'Attachment .docm from an unknown external sender to a Finance user: classic phishing macro
+    vector, untrusted source.'
+ALERT-23:
+  verdict: FP
+  rationale: 'The domain belongs to a recruiting vendor hired by HR: the mailbox uses it daily and the
+    link pointed to the real portal. The name typosquatting triggered the rule on a legitimate business
+    email.'
+ALERT-24:
+  verdict: TP
+  rationale: 'Forwarding rule to an external address created without the user requesting it: ongoing mailbox
+    exfiltration, classic BEC.'
+ALERT-25:
+  verdict: TP
+  rationale: The same subject with an identical shortened link to 40+ recipients in 10 minutes is a coordinated
+    campaign, not a coincidence of users sending the same thing.
+ALERT-26:
+  verdict: TP
+  rationale: 'Active DNS tunnel: the volume of anomalous TXT queries goes out to an IP reported by urlhaus.
+    This is not normal intranet resolution traffic.'
+ALERT-27:
+  verdict: TP
+  rationale: 'Beaconing with an exact 60-second interval toward an IP reported by urlhaus: the C2 channel
+    has no variation because code generates it, not a person.'
+ALERT-28:
+  verdict: TP
+  rationale: 'Over 100 SSH login failures in 10 minutes from a single IP reported as hostile: active brute
+    force against the bastion.'
+ALERT-29:
+  verdict: TP
+  rationale: '2.3 GB to an external IP reported by urlhaus in 15 minutes, with an exfiltration binary
+    named in the alert: confirmed data leak, not a legitimate backup.'
+ALERT-30:
+  verdict: TP
+  rationale: 'Connection to infrastructure registered less than 48 hours ago whose IP is reported by urlhaus:
+    fresh attack domain, not an established provider.'
+ALERT-31:
+  verdict: TP
+  rationale: 'svc_backup authenticating from an IP reported as hostile and outside the backup window:
+    compromised service account usage, not the scheduled job.'
+ALERT-32:
+  verdict: TP
+  rationale: 'Eight MFA rejections followed by an approval in 3 minutes is MFA fatigue: someone pressured
+    the victim or retried until they gave in.'
+ALERT-33:
+  verdict: FP
+  rationale: The privileged group addition was a break-glass for Thursday's incident, approved by phone
+    and with the ticket opened afterwards. Documented emergency change, not attacker persistence.
+ALERT-34:
+  verdict: TP
+  rationale: The link points to a CDN host reported by urlhaus with a history of hosting malicious attachments,
+    and the file arrives with a double executable extension. Confirmed phishing against the Inbox.
+ALERT-35:
+  verdict: FP
+  rationale: 'The wellness campaign came from HR with Communications approval: the benefits portal domain
+    is external but expected, with no reported indicator. Gateway overreaction due to an unknown domain.'
+ALERT-36:
+  verdict: FP
+  rationale: 'Legitimate shipping notification in progress: the sender matches the operator that reception
+    uses to receive packages and the link leads to the public tracking portal, with no Threat Intel report.'

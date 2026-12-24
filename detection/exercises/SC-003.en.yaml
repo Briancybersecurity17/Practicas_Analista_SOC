@@ -1,0 +1,191 @@
+# source-sha256: ba82de6a729fb8cb39eddceba31fca9bc02116f1b47a90ad02138a9648a0786d
+# Ejercicio de detección para SC-003 (SPEC §10)
+#
+# 🔒 Contiene la regla de referencia. Lo lee el evaluador, no el orquestador.
+#
+# Lo que la consola expone tal cual (api_rule_reference): `reference_rule`,
+# `evaluation.durability`, `evaluation.evasion` y `hardening_lesson`. Esas
+# cuatro claves son material didáctico público: no nombran la cuenta que
+# pidió los tickets, su IP ni las cuentas de servicio de la ráfaga (salvo
+# lo que ya trae la alerta). `target` y `evaluation.must_detect` no se
+# exponen.
+#
+# El ciclo: escribir → probar (ejecución doble) → endurecer → re-medir.
+scenario: SC-003
+title: Detecting the downgrade to RC4 without drowning in exceptions
+task: |
+  You have already investigated this case. Write a Sigma rule that would have flagged the suspicious ticket you identified, looking at a SINGLE event and without depending on what triggered the alert. The question is: what is anomalous about that event on its own?
+
+  Your rule is tested twice:
+    · against the case dataset         → true positives (TP)
+    · against 7 days of normal activity  → false positives (FP)
+
+  A rule with too many FPs won't be deployed: nobody looks at it by the third day.
+  You choose the `logsource.category` depending on the source where you saw the activity (if you choose one that doesn't exist in this lab, the error will list the available ones).
+target:
+  chain_event: evt-0002
+  describe: The service ticket issued with RC4 for a service account that normally receives AES (downgrade
+    within the burst)
+  attck:
+  - T1558.003
+hints:
+- level: 1
+  text: |
+    Open the suspicious event from your investigation and look at its fields one by one: which ones tell you WHAT was requested and which ones tell you HOW the request was resolved (security parameters, result)? Several values are hexadecimal codes: their meaning is in the Event ID documentation on Microsoft Learn (look up the ID of the event you saw).
+- level: 2
+  text: |
+    Measure the simplest condition you can think of and look at where the FPs come from. Is it an account that produces this ALWAYS, every day, for many different users? If so, it's normal environment behavior, not an attack.
+- level: 3
+  text: |
+    A documented exception is a hand-written baseline: it is excluded by exact name. Then think about what happens to your rule if the attacker chooses precisely that account, and what happens the day IT migrates it.
+reference_rule: |
+  title: Kerberos Service Ticket Without AES Outside Documented Exceptions
+  id: 7b2d41e9-c6f8-4a35-9d07-e1a5f3c86b20
+  status: experimental
+  description: >
+    Kerberos service ticket (4769) issued with a non-AES encryption
+    (RC4, DES) for a user service account that is NOT in the list
+    of exceptions documented by IT. In a domain that uses AES by
+    default, a non-AES ticket outside the exception is a downgrade: it was
+    requested by someone wanting a hash that is cheaper to crack
+    (Kerberoasting, T1558.003). This is the per-event layer; the burst is
+    detected with a separate correlation.
+  references:
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769
+    - https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos
+    - https://attack.mitre.org/techniques/T1558/003/
+  logsource:
+    category: kerberos_service_ticket
+    product: windows
+    service: security
+  detection:
+    selection:
+      EventID: 4769
+      Status: '0x0'
+    filter_main_aes:
+      TicketEncryptionType:
+        - '0x11'
+        - '0x12'
+    filter_main_krbtgt:
+      ServiceName|endswith:
+        - 'krbtgt'
+        - '$'
+    filter_main_machine_accounts:
+      TargetUserName|contains: '$@'
+    filter_optional_rc4_exception:
+      ServiceName: 'svc_print'
+    condition: selection and not 1 of filter_*
+  falsepositives:
+    - A service account with RC4 that IT enabled without documenting the exception
+  level: high
+  tags:
+    - attack.credential-access
+    - attack.t1558.003
+evaluation:
+  must_detect:
+  - evt-0002
+  must_not_flag:
+    describe: The decoys from the benign corpus that a poorly made rule drags in.
+    examples:
+    - The legacy print service, which receives RC4 every day from many users (documented exception)
+    - Failed 4769s with Status 0xE (KDC_ERR_ETYPE_NOTSUPP) from the old ERP client — the DC did not issue
+      a ticket
+    - AES tickets (0x12) for machine services (SRV-03$) at each logon
+    - Morning spikes of 3+ different services per workstation upon logging in
+  durability:
+    fragile_patterns:
+    - pattern: 'TicketEncryptionType: ''0x17'' as the only condition'
+      why: |
+        This is the literal SigmaHQ "Initial Query" rule: its own description says it gathers data to investigate, not that it alerts. In ACME, it drags in every legitimate RC4 exception ticket.
+    - pattern: TargetUserName or IpAddress of the person who requested the tickets
+      why: |
+        It is the compromised account/workstation of THIS incident. Next time it's another one: it describes the victim, not the technique.
+    - pattern: 'ServiceName: ''svc_sql'' (the account from the alert)'
+      why: The attacker roasts whatever they find with an SPN. A rule per account covers one account.
+    durable_patterns:
+    - pattern: Status '0x0' + TicketEncryptionType other than AES (0x11/0x12)
+      why: |
+        Requires a ticket actually ISSUED with weak encryption — what the attacker needs for offline cracking. A 0xE is a failed attempt, with no hash to take away. And "anything other than AES" covers RC4 (0x17, 0x18) and DES (0x1, 0x3) without enumerating them: this is Microsoft's literal recommendation for 4769 since Server 2008.
+    - pattern: Exclude machine accounts (ServiceName ending in $) and krbtgt
+      why: |
+        Their password is not chosen by a person: it's generated by the system, long and random, and such a hash cannot be cracked by dictionary. Machine accounts also change it on their own (every 30 days by default, according to Microsoft); krbtgt does NOT: its rotation is manual (it is reset twice, 10 hours apart), so keep a separate control for "when it was last changed." Removing them lowers noise without missing the TTP.
+    - pattern: RC4 exception by exact ServiceName match, documented
+      why: |
+        It is the baseline ("this account ALWAYS receives RC4") written into the rule. By equality, not contains: a new svc_print_old does not inherit the exception.
+  evasion:
+  - technique: Requesting the tickets in AES (Rubeus kerberoast /aes)
+    defeats: This rule and any RC4-based rule
+    survives: The burst correlation (different services per source in a short window), which doesn't look
+      at encryption
+    note: |
+      AES is slower to crack, but a weak password falls anyway. With the 2026 RC4 hardening, this variant will become normal.
+  - technique: Roast only accounts that do not support AES (Rubeus kerberoast /rc4opsec)
+    defeats: Rules with an RC4 exception — precisely the excluded account remains blind
+    survives: The burst correlation, and underlying remediation (migrating that account to AES or gMSA)
+    note: |
+      An exception in a rule is a blind spot that the attacker can enumerate (msDS-SupportedEncryptionTypes is readable by any domain user). Document it and set an expiration date.
+  - technique: Requesting from a compromised machine account (SYSTEM on a host → HOST$)
+    defeats: The filter TargetUserName|contains '$@'
+    survives: A variant that filters only ServiceName (the destination), not who requests
+  - technique: Spacing out requests (one every few hours, low and slow)
+    defeats: The burst correlation with a short window
+    survives: This per-event rule — if any comes out in RC4
+    note: |
+      That is why both layers go together: each one covers the other's evasion.
+hardening_lesson: |
+  The typical first attempt is the public SigmaHQ rule "Kerberoasting
+  Activity - Initial Query":
+
+      selection: EventID 4769, Status '0x0', TicketEncryptionType '0x17'
+      filter:    ServiceName ends with krbtgt or $; TargetUserName contains $@
+      condition: selection and not 1 of filter_*
+
+  It detects, but generates 146 FPs: they are all the legacy print service,
+  which receives RC4 every time someone prints. The SigmaHQ rule itself
+  warns about this: it is for data gathering, and detection requires further analysis.
+
+  The conceptual leap is to stop describing the ENCRYPTION and start demanding
+  INTENT. RC4 alone is not anomalous; RC4 for an account that normally
+  receives AES is — it is a downgrade requested by someone. By the way, the
+  reference inverts the encryption condition: instead of "is 0x17", "is not
+  AES" — Microsoft's recommendation for Event 4769, which also covers
+  DES and the EXP variant of RC4 without having to enumerate them.
+
+  Now, let's be honest about what actually drove down the FPs. That encryption
+  change doesn't remove a single one: without block `filter_optional_rc4_exception`
+  the reference stays at the exact same 146 FPs. ALL the hardening of
+  this rule is a whitelist: a service account excluded by
+  the exact name in ServiceName. It's not a structural criterion (something that
+  describes the technique); it's an ACME inventory data point pasted into the
+  rule. "This account ALWAYS receives RC4" is a real baseline, but written
+  by hand and frozen the day you wrote it.
+
+  Why that is fragile — three concrete ways it can break:
+    · IT migrates that account to AES (or replaces it with a gMSA) and nobody
+      deletes the exception: a blind spot remains on an account that no longer
+      needs it, and an attacker who kerberoasts it won't alert.
+    · They rename the account, or the service moves to another with a different name: the
+      exact match stops matching and the FPs come flooding back — by
+      day three, nobody is looking at the alert.
+    · Another legitimate account appears using RC4 (another legacy system): the rule
+      starts failing with new FPs until someone adds it, and every
+      addition enlarges the blind spot.
+  An exception like this is only accepted with an owner, a reason, and an
+  expiration date, and it is reviewed against the msDS-SupportedEncryptionTypes
+  attribute in AD, not from memory. And that is why this rule cannot be the only layer.
+
+  Furthermore, this rule sees ONE ticket. What defines Kerberoasting is the
+  burst: the same source requesting many different service accounts in
+  minutes. That doesn't fit into a single-event Sigma rule; it's a correlation (Sigma
+  `type: value_count` with `group-by: IpAddress` and `timespan`, which this lab
+  doesn't compile). In the console, it's a pivot:
+
+      SecurityEvent
+      | where EventID == 4769 and Status == "0x0"
+      | summarize Servicios = dcount(ServiceName) by IpAddress, bin(TimeGenerated, 10m)
+
+  Before setting a threshold, compare it against the baseline: at ACME, a
+  normal workstation already requests 3 different services in 10 minutes every morning
+  upon log-in, and there are legitimate peaks of up to 6. An uncalibrated
+  threshold is the 146-FP rule all over again, in a different disguise.

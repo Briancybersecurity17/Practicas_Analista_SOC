@@ -1,0 +1,121 @@
+# source-sha256: b2a22250b1f8f82d8bd48bae9a704a617cbac7f6defe76c7541cfc8ab571e6bf
+# Ejercicio de detección para SC-001 (SPEC §10)
+#
+# 🔒 Contiene la regla de referencia. Lo lee el evaluador, no el orquestador.
+#
+# El ciclo: escribir → probar (ejecución doble) → endurecer → re-medir.
+# Lo que se entrena no es escribir la regla: es bajarle los falsos positivos
+# sin perder la detección.
+scenario: SC-001
+title: Detect the macro → LOLBin → C2 chain
+task: |
+  You've already investigated this case. Write a Sigma rule that would have detected the suspicious execution you identified, so next time you don't have to rely on someone spotting it manually. The rule must describe the behavior, not this specific victim: no hostnames or usernames.
+
+  Your rule is tested twice:
+    · against the case dataset          → true positives (TP)
+    · against 7 days of normal activity → false positives (FP)
+
+  A rule with too many FPs won't get deployed: nobody looks at it by day three.
+  You choose `logsource.category` based on the log source where you saw the activity (if you choose one that doesn't exist in this lab, the error lists the available ones).
+target:
+  chain_event: evt-0041
+  describe: WINWORD.EXE spawning rundll32.exe with a DLL from Temp
+  attck:
+  - T1204.002
+  - T1218.011
+hints:
+- level: 1
+  text: |
+    What exactly did the alert process do? Look at the parent-child relationship and the command line separately: they are two different pieces of data and each tells part of the story.
+- level: 2
+  text: |
+    If your rule only looks at which program spawned the process (the parent), you'll drag in all the legitimate activity that same parent spawns every day. Test it and look at the FP table. Which part of the command line is specific to what you found and doesn't appear in normal usage?
+- level: 3
+  text: |
+    The name of the program that ran is not the indicator: it's a legitimate Windows binary that exists on any PC. Look at what it receives as an argument: what it loads and from where. Out of those data points, one is chosen by whoever compiles the malware (it changes in every campaign) and the other is harder for them to change because they need to write it somewhere. Decide which one goes into your condition.
+reference_rule: |
+  title: Office Spawning Rundll32 With DLL From User Writable Path
+  id: a1f4c8e2-3b7d-4e91-8c52-6d0a9b3e7f14
+  status: experimental
+  description: >
+    Detects an Office application spawning rundll32 to load a DLL
+    from a user-writable path. Initial access pattern for
+    IcedID and similar families.
+  references:
+    - https://thedfirreport.com/2023/05/22/icedid-macro-ends-in-nokoyawa-ransomware/
+  logsource:
+    category: process_creation
+    product: windows
+  detection:
+    parent_office:
+      ParentImage|endswith:
+        - '\WINWORD.EXE'
+        - '\EXCEL.EXE'
+        - '\POWERPNT.EXE'
+        - '\OUTLOOK.EXE'
+    child_rundll:
+      Image|endswith: '\rundll32.exe'
+    suspicious_path:
+      CommandLine|contains:
+        - '\AppData\Local\Temp\'
+        - '\AppData\Roaming\'
+        - '\Downloads\'
+        - '\Users\Public\'
+    condition: parent_office and child_rundll and suspicious_path
+  falsepositives:
+    - Installers that use rundll32 from Temp (rare from Office)
+  level: high
+  tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.t1218.011
+evaluation:
+  must_detect:
+  - evt-0041
+  must_not_flag:
+    describe: The decoys from the benign corpus that a poorly made rule drags in.
+    examples:
+    - Get-InventoryReport.ps1 spawned by Excel (IT script, daily)
+    - MailMergeHelper.ps1 spawned by Word (corporate template)
+    - rundll32.exe shell32.dll,Control_RunDLL (control panel)
+    - GoogleUpdate writing goopdate.dll to AppData
+  durability:
+    fragile_patterns:
+    - pattern: Hashes|contains
+      why: Breaks when the attacker recompiles
+    - pattern: Factura_4471.dll
+      why: Breaks with a rename — it's the artifact, not the behavior
+    - pattern: CommandLine|contains ",DllRegisterServer"
+      why: |
+        It's the name of an export, chosen by whoever compiles the DLL: it changes between families and campaigns. In the report cited as a reference (The DFIR Report, 2023-05-22) IcedID runs by ordinal (`#1`); `DllRegisterServer` only appears in the Cobalt Strike stage. That's why the reference rule doesn't require it.
+    - pattern: inv-acme.net
+      why: The domain is disposable
+    durable_patterns:
+    - pattern: Office ParentImage + rundll32 Image
+      why: It's part of the TTP, not the artifact
+    - pattern: The conjunction of all three conditions, without relying on the export name
+      why: |
+        Office parent, rundll32, and writable path separately are normal office traffic; together they are intent. This is what the reference rule requires, and it doesn't change even if the attacker changes the export.
+    - pattern: User-writable paths
+      why: The attacker needs to write somewhere without privileges
+  evasion:
+  - technique: Renaming the DLL
+    defeats: Rules matching the filename
+    survives: Rules targeting the path and the export
+  - technique: Moving the DLL to another user folder
+    defeats: Rules with a single hardcoded path
+    survives: Rules with the list of writable paths
+  - technique: Using another LOLBin (regsvr32, mshta)
+    defeats: This rule
+    note: |
+      Legitimate: a rule covers a TTP, not all of them. That's why coverage is measured in MITRE and not in "how many rules I have".
+hardening_lesson: |
+  The typical first attempt is:
+
+      parent: ParentImage|endswith: ['\WINWORD.EXE', '\EXCEL.EXE']
+      child:  Image|endswith: '\powershell.exe'
+      condition: parent and child
+
+  That rule yields 0 TPs and 157 FPs on this environment: it detects nothing (the chain uses rundll32, not powershell) and flags all legitimate IT scripts.
+
+  The conceptual leap is to stop describing the parent-child RELATIONSHIP and start demanding INTENT. The "Office spawns something" relationship describes normal office behavior.
