@@ -2358,7 +2358,13 @@ pre.md-pre code {
      scrollear el header se pega al borde real del viewport (y=0) y tapa todo. */
   padding: 0 16px;
   overflow-y: auto;
-  background: color-mix(in srgb, var(--bg, #0d1117) 82%, #000);
+  /* Escena del autor detrás del carrusel (2026-12-24), oscurecida para que
+     la placa siga mandando. `cover` + 72% x: en celular vertical queda a la
+     vista el analista, no la ventana vacía. El color es el fallback. */
+  background:
+    linear-gradient(rgba(5, 6, 15, .55), rgba(5, 6, 15, .55)),
+    url("img/ref-scene.jpg") 72% center / cover no-repeat,
+    color-mix(in srgb, var(--bg, #0d1117) 82%, #000);
 }
 
 .ref-sheet {

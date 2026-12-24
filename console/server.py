@@ -3629,6 +3629,8 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           # oficina nocturna, imagen del autor convertida a JPEG. Mismo
           # permitido que Soc_Menu.png.
           "/img/org-scene.jpg": "img/org-scene.jpg",
+          # Fondo de Referencias (2026-12-24): escena del autor en JPEG.
+          "/img/ref-scene.jpg": "img/ref-scene.jpg",
           # Banners del menú (rediseño 2026-12-04): seis ilustraciones
           # del autor —entrenamiento y analiza, espejadas— más el frame
           # quieto del GIF para prefers-reduced-motion.

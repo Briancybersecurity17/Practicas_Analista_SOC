@@ -1,4 +1,4 @@
-# source-sha256: f6645c7e462f2868aa80c8d5997a96fe5e782aefd327622216d1f98af65e1096
+# source-sha256: b35502fdb310aa82202651ac30b15cd1b0d35a9af5085b4c277cd6e288b9322b
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -305,3 +305,9 @@ entradas:
   - 'Each part includes a "See example": a join with made-up data that builds step by step, with the query
     growing, the matching rows numbered, and the result appearing row by row. It’s shown in KQL or SPL.'
   - In SPL, `join max=0` and `join type=inner` now run in the lab.
+- version: 42
+  fecha: '2026-12-24'
+  notas:
+  - 'References has a new background: the analyst in the SOC, behind the carousel.'
+  - 'In the join card, the “filter the right side” row no longer splits into four cells: the query pipe
+    now stays inside its column.'

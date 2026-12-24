@@ -119,8 +119,10 @@ function mdBlock(text) {
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 
+  // `\|` es un pipe literal dentro de una celda (GFM): el de una query
+  // como `join (⟨tabla⟩ \| where …)`. Se corta sólo en los no escapados.
   const cells = (line) => line.replace(/^\s*\|/, "").replace(/\|\s*$/, "")
-    .split("|").map((c) => c.trim());
+    .split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
   // La fila de separación de una tabla markdown: |---|---|
   const isRule = (line) => /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(line)
     && line.includes("-");
