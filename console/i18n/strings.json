@@ -1256,7 +1256,20 @@
     "ref.grep.actualizado": "actualizado",
     "ref.crumb.forensic": "Triage forense",
     "ref.img.forensic": "img/ref-forensics.png",
-    "ac.back": "← Academia"
+    "ac.back": "← Academia",
+    "tr.ex.open": "▶ Ver ejemplo",
+    "tr.ex.kicker": "ejemplo",
+    "tr.ex.stack": "Stack del ejemplo",
+    "tr.ex.close": "Cerrar el ejemplo",
+    "tr.ex.result": "resultado",
+    "tr.ex.prev": "◀ Anterior",
+    "tr.ex.next": "Siguiente ▶",
+    "tr.ex.play": "⏵ Reproducir",
+    "tr.ex.pause": "⏸ Pausa",
+    "tr.ex.left": "izquierda",
+    "tr.ex.right": "derecha",
+    "tr.ex.bad": "✗ así no funciona",
+    "tr.ex.step": "Paso {n} de {total}"
   },
   "en": {
     "ac.answer.ph": "Type your answer…",
@@ -2515,6 +2528,19 @@
     "ref.grep.actualizado": "upgraded",
     "ref.crumb.forensic": "Forensic triage",
     "ref.img.forensic": "img/ref-forensics.en.png",
-    "ac.back": "← Academy"
+    "ac.back": "← Academy",
+    "tr.ex.open": "▶ See example",
+    "tr.ex.kicker": "example",
+    "tr.ex.stack": "Example stack",
+    "tr.ex.close": "Close the example",
+    "tr.ex.result": "result",
+    "tr.ex.prev": "◀ Previous",
+    "tr.ex.next": "Next ▶",
+    "tr.ex.play": "⏵ Play",
+    "tr.ex.pause": "⏸ Pause",
+    "tr.ex.left": "left",
+    "tr.ex.right": "right",
+    "tr.ex.bad": "✗ this doesn't work",
+    "tr.ex.step": "Step {n} of {total}"
   }
 }

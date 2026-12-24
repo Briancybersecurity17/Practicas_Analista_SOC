@@ -412,6 +412,27 @@ class SPLParser:
         return Where(Comparison(field, op, self.parse_value()))
 
     def parse_join(self):
+        # Opciones de Splunk antes del campo: `type=inner|left|outer` y
+        # `max=0` (todas las coincidencias, que es lo que el lab hace).
+        # `max=N` con N > 0 recorta en Splunk real y acá no está
+        # implementado: se dice, no se ignora.
+        kind = "inner"
+        while (self.ts.peek().kind == "IDENT"
+               and self.ts.peek().value.lower() in ("type", "max")
+               and self.ts.peek(1).kind == "OP"
+               and self.ts.peek(1).value == "="):
+            opt = self.ts.next().value.lower()
+            self.ts.next()
+            val = self.ts.next()
+            v = val.value.lower()
+            if opt == "type":
+                if v not in ("inner", "left", "outer"):
+                    raise QuerySyntaxError(bil(
+                        f"join type={val.value}: los valores son inner, left u outer",
+                        f"join type={val.value}: the values are inner, left or outer"))
+                kind = "inner" if v == "inner" else "leftouter"
+            elif v != "0":
+                raise UnsupportedError(f"join max={val.value}", stack="spl")
         on = self.ts.expect("IDENT", what=bil("el campo de unión", "the join field")).value
         self.ts.expect("LBRACKET", what=bil("'[' con la subbúsqueda del join", "'[' with the join subsearch"))
 
@@ -439,7 +460,7 @@ class SPLParser:
         sub_parser.ts = TokenStream(sub_tokens + [self.ts.tokens[-1]], self.text)
         right = sub_parser.parse()
 
-        return Join(right.source, on, "inner", right.stages)
+        return Join(right.source, on, kind, right.stages)
 
 
 def parse_spl(text):

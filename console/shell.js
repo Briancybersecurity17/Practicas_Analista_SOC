@@ -2510,7 +2510,182 @@ function renderCard(r) {
   badge.dataset.state = "solved";
   badge.textContent = (st.reads || 1) > 1 ? i18nT("tr.doc.read.many", { n: st.reads }) : i18nT("tr.doc.read.one");
 
+  // «Ver ejemplo»: sólo las fichas que traen `example` (C-join, partes 1 y 2).
+  const exBtn = q("#btn-tr-doc-example");
+  JX.card = c.example || null;
+  exBtn.hidden = !JX.card;
+
   labelNext(q("#btn-tr-doc-next"));
+}
+
+/* ── «Ver ejemplo» de una ficha (2026-12-24) ────────────────────────────
+ * Un join con datos inventados que se arma paso a paso: la query crece
+ * (las líneas nuevas se encienden), las filas que el filtro descarta se
+ * apagan, las parejas que calzan llevan el mismo número y el resultado
+ * entra fila por fila. Todo sale de card.example (blocks.yaml) y se
+ * escribe con textContent: el YAML nunca llega como HTML. Las queries y
+ * el resultado los verifica test_blocks contra el motor. */
+const JX = { card: null, ex: null, i: 0, stack: "kql", timer: null };
+const JX_PLAY_MS = 3600;
+
+function jxTable(t, side, st) {
+  const box = node("div", "jx-t");
+  box.append(node("div", "jx-t-name", `${t.name}  ·  ${i18nT(side === "left" ? "tr.ex.left" : "tr.ex.right")}`));
+  const tbl = node("table", "jx-grid");
+  const hr = node("tr");
+  for (const c of t.cols) hr.append(node("th", null, c));
+  tbl.append(node("thead"));
+  tbl.tHead.append(hr);
+  const tb = tbl.appendChild(node("tbody"));
+  const keep = (st.keep || {})[side];
+  // Número de pareja por fila: la fila 2 de la izquierda puede calzar con
+  // dos de la derecha y lleva los dos números.
+  const pairs = (st.match || []).map((m, k) => ({ row: side === "left" ? m[0] : m[1], k: k + 1 }));
+  t.rows.forEach((r, idx) => {
+    const tr = node("tr", "jx-row");
+    if (keep && !keep.includes(idx)) tr.classList.add("is-dim");
+    const mine = pairs.filter((p) => p.row === idx);
+    if (mine.length) tr.classList.add("is-match");
+    r.forEach((v, ci) => {
+      const td = node("td", null, String(v));
+      if (ci === 0 && mine.length) {
+        // prepend invierte el orden: se recorren de atrás para adelante.
+        for (const p of [...mine].reverse()) td.prepend(node("span", "jx-chip", String(p.k)));
+      }
+      tr.append(td);
+    });
+    tb.append(tr);
+  });
+  box.append(tbl);
+  return box;
+}
+
+function renderJx() {
+  const ex = JX.ex;
+  const st = ex.steps[JX.i];
+  const prev = JX.i > 0 ? ex.steps[JX.i - 1] : null;
+  q("#jx-caption").textContent = st.caption || "";
+
+  // La query: las líneas que no estaban en el paso anterior se encienden.
+  const qbox = q("#jx-query");
+  qbox.replaceChildren();
+  qbox.classList.toggle("is-bad", !!st.bad);
+  const before = new Set(((prev && prev[JX.stack]) || "").split("\n").map((l) => l.trim()));
+  for (const line of (st[JX.stack] || "").replace(/\n+$/, "").split("\n")) {
+    const span = node("span", "jx-q-line" + (prev && !before.has(line.trim()) ? " is-new" : ""), line);
+    qbox.append(span, document.createTextNode("\n"));
+  }
+  if (st.bad) qbox.append(node("span", "jx-q-bad", i18nT("tr.ex.bad")));
+
+  q("#jx-left").replaceChildren(jxTable(ex.tables.left, "left", st));
+  q("#jx-right").replaceChildren(jxTable(ex.tables.right, "right", st));
+
+  const res = st.result ? (st.result[JX.stack] || st.result) : null;
+  const rbox = q("#jx-result");
+  rbox.hidden = !res;
+  if (res) {
+    const tbl = node("table", "jx-grid");
+    const hr = node("tr");
+    for (const c of res.cols) hr.append(node("th", null, c));
+    tbl.append(node("thead"));
+    tbl.tHead.append(hr);
+    const tb = tbl.appendChild(node("tbody"));
+    res.rows.forEach((r, k) => {
+      const tr = node("tr", "jx-row jx-in");
+      tr.style.animationDelay = `${k * 260}ms`;
+      r.forEach((v, ci) => {
+        const td = node("td", null, String(v));
+        if (ci === 0) td.prepend(node("span", "jx-chip", String(k + 1)));
+        tr.append(td);
+      });
+      tb.append(tr);
+    });
+    q("#jx-result-t").replaceChildren(tbl);
+  }
+
+  const dots = q("#jx-dots");
+  dots.replaceChildren();
+  ex.steps.forEach((_, k) => {
+    const d = node("button", "jx-dot");
+    d.type = "button";
+    d.setAttribute("aria-label", i18nT("tr.ex.step", { n: k + 1, total: ex.steps.length }));
+    if (k === JX.i) d.setAttribute("aria-current", "step");
+    d.addEventListener("click", () => { stopJx(); JX.i = k; renderJx(); });
+    dots.append(d);
+  });
+  q("#btn-jx-prev").disabled = JX.i === 0;
+  q("#btn-jx-next").disabled = JX.i === ex.steps.length - 1;
+  for (const b of qq("[data-jx-stack]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.jxStack === JX.stack));
+  }
+}
+
+function stopJx() {
+  if (JX.timer) clearInterval(JX.timer);
+  JX.timer = null;
+  q("#btn-jx-play").textContent = i18nT("tr.ex.play");
+}
+
+function playJx() {
+  if (JX.timer) { stopJx(); return; }
+  if (JX.i === JX.ex.steps.length - 1) { JX.i = 0; renderJx(); }
+  q("#btn-jx-play").textContent = i18nT("tr.ex.pause");
+  JX.timer = setInterval(() => {
+    if (JX.i >= JX.ex.steps.length - 1) { stopJx(); return; }
+    JX.i += 1;
+    renderJx();
+  }, JX_PLAY_MS);
+}
+
+function openCardExample() {
+  if (!JX.card) return;
+  JX.ex = JX.card;
+  JX.i = 0;
+  JX.stack = SH.stack === "spl" ? "spl" : "kql";
+  q("#jx-title").textContent = JX.ex.title || "";
+  q("#jx-overlay").hidden = false;
+  renderJx();
+  q("#btn-jx-next").focus();
+}
+
+function closeCardExample() {
+  stopJx();
+  q("#jx-overlay").hidden = true;
+  q("#btn-tr-doc-example").focus();
+}
+
+function wireCardExample() {
+  q("#btn-tr-doc-example").addEventListener("click", openCardExample);
+  q("#btn-jx-close").addEventListener("click", closeCardExample);
+  q("#btn-jx-prev").addEventListener("click", () => {
+    stopJx();
+    if (JX.i > 0) { JX.i -= 1; renderJx(); }
+  });
+  q("#btn-jx-next").addEventListener("click", () => {
+    stopJx();
+    if (JX.i < JX.ex.steps.length - 1) { JX.i += 1; renderJx(); }
+  });
+  q("#btn-jx-play").addEventListener("click", playJx);
+  for (const b of qq("[data-jx-stack]")) {
+    b.addEventListener("click", () => { JX.stack = b.dataset.jxStack; renderJx(); });
+  }
+  q("#jx-overlay").addEventListener("click", (ev) => {
+    if (ev.target === q("#jx-overlay")) closeCardExample();
+  });
+  // Esc cierra el ejemplo y no sigue al handler global (que navega al
+  // menú): capture phase + stopImmediatePropagation, como el profesor.
+  document.addEventListener("keydown", (ev) => {
+    if (q("#jx-overlay").hidden) return;
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      closeCardExample();
+    } else if (ev.key === "ArrowRight" && !q("#btn-jx-next").disabled) {
+      q("#btn-jx-next").click();
+    } else if (ev.key === "ArrowLeft" && !q("#btn-jx-prev").disabled) {
+      q("#btn-jx-prev").click();
+    }
+  }, true);
 }
 
 /* ── Paso tipo drill: la matriz de acción ────────────────────────────── */
@@ -3899,6 +4074,8 @@ function wireTraining() {
   // Los cuatro botones de avanzar van al mismo lugar: el próximo paso del
   // camino. "Siguiente" no es "el próximo ejercicio del nivel" — es el ítem
   // que sigue en el bloque, y al terminarlo, el primero del bloque siguiente.
+  wireCardExample();
+
   for (const id of ["#btn-tr-next", "#btn-tr-doc-next",
                     "#btn-tr-drill-next", "#btn-tr-esc-next",
                     "#btn-tr-sim-next", "#btn-tr-rule-next",

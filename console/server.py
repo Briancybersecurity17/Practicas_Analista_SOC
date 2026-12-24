@@ -1591,7 +1591,10 @@ def api_training_step(payload):
                          # mdBlock NO puede recibir como HTML — el
                          # <details> lo arma renderCard.
                          "more": (card.get("more") or "").strip(),
-                         "takeaway": card.get("takeaway", "")},
+                         "takeaway": card.get("takeaway", ""),
+                         # «Ver ejemplo» (C-join): datos inventados, ya
+                         # en el idioma pedido (blocks.en.yaml).
+                         "example": card.get("example")},
                 "state": prog.card_state(step_id)}
 
     if kind == "exercise":

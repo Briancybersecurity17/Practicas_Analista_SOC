@@ -198,3 +198,9 @@ entradas:
     fecha: "2026-12-24"
     notas:
       - "Con la app en inglés, los correos de los ejercicios mixtos (asunto y cuerpo) también están en inglés. Las direcciones del remitente y del destinatario quedan igual, porque son la pista a revisar."
+  - version: 41
+    fecha: "2026-12-24"
+    notas:
+      - "En B3, la ficha de join ahora son dos partes seguidas, antes de los ejercicios. La parte 1 enseña lo básico: unir por una clave común, filtrar cada lado antes de unir y leer el resultado. La parte 2 enseña qué hacer cuando la clave se llama distinto en cada tabla ($left/$right en KQL, rename en SPL), el default que descarta filas sin avisar y por qué se une por hash y no por nombre."
+      - "Cada parte tiene un «Ver ejemplo»: un join con datos inventados que se arma paso a paso, con la query creciendo, las filas que calzan numeradas y el resultado entrando fila por fila. Se ve en KQL o en SPL."
+      - "En SPL, `join max=0` y `join type=inner` ahora corren en el laboratorio."

@@ -138,6 +138,7 @@ blocks:
     items:
       - { kind: card,     id: C-bin }
       - { kind: card,     id: C-join }
+      - { kind: card,     id: C-join-2 }
       - { kind: card,     id: C-distintos }
       - { kind: exercise, id: T2-1 }
       - { kind: exercise, id: T2-2 }
@@ -798,39 +799,193 @@ cards:
 # los cuerpos enseñan operadores — `requiere:` ya los declara en el
 # encabezado, enseñarlos ES el punto de la ficha — pero no nombran
 # ningún token que un ejercicio esconde en su S2. En B3 eso deja afuera
-# `$left`/`$right` (T2-10) y `Sysmon`/`ActionType` (T2-4): se enseñan
-# con ⟨campo⟩. Los ejemplos escriben ⟨campo⟩ y el alumno lo busca en
+# `Sysmon`/`ActionType` (T2-4): se enseñan con ⟨campo⟩. Excepción
+# decidida (2026-12-24): `$left`/`$right` SÍ se enseñan en C-join-2 —
+# es la única sintaxis de KQL para claves con nombres distintos y la
+# ficha va antes del ejercicio; T2-10 sigue pidiendo elegir qué campo va
+# de cada lado, el kind y las columnas. Los ejemplos escriben ⟨campo⟩ y el alumno lo busca en
 # ◆ Referencias → Campos del lab. `takeaway` va en texto plano: se
 # imprime con textContent, sin mdLite.
   - id: C-join
-    title: Unir dos fuentes
+    title: Unir dos fuentes (parte 1)
     body: |
       Una tabla sola rara vez cuenta la historia: el archivo que se creó
-      vive en una tabla y el proceso que lo escribió en otra. **join**
-      las une por una clave que tengan en común.
+      vive en una tabla y el proceso que lo escribió, en otra. **join**
+      las une por una clave que tengan en común: el host, la cuenta, el
+      hash.
 
       | Qué querés | KQL | SPL |
       |---|---|---|
       | unir dos tablas | `join (⟨tabla⟩) on ⟨clave⟩` | `join ⟨clave⟩ [search ⟨tabla⟩]` |
-      | filtrar un lado | el `where` va antes, en cada tabla | el filtro va dentro del `[search]` |
+      | filtrar la izquierda | `where` antes del `join` | el filtro va en la búsqueda inicial |
+      | filtrar la derecha | `join (⟨tabla⟩ \| where …)` | el filtro va dentro del `[search]` |
 
-      - **La clave tiene que existir en los dos lados**: host con host,
-        hash con hash. Si los nombres difieren, renombrá uno antes de
-        unir: `rename ⟨campo⟩ AS ⟨otro⟩` en SPL; en KQL la cláusula
-        `on` acepta una igualdad entre las columnas de los dos lados.
-      - **Filtrá antes de unir**: un join es caro — lo que llega desde
-        la otra tabla tiene que llegar CHICO.
-      - **Leer el resultado**: cada fila es una combinación de ambos
-        lados. Si una columna repetía nombre, el motor la renombra
-        para que no colisione.
-      - **Ojo con el default**: en un KQL real, un `join` sin `kind=`
-        se queda con UNA sola fila de la izquierda por cada valor de
-        la clave (`innerunique`). Si necesitás todas las combinaciones,
-        escribí `kind=inner`.
+      - **La clave tiene que existir en los dos lados**, con el mismo
+        valor: host con host, hash con hash. Si en cada tabla se llama
+        distinto, eso es la parte 2.
+      - **Filtrá antes de unir**: el join compara cada fila de un lado
+        con las del otro. Lo que entra tiene que entrar CHICO: primero
+        el filtro de cada tabla, después el `join`.
+      - **Leer el resultado**: cada fila es una combinación de los dos
+        lados. Si una fila de la izquierda calza con dos de la derecha,
+        salen dos filas. Una columna que existe en los dos lados no se
+        pisa: el motor le agrega un `1` a la de la derecha
+        (`⟨clave⟩1`).
+      - **Después del join seguís con el pipe**: `where`, `project` y
+        `summarize` trabajan igual sobre las filas unidas.
 
-      Cuando la identidad importa, uní por contenido y no por nombre:
-      el nombre lo cambia un atacante, el hash no.
-    takeaway: "join une por una clave común; filtrá antes de unir porque es caro, y renombrá si los nombres difieren. Nombre vs hash: el hash no lo cambia nadie."
+      «Ver ejemplo» arma un join paso a paso, con datos inventados.
+    takeaway: "join une dos tablas por una clave común. Filtrá cada lado antes de unir, y leé cada fila del resultado como una combinación de los dos lados."
+    example:
+      title: Qué corrió en el host donde apareció la macro
+      tables:
+        left:
+          name: FileEvents
+          cols: [Host, File]
+          rows:
+            - [LAB-03, foto.png]
+            - [LAB-05, informe.docx]
+            - [LAB-07, macro.dotm]
+        right:
+          name: ProcessEvents
+          cols: [Host, Process]
+          rows:
+            - [LAB-07, winword.exe]
+            - [LAB-09, chrome.exe]
+            - [LAB-07, powershell.exe]
+      steps:
+        - caption: "Dos tablas: los archivos que se escribieron y los procesos que corrieron. La pregunta: ¿qué corrió en el host donde apareció macro.dotm?"
+          kql: |
+            FileEvents
+          spl: |
+            index=lab sourcetype=FileEvents
+        - caption: "Primero filtrás la izquierda: solo el archivo que te interesa. Al join entra una fila, no tres."
+          kql: |
+            FileEvents
+            | where File == "macro.dotm"
+          spl: |
+            index=lab sourcetype=FileEvents File="macro.dotm"
+          keep: {left: [2]}
+        - caption: "El join busca, para esa fila, las de la derecha con el mismo Host. LAB-07 calza con dos procesos; LAB-09 no tiene pareja y queda afuera."
+          kql: |
+            FileEvents
+            | where File == "macro.dotm"
+            | join (ProcessEvents) on Host
+          spl: |
+            index=lab sourcetype=FileEvents File="macro.dotm"
+            | join Host [search index=lab sourcetype=ProcessEvents]
+          keep: {left: [2]}
+          match: [[2, 0], [2, 2]]
+        - caption: "Cada pareja es una fila del resultado: dos filas, una por proceso. El Host de la derecha no pisa al de la izquierda: sale como Host1."
+          kql: |
+            FileEvents
+            | where File == "macro.dotm"
+            | join (ProcessEvents) on Host
+          spl: |
+            index=lab sourcetype=FileEvents File="macro.dotm"
+            | join Host [search index=lab sourcetype=ProcessEvents]
+          keep: {left: [2]}
+          match: [[2, 0], [2, 2]]
+          result:
+            cols: [Host, File, Host1, Process]
+            rows:
+              - [LAB-07, macro.dotm, LAB-07, winword.exe]
+              - [LAB-07, macro.dotm, LAB-07, powershell.exe]
+
+  - id: C-join-2
+    title: "Unir dos fuentes (parte 2): cuando la clave no coincide"
+    body: |
+      En la parte 1 la clave se llamaba igual en las dos tablas. No
+      siempre pasa: el inicio de sesión guarda la cuenta en un campo y
+      la auditoría del buzón, en otro con otro nombre. El valor es el
+      mismo; el nombre del campo, no.
+
+      | Qué querés | KQL | SPL |
+      |---|---|---|
+      | claves con nombres distintos | `on $left.⟨campo⟩ == $right.⟨otro⟩` | `rename ⟨otro⟩ AS ⟨campo⟩`, después `join ⟨campo⟩` |
+      | todas las combinaciones | `join kind=inner (…)` | `join max=0 …` |
+
+      - **`$left` y `$right`** nombran los dos lados: `$left` es la
+        tabla que viene por el pipe y `$right`, la del paréntesis.
+        `on $left.User == $right.Account` se lee «unir donde el User de
+        la izquierda es igual al Account de la derecha». Sin los
+        prefijos (`on User == Account`) es un error de sintaxis.
+      - **En SPL no hay prefijos**: renombrás un lado para que los dos
+        se llamen igual y unís por ese nombre. Si el campo es de la
+        derecha, el `rename` va dentro del `[search]`.
+      - **Ojo con el default**: en un SIEM real, un `join` sin más
+        descarta filas sin avisar. KQL usa `innerunique` (una sola fila
+        de la izquierda por cada valor de la clave) y Splunk, `max=1`
+        (una sola coincidencia de la derecha). Si necesitás todas las
+        combinaciones, escribí `kind=inner` o `max=0`. Este lab las trae
+        todas, pero escribilo igual: es la query que vas a correr en tu
+        trabajo.
+      - **Uní por contenido, no por nombre**: si la pregunta es «¿este
+        mismo archivo se ejecutó?», la clave es el hash. El nombre lo
+        cambia un atacante en un segundo (`factura.pdf.exe`); el hash
+        cambia solo si cambia el contenido.
+    takeaway: "Clave con nombres distintos: $left/$right en KQL, rename en SPL. Sin kind=inner (o max=0) un SIEM real descarta filas. Para saber si es el mismo archivo, el hash, nunca el nombre."
+    example:
+      title: La misma cuenta con dos nombres de campo
+      tables:
+        left:
+          name: SignIns
+          cols: [User, IP]
+          rows:
+            - [ana@lab.test, 203.0.113.5]
+            - [beto@lab.test, 198.51.100.20]
+            - [ana@lab.test, 198.51.100.77]
+        right:
+          name: MailboxAudit
+          cols: [Account, Op]
+          rows:
+            - [ana@lab.test, CreateRule]
+            - [carla@lab.test, ReadMail]
+      steps:
+        - caption: "La misma persona, dos campos: User en los inicios de sesión y Account en la auditoría del buzón. El valor coincide; el nombre, no."
+          kql: |
+            SignIns
+          spl: |
+            index=lab sourcetype=SignIns
+        - caption: "Sin prefijos no corre: KQL no sabe de qué lado es cada campo. En SPL, a la derecha no hay ningún User y el join no encuentra pareja."
+          bad: true
+          kql: |
+            SignIns
+            | join (MailboxAudit) on User == Account
+          spl: |
+            index=lab sourcetype=SignIns
+            | join User [search index=lab sourcetype=MailboxAudit]
+        - caption: "KQL: $left es la tabla del pipe y $right la del paréntesis. SPL: renombrás Account a User dentro del search. Las dos entradas de ana calzan con su operación."
+          kql: |
+            SignIns
+            | join kind=inner (MailboxAudit) on $left.User == $right.Account
+          spl: |
+            index=lab sourcetype=SignIns
+            | join max=0 User [search index=lab sourcetype=MailboxAudit
+              | rename Account AS User]
+          match: [[0, 0], [2, 0]]
+        - caption: "Dos filas: cada IP desde la que entró ana, con la regla que creó. Sin kind=inner (o max=0), un SIEM real te mostraba una sola y la segunda IP desaparecía sin aviso."
+          kql: |
+            SignIns
+            | join kind=inner (MailboxAudit) on $left.User == $right.Account
+          spl: |
+            index=lab sourcetype=SignIns
+            | join max=0 User [search index=lab sourcetype=MailboxAudit
+              | rename Account AS User]
+          match: [[0, 0], [2, 0]]
+          # Por stack: en SPL el Account renombrado llega como User y,
+          # repetido, sale como User1.
+          result:
+            kql:
+              cols: [User, IP, Account, Op]
+              rows:
+                - [ana@lab.test, 203.0.113.5, ana@lab.test, CreateRule]
+                - [ana@lab.test, 198.51.100.77, ana@lab.test, CreateRule]
+            spl:
+              cols: [User, IP, User1, Op]
+              rows:
+                - [ana@lab.test, 203.0.113.5, ana@lab.test, CreateRule]
+                - [ana@lab.test, 198.51.100.77, ana@lab.test, CreateRule]
 
   - id: C-bin
     title: Agrupar en el tiempo

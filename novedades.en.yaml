@@ -1,4 +1,4 @@
-# source-sha256: 74c875db654a0bf5ea2308d4e222e6bc0164fd50df6b7ea05458068fd20010de
+# source-sha256: f6645c7e462f2868aa80c8d5997a96fe5e782aefd327622216d1f98af65e1096
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -294,3 +294,14 @@ entradas:
   notas:
   - With the app set to English, the emails for the mixed exercises (subject and body) are also in English.
     The sender and recipient addresses remain unchanged, as they are the clue you need to review.
+- version: 41
+  fecha: '2026-12-24'
+  notas:
+  - 'In B3, the join card is now split into two consecutive parts, before the exercises. In Part 1 you
+    learn the basics: joining on a common key, filtering each side before the join, and reading the result.
+    In Part 2 you learn what to do when the key is named differently in each table ($left/$right in KQL,
+    rename in SPL), the default that drops rows without warning, and why you join on the hash and not
+    on the name.'
+  - 'Each part includes a "See example": a join with made-up data that builds step by step, with the query
+    growing, the matching rows numbered, and the result appearing row by row. It’s shown in KQL or SPL.'
+  - In SPL, `join max=0` and `join type=inner` now run in the lab.

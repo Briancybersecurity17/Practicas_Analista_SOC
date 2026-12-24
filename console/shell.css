@@ -6782,3 +6782,141 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
   color: var(--accent, #4da3ff);
 }
 .mx-hint > div { margin-top: 7px; }
+
+/* ── «Ver ejemplo» de una ficha (2026-12-24) ────────────────────────────
+   Mismo patrón que .playbook-overlay. Las filas que el filtro descarta se
+   apagan, las parejas del join se encienden con un número, y el resultado
+   entra fila por fila. Con prefers-reduced-motion no hay transiciones: el
+   paso a paso sigue siendo el mismo, sin animar. */
+.jx-overlay[hidden] { display: none !important; }
+.jx-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  display: grid;
+  place-items: center;
+  padding: 4vh 14px;
+  background: color-mix(in srgb, var(--bg, #0d1117) 84%, #000);
+}
+.jx-sheet {
+  width: min(860px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 18px 20px;
+  background: var(--bg-panel, #141a22);
+  border: 1px solid var(--accent-dim, #2a4866);
+  border-radius: var(--r, 4px);
+  clip-path: var(--chamfer, none);
+}
+.jx-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.jx-kicker {
+  font: 700 11px/1 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent, #4da3ff);
+}
+.jx-title { flex: 1; margin: 0; font: 700 15px/1.3 var(--sans, sans-serif); color: var(--fg, #d6dde6); }
+.jx-stack { display: flex; gap: 4px; }
+.jx-stack [aria-pressed="true"] { background: var(--accent-soft, #1f3a57); color: var(--fg, #d6dde6); }
+.jx-caption {
+  min-height: 3em;
+  margin: 0 0 10px;
+  font: 400 14px/1.5 var(--sans, sans-serif);
+  color: var(--fg, #d6dde6);
+}
+.jx-query {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  font: 400 13px/1.55 var(--mono, monospace);
+  color: var(--fg, #d6dde6);
+  background: var(--bg-input, #0f141b);
+  border-left: 3px solid var(--accent, #4da3ff);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.jx-query.is-bad { border-left-color: var(--crit, #ff5c6c); }
+.jx-q-line.is-new { color: var(--accent, #4da3ff); animation: jx-flash 900ms ease-out; }
+.jx-q-bad { display: block; margin-top: 4px; color: var(--crit, #ff5c6c); font-weight: 700; }
+.jx-tables {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 10px;
+}
+.jx-join { align-self: center; font: 700 22px/1 var(--mono, monospace); color: var(--accent, #4da3ff); }
+.jx-t-name {
+  margin-bottom: 4px;
+  font: 700 11px/1.2 var(--mono, monospace);
+  letter-spacing: .06em;
+  color: var(--fg-dim, #8b97a6);
+}
+.jx-grid { width: 100%; border-collapse: collapse; font: 400 12.5px/1.4 var(--mono, monospace); }
+.jx-grid th {
+  padding: 5px 8px;
+  text-align: left;
+  color: var(--fg-dim, #8b97a6);
+  border-bottom: 1px solid var(--line, #262e3a);
+}
+.jx-grid td {
+  padding: 5px 8px;
+  color: var(--fg, #d6dde6);
+  border-bottom: 1px solid var(--line-soft, #1c232d);
+  overflow-wrap: anywhere;
+}
+.jx-row { transition: opacity 400ms ease, background-color 400ms ease; }
+.jx-row.is-dim { opacity: .28; }
+.jx-row.is-match { background: color-mix(in srgb, var(--accent, #4da3ff) 16%, transparent); }
+.jx-chip {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: 6px;
+  padding: 0 4px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--bg, #0d1117);
+  background: var(--accent, #4da3ff);
+  border-radius: 2px;
+}
+.jx-result {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--bg-raised, #1b222c);
+  border-left: 3px solid var(--ok, #3fb68b);
+}
+.jx-k {
+  display: block;
+  margin-bottom: 6px;
+  font: 700 11px/1 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ok, #3fb68b);
+}
+.jx-row.jx-in { animation: jx-in 500ms ease-out both; }
+.jx-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.jx-dots { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.jx-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid var(--accent-dim, #2a4866);
+  border-radius: 50%;
+  background: transparent;
+  /* Los botones del HUD llevan el chaflán: en un punto de 10px lo deforma. */
+  clip-path: none;
+}
+.jx-dot[aria-current="step"] { background: var(--accent, #4da3ff); border-color: var(--accent, #4da3ff); }
+@keyframes jx-flash { from { background: color-mix(in srgb, var(--accent, #4da3ff) 30%, transparent); } to { background: transparent; } }
+@keyframes jx-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  .jx-tables { grid-template-columns: 1fr; }
+  .jx-join { justify-self: center; }
+  .jx-nav { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jx-row, .jx-q-line.is-new, .jx-row.jx-in { transition: none; animation: none; }
+}

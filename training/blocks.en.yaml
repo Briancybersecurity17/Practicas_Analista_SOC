@@ -1,4 +1,4 @@
-# source-sha256: aff519126b6130e3db3d2967a0d7379fc95838f12de7842062bcfe7b024187b5
+# source-sha256: 4b1fc9b03d9cf35d243398c369535695f1883bdfde98d9c9d711cdb091767a59
 # Los seis bloques del camino de entrenamiento (SPEC-v2 §3.2)
 #
 # QUÉ ES UN BLOQUE, Y POR QUÉ NO ES UN NIVEL
@@ -169,6 +169,8 @@ blocks:
     id: C-bin
   - kind: card
     id: C-join
+  - kind: card
+    id: C-join-2
   - kind: card
     id: C-distintos
   - kind: exercise
@@ -764,7 +766,8 @@ cards:
       `"powershell"` find the same thing.
 
     If the engine tells you the column doesn't exist, you aren't imagining it: check which ones that table has in ◆ References → Lab fields.
-  takeaway: == with two equals signs, text in quotes, contains to search anywhere. Unsure about a column → Lab fields.
+  takeaway: == with two equals signs, text in quotes, contains to search anywhere. Unsure about a column
+    → Lab fields.
 - id: C-project
   title: 'Choose columns: project / table'
   body: |
@@ -791,35 +794,233 @@ cards:
   takeaway: Fewer columns = readable answer. project in KQL, table in SPL, in whatever order you want.
     Names are in Lab fields.
 - id: C-join
-  title: Joining two sources
-  body: |
-    A single table rarely tells the whole story: the file that was created
-    lives in one table and the process that wrote it in another. **join**
-    unites them by a key they have in common.
+  title: Join two sources (part 1)
+  body: |-
+    One table alone rarely tells the whole story: the file that was created lives in one table and the process that wrote it in another. **join** links them by a key they share: the host, the account, the hash.
 
     | What you want | KQL | SPL |
     |---|---|---|
     | join two tables | `join (⟨tabla⟩) on ⟨clave⟩` | `join ⟨clave⟩ [search ⟨tabla⟩]` |
-    | filter one side | the `where` goes first, in each table | the filter goes inside the `[search]` |
+    | filter the left side | `where` before the `join` | the filter goes in the initial search |
+    | filter the right side | `join (⟨tabla⟩ \| where …)` | the filter goes inside the `[search]` |
 
-    - **The key must exist on both sides**: host with host,
-      hash with hash. If the names differ, rename one before
-      joining: `rename ⟨campo⟩ AS ⟨otro⟩` in SPL; in KQL, the
-      `on` clause accepts an equality between columns from both sides.
-    - **Filter before joining**: a join is expensive — what comes from
-      the other table must arrive SMALL.
-    - **Reading the result**: each row is a combination of both
-      sides. If a column name was repeated, the engine renames it
-      so they don't collide.
-    - **Watch out for the default**: in real KQL, a `join` without `kind=`
-      keeps ONLY a single row from the left for each key value
-      (`innerunique`). If you need all combinations,
-      write `kind=inner`.
+    - **The key must exist on both sides**, with the same value: host with host, hash with hash. If each table calls it something different, that’s part 2.
+    - **Filter before joining**: the join compares each row on one side with those on the other. What goes in must be SMALL: first the filter on each table, then the `join`.
+    - **Read the result**: each row is a combination of the two sides. If a left‑hand row matches two right‑hand rows, you get two rows. A column that exists on both sides is not overwritten: the engine adds a `1` to the right‑hand one (`⟨clave⟩1`).
+    - **After the join you keep piping**: `where`, `project` and `summarize` work the same on the joined rows.
 
-    When identity matters, join by content and not by name:
-    an attacker can change the name, but not the hash.
-  takeaway: 'join unites by a common key; filter before joining because it''s expensive, and rename if
-    the names differ. Name vs hash: nobody changes the hash.'
+    “See example” builds a join step by step, with made-up data.
+  takeaway: join combines two tables on a common key. Filter each side before joining, and read each row
+    of the result as a combination of the two sides.
+  example:
+    title: What ran on the host where the macro appeared
+    tables:
+      left:
+        name: FileEvents
+        cols:
+        - Host
+        - File
+        rows:
+        - - LAB-03
+          - foto.png
+        - - LAB-05
+          - informe.docx
+        - - LAB-07
+          - macro.dotm
+      right:
+        name: ProcessEvents
+        cols:
+        - Host
+        - Process
+        rows:
+        - - LAB-07
+          - winword.exe
+        - - LAB-09
+          - chrome.exe
+        - - LAB-07
+          - powershell.exe
+    steps:
+    - caption: 'Two tables: the files that were written and the processes that ran. The question: what
+        ran on the host where macro.dotm appeared?'
+      kql: |
+        FileEvents
+      spl: |
+        index=lab sourcetype=FileEvents
+    - caption: 'First filter the left side: only the file you’re interested in. The join receives one
+        row, not three.'
+      kql: |
+        FileEvents
+        | where File == "macro.dotm"
+      spl: |
+        index=lab sourcetype=FileEvents File="macro.dotm"
+      keep:
+        left:
+        - 2
+    - caption: The join looks, for that row, for right‑hand rows with the same Host. LAB-07 matches two
+        processes; LAB-09 has no match and is dropped.
+      kql: |
+        FileEvents
+        | where File == "macro.dotm"
+        | join (ProcessEvents) on Host
+      spl: |
+        index=lab sourcetype=FileEvents File="macro.dotm"
+        | join Host [search index=lab sourcetype=ProcessEvents]
+      keep:
+        left:
+        - 2
+      match:
+      - - 2
+        - 0
+      - - 2
+        - 2
+    - caption: 'Each pair is a result row: two rows, one per process. The Host from the right does not
+        overwrite the left one: it appears as Host1.'
+      kql: |
+        FileEvents
+        | where File == "macro.dotm"
+        | join (ProcessEvents) on Host
+      spl: |
+        index=lab sourcetype=FileEvents File="macro.dotm"
+        | join Host [search index=lab sourcetype=ProcessEvents]
+      keep:
+        left:
+        - 2
+      match:
+      - - 2
+        - 0
+      - - 2
+        - 2
+      result:
+        cols:
+        - Host
+        - File
+        - Host1
+        - Process
+        rows:
+        - - LAB-07
+          - macro.dotm
+          - LAB-07
+          - winword.exe
+        - - LAB-07
+          - macro.dotm
+          - LAB-07
+          - powershell.exe
+- id: C-join-2
+  title: 'Join two sources (part 2): when the key does not match'
+  body: |-
+    In part 1 the key had the same name in both tables. That doesn’t always happen: the login stores the account in one field and the mailbox audit stores it in another with a different name. The value is the same; the field name is not.
+
+    | What you want | KQL | SPL |
+    |---|---|---|
+    | keys with different names | `on $left.⟨campo⟩ == $right.⟨otro⟩` | `rename ⟨otro⟩ AS ⟨campo⟩`, then `join ⟨campo⟩` |
+    | all combinations | `join kind=inner (…)` | `join max=0 …` |
+
+    - **`$left` and `$right`** name the two sides: `$left` is the table that comes from the pipe and `$right` is the one in the parentheses. `on $left.User == $right.Account` reads “join where the User on the left equals the Account on the right”. Without the prefixes (`on User == Account`) it is a syntax error.
+    - **In SPL there are no prefixes**: you rename one side so that both have the same name and you join on that name. If the field is on the right, the `rename` goes inside the `[search]`.
+    - **Watch the default**: in a real SIEM, a `join` by itself discards rows silently. KQL uses `innerunique` (one left row per key value) and Splunk, `max=1` (one right match). If you need all combinations, write `kind=inner` or `max=0`. This lab brings them all, but write it the same way: it’s the query you will run in your job.
+    - **Join on content, not on name**: if the question is “did this same file run?”, the key is the hash. An attacker can change the name in a second (`factura.pdf.exe`); the hash only changes if the content changes.
+  takeaway: 'Key with different names: $left/$right in KQL, rename in SPL. Without kind=inner (or max=0)
+    a real SIEM discards rows. To know if it is the same file, use the hash, never the name.'
+  example:
+    title: The same account with two field names
+    tables:
+      left:
+        name: SignIns
+        cols:
+        - User
+        - IP
+        rows:
+        - - ana@lab.test
+          - 203.0.113.5
+        - - beto@lab.test
+          - 198.51.100.20
+        - - ana@lab.test
+          - 198.51.100.77
+      right:
+        name: MailboxAudit
+        cols:
+        - Account
+        - Op
+        rows:
+        - - ana@lab.test
+          - CreateRule
+        - - carla@lab.test
+          - ReadMail
+    steps:
+    - caption: 'The same person, two fields: User in the sign-ins and Account in the mailbox audit. The
+        value matches; the name does not.'
+      kql: |
+        SignIns
+      spl: |
+        index=lab sourcetype=SignIns
+    - caption: 'Without prefixes it doesn’t work: KQL doesn’t know which side each field belongs to. In
+        SPL, there is no User on the right and the join can’t find a match.'
+      bad: true
+      kql: |
+        SignIns
+        | join (MailboxAudit) on User == Account
+      spl: |
+        index=lab sourcetype=SignIns
+        | join User [search index=lab sourcetype=MailboxAudit]
+    - caption: 'KQL: $left is the table from the pipe and $right the one in the parentheses. SPL: you
+        rename Account to User inside the search. Both of ana’s entries line up with her operation.'
+      kql: |
+        SignIns
+        | join kind=inner (MailboxAudit) on $left.User == $right.Account
+      spl: |
+        index=lab sourcetype=SignIns
+        | join max=0 User [search index=lab sourcetype=MailboxAudit
+          | rename Account AS User]
+      match:
+      - - 0
+        - 0
+      - - 2
+        - 0
+    - caption: 'Two rows: each IP from which ana entered, with the rule she created. Without kind=inner
+        (or max=0), a real SIEM would show you only one and the second IP would disappear silently.'
+      kql: |
+        SignIns
+        | join kind=inner (MailboxAudit) on $left.User == $right.Account
+      spl: |
+        index=lab sourcetype=SignIns
+        | join max=0 User [search index=lab sourcetype=MailboxAudit
+          | rename Account AS User]
+      match:
+      - - 0
+        - 0
+      - - 2
+        - 0
+      result:
+        kql:
+          cols:
+          - User
+          - IP
+          - Account
+          - Op
+          rows:
+          - - ana@lab.test
+            - 203.0.113.5
+            - ana@lab.test
+            - CreateRule
+          - - ana@lab.test
+            - 198.51.100.77
+            - ana@lab.test
+            - CreateRule
+        spl:
+          cols:
+          - User
+          - IP
+          - User1
+          - Op
+          rows:
+          - - ana@lab.test
+            - 203.0.113.5
+            - ana@lab.test
+            - CreateRule
+          - - ana@lab.test
+            - 198.51.100.77
+            - ana@lab.test
+            - CreateRule
 - id: C-bin
   title: Grouping in time
   body: |

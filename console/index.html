@@ -690,6 +690,41 @@
   </div>
 </div>
 
+<!-- «VER EJEMPLO» DE UNA FICHA (2026-12-24) — un ejemplo con datos
+     inventados que se arma paso a paso: dos tablas, la query que crece y
+     el resultado. Lo llena renderCardExample() desde card.example. -->
+<div class="jx-overlay" id="jx-overlay" hidden role="dialog" aria-modal="true"
+     aria-labelledby="jx-title">
+  <div class="jx-sheet">
+    <header class="jx-head">
+      <span data-i18n="tr.ex.kicker" class="jx-kicker">ejemplo</span>
+      <h3 class="jx-title" id="jx-title"></h3>
+      <div class="jx-stack" id="jx-stack" role="group" aria-label="Stack" data-i18n-aria="tr.ex.stack">
+        <button class="small" data-jx-stack="kql">KQL</button>
+        <button class="small" data-jx-stack="spl">SPL</button>
+      </div>
+      <button class="small ghost" id="btn-jx-close" aria-label="Cerrar" data-i18n-aria="tr.ex.close">✕</button>
+    </header>
+    <p class="jx-caption" id="jx-caption" aria-live="polite"></p>
+    <pre class="jx-query" id="jx-query"></pre>
+    <div class="jx-tables">
+      <div class="jx-tab" id="jx-left"></div>
+      <span class="jx-join" aria-hidden="true">⋈</span>
+      <div class="jx-tab" id="jx-right"></div>
+    </div>
+    <div class="jx-result" id="jx-result" hidden>
+      <span data-i18n="tr.ex.result" class="jx-k">resultado</span>
+      <div id="jx-result-t"></div>
+    </div>
+    <nav class="jx-nav">
+      <button class="small ghost" id="btn-jx-prev" data-i18n="tr.ex.prev">◀ Anterior</button>
+      <span class="jx-dots" id="jx-dots"></span>
+      <button class="small ghost" id="btn-jx-play" data-i18n="tr.ex.play">⏵ Reproducir</button>
+      <button class="small primary" id="btn-jx-next" data-i18n="tr.ex.next">Siguiente ▶</button>
+    </nav>
+  </div>
+</div>
+
 <!-- CONFIRMACIÓN HUD (2026-11-12) — reemplaza al window.confirm nativo de
      Chrome ("127.0.0.1:8099 dice") que rompía la estética. Componente
      REUTILIZABLE: hudConfirm({eyebrow, title, subtitle, message, rows,
@@ -823,6 +858,7 @@
             <span class="tr-takeaway-v" id="tr-doc-takeaway-v"></span>
           </div>
           <div class="tr-nav">
+            <button data-i18n="tr.ex.open" class="ghost" id="btn-tr-doc-example" hidden>▶ Ver ejemplo</button>
             <button data-i18n="tr.next.step" class="primary" id="btn-tr-doc-next">Siguiente paso ▸</button>
           </div>
         </article>
