@@ -1,4 +1,4 @@
-# source-sha256: 03237d1e642a949aaebc7229a0a967601d2f5f7eb72e6a049d0ad7ae31176af6
+# source-sha256: 29be9ae7885febef29e5fe46b12dff3247c9b6571a9a961fdd620dca5704c137
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -270,3 +270,9 @@ entradas:
     you chose.'
   - A report written in English is graded the same as one in Spanish, and the grading of drills, escalation,
     simulations, and Sigma Practice also appears in English.
+- version: 38
+  fecha: '2026-12-24'
+  notas:
+  - 'The first time you open the app, the first thing it asks you is which language you want to use: Spanish
+    or English. It defaults to the language of your browser, and the rest of the welcome screen appears
+    in the language you selected. You can change it anytime in Options.'

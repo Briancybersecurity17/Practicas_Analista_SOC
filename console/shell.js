@@ -494,7 +494,23 @@ async function runOnboarding() {
   if (existing && existing.exists) return;   // ya lo hizo: una sola vez
 
   const overlay = q("#onboarding-overlay");
-  obShow("intro");
+  // Paso 0, idioma: viene marcado el que detectó la app (el guardado o el
+  // del navegador); un toque lo elige, lo guarda como Opciones y sigue a
+  // la intro, que ya se pinta en ese idioma.
+  obShow("idioma");
+  const actual = window.SOCi18n.getLang();
+  overlay.querySelectorAll(".ob-lang [data-lang]").forEach((b) => {
+    const marcado = b.dataset.lang === actual;
+    b.setAttribute("aria-pressed", String(marcado));
+    b.classList.toggle("primary", marcado);
+    b.addEventListener("click", () => {
+      window.SOCi18n.setLang(b.dataset.lang);
+      obShow("intro");
+      q("#ob-btn-intro").focus();
+    });
+  });
+  const marcado = overlay.querySelector('.ob-lang [aria-pressed="true"]');
+  if (marcado) marcado.focus();
 
   await new Promise((resolve) => {
     overlay.querySelector("#ob-btn-intro").addEventListener("click", () => {

@@ -182,3 +182,7 @@ entradas:
       - "En inglés ahora se traduce también el contenido: bloques, exámenes, Academia, ejercicios, drills, simulaciones, Práctica Sigma, entrevista, fichas de referencia, alertas, descripción de cada caso, rúbricas y estas Novedades. Los datos de cada caso (logs, correos, equipos y cuentas) siguen en castellano, porque ACME es una empresa de habla hispana."
       - "La traducción viene con la app: funciona sin conexión. El examen y los ejercicios aceptan respuestas en inglés o en castellano, y el profesor de IA, la entrevista y el evaluador responden en el idioma que elegiste."
       - "Un informe escrito en inglés se califica igual que uno en castellano, y la corrección de drills, escalado, simulaciones y Práctica Sigma también aparece en inglés."
+  - version: 38
+    fecha: "2026-12-24"
+    notas:
+      - "La primera vez que abrís la app, lo primero que te pregunta es en qué idioma querés usarla: español o inglés. Viene marcado el de tu navegador y el resto de la bienvenida ya aparece en el idioma que elegiste. Lo podés cambiar cuando quieras en Opciones."

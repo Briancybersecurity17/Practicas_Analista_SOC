@@ -1662,8 +1662,23 @@
       <div class="ob-sheet">
       <p class="ob-kicker" data-i18n="console.profesor.title">Profesor de IA</p>
 
+      <!-- 0. Idioma: primero, y en los dos idiomas a la vez (sin
+           data-i18n), para que lo entienda quien no lee castellano.
+           Un toque elige, guarda (como Opciones) y sigue. -->
+      <section class="ob-step" data-ob-step="idioma" hidden>
+        <h2>Idioma · Language</h2>
+        <p>¿En qué idioma querés usar la app?<br>
+           <span lang="en">Which language do you want to use?</span></p>
+        <div class="ob-lang">
+          <button type="button" data-lang="es" lang="es">Español</button>
+          <button type="button" data-lang="en" lang="en">English</button>
+        </div>
+        <p class="ob-lang-note">Se cambia cuando quieras en Opciones.<br>
+           <span lang="en">You can change it anytime in Options.</span></p>
+      </section>
+
       <!-- 1. Intro -->
-      <section class="ob-step" data-ob-step="intro">
+      <section class="ob-step" data-ob-step="intro" hidden>
         <h2 id="ob-title" data-i18n="ob.title">Antes de entrar</h2>
         <p><span data-i18n="ob.intro.a">El profesor de IA se personaliza a vos. Son cinco preguntas
            cortas — experiencia, stack y metas — y se hacen</span> <strong data-i18n="ob.intro.strong">una
