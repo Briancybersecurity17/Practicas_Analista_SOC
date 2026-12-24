@@ -838,11 +838,11 @@
           </header>
 
           <div class="tr-signal">
-            <span class="tr-signal-k">la señal</span>
+            <span data-i18n="tr.ui.sig.signal" class="tr-signal-k">la señal</span>
             <p class="tr-signal-v" id="tr-drill-signal"></p>
           </div>
           <div class="tr-signal" data-sub="1">
-            <span class="tr-signal-k">el contexto</span>
+            <span data-i18n="tr.ui.sig.context" class="tr-signal-k">el contexto</span>
             <p class="tr-signal-v" id="tr-drill-context"></p>
           </div>
 
@@ -853,38 +853,38 @@
 
           <form class="tr-form" id="tr-drill-form">
             <div class="tr-field">
-              <span class="tr-label" id="tr-d-conf-l">Confianza</span>
+              <span data-i18n="tr.ui.drill.conf" class="tr-label" id="tr-d-conf-l">Confianza</span>
               <p class="tr-asks" id="tr-d-conf-asks"></p>
               <p class="tr-asks" id="tr-d-conf-scale"></p>
               <div class="opt-choices" id="tr-d-conf" role="radiogroup"
                    aria-labelledby="tr-d-conf-l"></div>
             </div>
             <div class="tr-field">
-              <span class="tr-label" id="tr-d-prec-l">Precisión</span>
+              <span data-i18n="tr.ui.drill.prec" class="tr-label" id="tr-d-prec-l">Precisión</span>
               <p class="tr-asks" id="tr-d-prec-asks"></p>
               <p class="tr-asks" id="tr-d-prec-scale"></p>
               <div class="opt-choices" id="tr-d-prec" role="radiogroup"
                    aria-labelledby="tr-d-prec-l"></div>
             </div>
             <div class="tr-field tr-field-wide">
-              <span class="tr-label" id="tr-d-act-l">Acción</span>
-              <p class="tr-asks">Qué tan fuerte podés actuar <em>dado</em> lo
+              <span data-i18n="tr.ui.drill.act" class="tr-label" id="tr-d-act-l">Acción</span>
+              <p data-i18n-html="tr.ui.drill.act.asks" class="tr-asks">Qué tan fuerte podés actuar <em>dado</em> lo
                 que estimaste arriba. Algunas señales piden más que la
                 matriz (un adversario adentro, credenciales comprometidas,
                 una decisión que no es tuya): mirá «Ver modificadores»
                 antes de elegir.</p>
               <details class="mx-hint tr-help">
-                <summary>Qué significa cada acción</summary>
+                <summary data-i18n="tr.ui.drill.act.means">Qué significa cada acción</summary>
                 <div id="tr-d-act-guide"></div>
               </details>
               <div class="opt-choices" id="tr-d-act" role="radiogroup"
                    aria-labelledby="tr-d-act-l"></div>
             </div>
             <div class="tr-field tr-field-wide">
-              <label class="tr-label" for="tr-d-cost">Costo del error</label>
-              <p class="tr-asks">Se equivoca en dos direcciones: ¿qué se rompe
+              <label data-i18n="tr.ui.drill.cost" class="tr-label" for="tr-d-cost">Costo del error</label>
+              <p class="tr-asks"><span data-i18n="tr.ui.drill.cost.asks">Se equivoca en dos direcciones: ¿qué se rompe
                 si actuás y era legítimo? ¿Y qué pasa si no actuás y era un
-                ataque real?
+                ataque real?</span>
                 <span data-i18n="req.min20" class="tr-req" id="tr-d-cost-req">mínimo 20 caracteres</span></p>
               <textarea data-i18n-placeholder="tr.ph.drill.why" id="tr-d-cost" rows="3" spellcheck="false"
                         placeholder="Si actúo y era legítimo, se cae… Si no actúo y era real, el adversario…"></textarea>
@@ -916,7 +916,7 @@
           </header>
 
           <div class="tr-signal">
-            <span class="tr-signal-k">el caso</span>
+            <span data-i18n="tr.ui.sig.case" class="tr-signal-k">el caso</span>
             <p class="tr-signal-v" id="tr-esc-case"></p>
           </div>
 
@@ -924,15 +924,15 @@
 
           <form class="tr-form" id="tr-esc-form">
             <div class="tr-field tr-field-wide">
-              <span class="tr-label" id="tr-e-dec-l">¿Escalás?</span>
-              <p class="tr-asks">Escalás cuando la decisión no es tuya, no
+              <span data-i18n="tr.ui.esc.dec" class="tr-label" id="tr-e-dec-l">¿Escalás?</span>
+              <p data-i18n="tr.ui.esc.dec.asks" class="tr-asks">Escalás cuando la decisión no es tuya, no
                 cuando el caso es difícil.</p>
               <div class="opt-choices" id="tr-e-dec" role="radiogroup"
                    aria-labelledby="tr-e-dec-l"></div>
             </div>
             <div class="tr-field tr-field-wide">
-              <span class="tr-label" id="tr-e-trig-l">Qué lo justifica</span>
-              <p class="tr-asks">Marcá los disparadores que <em>este</em> caso
+              <span data-i18n="tr.ui.esc.trig" class="tr-label" id="tr-e-trig-l">Qué lo justifica</span>
+              <p data-i18n-html="tr.ui.esc.trig.asks" class="tr-asks">Marcá los disparadores que <em>este</em> caso
                 cumple. Que un disparador exista no quiere decir que aplique
                 acá — y marcar los que no aplican también resta.</p>
               <div class="tr-trigs" id="tr-e-trig" role="group"
@@ -962,26 +962,26 @@
           </header>
 
           <div class="tr-signal">
-            <span class="tr-signal-k">la situación</span>
+            <span data-i18n="tr.ui.sig.situation" class="tr-signal-k">la situación</span>
             <p class="tr-signal-v" id="tr-sim-situation"></p>
           </div>
 
           <!-- S1 (ola 3): lo que se pide, antes del tablero. El N lo pone
                renderSimulation (hay situaciones de 8 y podría haber de 10). -->
           <div class="tr-signal" data-sub="1" id="tr-sim-ask">
-            <span class="tr-signal-k">qué se pide</span>
-            <p class="tr-asks">Ordená los 4 pasos que harías, en el orden en
+            <span data-i18n="tr.ui.sig.asked" class="tr-signal-k">qué se pide</span>
+            <p data-i18n-html="tr.ui.sim.asks" class="tr-asks">Ordená los 4 pasos que harías, en el orden en
               que los harías. Hay <span id="tr-sim-n">8</span> opciones:
               elegí 4 y descartá el resto — no hace falta usarlas todas.</p>
-            <p class="tr-asks">El orden no cuenta entre todos los pasos, solo
+            <p data-i18n="tr.ui.sim.order" class="tr-asks">El orden no cuenta entre todos los pasos, solo
               entre algunos pares («este antes que aquel»). Como en una
               receta: pelar antes de freír importa; poner la mesa antes o
               después de pelar, no. Al corregir te mostramos qué pares
               contaban y por qué.</p>
             <details class="mx-hint tr-help" id="tr-sim-score">
-              <summary>Cómo se puntúa</summary>
+              <summary data-i18n="tr.ui.sim.score">Cómo se puntúa</summary>
               <div>
-                <p class="tr-asks"><strong>40 puntos</strong>: el orden de los
+                <p data-i18n-html="tr.ui.sim.score.html" class="tr-asks"><strong>40 puntos</strong>: el orden de los
                   pares que contaban. <strong>30</strong>: haber elegido los
                   pasos que importaban. <strong>30</strong>: no haber elegido
                   pasos de más (cada uno resta). Con 60 aprobás.</p>
@@ -993,11 +993,11 @@
 
           <div class="tr-sim-board">
             <div class="tr-sim-col">
-              <p class="tr-label">Opciones disponibles</p>
+              <p data-i18n="tr.ui.sim.opts" class="tr-label">Opciones disponibles</p>
               <div class="tr-sim-pool" id="tr-sim-pool"></div>
             </div>
             <div class="tr-sim-col">
-              <p class="tr-label">Tu secuencia — arrastrá o tocá cada paso, en orden</p>
+              <p data-i18n="tr.ui.sim.seq" class="tr-label">Tu secuencia — arrastrá o tocá cada paso, en orden</p>
               <ol class="tr-sim-slots" id="tr-sim-slots">
                 <li class="tr-sim-slot" data-slot="0"></li>
                 <li class="tr-sim-slot" data-slot="1"></li>
@@ -1031,19 +1031,19 @@
           </header>
 
           <div class="tr-signal">
-            <span class="tr-signal-k" id="tr-rule-task-k">el enunciado</span>
+            <span data-i18n="tr.ui.rule.task" class="tr-signal-k" id="tr-rule-task-k">el enunciado</span>
             <p class="tr-signal-v" id="tr-rule-brief"></p>
           </div>
 
           <!-- Sólo en mode fix: la rota es el enunciado. -->
           <div class="tr-signal" data-sub="1" id="tr-rule-broken" hidden>
-            <span class="tr-signal-k">la regla rota</span>
+            <span data-i18n="tr.ui.rule.broken" class="tr-signal-k">la regla rota</span>
             <pre class="tr-code" id="tr-rule-broken-code"></pre>
           </div>
 
           <div class="tr-field tr-field-wide">
             <label data-i18n="tr.your.rule" class="tr-label" for="tr-rule-text">Tu regla</label>
-            <p class="tr-asks">Escribila o endurecé la de arriba, y medila:
+            <p data-i18n="tr.ui.rule.asks" class="tr-asks">Escribila o endurecé la de arriba, y medila:
               la corrección es ejecución doble — ataque y benigno.</p>
             <textarea id="tr-rule-text" rows="14" spellcheck="false"
                       autocomplete="off"
@@ -1054,7 +1054,7 @@
             <button data-i18n="console.rule.measure" type="button" class="primary" id="btn-tr-rule-measure">Medir (ejecución doble)</button>
             <button data-i18n="tr.hint" type="button" class="small" id="btn-tr-rule-s1" hidden>Pista</button>
             <button data-i18n="console.rule.template" type="button" class="small" id="btn-tr-rule-s2" hidden>Plantilla</button>
-            <span class="tr-scaffold-tag">El veredicto sale de la medición</span>
+            <span data-i18n="tr.ui.rule.verdict" class="tr-scaffold-tag">El veredicto sale de la medición</span>
           </div>
 
           <div class="tr-feedback" id="tr-rule-feedback"></div>
@@ -1075,21 +1075,21 @@
           </header>
 
           <div class="tr-signal">
-            <span class="tr-signal-k">el escenario</span>
+            <span data-i18n="tr.ui.sig.scenario" class="tr-signal-k">el escenario</span>
             <p class="tr-signal-v" id="tr-dec-brief"></p>
           </div>
 
           <form class="tr-form" id="tr-dec-form">
             <div class="tr-field tr-field-wide">
-              <span class="tr-label" id="tr-dec-act-l">¿Qué control aplicás?</span>
-              <p class="tr-asks">Terminá la frase: «CTI útil termina en un
+              <span data-i18n="tr.ui.dec.ctrl" class="tr-label" id="tr-dec-act-l">¿Qué control aplicás?</span>
+              <p data-i18n="tr.ui.dec.ctrl.asks" class="tr-asks">Terminá la frase: «CTI útil termina en un
                 control medible». Elegí uno y defendelo.</p>
               <div class="opt-choices" id="tr-dec-act" role="radiogroup"
                    aria-labelledby="tr-dec-act-l"></div>
             </div>
             <div class="tr-field tr-field-wide">
               <label data-i18n="dec.why.label" class="tr-label" for="tr-dec-why">Justificación</label>
-              <p class="tr-asks">¿Por qué ese control y no otro?
+              <p class="tr-asks"><span data-i18n="tr.ui.dec.why.asks">¿Por qué ese control y no otro?</span>
                 <span data-i18n="req.min20" class="tr-req" id="tr-dec-why-req">mínimo 20 caracteres</span></p>
               <textarea data-i18n-placeholder="tr.ph.dec.why" id="tr-dec-why" rows="3" spellcheck="false"
                         placeholder="Confianza, precisión y qué se rompe si te equivocás…"></textarea>
@@ -1667,13 +1667,13 @@
            Un toque elige, guarda (como Opciones) y sigue. -->
       <section class="ob-step" data-ob-step="idioma" hidden>
         <h2>Idioma · Language</h2>
-        <p>¿En qué idioma querés usar la app?<br>
+        <p>¿En qué idioma querés usar la app?<br> <!-- i18n-ok: va en los dos idiomas -->
            <span lang="en">Which language do you want to use?</span></p>
         <div class="ob-lang">
-          <button type="button" data-lang="es" lang="es">Español</button>
+          <button type="button" data-lang="es" lang="es">Español</button> <!-- i18n-ok -->
           <button type="button" data-lang="en" lang="en">English</button>
         </div>
-        <p class="ob-lang-note">Se cambia cuando quieras en Opciones.<br>
+        <p class="ob-lang-note">Se cambia cuando quieras en Opciones.<br> <!-- i18n-ok -->
            <span lang="en">You can change it anytime in Options.</span></p>
       </section>
 

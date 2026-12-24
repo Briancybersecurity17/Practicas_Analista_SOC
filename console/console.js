@@ -731,14 +731,14 @@ async function saveReport() {
  * answer-key.yaml) -- se hardcodean porque no cambian sin tocar la
  * rúbrica misma, y evitan una ida y vuelta al server solo por etiquetas. */
 const EVAL_DIMENSIONS = [
-  ["chain_completeness", "Completitud de la cadena"],
-  ["real_scope", "Alcance real"],
-  ["investigation_quality", "Calidad de la investigación"],
-  ["decision_escalation", "Decisión y escalado"],
-  ["false_negatives", "Falsos negativos"],
-  ["documentation", "Documentación"],
-  ["epistemic_rigor", "Rigor epistémico"],
-  ["process_fidelity", "Fidelidad de proceso"],
+  ["chain_completeness", "srv.evaluator.dim.chain"],
+  ["real_scope", "srv.evaluator.dim.scope"],
+  ["investigation_quality", "srv.evaluator.dim.investigation"],
+  ["decision_escalation", "srv.evaluator.dim.escalation"],
+  ["false_negatives", "srv.evaluator.dim.negatives"],
+  ["documentation", "srv.evaluator.dim.documentation"],
+  ["epistemic_rigor", "srv.evaluator.dim.rigor"],
+  ["process_fidelity", "srv.evaluator.dim.process"],
 ];
 
 const EVAL = { finalizing: false, narrativePending: false };
@@ -759,7 +759,7 @@ function renderEvalDims(scores) {
     const pct = weight > 0 ? Math.round((score / weight) * 100) : 0;
 
     const row = el("div", "prog-dim-row");
-    row.append(el("span", "prog-dim-name", name));
+    row.append(el("span", "prog-dim-name", i18nC(name)));
     const track = el("span", "prog-bar");
     const fill = el("span", "prog-bar-fill");
     fill.style.width = `${pct}%`;
@@ -844,7 +844,7 @@ async function exportEvaluation() {
     const r = await api("/api/report/export-evaluation", {});
     if (!r.ok) { toast(r.error, true); return; }
 
-    const sid = (S.state && S.state.scenario && S.state.scenario.id) || "caso";
+    const sid = (S.state && S.state.scenario && S.state.scenario.id) || "caso";  // i18n-ok: nombre de archivo
     const blob = new Blob([r.bundle], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = el("a");
@@ -1066,24 +1066,8 @@ async function answerDrill(ev) {
 
 /* ── Pestaña Regla Sigma (§10) ───────────────────────────────────────── */
 
-const RULE_TEMPLATE = `title: Mi detección
-status: experimental
-description: Qué detecta y por qué importa
-references:
-  - https://ejemplo.com/referencia
-logsource:
-  category: process_creation
-  product: windows
-detection:
-  selection:
-    Image|endswith: '\\\\ejemplo.exe'
-  filter_legitimo:
-    ProcessCommandLine|contains: 'C:\\\\Program Files'
-  condition: selection and not 1 of filter_*
-falsepositives:
-  - Describí acá qué actividad legítima podría coincidir
-level: medium
-`;
+// La plantilla vive en el diccionario (console.rule.tpl, es y en).
+const ruleTemplate = () => i18nC("console.rule.tpl");
 
 async function measureRule() {
   const text = $("#rule").value.trim();
@@ -1318,7 +1302,7 @@ function showTab(name) {
   }
   if (name === "rule" && !loaded.has("rule")) {
     loaded.add("rule");
-    if (!$("#rule").value.trim()) $("#rule").value = RULE_TEMPLATE;
+    if (!$("#rule").value.trim()) $("#rule").value = ruleTemplate();
     $("#rule-stack-chip").textContent = S.stack.toUpperCase();
   }
   // La consigna se pide cada vez: el caso activo puede haber cambiado.
@@ -1410,7 +1394,7 @@ function wire() {
   // ── Regla Sigma ──
   $("#btn-rule-measure").addEventListener("click", measureRule);
   $("#btn-rule-reset").addEventListener("click", () => {
-    $("#rule").value = RULE_TEMPLATE;
+    $("#rule").value = ruleTemplate();
     $("#rule").focus();
   });
   $("#btn-rule-ref").addEventListener("click", loadRuleReference);
@@ -1446,33 +1430,25 @@ function seedQuery() {
 
   const seeds = {
     S3: kql
-      ? '// S3 — la query está completa. Ejecutala y leé el resultado.\n'
-        + '// `where` filtra filas · `project` elige columnas.\n'
+      ? i18nC("console.seed.s3") + i18nC("console.seed.s3.kql")
         + 'DeviceProcessEvents\n'
         + '| where InitiatingProcessFileName == "WINWORD.EXE"\n'
         + '| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine'
-      : '// S3 — la query está completa. Ejecutala y leé el resultado.\n'
-        + '// el filtro va en la búsqueda base · `table` elige columnas.\n'
+      : i18nC("console.seed.s3") + i18nC("console.seed.s3.spl")
         + 'sourcetype="Sysmon:ProcessCreate" ParentImage="*WINWORD.EXE"\n'
         + '| table _time, host, User, Image, CommandLine',
 
     S2: kql
-      ? '// S2 — REEMPLAZÁ los ______ por un nombre de columna.\n'
-        + '// Buscás qué proceso lanzó Word: el proceso padre es\n'
-        + '// InitiatingProcessFileName. Si ejecutás sin completar, falla.\n'
+      ? i18nC("console.seed.s2.kql")
         + 'DeviceProcessEvents\n'
         + '| where ______ == "WINWORD.EXE"\n'
         + '| project Timestamp, DeviceName, ______'
-      : '// S2 — REEMPLAZÁ los ______ por un nombre de campo.\n'
-        + '// Buscás qué proceso lanzó Word: el padre es ParentImage.\n'
-        + '// Si ejecutás sin completar, falla.\n'
+      : i18nC("console.seed.s2.spl")
         + 'sourcetype="Sysmon:ProcessCreate" ______="*WINWORD.EXE"\n'
         + '| table _time, host, ______',
 
-    S1: '// S1 — la query es tuya.\n'
-      + '// Intención: qué proceso lanzó WINWORD.EXE en FIN-PC-07, y con\n'
-      + '// qué línea de comandos.\n'
-      + (kql ? '// Tablas: ' : '// Sourcetypes: '),
+    S1: i18nC("console.seed.s1")
+      + (kql ? i18nC("console.seed.tables") : '// Sourcetypes: '),
 
     S0: "",
   };

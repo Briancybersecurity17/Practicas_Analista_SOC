@@ -234,6 +234,82 @@ NEUTRAL_GLOSSES = {
 }
 
 
+# Las mismas glosas en inglés (2026-12-24). test_lab_fields exige una por
+# cada clave de NEUTRAL_GLOSSES.
+NEUTRAL_GLOSSES_EN = {
+    "ts": "when it happened",
+    "host": "on which endpoint",
+    "user": "with which account (DOMAIN\\user)",
+    "parent.image": "full path of the parent process",
+    "parent.name": "parent process name",
+    "parent.pid": "parent process PID",
+    "process.image": "full path of the executable",
+    "process.name": "executable name",
+    "process.pid": "process PID",
+    "process.cmdline": "exactly what it did (command line)",
+    "integrity": "process integrity level (Low…System)",
+    "hashes.sha256": "SHA256 hash of the executable",
+    "dst.ip": "IP of the other end",
+    "dst.port": "port of the other end",
+    "dst.hostname": "domain or host it connects to",
+    "protocol": "protocol (tcp/udp)",
+    "direction": "whether the connection went out or came in",
+    "query": "domain queried",
+    "answer": "DNS answer (resolved IP)",
+    "record_type": "DNS record type (A, AAAA, CNAME…)",
+    "file.path": "full path of the file",
+    "file.name": "file name",
+    "registry.key": "registry key written",
+    "registry.value": "name of the value written",
+    "registry.data": "content written to the value",
+    "method": "HTTP method (GET, POST…)",
+    "url": "requested URL",
+    "status_code": "HTTP response code",
+    "user_agent": "client that made the request (browser, app…)",
+    "src.ip": "source IP",
+    "bytes": "response size in bytes",
+    "src.port": "source port (SPL only in this lab)",
+    "requester": "account that requested the ticket",
+    "service_account": "service account that owns the SPN",
+    "ticket_encryption_type": "ticket encryption type (0x17=RC4, 0x12=AES256)",
+    "status": "result of the request (0x0 = success)",
+    "user_principal_name": "cloud account (UPN)",
+    "ip_address": "source IP of the sign-in",
+    "app_display_name": "application signed in to",
+    "result_type": "sign-in result (0 = success)",
+    "result_description": "result details",
+    "client_app_used": "client used (browser, IMAP…)",
+    "session_id": "session ID",
+    "unique_token_identifier": "unique token ID",
+    "is_interactive": "true = the user typed credentials",
+    "authentication_requirement": "what the authentication required",
+    "conditional_access_status": "status of the conditional access controls",
+    "location_country": "country it connected from",
+    "autonomous_system_number": "source network AS",
+    "risk_event_types_v2": "risk types detected",
+    "risk_level_during_signin": "risk level during the sign-in",
+    "operation": "operation run (New-InboxRule, Send…)",
+    "user_id": "account that ran the operation",
+    "client_ip": "client IP",
+    "parameters": "operation parameters (multivalued)",
+    "object_id": "affected object (mailbox, rule, message)",
+    "client_info_string": "Outlook/EWS/IMAP client that ran the operation",
+    "mailbox_owner_upn": "mailbox owner",
+    "app_access_context.aad_session_id": "Entra session ID of the token",
+    "item.subject": "message subject",
+    "event_id": "which event type it is (4768, 4769, 1, 3…)",
+}
+
+
+def _lang_en():
+    """True con la app en inglés (i18n_msg); sin él, castellano."""
+    try:
+        import i18n_msg
+    except ImportError:  # pragma: no cover
+        return False
+    return i18n_msg.get_lang() == "en"
+
+
 def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
     """
     El catálogo "Campos del lab": una entrada por tabla KQL del lab, con
@@ -278,8 +354,11 @@ def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
     # "Para qué es" de cada pestaña (kql.yaml `table_docs`): una frase
     # para elegir la tabla sin abrirla. Si falta, la UI pinta la tabla
     # sin descripción — la cobertura la chequea test_lab_fields §7.
+    en = _lang_en()
     docs = {name: (txt or "").strip()
-            for name, txt in (kql.get("table_docs") or {}).items()}
+            for name, txt in (kql.get("table_docs_en" if en else "table_docs")
+                              or {}).items()}
+    glosses = NEUTRAL_GLOSSES_EN if en else NEUTRAL_GLOSSES
 
     k_tables = kql.get("tables") or {}
     s_tables = spl.get("tables") or {}
@@ -325,7 +404,7 @@ def load_lab_fields(kql_path=None, spl_path=None, types_path=None):
             mark.add(key)
             entry["rows"].append({
                 "neutral": neutral, "kql": kcol, "spl": scol,
-                "gloss": NEUTRAL_GLOSSES.get(neutral, ""),
+                "gloss": glosses.get(neutral, ""),
             })
 
         # ── columnas comunes (ts/host/user), con sus overrides

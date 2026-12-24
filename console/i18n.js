@@ -1,6 +1,7 @@
 /* Motor de i18n de la consola (spec 2026-12-21).
- * Un solo diccionario (i18n/strings.json) y tres atributos en el
- * markup: data-i18n (texto), data-i18n-placeholder y data-i18n-aria.
+ * Un solo diccionario (i18n/strings.json) y sus atributos en el
+ * markup: data-i18n (texto), data-i18n-html (texto con <em>/<strong>),
+ * data-i18n-placeholder, data-i18n-aria y data-i18n-title.
  * El idioma vive en localStorage (soc-lang), como el resto de las
  * preferencias de UI. Sin traducción nunca se rompe: fallback al
  * español y, en el peor caso, se muestra la clave — jamás un string
@@ -43,6 +44,11 @@ window.SOCi18n = (function () {
     if (!loaded) return;
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    // Texto con marcado propio (<em>, <strong>): el valor sale de nuestro
+    // diccionario estático, nunca de un dato del usuario ni del caso.
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      el.innerHTML = t(el.getAttribute("data-i18n-html"));
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
       el.setAttribute("placeholder",

@@ -1043,7 +1043,7 @@ function renderOptions() {
   /* Idioma de la interfaz (spec i18n 2026-12-21): setLang repinta todo
    * lo marcado con data-i18n y persiste en localStorage (soc-lang). */
   choiceRow(q("#opt-lang"),
-    [["es", "Español"], ["en", "English"]],
+    [["es", "Español"], ["en", "English"]],   // i18n-ok: cada idioma en su nombre
     window.SOCi18n.getLang(),
     (v) => window.SOCi18n.setLang(v));
 
@@ -1574,7 +1574,7 @@ const AI_PREF_AREAS = [
 ];
 
 const AI_PREF_PROVIDER_OPTS = [
-  ["auto", "Automático (gratis)"],
+  ["auto", "options.ai.auto"],   // se pinta con i18nT (ver abajo)
   ["groq", "Groq"],
   ["gemini", "Google Gemini"],
   ["openrouter", "OpenRouter"],
@@ -1816,7 +1816,7 @@ function blockBox(block) {
   head.append(bar);
 
   head.append(node("span", "tr-block-n",
-    block.pending ? "sin construir" : `${block.done}/${block.total}`));
+    block.pending ? i18nT("tr.block.unbuilt") : `${block.done}/${block.total}`));
 
   // Gate A (spec 2026-12-10 §6): un bloque encadenado viaja con candado
   // y con el MOTIVO — el alumno tiene que poder leer qué falta, no
@@ -2190,7 +2190,7 @@ function examResultado(st) {
     if (q.type === "mc") {
       const ops = preg.options || [];
       const tuyo = (q.your === null || q.your === undefined)
-        ? "sin responder" : (ops[q.your] !== undefined ? ops[q.your] : q.your);
+        ? i18nT("tr.badge.unanswered") : (ops[q.your] !== undefined ? ops[q.your] : q.your);
       fila.append(node("p", "exam-item-your", i18nT("tr.exam.your", { v: tuyo })));
       // Anti-fuga (ola 5): lo no intentado llega con model vacío y la
       // línea no se pinta. Es contra "" y no con truthiness: el índice
@@ -2233,7 +2233,7 @@ function examResultado(st) {
       // sólo en lo aprobado.
       for (const ide of (q.ai && q.ai.ideas) || []) {
         fila.append(node("p", "exam-item-ai",
-          `Revisado con IA — idea ${ide.id}: '${ide.cita}'`));
+          i18nT("tr.exam.ai.reviewed", { id: ide.id, cita: ide.cita })));
       }
       // Qué idea faltó, una frase por grupo: señala hacia dónde pensar,
       // sin dar la respuesta palabra por palabra. Sólo si no aprobó.
@@ -3116,43 +3116,20 @@ const DECISION_ACTIONS = ["detection", "block", "hunt", "monitor"];
  * para el camino (B6) y para Práctica Sigma: lo que se define acá vale en
  * los dos lugares. */
 const DECISION_GUIDE = [
-  { code: "detection", name: "Detección",
-    what: "Escribir o ajustar una regla o alerta que avise cuando el "
-      + "patrón aparezca.",
-    ex: "avisar cuando una cuenta de administrador abre sesión fuera "
-      + "del horario de mantenimiento." },
-  { code: "block", name: "Bloqueo",
-    what: "Impedir que algo ocurra: una política, una regla de "
-      + "firewall, deshabilitar un servicio.",
-    ex: "deshabilitar el servicio Telnet de un servidor donde nadie "
-      + "lo usa." },
-  { code: "hunt", name: "Caza",
-    what: "Buscar a propósito, en el historial y en el entorno propio, "
-      + "algo que podría estar ya ahí aunque nada haya alertado.",
-    ex: "revisar 90 días de logs de un servidor buscando conexiones "
-      + "desde equipos que nunca lo usaron." },
-  { code: "monitor", name: "Monitoreo",
-    what: "No actuar todavía: observar y juntar contexto hasta que haya "
-      + "evidencia para otro control.",
-    ex: "un intento fallido de inicio de sesión desde un país nuevo, "
-      + "sin más señales: anotarlo en una lista de vigilancia y volver "
-      + "a mirar mañana." },
+  { code: "detection" }, { code: "block" }, { code: "hunt" }, { code: "monitor" },
 ];
 
+// Textos en el diccionario: dec.<code>.name / .what / .ex (es y en).
 function decisionGuideHtml() {
-  const filas = DECISION_GUIDE.map((g) =>
-    `<dt>${acEsc(g.name)} <code>${acEsc(g.code)}</code></dt>`
-    + `<dd>${acEsc(g.what)} <span class="dec-ex">Ej: ${acEsc(g.ex)}`
+  const filas = DECISION_GUIDE.map(({ code }) =>
+    `<dt>${acEsc(i18nT(`dec.${code}.name`))} <code>${acEsc(code)}</code></dt>`
+    + `<dd>${acEsc(i18nT(`dec.${code}.what`))} <span class="dec-ex">`
+    + `${acEsc(i18nT("dec.ex"))} ${acEsc(i18nT(`dec.${code}.ex`))}`
     + `</span></dd>`).join("");
   return '<details class="dec-guide" data-dec-guide open>'
-    + "<summary>Los cuatro controles y el nivel de la pregunta</summary>"
+    + `<summary>${acEsc(i18nT("dec.summary"))}</summary>`
     + `<dl>${filas}</dl>`
-    + "<p><strong>Nivel.</strong> <em>Triage</em>: hay una alerta abierta "
-    + "y la pregunta es qué hacés con ella ahora. <em>Ingeniería</em>: "
-    + "no hay nada abierto y la pregunta es qué control dejás armado "
-    + "para el próximo caso. Cada enunciado dice cuál es en la línea "
-    + "«Nivel de la pregunta». Ojo: bloquear como control permanente "
-    + "no es lo mismo que contener un host, que es triage.</p>"
+    + `<p>${i18nT("dec.level.html")}</p>`
     + "</details>";
 }
 
@@ -3175,7 +3152,7 @@ function renderRule(r) {
 
   q("#tr-rule-id").textContent = ex.id;
   q("#tr-rule-task-k").textContent =
-    ex.mode === "fix" ? "la regla rota" : "el enunciado";
+    i18nT(ex.mode === "fix" ? "tr.ui.rule.broken" : "tr.ui.rule.task");
   q("#tr-rule-brief").textContent = ex.brief;
 
   // En un fix la regla rota ES el enunciado: sin verla no hay nada que
@@ -3314,8 +3291,7 @@ function fpSourcesNodes(res) {
   wrap.append(t);
   out.push(wrap);
   out.push(node("p", "tr-note",
-    "Esta lista es el mapa del hardening: cada fila te dice qué "
-    + "condición agregar para excluir lo legítimo sin perder el TP."));
+    i18nT("console.rule.fp.map")));
   return out;
 }
 
@@ -4816,9 +4792,7 @@ function buildFieldsSection(doc) {
 
   const intro = node("div", "ref-intro prose");
   intro.innerHTML = mdBlock(
-    "Las columnas de cada tabla del laboratorio, en los dos stacks. Sale "
-    + "de `schema/mappings/` — el mismo esquema que usa el motor para "
-    + "renderizar tus queries: lo que ves acá es lo que existe.");
+    i18nT("ref.fields.intro"));
   wrap.append(intro);
 
   const items = (doc.tables || []).map((t) => {
@@ -4856,7 +4830,7 @@ function buildFieldsSection(doc) {
 
     const tbl = node("table", "md-table lab-cols");
     const hr = node("tr");
-    for (const h of ["Columna (KQL)", "SPL", "Qué responde"]) {
+    for (const h of [i18nT("ref.fields.col.kql"), "SPL", i18nT("ref.fields.col.what")]) {
       hr.append(node("th", null, h));
     }
     const head = node("thead");
@@ -4890,9 +4864,9 @@ function buildFieldsSection(doc) {
 
   const legend = node("div", "lab-legend");
   legend.append(node("span", null,
-    "▸ derivado de schema/mappings — el esquema que usa el motor"));
+    i18nT("ref.fields.legend.src")));
   legend.append(node("span", null,
-    "▸ sin datos de escenarios: solo nombres de columna"));
+    i18nT("ref.fields.legend.nodata")));
   wrap.append(legend);
   return wrap;
 }
@@ -5093,7 +5067,7 @@ function renderReference() {
       if (t.connects_to) {
         const link = node("p", "ref-atomic-link");
         const target = t.connects_to.scenario || t.connects_to.adversary || "";
-        link.textContent = `↳ conecta con ${target}: ${t.connects_to.describe || ""}`.trim();
+        link.textContent = i18nT("ref.connects", { target, desc: t.connects_to.describe || "" }).trim();
         card.append(link);
       }
 
@@ -5113,7 +5087,7 @@ function renderReference() {
 
       if (t.what_gets_logged) {
         const d = node("div", "ref-ev-d prose");
-        d.append(node("strong", null, "qué queda logueado"));
+        d.append(node("strong", null, i18nT("ref.lbl.logged")));
         const inner = node("div");
         inner.innerHTML = mdBlock(t.what_gets_logged);
         d.append(inner);
@@ -5187,7 +5161,7 @@ function renderReference() {
   const telemetry = SH.telemetry;
   if (telemetry && telemetry.sources && telemetry.sources.length) {
     const tx = node("div", "ref-atomics");
-    tx.append(node("h3", null, telemetry.title || "Arquitectura de telemetría"));
+    tx.append(node("h3", null, telemetry.title || i18nT("ref.telemetry.title")));
     if (telemetry.intro) {
       const note = node("div", "ref-intro prose");
       note.innerHTML = mdBlock(telemetry.intro);
@@ -5203,7 +5177,7 @@ function renderReference() {
 
       if (s.what_it_adds) {
         const d = node("div", "ref-ev-d prose");
-        d.append(node("strong", null, "qué aporta"));
+        d.append(node("strong", null, i18nT("ref.lbl.adds")));
         const inner = node("div");
         inner.innerHTML = mdBlock(s.what_it_adds);
         d.append(inner);
@@ -5212,7 +5186,7 @@ function renderReference() {
 
       if (s.why_it_is_missing) {
         const d = node("div", "ref-ev-d prose");
-        d.append(node("strong", null, "por qué suele faltar"));
+        d.append(node("strong", null, i18nT("ref.lbl.missing")));
         const inner = node("div");
         inner.innerHTML = mdBlock(s.why_it_is_missing);
         d.append(inner);
@@ -5265,11 +5239,11 @@ function renderReference() {
 
     l1Items.push({
       img: "img/ref-telemetry.png",
-      label: telemetry.title || "Arquitectura de telemetría",
+      label: telemetry.title || i18nT("ref.telemetry.title"),
       labelInImage: true,
       desc: i18nT("ref.desc.telemetry"),
       onSelect: () => goTop(telemetryView, () => focusFirstIn(telemetryView),
-                            [i18nT("ref.title"), "Telemetría"]),
+                            [i18nT("ref.title"), i18nT("ref.crumb.telemetry")]),
     });
   }
 
@@ -5300,7 +5274,7 @@ function renderReference() {
 
       if (a.what_it_gives) {
         const d = node("div", "ref-ev-d prose");
-        d.append(node("strong", null, "qué te da"));
+        d.append(node("strong", null, i18nT("ref.lbl.gives")));
         const inner = node("div");
         inner.innerHTML = mdBlock(a.what_it_gives);
         d.append(inner);
@@ -5309,7 +5283,7 @@ function renderReference() {
 
       if (a.why_a_log_is_not_enough) {
         const d = node("div", "ref-ev-d prose");
-        d.append(node("strong", null, "por qué el log no alcanza"));
+        d.append(node("strong", null, i18nT("ref.lbl.notenough")));
         const inner = node("div");
         inner.innerHTML = mdBlock(a.why_a_log_is_not_enough);
         d.append(inner);
@@ -5387,7 +5361,7 @@ function renderReference() {
 
     if (sysmon.full_catalog.events && sysmon.full_catalog.events.length) {
       const cat = node("article", "ref-ev");
-      cat.append(node("header", "ref-ev-h", `Catálogo completo (${sysmon.full_catalog.events.length} Event IDs)`));
+      cat.append(node("header", "ref-ev-h", i18nT("ref.sysmon.catalog", { n: sysmon.full_catalog.events.length })));
       if (sysmon.full_catalog.note) {
         const note = node("p", "ref-ev-q", sysmon.full_catalog.note.trim());
         cat.append(note);
@@ -5405,7 +5379,7 @@ function renderReference() {
 
     if (sysmon.design) {
       const d = node("article", "ref-ev");
-      d.append(node("header", "ref-ev-h", sysmon.design.title || "Configuración"));
+      d.append(node("header", "ref-ev-h", sysmon.design.title || i18nT("ref.sysmon.config")));
       if (sysmon.design.body) {
         const body2 = node("div", "ref-ev-d prose");
         body2.innerHTML = mdBlock(sysmon.design.body);
@@ -5524,7 +5498,7 @@ function renderReference() {
     if (pwsh.obfuscation) {
       const ob = pwsh.obfuscation;
       const card = node("article", "ref-ev");
-      card.append(node("header", "ref-ev-h", ob.title || "Ofuscación"));
+      card.append(node("header", "ref-ev-h", ob.title || i18nT("ref.ps.obf")));
       if (ob.body) {
         const d = node("div", "ref-ev-d prose");
         d.innerHTML = mdBlock(ob.body);
@@ -5532,7 +5506,7 @@ function renderReference() {
       }
       if (ob.how_to_decode) {
         const d = node("div", "ref-ev-d prose");
-        d.append(node("strong", null, "cómo decodificar"));
+        d.append(node("strong", null, i18nT("ref.lbl.decode")));
         const inner = node("div");
         inner.innerHTML = mdBlock(ob.how_to_decode);
         d.append(inner);
@@ -5633,10 +5607,10 @@ function renderReference() {
 
     l1Items.splice(1, 0, {
       img: "img/ref-fields.svg",
-      label: "Campos del lab",
+      label: i18nT("ref.fields.title"),
       desc: i18nT("ref.desc.fields"),
       onSelect: () => goTop(fieldsView, () => focusFirstIn(fieldsView),
-                            [i18nT("ref.title"), "Campos del lab"]),
+                            [i18nT("ref.title"), i18nT("ref.fields.title")]),
     });
   }
 
@@ -6171,9 +6145,9 @@ function renderMixedExercise(kind, item) {
     // Tarjeta-co: cabecera De:/Para:/Asunto: al estilo de la bandeja
     // de Email Security. El correo NO se resalta: el alumno decide.
     parts.push(`<div class="ac-mail"><div class="ac-mail-head">`
-      + `<b>De:</b> ${acEsc(item.email.from)} · `
-      + `<b>Para:</b> ${acEsc(item.email.to)} · `
-      + `<b>Asunto:</b> ${acEsc(item.email.subject)}</div>`
+      + `<b>${acEsc(i18nT("mail.de"))}:</b> ${acEsc(item.email.from)} · `
+      + `<b>${acEsc(i18nT("mail.to"))}:</b> ${acEsc(item.email.to)} · `
+      + `<b>${acEsc(i18nT("mail.subj"))}:</b> ${acEsc(item.email.subject)}</div>`
       + `<div class="ac-mail-body">${acEsc(item.email.body)}</div>`);
     parts.push("</div>");
   } else if (item.context) {
@@ -8144,7 +8118,7 @@ async function runUpdate(res, discardLocal) {
   }
   setUpdating({ titleKey: "upd.confirm.fail",
     msgFn: () => i18nT("upd.confirm.msg") + " "
-      + (r.restart_hint || res.restart_hint || `Cerralo (Ctrl+C) y abrilo de nuevo con: ${UPD_CMD}`),
+      + (r.restart_hint || res.restart_hint || i18nT("upd.restart.hint", { cmd: UPD_CMD })),
     closable: true });
   openUpdating();
 }
@@ -8796,8 +8770,8 @@ function renderEmailDetail() {
     return;
   }
   box.append(node("h4", null, email.subject));
-  box.append(node("p", "email-detail-meta", `De: ${email.from}`));
-  box.append(node("p", "email-detail-meta", `Para: ${email.to}`));
+  box.append(node("p", "email-detail-meta", `${i18nT("mail.de")}: ${email.from}`));
+  box.append(node("p", "email-detail-meta", `${i18nT("mail.to")}: ${email.to}`));
   box.append(node("p", "email-detail-meta", email.date));
   box.append(node("pre", "email-detail-body", email.body));
 

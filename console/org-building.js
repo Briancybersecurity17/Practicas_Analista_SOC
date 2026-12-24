@@ -23,9 +23,10 @@ import buildingManifest from "./vendor/building-endpoints.json" with { type: "js
 // Los pisos ya no se apilan con FLOOR_H: son los 5 niveles del GLB, en el
 // orden del modelo — Recepción (planta 0) primero. El manifiesto (módulo
 // JSON, fuente única junto al .glb) trae los slots reales de cada nivel.
+// i18n-ok: los pisos son datos de ACME (como los del caso), no texto de la app
 const FLOOR_NAMES = ["Recepción","Finanzas","RRHH","IT","Servidores"];
 const SLOT_PREFIX = {
-  "Recepción": "REC-PC-",
+  "Recepción": "REC-PC-",   // i18n-ok: dato de ACME
   "Finanzas": "FIN-PC-",
   "RRHH": "RRHH-PC-",
   "IT": "IT-PC-",

@@ -1,4 +1,4 @@
-# source-sha256: 29be9ae7885febef29e5fe46b12dff3247c9b6571a9a961fdd620dca5704c137
+# source-sha256: 1c370b3cd9617e8954df5e01de434a125ef014c8751c3eee972d40540beb5118
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -276,3 +276,13 @@ entradas:
   - 'The first time you open the app, the first thing it asks you is which language you want to use: Spanish
     or English. It defaults to the language of your browser, and the rest of the welcome screen appears
     in the language you selected. You can change it anytime in Options.'
+- version: 39
+  fecha: '2026-12-24'
+  notas:
+  - With the app in English, the errors of your queries also appear in English (nonexistent column, unsupported
+    operator, syntax), and the suggestion of which exercise to practice is shown in your language.
+  - 'References › Lab fields: the description of each table and the explanation of each field now follow
+    your language. The column names stay the same, because they are what you write in the query.'
+  - 'There were on-screen texts in Spanish when the app was in English: the criterion, escalation, and
+    sequence drills, the guide for the four controls, the Sigma rule template, and the query templates.
+    They are now translated.'

@@ -37,6 +37,18 @@ table_docs:
   SigninLogs: "Inicios de sesión INTERACTIVOS en Entra ID: alguien escribió credenciales (o pasó SSO y MFA) en una app."
   AADNonInteractiveUserSignInLogs: "Inicios de sesión NO interactivos en Entra ID: tokens que se renuevan solos, sin que el usuario escriba nada."
   OfficeActivity: "Actividad de Microsoft 365: operaciones de Exchange Online sobre buzones, reglas y mensajes."
+# La misma frase en inglés: la elige load_lab_fields() según el idioma del
+# alumno. Los nombres de tabla y columna no se traducen.
+table_docs_en:
+  DeviceProcessEvents: "Processes that start on the endpoints: which program ran, with which command line and from which parent process."
+  DeviceNetworkEvents: "Network connections from the endpoints: which process talked to which IP and port (DNS queries included, by ActionType)."
+  DeviceFileEvents: "Files created on the endpoints, with the process that created them and their hash."
+  DeviceRegistryEvents: "Changes to the Windows registry: which key each process wrote, with which name and value."
+  _Im_WebSession: "HTTP requests reaching our own web server: method, path, status code, browser and bytes."
+  SecurityEvent: "The Windows security log: this is where the Kerberos events live (4768 requests the ticket, 4769 issues it)."
+  SigninLogs: "INTERACTIVE sign-ins to Entra ID: someone typed credentials (or went through SSO and MFA) in an app."
+  AADNonInteractiveUserSignInLogs: "NON-interactive sign-ins to Entra ID: tokens that renew themselves, without the user typing anything."
+  OfficeActivity: "Microsoft 365 activity: Exchange Online operations on mailboxes, rules and messages."
 
 # ──────────────────────────────────────────────────────────────────────
 # type neutral → tabla KQL + mapeo de campos

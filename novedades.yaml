@@ -186,3 +186,9 @@ entradas:
     fecha: "2026-12-24"
     notas:
       - "La primera vez que abrís la app, lo primero que te pregunta es en qué idioma querés usarla: español o inglés. Viene marcado el de tu navegador y el resto de la bienvenida ya aparece en el idioma que elegiste. Lo podés cambiar cuando quieras en Opciones."
+  - version: 39
+    fecha: "2026-12-24"
+    notas:
+      - "Con la app en inglés, los errores de tus queries también salen en inglés (columna inexistente, operador no soportado, sintaxis), y la sugerencia de qué ejercicio practicar viene en tu idioma."
+      - "Referencias › Campos del lab: la descripción de cada tabla y la explicación de cada campo ahora siguen tu idioma. Los nombres de columna quedan iguales, porque son los que escribís en la query."
+      - "Quedaban textos de pantalla en castellano con la app en inglés: los drills de criterio, de escalado y de secuencia, la guía de los cuatro controles, la plantilla de la regla Sigma y las de las queries. Ya están traducidos."
