@@ -3658,6 +3658,8 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
           "/img/ref-atomic.png": "img/ref-atomic.png",
           "/img/ref-telemetry.png": "img/ref-telemetry.png",
           "/img/ref-forensics.png": "img/ref-forensics.png",
+          # La misma con el subtítulo en inglés (la usa la interfaz en en).
+          "/img/ref-forensics.en.png": "img/ref-forensics.en.png",
           # Tarjeta "Campos del lab" (catálogo derivado de
           # schema/mappings, boceto aprobado 2026-11-13) — SVG propio,
           # no imagen del autor.

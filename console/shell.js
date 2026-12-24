@@ -2032,7 +2032,7 @@ function examTomando(st) {
 
   const tipo = preg.type === "mc" ? i18nT("tr.type.mc")
     : preg.type === "query" ? i18nT("tr.type.query")
-      : preg.type === "rule" ? "regla sigma" : i18nT("tr.type.free");
+      : preg.type === "rule" ? i18nT("tr.kind.rule") : i18nT("tr.type.free");
   box.append(node("span", "exam-tag", `${preg.id} · ${tipo} · ${preg.module}`));
   box.append(node("p", "exam-q",
     preg.type === "mc" ? preg.question : preg.task));
@@ -4466,7 +4466,10 @@ function buildLinuxSection(logs, onBackToPicker) {
         // Varias variantes (ej. grupo creado / miembro agregado / ...).
         for (const [label, cmd] of Object.entries(l.grep)) {
           const row = node("div", "ref-field");
-          row.append(node("code", "ref-field-n", label));
+          // La variante es rótulo para el alumno: va por el diccionario
+          // (ref.grep.<variante>); una nueva sin clave queda tal cual.
+          const lk = `ref.grep.${label.replace(/ /g, "")}`, lt = i18nT(lk);
+          row.append(node("code", "ref-field-n", lt === lk ? label : lt));
           row.append(node("code", "ref-cmd", cmd));
           cmds.append(row);
         }
@@ -4482,7 +4485,7 @@ function buildLinuxSection(logs, onBackToPicker) {
 
     if (l.trap) {
       const trap = node("div", "ref-trap");
-      trap.append(node("span", "ref-trap-k", "la trampa"));
+      trap.append(node("span", "ref-trap-k", i18nT("ref.trap")));
       const t = node("div", "ref-trap-v");
       t.innerHTML = mdBlock(l.trap);
       trap.append(t);
@@ -5073,7 +5076,7 @@ function renderReference() {
 
       if (t.atomic_command) {
         const box = node("div", "ref-enable");
-        box.append(node("span", "ref-trap-k", "comando atomic real"));
+        box.append(node("span", "ref-trap-k", i18nT("ref.atomic.cmd")));
         const pre = node("pre", "ref-cmd ref-cmd-block", t.atomic_command.trim());
         box.append(pre);
         card.append(box);
@@ -5096,7 +5099,7 @@ function renderReference() {
 
       if (t.the_trap) {
         const trap = node("div", "ref-trap");
-        trap.append(node("span", "ref-trap-k", "la trampa"));
+        trap.append(node("span", "ref-trap-k", i18nT("ref.trap")));
         const v = node("div", "ref-trap-v");
         v.innerHTML = mdBlock(t.the_trap);
         trap.append(v);
@@ -5114,7 +5117,7 @@ function renderReference() {
       }
 
       if (t.source) {
-        const a = node("a", "ref-src", "fuente: Atomic Red Team (Red Canary)");
+        const a = node("a", "ref-src", i18nT("ref.atomic.src"));
         a.href = t.source;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
@@ -5206,7 +5209,7 @@ function renderReference() {
 
       if (s.trap) {
         const trap = node("div", "ref-trap");
-        trap.append(node("span", "ref-trap-k", "la trampa"));
+        trap.append(node("span", "ref-trap-k", i18nT("ref.trap")));
         const v = node("div", "ref-trap-v");
         v.innerHTML = mdBlock(s.trap);
         trap.append(v);
@@ -5251,7 +5254,7 @@ function renderReference() {
   const forensics = SH.forensics;
   if (forensics && forensics.artifacts && forensics.artifacts.length) {
     const fx = node("div", "ref-atomics");
-    fx.append(node("h3", null, forensics.title || "Triage forense"));
+    fx.append(node("h3", null, forensics.title || i18nT("ref.crumb.forensic")));
     if (forensics.intro) {
       const note = node("div", "ref-intro prose");
       note.innerHTML = mdBlock(forensics.intro);
@@ -5303,7 +5306,7 @@ function renderReference() {
 
       if (a.trap) {
         const trap = node("div", "ref-trap");
-        trap.append(node("span", "ref-trap-k", "la trampa"));
+        trap.append(node("span", "ref-trap-k", i18nT("ref.trap")));
         const v = node("div", "ref-trap-v");
         v.innerHTML = mdBlock(a.trap);
         trap.append(v);
@@ -5335,12 +5338,13 @@ function renderReference() {
     body.append(forensicsView);
 
     l1Items.push({
-      img: "img/ref-forensics.png",
-      label: forensics.title || "Triage forense",
+      // El PNG trae el subtítulo escrito: copia .en.png con el de inglés.
+      img: i18nT("ref.img.forensic"),
+      label: forensics.title || i18nT("ref.crumb.forensic"),
       labelInImage: true,
       desc: i18nT("ref.desc.forensic"),
       onSelect: () => goTop(forensicsView, () => focusFirstIn(forensicsView),
-                            [i18nT("ref.title"), "Triage forense"]),
+                            [i18nT("ref.title"), i18nT("ref.crumb.forensic")]),
     });
   }
 
@@ -5419,7 +5423,7 @@ function renderReference() {
 
       if (dd.trap) {
         const trap = node("div", "ref-trap");
-        trap.append(node("span", "ref-trap-k", "la trampa"));
+        trap.append(node("span", "ref-trap-k", i18nT("ref.trap")));
         const v = node("div", "ref-trap-v");
         v.innerHTML = mdBlock(dd.trap);
         trap.append(v);
@@ -5485,7 +5489,7 @@ function renderReference() {
 
       if (c.trap) {
         const trap = node("div", "ref-trap");
-        trap.append(node("span", "ref-trap-k", "la trampa"));
+        trap.append(node("span", "ref-trap-k", i18nT("ref.trap")));
         const v = node("div", "ref-trap-v");
         v.innerHTML = mdBlock(c.trap);
         trap.append(v);
@@ -5514,7 +5518,7 @@ function renderReference() {
       }
       if (ob.trap) {
         const trap = node("div", "ref-trap");
-        trap.append(node("span", "ref-trap-k", "la trampa"));
+        trap.append(node("span", "ref-trap-k", i18nT("ref.trap")));
         const v = node("div", "ref-trap-v");
         v.innerHTML = mdBlock(ob.trap);
         trap.append(v);
@@ -6030,7 +6034,7 @@ function renderMixedList() {
 
   q("#academia-body").innerHTML =
     `<div class="ac-actions"><button class="small ghost" data-ac-back>`
-    + `← Academia</button></div>`
+    + `${acEsc(i18nT("ac.back"))}</button></div>`
     + `<div class="ac-list">${mixedSecs().map(card).join("")}</div>`;
 }
 
@@ -6144,10 +6148,11 @@ function renderMixedExercise(kind, item) {
   } else if (item.email) {
     // Tarjeta-co: cabecera De:/Para:/Asunto: al estilo de la bandeja
     // de Email Security. El correo NO se resalta: el alumno decide.
+    // Un renglón por campo, como en un cliente de correo.
     parts.push(`<div class="ac-mail"><div class="ac-mail-head">`
-      + `<b>${acEsc(i18nT("mail.de"))}:</b> ${acEsc(item.email.from)} · `
-      + `<b>${acEsc(i18nT("mail.to"))}:</b> ${acEsc(item.email.to)} · `
-      + `<b>${acEsc(i18nT("mail.subj"))}:</b> ${acEsc(item.email.subject)}</div>`
+      + `<div><b>${acEsc(i18nT("mail.de"))}:</b> ${acEsc(item.email.from)}</div>`
+      + `<div><b>${acEsc(i18nT("mail.to"))}:</b> ${acEsc(item.email.to)}</div>`
+      + `<div><b>${acEsc(i18nT("mail.subj"))}:</b> ${acEsc(item.email.subject)}</div></div>`
       + `<div class="ac-mail-body">${acEsc(item.email.body)}</div>`);
     parts.push("</div>");
   } else if (item.context) {
@@ -6558,7 +6563,7 @@ function renderAcademiaDetail(id) {
   q("#academia-body").innerHTML =
     `<div class="ac-count">${acCountHtml()}</div>`
     + `<div class="ac-actions"><button class="small ghost" data-ac-back>`
-    + `← Academia</button></div>`
+    + `${acEsc(i18nT("ac.back"))}</button></div>`
     + `<div class="ac-detail">`
     + `<h3>${acEsc(ataque.name)}</h3>`
     + `<p class="ac-sub">${acEsc(ataque.full)}`

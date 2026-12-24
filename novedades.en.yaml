@@ -1,4 +1,4 @@
-# source-sha256: 1c370b3cd9617e8954df5e01de434a125ef014c8751c3eee972d40540beb5118
+# source-sha256: c8183105dab82a9c7f27afeb1fd950e2d1bd44be94621444e3cafff0ad47fc4c
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -286,3 +286,6 @@ entradas:
   - 'There were on-screen texts in Spanish when the app was in English: the criterion, escalation, and
     sequence drills, the guide for the four controls, the Sigma rule template, and the query templates.
     They are now translated.'
+  - 'Academy and References in English: the “how it happens, step by step” diagrams, the card labels
+    (the trap, the atomic command, the grep variants in Linux) and the Velociraptor cover.'
+  - In mixed email exercises, From, To and Subject each go on their own line, just like in an email client.

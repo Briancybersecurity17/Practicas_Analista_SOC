@@ -609,7 +609,7 @@ reference:
   # es el PATRÓN de texto que grep busca. Por eso cada entrada trae `grep`
   # en vez de `key_fields`, y `log_file` en vez de Event ID.
   linux:
-    distro: Ubuntu
+    distro: Debian/Ubuntu
     note: |
       No hay Event ID en Linux como en Windows: los logs son líneas de texto
       que un proceso (login, sshd, sudo, useradd...) escribe directo en el

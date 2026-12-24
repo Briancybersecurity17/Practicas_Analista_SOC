@@ -32,7 +32,7 @@ import yaml
 _ENGINE = Path(__file__).resolve().parent.parent / "engine"
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
-from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+from content_lang import content_path, load_content_yaml  # noqa: E402  (contenido por idioma)
 
 ROOT = Path(__file__).resolve().parents[1]
 ACADEMY_DIR = Path(__file__).resolve().parent / "academy"
@@ -374,6 +374,8 @@ def load_academy():
     if errs:
         raise ValueError("\n".join(errs))
     for a in doc["attacks"]:
-        a["diagram"] = (ACADEMY_DIR / a["diagram"]).read_text(
+        # Copia X.en.svg al lado (tools/svg_en.py) si la interfaz está en
+        # inglés; si no existe, el original.
+        a["diagram"] = content_path(ACADEMY_DIR / a["diagram"]).read_text(
             encoding="utf-8")
     return doc

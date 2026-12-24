@@ -1,4 +1,4 @@
-# source-sha256: 1fcab1a45ca731d3f4c2137015cd405a9eb8b8ff71079def9c7a31260d5b8b77
+# source-sha256: 4c443450b0a08913f20feedb81ca0b9122ab808e6fef73e1831322b30127cce7
 # Los 8 Event IDs de Windows que importan en L1/L2 (SPEC-v2 §3.5)
 #
 # LICENCIA Y FUENTES — leer antes de editar este archivo
@@ -344,8 +344,8 @@ reference:
       check: auditpol /get /subcategory:"Other System Events"
       enable: auditpol /set /subcategory:"Other System Events" /success:enable /failure:enable
       view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='1102'} -MaxEvents 1 | Format-List
-      note: It is already enabled by default — unlike the other seven, you don't need to turn it on.
-        The command above is to CONFIRM that no one disabled it, which in itself would be suspicious.
+      note: It is already enabled by default — unlike the other seven, you don't need to turn it on. The
+        command above is to CONFIRM that no one disabled it, which in itself would be suspicious.
   - id: 4698-4702
     name: Scheduled task lifecycle
     question: Did anyone create, modify, or delete persistence via a scheduled task?
@@ -490,7 +490,7 @@ reference:
       enable: auditpol /set /subcategory:"Security System Extension" /success:enable /failure:enable
       view: Get-WinEvent -FilterHashTable @{LogName='Security';ID='4697'} -MaxEvents 1 | Format-List
   linux:
-    distro: Ubuntu
+    distro: Debian/Ubuntu
     note: |
       There is no Event ID in Linux like in Windows: logs are lines of text
       that a process (login, sshd, sudo, useradd...) writes directly to the

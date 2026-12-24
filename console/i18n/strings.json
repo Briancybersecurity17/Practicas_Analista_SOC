@@ -1245,7 +1245,18 @@
     "tr.ui.drill.cost.asks": "Se equivoca en dos direcciones: ¿qué se rompe si actuás y era legítimo? ¿Y qué pasa si no actuás y era un ataque real?",
     "tr.ui.dec.why.asks": "¿Por qué ese control y no otro?",
     "tr.ui.drill.conf": "Confianza",
-    "tr.ui.sim.opts": "Opciones disponibles"
+    "tr.ui.sim.opts": "Opciones disponibles",
+    "ref.atomic.cmd": "comando atomic real",
+    "ref.atomic.src": "fuente: Atomic Red Team (Red Canary)",
+    "ref.grep.creado": "creado",
+    "ref.grep.miembroagregado": "miembro agregado",
+    "ref.grep.miembroquitado": "miembro quitado",
+    "ref.grep.eliminado": "eliminado",
+    "ref.grep.instalado": "instalado",
+    "ref.grep.actualizado": "actualizado",
+    "ref.crumb.forensic": "Triage forense",
+    "ref.img.forensic": "img/ref-forensics.png",
+    "ac.back": "← Academia"
   },
   "en": {
     "ac.answer.ph": "Type your answer…",
@@ -2493,6 +2504,17 @@
     "tr.ui.drill.cost.asks": "It can go wrong in two directions: what breaks if you act and it was legitimate? And what happens if you don't act and it was a real attack?",
     "tr.ui.dec.why.asks": "Why that control and not another?",
     "tr.ui.drill.conf": "Confidence",
-    "tr.ui.sim.opts": "Available options"
+    "tr.ui.sim.opts": "Available options",
+    "ref.atomic.cmd": "real atomic command",
+    "ref.atomic.src": "source: Atomic Red Team (Red Canary)",
+    "ref.grep.creado": "created",
+    "ref.grep.miembroagregado": "member added",
+    "ref.grep.miembroquitado": "member removed",
+    "ref.grep.eliminado": "deleted",
+    "ref.grep.instalado": "installed",
+    "ref.grep.actualizado": "upgraded",
+    "ref.crumb.forensic": "Forensic triage",
+    "ref.img.forensic": "img/ref-forensics.en.png",
+    "ac.back": "← Academy"
   }
 }

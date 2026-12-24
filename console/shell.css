@@ -3027,6 +3027,8 @@ pre.md-pre code {
   border-bottom: 1px solid var(--line, #262e3a);
 }
 .ac-mail-head b { color: var(--fg-dim, #8b97a6); font-weight: 700; }
+.ac-mail-head > div { overflow-wrap: anywhere; }
+.ac-mail-head b { display: inline-block; min-width: 4.5em; }
 .ac-mail-body {
   padding: 10px 11px;
   font-size: 13px;

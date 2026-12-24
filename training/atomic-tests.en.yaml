@@ -31,21 +31,16 @@
 # la lista.
 version: 1.0
 reference:
-  title: Atomic Red Team — de la técnica al comando real
+  title: Atomic Red Team — from technique to real command
   intro: |
-    MITRE ATT&CK te dice QUÉ hace un adversario (la técnica). Un atomic test
-    te dice CÓMO se ve eso en la práctica: el comando exacto que un analista
-    de Red Canary escribió para reproducir el comportamiento mínimo.
+    MITRE ATT&CK tells you WHAT an adversary does (the technique). An atomic test tells you HOW that looks in practice: the exact command that a Red Canary analyst wrote to reproduce the minimal behavior.
 
-    No vas a ejecutar estos comandos. Vas a leerlos para responder la
-    pregunta que de verdad importa en una detección: **¿qué 2-3 campos del
-    log distinguen esto del uso legítimo del mismo binario?**
+    You are not going to run these commands. You will read them to answer the question that really matters in a detection: **what 2-3 log fields differentiate this from legitimate use of the same binary?**
   further_reading:
   - label: Atomic Red Team — repositorio (Red Canary, MIT)
     url: https://github.com/redcanaryco/atomic-red-team
     note: |
-      Biblioteca pública de atomics por técnica MITRE. Se cita el comando
-      de cada test; el repositorio completo no se porta a este proyecto.
+      Public library of atomics by MITRE technique. The command for each test is cited; the full repository is not shipped with this project.
   tests:
   - id: T1218.011
     technique: 'T1218.011 — System Binary Proxy Execution: Rundll32'
@@ -132,7 +127,7 @@ reference:
     source: https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1053.005/T1053.005.yaml
   - id: T1036.005
     technique: 'T1036.005 — Masquerading: Match Legitimate Name or Location'
-    name: Masquerade as a built-in system executable
+    name: Masquerade as a built‑in system executable
     connects_to:
       adversary: name evasion alerts
       describe: |

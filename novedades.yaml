@@ -192,3 +192,5 @@ entradas:
       - "Con la app en inglés, los errores de tus queries también salen en inglés (columna inexistente, operador no soportado, sintaxis), y la sugerencia de qué ejercicio practicar viene en tu idioma."
       - "Referencias › Campos del lab: la descripción de cada tabla y la explicación de cada campo ahora siguen tu idioma. Los nombres de columna quedan iguales, porque son los que escribís en la query."
       - "Quedaban textos de pantalla en castellano con la app en inglés: los drills de criterio, de escalado y de secuencia, la guía de los cuatro controles, la plantilla de la regla Sigma y las de las queries. Ya están traducidos."
+      - "Academia y Referencias en inglés: los diagramas «cómo ocurre, paso a paso», los rótulos de las fichas (la trampa, el comando atomic, las variantes de grep en Linux) y la portada de Velociraptor."
+      - "En los ejercicios mixtos de correo, De, Para y Asunto van cada uno en su renglón, como en un cliente de correo."
