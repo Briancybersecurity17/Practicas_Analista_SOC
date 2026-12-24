@@ -39,6 +39,9 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "engine"))
+
+import i18n_msg  # noqa: E402  (rótulos del writeup en el idioma del pedido)
 
 
 # ── Limpieza de la plantilla ───────────────────────────────────────────
@@ -205,33 +208,32 @@ def build_writeup(scenario_meta, report_text, session, profile="analista"):
     stacks = sorted({q.get("stack", "kql") for q in queries})
 
     out = []
-    out.append(f"# {sc['title']} — writeup de incidente")
+    tr = i18n_msg.tr
+    out.append(tr("srv.portfolio.title", title=sc["title"]))
     out.append("")
-    out.append(f"**Analista:** {profile}  ")
-    out.append(f"**Caso:** {sc['id']} · nivel {sc['level']}  ")
-    out.append(f"**Fecha de cierre:** "
-               f"{datetime.now(timezone.utc).strftime('%Y-%m-%d')}  ")
+    out.append(tr("srv.portfolio.analyst", profile=profile))
+    out.append(tr("srv.portfolio.case", id=sc["id"], level=sc["level"]))
+    out.append(tr("srv.portfolio.closed",
+                  date=datetime.now(timezone.utc).strftime("%Y-%m-%d")))
     out.append(f"**Stack:** {', '.join(s.upper() for s in stacks) or 'KQL'}  ")
-    out.append(f"**Investigación:** {len(ok_queries)} consultas ejecutadas")
+    out.append(tr("srv.portfolio.queries.run", n=len(ok_queries)))
     out.append("")
     out.append("---")
     out.append("")
 
     # La procedencia es obligatoria: sin esto el writeup es ambiguo.
-    out.append("## Sobre este caso")
+    out.append(tr("srv.portfolio.about"))
     out.append("")
-    out.append("Investigación realizada en un entorno de simulación. "
-               "**La organización, los usuarios y los hosts son ficticios; "
-               "la cadena de ataque es real**, modelada sobre informes "
-               "públicos de incidentes:")
+    out.append(tr("srv.portfolio.disclaimer"))
     out.append("")
     for src in sc.get("sources", []):
         out.append(f"- [{src['title']}]({src['url']}) — {src['publisher']}")
     out.append("")
     env = sc.get("environment", {})
     if env:
-        out.append(f"Entorno simulado: {env.get('sector', 'corporativo')}, "
-                   f"{env.get('endpoints', '?')} endpoints.")
+        out.append(tr("srv.portfolio.environment",
+                      sector=env.get("sector") or tr("srv.portfolio.sector"),
+                      endpoints=env.get("endpoints", "?")))
         out.append("")
     out.append("---")
     out.append("")
@@ -241,20 +243,18 @@ def build_writeup(scenario_meta, report_text, session, profile="analista"):
     out.append("")
     out.append("---")
     out.append("")
-    out.append("## Metodología")
+    out.append(tr("srv.portfolio.method"))
     out.append("")
-    out.append(f"Investigación sobre un SIEM con "
-               f"{', '.join(sc.get('available_data', []))}.")
+    out.append(tr("srv.portfolio.siem",
+                  data=", ".join(sc.get("available_data", []))))
     out.append("")
-    out.append(f"- Consultas ejecutadas: **{len(ok_queries)}**")
+    out.append(tr("srv.portfolio.count", n=len(ok_queries)))
     if len(queries) != len(ok_queries):
-        out.append(f"- Consultas con error de sintaxis corregidas: "
-                   f"{len(queries) - len(ok_queries)}")
+        out.append(tr("srv.portfolio.fixed",
+                      n=len(queries) - len(ok_queries)))
     # El notebook vive en hunting-notebooks/, el writeup en writeups/:
     # el link tiene que subir un nivel o queda roto en GitHub.
-    out.append(f"- Las consultas completas están en el "
-               f"[notebook de hunting]"
-               f"(../hunting-notebooks/{sc['id']}-hunting.md) de este caso.")
+    out.append(tr("srv.portfolio.notebook", id=sc["id"]))
     out.append("")
 
     return "\n".join(out), sections
@@ -417,12 +417,8 @@ def publish_case(scenario_meta, report_text, session, profile="brian",
     missing = missing_sections(sections)
 
     if missing:
-        warning = (
-            "> ⚠ **Borrador — no publicar todavía.** Estas secciones están "
-            "vacías: " + ", ".join(missing) + ".\n>\n"
-            "> Una sección vacía en un writeup público es peor que no "
-            "publicarlo: sugiere que no la trabajaste.\n\n"
-        )
+        warning = i18n_msg.tr("srv.portfolio.draft",
+                              missing=", ".join(missing))
         writeup = writeup.split("\n---\n", 1)
         writeup = writeup[0] + "\n---\n\n" + warning + writeup[1].lstrip("\n")
 

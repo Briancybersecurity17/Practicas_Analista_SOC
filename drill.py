@@ -134,6 +134,9 @@ def grade(answer, key, rubric):
     score = 0
     notes = []
 
+    def level(value):
+        return i18n_msg.tr("srv.drill.level." + value.replace("-", "."))
+
     def distance(a, b):
         return abs(LEVELS.index(a) - LEVELS.index(b))
 
@@ -144,12 +147,12 @@ def grade(answer, key, rubric):
     if d == 0:
         notes.append(("confidence", "ok",
                       i18n_msg.tr("srv.drill.confidence.ok",
-                                  level=answer["confidence"])))
+                                  level=level(answer["confidence"]))))
     else:
         notes.append(("confidence", "off",
                       i18n_msg.tr("srv.drill.confidence.off",
-                                  given=answer["confidence"],
-                                  expected=key["confidence"])))
+                                  given=level(answer["confidence"]),
+                                  expected=level(key["confidence"]))))
 
     # Precisión — 30
     d = distance(answer["precision"], key["precision"])
@@ -158,12 +161,12 @@ def grade(answer, key, rubric):
     if d == 0:
         notes.append(("precision", "ok",
                       i18n_msg.tr("srv.drill.precision.ok",
-                                  level=answer["precision"])))
+                                  level=level(answer["precision"]))))
     else:
         notes.append(("precision", "off",
                       i18n_msg.tr("srv.drill.precision.off",
-                                  given=answer["precision"],
-                                  expected=key["precision"])))
+                                  given=level(answer["precision"]),
+                                  expected=level(key["precision"]))))
 
     # Acción — 20, contra TUS estimaciones (coherence_over_correctness).
     # Un modificador (adversario activo, fuera de autoridad, credenciales
@@ -184,15 +187,15 @@ def grade(answer, key, rubric):
             notes.append(("action", "coherent",
                           i18n_msg.tr("srv.drill.action.coherent",
                                       action=answer["action"],
-                                      confidence=answer["confidence"],
-                                      precision=answer["precision"],
+                                      confidence=level(answer["confidence"]),
+                                      precision=level(answer["precision"]),
                                       expected=key["action"])))
     else:
         score += 5
         notes.append(("action", "incoherent",
                       i18n_msg.tr("srv.drill.action.incoherent",
-                                  confidence=answer["confidence"],
-                                  precision=answer["precision"],
+                                  confidence=level(answer["confidence"]),
+                                  precision=level(answer["precision"]),
                                   coherent=coherent,
                                   action=answer["action"])))
 
@@ -203,7 +206,7 @@ def grade(answer, key, rubric):
         score -= 25
         notes.append(("penalty", "severe",
                       i18n_msg.tr("srv.drill.penalty.block",
-                                  level=answer["confidence"])))
+                                  level=level(answer["confidence"]))))
 
     # Costo del error — 20
     cost = answer.get("error_cost", "")

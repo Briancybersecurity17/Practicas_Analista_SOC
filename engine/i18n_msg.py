@@ -12,6 +12,7 @@ texto crudo. Una traducción no puede tumbar la app (spec §manejo de
 errores). Los placeholders no seteados quedan a la vista como {nombre}.
 """
 import json
+from contextlib import contextmanager
 from pathlib import Path
 
 _LANG = "es"
@@ -26,6 +27,17 @@ def set_lang(lang):
 
 def get_lang():
     return _LANG
+
+
+@contextmanager
+def otro_idioma():
+    """Fija el otro idioma mientras dura el bloque."""
+    previo = _LANG
+    set_lang("es" if previo == "en" else "en")
+    try:
+        yield
+    finally:
+        set_lang(previo)
 
 
 def reply_language_note():

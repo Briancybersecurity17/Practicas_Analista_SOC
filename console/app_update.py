@@ -130,6 +130,29 @@ def _con_ingles(entries, texto_en):
     return [dict(e, notas=en.get(e["version"]) or e["notas"]) for e in entries]
 
 
+_WHY_KEYS = {"no_aplica": "srv.app.update.no.aplica",
+             "sin_conexion": "srv.app.update.sin.conexion",
+             "bloqueado": "srv.app.update.bloqueado"}
+
+
+def localizar(st):
+    """Pasa un estado ya calculado al idioma del pedido actual: el chequeo
+    corre en otro hilo y su resultado se reusa. Quita el texto crudo."""
+    crudo = st.pop("_novedades", None)
+    if crudo:
+        entries = _con_ingles(_parse_novedades(crudo[0]), crudo[1])
+        st["notes"] = [e for e in entries
+                       if e["version"] > (st.get("version") or 0)]
+    key = _WHY_KEYS.get(st.get("state"))
+    if key and st.get("why"):
+        actual = i18n_msg.tr(key)
+        with i18n_msg.otro_idioma():
+            otro = i18n_msg.tr(key)
+        if st["why"] == otro:
+            st["why"] = actual
+    return st
+
+
 def _local_entries(repo):
     try:
         text = (Path(repo) / NOVEDADES).read_text(encoding="utf-8")
@@ -221,12 +244,12 @@ def status(repo, fetch=True, timeout=8.0):
             return _result("al_dia", version)
 
         # detrás: las notas nuevas vienen del upstream
-        remote = []
+        remote, crudo = [], None
         rc, text = _git(repo, ["show", "@{u}:" + NOVEDADES], 10)
         if rc == 0:
             rc_en, text_en = _git(repo, ["show", "@{u}:" + NOVEDADES_EN], 10)
-            remote = _con_ingles(_parse_novedades(text),
-                                 text_en if rc_en == 0 else "")
+            crudo = [text, text_en if rc_en == 0 else ""]
+            remote = _con_ingles(_parse_novedades(crudo[0]), crudo[1])
         remote_version = remote[-1]["version"] if remote else None
         notes = [e for e in remote if e["version"] > version]
 
@@ -237,11 +260,15 @@ def status(repo, fetch=True, timeout=8.0):
             return _result("no_aplica", version, why=i18n_msg.tr("srv.app.update.no.aplica"))
         if out.strip():
             files = _changed_files(repo)
-            return _result("bloqueado", version, remote_version, notes,
-                           i18n_msg.tr("srv.app.update.bloqueado"),
-                           files[:MAX_CHANGED],
-                           max(0, len(files) - MAX_CHANGED))
-        return _result("disponible", version, remote_version, notes)
+            st = _result("bloqueado", version, remote_version, notes,
+                         i18n_msg.tr("srv.app.update.bloqueado"),
+                         files[:MAX_CHANGED],
+                         max(0, len(files) - MAX_CHANGED))
+        else:
+            st = _result("disponible", version, remote_version, notes)
+        if crudo:
+            st["_novedades"] = crudo
+        return st
     except Exception:
         return _result("no_aplica", version, why=i18n_msg.tr("srv.app.update.no.aplica"))
 

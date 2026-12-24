@@ -223,7 +223,7 @@ def _armar(bank, bloque, con_variante):
     return armadas
 
 
-def grade(built, answers, engine, block, ai=None):
+def grade(built, answers, engine, block, ai=None, otros=None):
     """
     Corrige un examen entero y devuelve la nota.
 
@@ -237,6 +237,9 @@ def grade(built, answers, engine, block, ai=None):
     el veredicto de una pregunta de escritura en el borde. Sin ella —
     o si falla — la corrección es la de siempre.
 
+    `otros` (opcional) es el mismo examen en el otro idioma: en las de texto
+    también valen sus palabras clave.
+
     Nunca lanza. Una sintaxis rota o un campo sin responder es una
     respuesta mala, no un 500: el examen se corrige en memoria y lo
     único que persiste es la nota (SPEC §9).
@@ -246,7 +249,9 @@ def grade(built, answers, engine, block, ai=None):
         if isinstance(a, dict) and a.get("id") is not None:
             por_id[a["id"]] = a.get("value")
 
-    items = [_corrige(q, por_id.get(q.get("id")), engine, ai)
+    otro = {q.get("id"): q for q in otros or []}
+    items = [_corrige(q, por_id.get(q.get("id")), engine, ai,
+                      otro.get(q.get("id")))
              for q in built]
 
     right = sum(1 for i in items if i["ok"])
@@ -404,7 +409,7 @@ def summary(data):
     }
 
 
-def _corrige(q, value, engine, ai=None):
+def _corrige(q, value, engine, ai=None, otro=None):
     """Una pregunta, contra su forma: opción múltiple, query, texto o regla."""
     tipo = q.get("type")
     item = {
@@ -433,7 +438,7 @@ def _corrige(q, value, engine, ai=None):
         stack = getattr(engine, "stack", "kql")
         item["model"] = str((q.get("solution") or {}).get(stack) or "").strip()
     elif tipo == "text":
-        item.update(_corrige_texto(q, value, ai))
+        item.update(_corrige_texto(q, value, ai, otro))
     elif tipo == "rule":
         item.update(_corrige_rule(q, value, engine))
     else:
@@ -512,7 +517,7 @@ def _corrige_query(q, value, engine):
     }
 
 
-def _corrige_texto(q, value, ai=None):
+def _corrige_texto(q, value, ai=None, otro=None):
     """
     Cuenta GRUPOS de sinónimos alcanzados, no palabras sueltas: si la
     respuesta dice "scope", el grupo ["alcance", "scope"] cuenta uno.
@@ -535,7 +540,9 @@ def _corrige_texto(q, value, ai=None):
     """
     keywords = q.get("keywords") or []
     hits, faltaron = text_match.grupos_alcanzados(
-        value, keywords, visible=q.get("task") or "")
+        value, keywords, visible=q.get("task") or "",
+        otros=(otro or {}).get("keywords"),
+        otro_visible=(otro or {}).get("task") or "")
 
     # Nunca 0: sin grupos declarados no se podría aprobar de pedo.
     min_hits = q.get("min_hits") or ceil(len(keywords) / 2) or 1
@@ -592,7 +599,7 @@ def _corrige_rule(q, value, engine):
             "" if value is None else str(value), stack)
     except Exception as e:  # red de seguridad: ver docstring de grade()
         return {"your": value, "model": "", "ok": False,
-                "problems": [f"no se pudo medir la regla: {e}"]}
+                "problems": [i18n_msg.tr("srv.exam.rule.failed", e=e)]}
 
     problemas = []
     if not r["passed"]:

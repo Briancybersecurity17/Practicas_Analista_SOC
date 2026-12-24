@@ -84,6 +84,10 @@ FLAGGED_MALICIOUS_RE = (
 _GAPS = (
     r"\bgaps?\b|\blimitacion|\bno se (investig|confirm|pudo)|\bpendient|"
     r"\blimitation|\bpending\b|"
+    r"\bno\s+(?:est[aá]n?|fue(?:ron)?|qued[oó]|ha\s+sido)\s+"
+    r"(?:investigad|confirmad|determinad)|"
+    r"\bno\s+(?:pude|pudimos|logr\w+|fue\s+posible)\s+"
+    r"(?:determinar|confirmar|investigar|verificar)|"
     r"\b(?:could\s*not|couldn['’]t|cannot|can['’]t|unable\s+to)\s+(?:be\s+)?"
     r"(?:determine|confirm|investigate|verif)|"
     r"\b(?:not|didn['’]t)\s+(?:be\s+)?(?:investigat|confirm|determine)")
@@ -92,14 +96,25 @@ _GAPS = (
 ACCUSED_RE = (
     r"malicios|sospechos|comprometid|malicious|suspicious|compromised")
 CLEARED_RE = (
-    DECLARED_BENIGN_RE + r"|leg[ií]tim|legitimate|authori[sz]ed|autorizad|"
+    DECLARED_BENIGN_RE +
+    r"|\b(?:leg[ií]tim|legitimate|authori[sz]ed|autorizad)|"
     r"\bclean\b|\blimpi|unrelated|sin relaci|unaffected|"
     r"(?:\bno\b|\bnot\b|n['’]t\b)[^,]{0,25}(?:" + ACCUSED_RE + r")")
+# "no autorizado" no exonera: se quita antes de buscar CLEARED_RE, porque su
+# "no ... malicioso" tomaría esa negación como un desmentido.
+NEGATED_CLEARED_RE = (
+    r"(?:\bno\b|\bnot\b|\bnunca\b|\bnever\b|n['’]t\b)"
+    r"(?:\s+(?:es|est[aá]|era|estaba|fue|ha|sido|is|was|are|been|be|an?|una?)\b)*"
+    r"\s+(?:leg[ií]tim|legitimate|authori[sz]ed|autorizad)\w*")
 TIMELINE_RE = r"\btimeline\b|\|\s*(?:hora|time|hour)\s*\|"
 HEDGE_RE = (
-    r"hip[oó]tesis|sin evento|no evidenciad|sin respaldo|sin confirmar|"
+    r"hip[oó]tesis|no evidenciad|sin respaldo|sin confirmar|"
+    r"sin\s+(?:ning[uú]n[ao]?\s+)?(?:evento|evidencia)|"
+    r"no\s+(?:hay|existen?)\s+(?:ning[uú]n[ao]?\s+)?(?:evento|evidencia)|"
+    r"ning[uú]n[ao]?\s+(?:evento|evidencia)|"
+    r"no\s+(?:(?:est[aá]|fue|ha\s+sido)\s+)?confirmad|"
     r"hypothes[ie]s|no\s+(?:supporting\s+)?(?:event|evidence)|not\s+evidenced|"
-    r"without\s+(?:an?\s+)?(?:supporting\s+)?(?:event|evidence|support)|"
+    r"without\s+(?:(?:an?|any)\s+)?(?:supporting\s+)?(?:event|evidence|support)|"
     r"unsupported|unconfirmed|not\s+confirmed")
 LIMITATION_RE = _GAPS + r"|\binferencia\b|\binference\b"
 
@@ -362,7 +377,7 @@ def _decoy_terms_flagged(decoy, text):
     term_re = r"(?<![\w.-])(?:" + alternatives + r")"
     return any(
         re.search(term_re, part) and re.search(ACCUSED_RE, part)
-        and not re.search(CLEARED_RE, part)
+        and not re.search(CLEARED_RE, re.sub(NEGATED_CLEARED_RE, "", part))
         for part in re.split(r"\n|(?<=[.;!?])\s+", text))
 
 

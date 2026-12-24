@@ -1862,8 +1862,10 @@ def api_training_decision(payload):
         justification = ""
 
     try:
+        otro = _en_otro_idioma(lambda: sigma_steps.find(
+            sigma_steps.load()["exercises"], step_id))
         score, notes = sigma_steps.grade_decision(found, action,
-                                                  justification)
+                                                  justification, otro)
     except ValueError as e:
         return {"ok": False, "error": str(e), "__status__": 400}
 
@@ -2530,6 +2532,7 @@ def api_update_status(payload):
                 _CHECK["thread"] = t
                 t.start()
                 checking = True
+    app_update.localizar(st)
     st["checking"] = checking
     st["boot_id"] = BOOT_ID
     st["restart_hint"] = _restart_hint()
@@ -2559,6 +2562,7 @@ def api_update_apply(payload):
         # (se guardan aparte con git stash); "true", 1 o ausente = False.
         result = dict(_updater().apply(
             REPO, discard_local=payload.get("discard_local") is True))
+        app_update.localizar(result)
         with _CHECK_LOCK:
             _CHECK["result"] = None      # el estado cambió: no servir el viejo
         mode = _restart_mode()
@@ -3157,6 +3161,16 @@ def api_exam_start(payload):
             "attempts": registro.get("attempts")}
 
 
+def _en_otro_idioma(cargar):
+    """El contenido en el otro idioma, para aceptar respuestas escritas antes
+    de cambiarlo. Si no se puede leer, se corrige sólo con el actual."""
+    with i18n_msg.otro_idioma():
+        try:
+            return cargar()
+        except Exception:  # noqa: BLE001
+            return None
+
+
 def api_exam_answer(payload):
     """
     Corrige en el server y guarda SÓLO la nota.
@@ -3183,7 +3197,8 @@ def api_exam_answer(payload):
     # corrección es la de siempre, byte por byte.
     ai = (exam_ai.preparar(ai_credentials.read_all(PROGRESS))
           if payload.get("ai") else None)
-    result = exam.grade(built, answers, engine, block, ai=ai)
+    otros = _en_otro_idioma(lambda: exam.build(exam.load_bank(), block))
+    result = exam.grade(built, answers, engine, block, ai=ai, otros=otros)
 
     data = exam.load(exams_path())
     exam.record_attempt(data, block, result["score"], result["right"],
@@ -3360,8 +3375,10 @@ def api_academy_mixed_judge(payload):
             if justification is None:
                 justification = ""
             try:
+                otro = _en_otro_idioma(lambda: next(
+                    e for e in mixed.load()[seccion] if e["id"] == item_id))
                 score, notes = mixed.grade_decision(item, action,
-                                                    justification)
+                                                    justification, otro)
             except ValueError as e:
                 return {"ok": False, "error": str(e), "__status__": 400}
             progreso = mixed.record(PROGRESS, item_id, "rule",
@@ -3395,7 +3412,9 @@ def api_academy_mixed_judge(payload):
         elif seccion == "records":
             res = mixed.grade_lines(item, payload.get("line"))
         else:
-            res = mixed.grade_text(item, payload.get("text"))
+            otro = _en_otro_idioma(lambda: next(
+                e for e in mixed.load()[seccion] if e["id"] == item_id))
+            res = mixed.grade_text(item, payload.get("text"), otro)
     except ValueError as e:
         return {"ok": False, "error": str(e), "__status__": 400}
 

@@ -218,7 +218,7 @@ def grade_rule(item, rule_text, stack):
     }
 
 
-def grade_decision(item, action, justification):
+def grade_decision(item, action, justification, otro=None):
     """
     ¿Regla o no? Puntaje fijo sobre 100: la acción correcta vale 60 y
     la justificación que alcanza al menos ceil(grupos/2) grupos de
@@ -255,7 +255,11 @@ def grade_decision(item, action, justification):
     # una clave que ya está en el enunciado no suma (copiarlo no aprueba).
     keywords = key.get("keywords") or []
     visible = f"{item.get('title') or ''}\n{item.get('brief') or ''}"
-    hits, _ = text_match.grupos_alcanzados(text, keywords, visible=visible)
+    otro = otro or {}
+    hits, _ = text_match.grupos_alcanzados(
+        text, keywords, visible=visible,
+        otros=(otro.get("key") or {}).get("keywords"),
+        otro_visible=f"{otro.get('title') or ''}\n{otro.get('brief') or ''}")
     need = ceil(len(keywords) / 2) or 1
     if hits >= need:
         score += 40

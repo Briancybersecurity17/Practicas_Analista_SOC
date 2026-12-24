@@ -21,6 +21,9 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "query"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import i18n_msg  # noqa: E402  (errores de la regla en el idioma del pedido)
 
 from qast import BoolOp, Comparison, Not, Query, Where  # noqa: E402
 
@@ -45,36 +48,26 @@ def parse_rule(text):
     try:
         rule = yaml.safe_load(text)
     except yaml.YAMLError as e:
-        raise SigmaError(f"YAML inválido:\n  {e}")
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.yaml", e=e))
 
     if not isinstance(rule, dict):
-        raise SigmaError("La regla tiene que ser un mapa YAML")
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.not.map"))
 
     for required in ("title", "logsource", "detection"):
         if required not in rule:
-            raise SigmaError(
-                f"Falta el campo obligatorio '{required}'.\n"
-                f"   Una regla Sigma necesita al menos: title, logsource, detection"
-            )
+            raise SigmaError(i18n_msg.tr("srv.sigma.rule.missing.field",
+                                         field=required))
 
     detection = rule["detection"]
     if "condition" not in detection:
-        raise SigmaError(
-            "Falta 'condition' dentro de detection.\n"
-            "   Es la que combina los bloques: 'selection and not filter'"
-        )
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.no.condition"))
 
     logsource = rule["logsource"]
     category = logsource.get("category")
     product = logsource.get("product")
     service = logsource.get("service")
     if not category and not (product and service):
-        raise SigmaError(
-            "Falta 'category' en logsource (o 'product'+'service' para "
-            "reglas de nube sin category, como las de Entra ID/M365).\n"
-            "   Categorías disponibles: process_creation, network_connection,\n"
-            "   dns_query, file_create, registry_set"
-        )
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.no.category"))
 
     return rule
 
@@ -87,16 +80,14 @@ def split_field(key):
 
     for m in modifiers:
         if m in UNSUPPORTED_HINTS:
-            raise SigmaError(
-                f"Modificador no soportado: |{m}\n"
-                f"   {UNSUPPORTED_HINTS[m]}\n"
-                f"   Soportados: {', '.join(sorted(SUPPORTED_MODIFIERS))}"
-            )
+            raise SigmaError(i18n_msg.tr(
+                "srv.sigma.rule.mod.unsupported", m=m,
+                hint=i18n_msg.tr(f"srv.sigma.rule.hint.{m}"),
+                supported=", ".join(sorted(SUPPORTED_MODIFIERS))))
         if m not in SUPPORTED_MODIFIERS:
-            raise SigmaError(
-                f"Modificador desconocido: |{m}\n"
-                f"   Soportados: {', '.join(sorted(SUPPORTED_MODIFIERS))}"
-            )
+            raise SigmaError(i18n_msg.tr(
+                "srv.sigma.rule.mod.unknown", m=m,
+                supported=", ".join(sorted(SUPPORTED_MODIFIERS))))
     return field, modifiers
 
 
@@ -162,7 +153,8 @@ def build_selection(block, column_for):
         return BoolOp("or", [build_selection(b, column_for) for b in block])
 
     if not isinstance(block, dict):
-        raise SigmaError(f"Bloque de detección inválido: {block!r}")
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.bad.block",
+                                     block=repr(block)))
 
     conditions = []
     for key, value in block.items():
@@ -175,7 +167,7 @@ def build_selection(block, column_for):
             conditions.append(build_comparison(field, modifiers, value, column_for))
 
     if not conditions:
-        raise SigmaError("Bloque de detección vacío")
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.empty.block"))
     return conditions[0] if len(conditions) == 1 else BoolOp("and", conditions)
 
 
@@ -211,28 +203,27 @@ def resolve_condition(expr, blocks):
         else:
             names = [n for n in blocks if n.lower() == pattern]
         if not names:
-            raise SigmaError(
-                f"La condición menciona '{pattern}' pero no hay un bloque que "
-                f"coincida.\n   Bloques definidos: "
-                f"{', '.join(n for n in blocks if n != 'condition')}"
-            )
+            raise SigmaError(i18n_msg.tr(
+                "srv.sigma.rule.cond.unknown", pattern=pattern,
+                blocks=", ".join(n for n in blocks if n != "condition")))
         return [blocks[n] for n in names]
 
     def primary():
         tok = take()
         if tok is None:
-            raise SigmaError("La condición termina de forma inesperada")
+            raise SigmaError(i18n_msg.tr("srv.sigma.rule.cond.end"))
         if tok == "(":
             inner = parse_or()
             if take() != ")":
-                raise SigmaError("Falta cerrar un paréntesis en la condición")
+                raise SigmaError(i18n_msg.tr("srv.sigma.rule.cond.paren"))
             return inner
         if tok == "not":
             return Not(primary())
         if tok in ("1", "all"):
             nxt = take()
             if nxt != "of":
-                raise SigmaError(f"Se esperaba 'of' después de '{tok}'")
+                raise SigmaError(i18n_msg.tr("srv.sigma.rule.cond.of",
+                                             tok=tok))
             pattern = take()
             parts = matching(pattern)
             if tok == "1":
@@ -257,8 +248,8 @@ def resolve_condition(expr, blocks):
 
     result = parse_or()
     if pos[0] != len(tokens):
-        raise SigmaError(f"No entiendo el resto de la condición: "
-                         f"'{' '.join(tokens[pos[0]:])}'")
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.cond.rest",
+                                     rest=" ".join(tokens[pos[0]:])))
     return result
 
 
@@ -332,12 +323,10 @@ def resolve_category(rule):
     service = (rule["logsource"].get("service") or "").lower()
     category = PRODUCT_SERVICE_TO_NEUTRAL.get((product, service))
     if not category:
-        raise SigmaError(
-            f"logsource product/service '{product}'/'{service}' no "
-            f"existe en este lab.\n"
-            f"   Disponibles: "
-            f"{', '.join(sorted(p + '/' + s for p, s in PRODUCT_SERVICE_TO_NEUTRAL))}"
-        )
+        raise SigmaError(i18n_msg.tr(
+            "srv.sigma.rule.bad.product", product=product, service=service,
+            available=", ".join(sorted(
+                p + "/" + s for p, s in PRODUCT_SERVICE_TO_NEUTRAL))))
     return category
 
 
@@ -356,10 +345,9 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
     category = resolve_category(rule)
 
     if category not in mapping["tables"]:
-        raise SigmaError(
-            f"logsource.category '{category}' no existe en este lab.\n"
-            f"   Disponibles: {', '.join(sorted(mapping['tables']))}"
-        )
+        raise SigmaError(i18n_msg.tr(
+            "srv.sigma.rule.bad.category", category=category,
+            available=", ".join(sorted(mapping["tables"]))))
 
     spec = mapping["tables"][category]
     source = (spec["table"] if stack == "kql"
@@ -410,11 +398,9 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
         # inyectada por el motor.
         if key in ("eventid", "eventcode") and "event_id" in spec:
             return spec.get("event_id_column", "EventID") if stack == "spl" else "EventID"
-        raise SigmaError(
-            f"Campo desconocido: '{sigma_field}'\n"
-            f"   Campos de esta categoría: "
-            f"{', '.join(sorted(set(spec['fields'].values())))}"
-        )
+        raise SigmaError(i18n_msg.tr(
+            "srv.sigma.rule.bad.field", field=sigma_field,
+            available=", ".join(sorted(set(spec["fields"].values())))))
 
     detection = rule["detection"]
     blocks = {}
@@ -424,7 +410,7 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
         blocks[name] = build_selection(block, column_for)
 
     if not blocks:
-        raise SigmaError("La regla no define ningún bloque de detección")
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.no.blocks"))
 
     condition = resolve_condition(str(detection["condition"]), blocks)
 

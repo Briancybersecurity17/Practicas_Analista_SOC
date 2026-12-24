@@ -56,7 +56,8 @@ def contiene(texto_normalizado, clave):
         is not None
 
 
-def grupos_alcanzados(respuesta, grupos, visible=""):
+def grupos_alcanzados(respuesta, grupos, visible="", otros=None,
+                      otro_visible=""):
     """
     `(cantidad, faltaron)`: cuántos grupos de sinónimos alcanzó la respuesta
     y los índices (en el orden de `grupos`) de los que no.
@@ -64,13 +65,23 @@ def grupos_alcanzados(respuesta, grupos, visible=""):
     `visible` es el texto que el alumno ya tenía a la vista (enunciado,
     contexto, correo, log): una clave que aparece ahí no cuenta, aunque la
     respuesta la repita.
+
+    `otros` son los mismos grupos en el otro idioma, por posición: se aceptan
+    también sus claves, contrastadas contra `otro_visible`.
     """
     texto = normaliza(respuesta)
     visto = normaliza(visible)
+    otro_visto = normaliza(otro_visible)
+    if not otros or len(otros) != len(grupos or []):
+        otros = [[] for _ in grupos or []]
     faltaron = []
     for i, grupo in enumerate(grupos or []):
         alcanzado = any(
             contiene(texto, k) and not contiene(visto, k) for k in grupo)
+        alcanzado = alcanzado or any(
+            contiene(texto, k) and not contiene(otro_visto, k)
+            and not contiene(visto, k)   # tampoco si está en el que ve
+            for k in otros[i] if k not in grupo)
         if not alcanzado:
             faltaron.append(i)
     return len(grupos or []) - len(faltaron), faltaron

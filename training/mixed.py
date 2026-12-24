@@ -491,7 +491,7 @@ def _texto_visible(item):
     return "\n".join(str(p) for p in partes if p)
 
 
-def grade_text(item, text):
+def grade_text(item, text, otro=None):
     """
     Corrige el modo AVANZADO sin opciones (escenario y phishing):
     grupos de palabras clave — cada grupo es una lista de sinónimos
@@ -509,7 +509,9 @@ def grade_text(item, text):
     if not isinstance(grupos, list) or not grupos:
         raise ValueError("el ejercicio no tiene respuesta por grupos.")
     alcanzados, _ = text_match.grupos_alcanzados(
-        text, grupos, visible=_texto_visible(item))
+        text, grupos, visible=_texto_visible(item),
+        otros=((otro or {}).get("advanced") or {}).get("answer"),
+        otro_visible=_texto_visible(otro or {}))
     return {"correct": alcanzados == len(grupos),
             "teach": item.get("teach") or ""}
 
@@ -529,7 +531,7 @@ def grade_rule(item, rule_text, stack="kql"):
     return sigma_steps.grade_rule(item, rule_text, stack)
 
 
-def grade_decision(item, action, justification):
+def grade_decision(item, action, justification, otro=None):
     """
     Corrige una decisión (detection/block/hunt/monitor): acción
     correcta vale 60, justificación con al menos ceil(grupos/2)
@@ -538,7 +540,7 @@ def grade_decision(item, action, justification):
     ValueError si la justificación tiene menos de 20 caracteres
     (el endpoint lo traduce en 400).
     """
-    return sigma_steps.grade_decision(item, action, justification)
+    return sigma_steps.grade_decision(item, action, justification, otro)
 
 
 # ── Terminal: sesiones + juez grade_cmd (spec §2.4, §3.2) ──────────────

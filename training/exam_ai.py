@@ -125,7 +125,20 @@ def _dato(texto, etiqueta):
     return f"<{etiqueta}>\n{texto}\n</{etiqueta}>"
 
 
-def preclasificar(respuesta, credentials=None, _call=None):
+def _sin_copiado(texto, task):
+    """La respuesta original sin las oraciones copiadas del enunciado tal
+    como se mostró. Se mira antes de traducir: la traducción ya no se parece
+    a un enunciado en otro idioma."""
+    visto = normaliza(task)
+    propias = []
+    for frase in re.split(r"(?<=[.;!?])\s+|\n+", texto):
+        nucleo = normaliza(frase).strip(" .,;:!?¿¡\"'")
+        if nucleo and nucleo not in visto:
+            propias.append(frase)
+    return " ".join(propias)
+
+
+def preclasificar(respuesta, credentials=None, _call=None, task=""):
     """
     Normalización + guardias previas (spec §5).
 
@@ -165,7 +178,11 @@ def preclasificar(respuesta, credentials=None, _call=None):
         return {"ok": True, "texto": texto, "traducido": False}
 
     # Otro idioma (spec §5.4): primero la traducción, y se corrige la
-    # traducción — la cita después se verifica contra ese texto.
+    # traducción — la cita después se verifica contra ese texto. Lo copiado
+    # del enunciado se saca antes.
+    texto = _sin_copiado(texto, task)
+    if not texto:
+        return {"ok": False, "motivo": "copia"}
     mensajes = [{"role": "system", "content": SYSTEM_TRADUCTOR},
                 {"role": "user", "content": _dato(texto, "respuesta_alumno")}]
     try:
@@ -254,7 +271,8 @@ def preguntar(task, keywords, respuesta, credentials=None, _call=None):
     grupos = keywords or []
     if not grupos:
         return None
-    estado = preclasificar(respuesta, credentials, _call=_call)
+    estado = preclasificar(respuesta, credentials, _call=_call,
+                           task=task or "")
     if not estado.get("ok"):
         return None
     texto = normaliza(estado["texto"])
