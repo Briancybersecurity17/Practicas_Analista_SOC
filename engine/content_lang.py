@@ -28,15 +28,18 @@ def content_path(path) -> Path:
 
 def load_content_yaml(path):
     """
-    YAML de contenido en el idioma actual. Una copia en inglés ilegible o
-    rota cae al castellano: una traducción mala nunca tumba la app. Si el
+    YAML de contenido en el idioma actual. Una copia en inglés ilegible,
+    rota o vacía cae al castellano: una traducción mala nunca tumba la app. Si el
     original falta, el OSError sube igual que con `read_text`.
     """
     path = Path(path)
     elegido = content_path(path)
     if elegido != path:
         try:
-            return yaml.safe_load(elegido.read_text(encoding="utf-8"))
+            data = yaml.safe_load(elegido.read_text(encoding="utf-8"))
+            # Vacía o cortada parsea sin error (None o un string suelto).
+            if isinstance(data, (dict, list)) and data:
+                return data
         except (OSError, UnicodeDecodeError, yaml.YAMLError):
             pass
     return yaml.safe_load(path.read_text(encoding="utf-8"))

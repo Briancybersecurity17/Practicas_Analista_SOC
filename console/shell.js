@@ -990,13 +990,21 @@ document.addEventListener("soc-lang", () => {
     else loadPath(true);
   }
   if (SH.screen === "exam") renderExam();
-  if (refOpen()) renderReference();
+  // Fichas y rúbrica de entrevista vienen traducidas del server y quedan
+  // en caché: se vuelven a pedir (abiertas) o se olvidan (cerradas).
+  if (refOpen()) loadReference().then((ok) => { if (ok) renderReference(); });
+  else SH.ref = null;
+  IV.rubric = null;
   // El catálogo de la Academia trae contenido traducido (academy.en.yaml):
   // abierto, se vuelve a pedir con el idioma nuevo; cerrado, se olvida y
   // la próxima apertura lo pide.
   if (!q("#academia-overlay").hidden) {
-    api("/api/academy").then((r) => {
+    api("/api/academy").then(async (r) => {
       if (r && r.ok) SH.academia = r;
+      if (SH.mixed) {
+        const m = await api("/api/academy/mixed", {});
+        if (m && m.ok) SH.mixed = m;
+      }
       if (q("#academia-overlay").hidden) return;
       if (ACADEMIA.id) renderAcademiaDetail(ACADEMIA.id);
       else if (MIXED.kind) renderMixed(MIXED.kind, MIXED.idx);
@@ -3967,32 +3975,37 @@ function prefersReducedMotion() {
     && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
+async function loadReference() {
+  const [r, ra, rt, rf, rs, rp, rfl] = await Promise.all([
+    api("/api/training/reference", {}),
+    api("/api/training/atomics", {}),
+    api("/api/training/telemetry", {}),
+    api("/api/training/forensics", {}),
+    api("/api/training/sysmon", {}),
+    api("/api/training/powershell", {}),
+    api("/api/training/fields", {}),
+  ]);
+  if (!r.ok) {
+    window.SOCConsole.toast(r.error || i18nT("ref.load.fail"), true);
+    return false;
+  }
+  SH.ref = r.reference;
+  SH.atomics = ra.ok ? ra.reference : null;
+  SH.telemetry = rt.ok ? rt.reference : null;
+  SH.forensics = rf.ok ? rf.reference : null;
+  SH.sysmon = rs.ok ? rs.reference : null;
+  SH.powershell = rp.ok ? rp.reference : null;
+  // Catálogo "Campos del lab" (blocks.load_lab_fields). Si el endpoint
+  // fallara, la tarjeta no aparece en el carrusel — Referencias entera
+  // sigue andando.
+  SH.fields = rfl.ok ? rfl.fields : null;
+  return true;
+}
+
 async function openReference() {
   if (!SH.ref || !SH.atomics || !SH.telemetry || !SH.forensics || !SH.sysmon
       || !SH.powershell || !SH.fields) {
-    const [r, ra, rt, rf, rs, rp, rfl] = await Promise.all([
-      api("/api/training/reference", {}),
-      api("/api/training/atomics", {}),
-      api("/api/training/telemetry", {}),
-      api("/api/training/forensics", {}),
-      api("/api/training/sysmon", {}),
-      api("/api/training/powershell", {}),
-      api("/api/training/fields", {}),
-    ]);
-    if (!r.ok) {
-      window.SOCConsole.toast(r.error || i18nT("ref.load.fail"), true);
-      return;
-    }
-    SH.ref = r.reference;
-    SH.atomics = ra.ok ? ra.reference : null;
-    SH.telemetry = rt.ok ? rt.reference : null;
-    SH.forensics = rf.ok ? rf.reference : null;
-    SH.sysmon = rs.ok ? rs.reference : null;
-    SH.powershell = rp.ok ? rp.reference : null;
-    // Catálogo "Campos del lab" (blocks.load_lab_fields). Si el endpoint
-    // fallara, la tarjeta no aparece en el carrusel — Referencias entera
-    // sigue andando.
-    SH.fields = rfl.ok ? rfl.fields : null;
+    if (!await loadReference()) return;
   }
   // `renderReference()` SIEMPRE (no solo cuando recién se fetchea): el
   // picker Windows/Linux tiene que aparecer en CADA apertura, nunca
