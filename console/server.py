@@ -147,9 +147,21 @@ def progress_dir(env):
 
 # Sigue siendo una variable de módulo: las suites la monkeypatchean.
 PROGRESS = progress_dir(os.environ)
-# `None` = el default de publish_case (portfolio/<perfil>/). El test lo
-# redirige a un sandbox para no escribir en el portfolio real del analista.
-PORTFOLIO_DIR = None
+
+
+def portfolio_dir(env):
+    """
+    Dónde publica el writeup. Con SOC_PROGRESS_ROOT (sandbox, test,
+    prueba manual) va adentro de ese mismo root: un server de prueba no
+    escribe en el portfolio real. Sin la variable, None = el default de
+    publish_case (portfolio/<perfil>/).
+    """
+    root = env.get("SOC_PROGRESS_ROOT")
+    return Path(root) / "portfolio" / "brian" if root else None
+
+
+# Variable de módulo por la misma razón que PROGRESS.
+PORTFOLIO_DIR = portfolio_dir(os.environ)
 
 # Campos de la clave de corrección. Nunca deben salir por HTTP.
 ANSWER_KEY_FIELDS = ("attck", "noise", "chain_step")
