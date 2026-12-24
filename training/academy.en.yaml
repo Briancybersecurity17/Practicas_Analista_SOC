@@ -1,0 +1,2985 @@
+# source-sha256: 5f676750bdf0e984bc19dbea9dfdfd22b2bee1459580022af6c72caffd405cb7
+# ◆ Academia — currículo de los 10 ataques (spec §4.1, plan Task 3).
+#
+# REGLAS DE ESTE ARCHIVO (§4.4, el test lo valida)
+# ────────────────────────────────────────────────
+# - Ejemplos 100% genéricos: hosts .test, IPs de rangos inventados
+#   (10.66.x.x), cuentas que no aparecen en ningún escenario.
+# - Prohibido: identificadores internos de escenarios y de alertas
+#   (los caza INTERNAL en el test) y cualquier host/cuenta/cmdline
+#   derivado de scenarios/SC-*/events.yaml.
+# - `answer`/`suspicious`/`teach` NUNCA llegan al payload GET
+#   (public_view() los censura; sólo el juez post-respuesta los ve).
+# - Cada snippet: 6-8 líneas con EXACTAMENTE una obviamente
+#   maliciosa (`suspicious`, índice 0-based).
+# - Si cambia un diagrama: node training/academy/extract_diagrams.mjs
+#   (la fuente es boceto.html, nunca editar los SVG a mano).
+academy:
+  title: Academy
+  attacks:
+  - id: lfi
+    name: LFI
+    full: Local File Inclusion
+    tagline: Read server files through the request
+    plain: The attacker tricks the server into showing internal files that it should never have seen.
+    mitre: T1190
+    diagram: diagrams/lfi.svg
+    what_it_is: |
+      Local File Inclusion: the server opens a file controlled by the requester instead of serving only published content. With `../` you escape the intended directory and reach system files. LFI is the vulnerability; ATT&CK classifies it as exploiting an internet-facing application (T1190). Throughout these cards, we call the sign that gives away the attack a **clue**.
+    how_it_looks: |
+      How to read a log line: client IP · method (GET reads, POST sends, PUT uploads) · path with its parameters · status code · response bytes. Annotated example:
+      `10.66.4.15  GET /api/productos?orden=nombre  200  3477`
+      → IP · method · path · status · bytes.
+
+      What the attack looks like: a parameter with `../../` and a 200 response returning the raw content of the file. In the logs: a request with `../` in the parameter and an unusual size.
+
+      Codes you will see:
+      200: ok
+      201: created
+      204: ok with no content
+      302: redirect
+      401: unauthorized
+      403: forbidden (server blocked access)
+      404: not found
+      500: server error
+      504: gateway timeout
+    what_to_search: |
+      Search for `../` or `%2e%2e` in query and body parameters. Want to know more about URL encoding? Open **Notes** (button in the header). Alert on 200 responses with the content of `/etc/`, `/proc/`, or Windows paths.
+    notes:
+    - char: space
+      enc: '%20'
+      why: Cannot be written in a URL
+    - char: /
+      enc: '%2F'
+      why: Separates path parts
+    - char: .
+      enc: '%2E'
+      why: The dot
+    - char: '&'
+      enc: '%26'
+      why: Separates one parameter from another
+    - char: '='
+      enc: '%3D'
+      why: Joins a parameter name and value
+    - char: '?'
+      enc: '%3F'
+      why: Marks where parameters begin
+    - char: '#'
+      enc: '%23'
+      why: Marks the start of the fragment
+    - char: +
+      enc: '%2B'
+      why: In forms, means space
+    - char: '%'
+      enc: '%25'
+      why: The escape symbol itself
+    - char: á / é / ñ
+      enc: '%C3%A1 / %C3%A9 / %C3%B1'
+      why: 'Not ASCII: their bytes are encoded'
+    - char: ../
+      enc: '%2E%2E%2F'
+      why: 'Going up folders: the attack in plain text'
+    - char: end of string
+      enc: '%00'
+      why: Cuts the text right there
+    - char: '"'
+      enc: '%22'
+      why: Closes quoted text
+    - char: ''''
+      enc: '%27'
+      why: Single quote (apostrophe)
+    - char: <
+      enc: '%3C'
+      why: Opens an HTML tag
+    - char: '>'
+      enc: '%3E'
+      why: Closes an HTML tag
+    - char: ;
+      enc: '%3B'
+      why: 'Semicolon: separates path parts'
+    - char: ':'
+      enc: '%3A'
+      why: 'Colon: separates the port'
+    - char: '@'
+      enc: '%40'
+      why: 'At sign: separates username from domain'
+    - char: \
+      enc: '%5C'
+      why: Windows backslash
+    - char: tab
+      enc: '%09'
+      why: 'Tab: cannot be written in a URL'
+    - char: double encoding
+      enc: '%252e'
+      why: 'A %2e encoded again: you have to decode twice'
+    - char: line break
+      enc: '%0A'
+      why: 'End of line: also cannot be written in a URL'
+    - char: carriage return
+      enc: '%0D'
+      why: 'Carriage return: always goes before the line break'
+    - char: (
+      enc: '%28'
+      why: Opening parenthesis in the URL
+    - char: )
+      enc: '%29'
+      why: Closing parenthesis in the URL
+    - char: ','
+      enc: '%2C'
+      why: 'Comma: separates values in some parameters'
+    - char: '!'
+      enc: '%21'
+      why: Exclamation mark
+    - char: '*'
+      enc: '%2A'
+      why: 'Asterisk: wildcard in some services'
+    - char: $
+      enc: '%24'
+      why: 'Dollar: marks variables on the server'
+    - char: '{ and }'
+      enc: '%7B / %7D'
+      why: 'Braces: group values in some parameters'
+    - char: '[ and ]'
+      enc: '%5B / %5D'
+      why: 'Brackets: mark array indices'
+    practice:
+    - snippet:
+      - 10.66.4.12  GET /img/logo.png  200  8421
+      - 10.66.4.19  GET /api/perfil  200  1204
+      - 10.66.4.12  GET /descarga?archivo=../../etc/passwd  200  2048
+      - 10.66.4.19  POST /login  302  512
+      - 10.66.4.12  GET /img/banner.jpg  200  15330
+      - 10.66.4.19  GET /api/productos  200  3477
+      suspicious:
+      - 2
+      teach: |
+        The `../` in the parameter with a 200 returning system content is LFI: the server opened a file that should have been out of reach of the request.
+      junior:
+        question: What attack does this log show?
+        options:
+        - SQL Injection
+        - Cross-Site Scripting
+        - Local File Inclusion
+        - Server-Side Request Forgery
+        answer: 2
+      adv_snippet:
+      - 10.66.4.12  GET /img/../img/logo.png  200  8421
+      - 10.66.4.19  GET /api/perfil  200  1204
+      - 10.66.4.12  GET /css/../css/base.css  200  1180
+      - 10.66.4.19  GET /descarga?archivo=../../etc/passwd  200  2048
+      - 10.66.4.12  POST /login  302  512
+      - 10.66.4.19  GET /api/productos  200  3477
+      - 10.66.4.12  GET /img/banner.jpg  200  15330
+      adv_suspicious:
+      - 3
+      adv_concept: 'Encoded traversal: `%2e%2e%2f` instead of literal ../'
+      adv_teach: |
+        `/img/../img/` and `/css/../css/` resolve WITHIN the site: the path stays in the same directory, hence the 200 with a normal size. The one in parameter `archivo` is the only one that uses `../` to escape — and that is why it returns 2048 bytes of `/etc/passwd`. The question is not "is there `../`?" but rather "is `../` in the path (benign) or in a parameter requesting a system file (LFI)?"
+
+        New concept: traversal can also come ENCODED.
+        `%2e%2e%2f` is `../` written with the dot and slash in hexadecimal: a filter looking for the literal `../` sees nothing, and the server decodes it before opening the file.
+        Therefore, besides the visible `../`, search the parameter for its encoded versions.
+    - snippet:
+      - 10.66.4.15  GET /static/../img/logo.png  200  8421
+      - 10.66.4.17  GET /api/perfil  200  1204
+      - 10.66.4.15  GET /docs/../docs/indice.html  200  4102
+      - 10.66.4.17  GET /descarga?ruta=../../../../etc/shadow  200  1789
+      - 10.66.4.15  POST /login  302  512
+      - 10.66.4.17  GET /api/productos  200  3477
+      - 10.66.4.15  GET /img/banner.jpg  200  15330
+      suspicious:
+      - 3
+      teach: |
+        The `../` of `/static/../` and `/docs/../` are path normalization: the path resolves inside the site and that is why it returns 200. The one that matters is parameter `ruta` — `../` repeated escapes the intended directory and the 200 returns 1789 bytes of `/etc/shadow`. The clue is not `../` alone: it is traversal IN a parameter with a system content response.
+      junior:
+        question: Which of these lines is suspicious?
+        options:
+        - GET /static/../img/logo.png  200  8421
+        - GET /docs/../docs/indice.html  200  4102
+        - GET /descarga?ruta=../../../../etc/shadow  200  1789
+        - GET /api/productos  200  3477
+        answer: 2
+      adv_snippet:
+      - 10.66.4.15  GET /static/../img/logo.png  200  8421
+      - 10.66.4.17  GET /js/../js/app.js  200  24110
+      - 10.66.4.15  GET /api/perfil  200  1204
+      - 10.66.4.17  GET /fonts/../fonts/roboto.woff2  200  15680
+      - 10.66.4.15  POST /login  302  512
+      - 10.66.4.17  GET /descarga?ruta=../../../../etc/shadow  200  1789
+      - 10.66.4.15  GET /img/banner.jpg  200  15330
+      - 10.66.4.17  GET /api/productos  200  3477
+      adv_suspicious:
+      - 5
+      adv_concept: 'Double encoding: `%252e` requires decoding twice'
+      adv_teach: |
+        Four lines contain `../` and all four benign ones are in the path: `/static/../`, `/js/../` and `/fonts/../` resolve within the site (hence 200 with normal sizes). The only one that escapes is parameter `ruta` — it requests `/etc/shadow` and returns 1789 bytes. The advanced question is not "does `../` appear?" (it appears in all of them): it is "is it in the path (benign) or in a parameter requesting a system file (LFI)?"
+
+        New concept: DOUBLE encoding. `%252e` is a `%2e` whose own `%` is encoded: you have to decode TWICE for the dot to appear. A filter that decodes only once sees `2e` and still misses the traversal; the server, which decodes all the way, opens the file.
+        If you see `%252e%252e%252f` in a parameter, it is `../` with one more layer of disguise.
+    - snippet:
+      - 10.66.4.31  GET /api/salud  200  96
+      - 10.66.4.33  GET /cfg?archivo=/etc/hostname  200  118
+      - 10.66.4.31  GET /img/logo.png  200  8421
+      - 10.66.4.33  GET /export?plantilla=%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fshadow  200  1789
+      - 10.66.4.31  POST /api/ajustes  204  0
+      - 10.66.4.33  GET /api/inventario  200  5612
+      - 10.66.4.31  GET /api/turnos  200  890
+      suspicious:
+      - 3
+      teach: |
+        `/cfg?archivo=/etc/hostname` is an expected config read: 118 bytes, a small, expected file. The one in `plantilla` is the same LFI from the first unit but encoded: `%2e%2e%2f` is `../`, so it goes up three levels and reaches `/etc/shadow` — 1789 bytes of a file the app should never serve.
+
+        Quick table: `%2e` = `.` · `%2f` = `/` · `%20` = space · `%252e` = double encoding (an encoded `%`). If you decode the parameter, the line is revealed; without decoding, only the unusual size stands out.
+      junior:
+        question: Which field gives away the attack?
+        options:
+        - The HTTP method of the request
+        - The template parameter with encoded traversal
+        - The 200 status code of the response
+        - The response size of /img/logo.png (8421)
+        answer: 1
+      adv_snippet:
+      - 10.66.4.31  GET /buscar?q=informe%20anual  200  4210
+      - 10.66.4.33  GET /api/perfil  200  1204
+      - 10.66.4.31  GET /export?plantilla=%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fshadow  200  1789
+      - 10.66.4.33  GET /docs?autor=Jos%C3%A9%20P%C3%A9rez  200  890
+      - 10.66.4.31  POST /api/ajustes  204  0
+      - 10.66.4.33  GET /cfg?archivo=/etc/hostname  200  118
+      - 10.66.4.31  GET /api/inventario  200  5612
+      adv_suspicious:
+      - 2
+      adv_concept: 'Null byte `%00`: the file name is truncated there'
+      adv_teach: |
+        Three lines carry `%` and only one is an attack. `%20` is a
+        space: `informe%20anual` is "informe anual" — the
+        browser always sends it that way. `%C3%A9` and `%20` in
+        `Jos%C3%A9%20P%C3%A9rez` are accents in UTF-8, also
+        normal. Instead, `%2e%2e%2f` of `plantilla` is `../`
+        encoded: decode it and you'll see it goes up three levels
+        to `/etc/shadow` (1789 bytes). Encoding is not
+        an attack; the attack is what it DECODES to — a system
+        path. That's why you should check the size: 118 bytes of
+        `/etc/hostname` is expected config, 1789 for shadow is not.
+
+        New concept: the null byte `%00`. On unpatched
+        servers, the name was truncated at the first `%00`: the
+        filter kept reading `…informe.pdf` and the file that opened
+        was the one from the parameter. `/descarga?archivo=/etc/passwd%00.pdf`
+        passed through clean. It's already patched, but in old
+        logs it appears and it's good to recognize it.
+  - id: sqli
+    name: SQL Injection
+    full: SQL Injection
+    tagline: Inject SQL into a query through unsanitized input
+    plain: The attacker injects database code into a form field so the DB obeys them.
+    mitre: T1190
+    diagram: diagrams/sqli.svg
+    what_it_is: |
+      Query code pasted into an input that the server
+      concatenates without sanitizing. The attacker changes the meaning of
+      the `SELECT` and the database returns rows they should
+      never have seen. The WHERE is the query's filter —it brings back only
+      the rows that match—; by nullifying it, all of them come back.
+    how_it_looks: |
+      Quotes or `OR 1=1` (a condition that is always true:
+      `WHERE id=5 OR 1=1` returns all rows) in a parameter
+      and a response with many more rows than expected — or a 500
+      with error `SQLSTATE` (the database error code:
+      it appears when the query is broken) and its `stacktrace` (the
+      dump the app prints when crashing). The `payload` is the
+      malicious text traveling in the parameter, e.g.:
+      `1' OR '1'='1`; it travels in the **query string** (the part of the
+      URL after `?`). Another way: `UNION SELECT` — appending
+      another query from the attacker to your query, so it also returns what
+      you shouldn't have seen. Also custom delay: `WAITFOR
+      DELAY` or `SLEEP` in the payload makes the response take
+      exactly what was requested (`WAITFOR DELAY` is for SQL Server,
+      `SLEEP(n)` for MySQL): the response is normal, a 200, but
+      it takes exactly those seconds; if it takes longer than the proxy
+      tolerates (timeout), it returns a 504. In the logs: SQL
+      payloads in the query string. And a format clarification: in these
+      cards the log also shows how many rows the query returned
+      (`· 37 filas`) — app data, not web server data.
+    what_to_search: |
+      Look for quotes, `UNION SELECT`, `OR '1'='1`, and
+      `WAITFOR DELAY`/`SLEEP` in parameters. Alert on
+      200 responses with anomalous row counts, 500s with database stacktraces, and responses taking exactly as long as the payload requested.
+    practice:
+    - snippet:
+      - 10.66.4.12  GET /api/prod?id=5  200  · 1 fila
+      - 10.66.4.12  GET /api/prod?id=7  200  · 1 fila
+      - 10.66.4.12  GET /api/prod?id=1'%20OR%20'1'='1  200  · 37 filas
+      - 10.66.4.19  GET /api/perfil  200
+      - 10.66.4.12  GET /api/prod?id=3  200  · 1 fila
+      - 10.66.4.19  POST /login  302  · redirige
+      suspicious:
+      - 2
+      teach: |
+        Quotes that break the query and a response with extra rows: the original WHERE was nullified. That is the exact
+        moment of the injection.
+      junior:
+        question: What attack does this log show?
+        options:
+        - Command Injection
+        - SQL Injection
+        - Cross-Site Scripting
+        - Insecure Direct Object Reference
+        answer: 1
+      adv_snippet:
+      - 10.66.4.12  GET /api/prod?id=5  200  · 1 fila
+      - 10.66.4.19  GET /api/perfil  200
+      - 10.66.4.12  GET /api/prod?orden=precio  200  · 12 filas
+      - 10.66.4.12  GET /api/prod?id=7'  500  · SQLSTATE
+      - 10.66.4.19  POST /login  302  · redirige
+      - 10.66.4.12  GET /api/prod?id=3  200  · 1 fila
+      - 10.66.4.19  GET /api/productos  200  · 48 filas
+      adv_suspicious:
+      - 3
+      adv_concept: '`SQLSTATE`: the 500 is sent by the DATABASE, not the server'
+      adv_teach: |
+        Only one line breaks the query: `id=7'` leaves the quote
+        hanging and the app crashes with `SQLSTATE` (500). The rest
+        with rows are legitimate — `orden=precio` sorts the list
+        and `/api/productos` returns the complete catalog. The clue
+        is not "response with rows": it's an unclosed quote that
+        breaks the WHERE.
+
+        New concept: what a `SQLSTATE` is. It's the standard code
+        with which the database explains to the server that it
+        couldn't understand the query — `42000` is a syntax error,
+        `23000` a broken integrity rule. When the 500 brings it
+        in the body, the error is from the DATABASE and not the
+        server: the app didn't swallow the exception and is telling
+        you how the query is structured.
+    - snippet:
+      - 10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas
+      - 10.66.4.23  GET /api/pedidos?estado=pendiente  200  · 9 filas
+      - 10.66.4.21  GET /api/pedidos?id=12' OR '1'='1  200  · 418 filas
+      - 10.66.4.23  GET /api/salud  200
+      - 10.66.4.21  POST /api/pedidos  201  · creado
+      - 10.66.4.23  GET /api/pedidos?desde=2026-01-01  200  · 76 filas
+      suspicious:
+      - 2
+      teach: |
+        `orden` and `estado` are parameters that the app turns into
+        expected `ORDER BY` and `WHERE`: 24 and 9 rows are what's
+        expected. The one in `id` closes the quote and adds `OR '1'='1`:
+        the original WHERE is nullified and returns all 418 rows
+        of the table. The clue is not "there are quotes": it's quotes
+        THAT CHANGE THE MEANING of the query.
+      junior:
+        question: Which parameter gives away the injection?
+        options:
+        - orden=fecha (sorts the rows)
+        - estado=pendiente (filters by status)
+        - id=12' OR '1'='1 (nullifies the WHERE)
+        - desde=2026-01-01 (filters by date)
+        answer: 2
+      adv_snippet:
+      - 10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas
+      - 10.66.4.23  GET /api/inventario?limit=50  200  · 50 filas
+      - 10.66.4.21  GET /api/pedidos?buscar=cliente'  500  · SQLSTATE
+      - 10.66.4.23  GET /api/salud  200
+      - 10.66.4.21  GET /api/pedidos?estado=pendiente  200  · 9 filas
+      - 10.66.4.23  POST /api/pedidos  201  · creado
+      - 10.66.4.21  GET /api/pedidos?orden=total  200  · 24 filas
+      adv_suspicious:
+      - 2
+      adv_concept: '`stacktrace`: the 500 lists the steps up to the query'
+      adv_teach: |
+        Here the malicious one doesn't return rows: `buscar=cliente'`
+        leaves a quote hanging and the app crashes with
+        `SQLSTATE` (500). The others use SQL behind the scenes in
+        an expected way — `orden`, `limit`, `estado` — and return
+        what's expected. The clue has shifted: it's no longer "many rows", it's
+        the 500 with a stacktrace after a parameter with a quote.
+
+        New concept: the `stacktrace`. It is the list of steps that
+        the application went through before crashing — file, line,
+        function. In a 500 it's gold: it names the table, the engine, and
+        sometimes even the field that failed. The frame pointing to
+        your code is the one that launched the broken query.
+    - snippet:
+      - 10.66.4.31  GET /buscar?q=informe%20anual  200  · 12 filas
+      - 10.66.4.33  GET /api/perfil  200
+      - 10.66.4.31  GET /api/prod?id=5%27%20OR%20%271%27%3D%271  200  · 37 filas
+      - 10.66.4.33  GET /docs?autor=Jos%C3%A9%20P%C3%A9rez  200  · 890
+      - 10.66.4.31  POST /api/ajustes  204
+      - 10.66.4.33  GET /export?destino=C%3A%5Ctemp  200
+      - 10.66.4.31  GET /api/salud  200  · 96
+      suspicious:
+      - 2
+      teach: |
+        `%27` is an encoded quote: decode it and it becomes
+        `id=5' OR '1'='1` — the exact same attack from the first unit, written
+        to bypass the proxy filter. `%20` is a space,
+        `%C3%A9` is an accent in UTF-8, and `%3A%5C` is `:\` in a
+        Windows path: normal traffic. If you decode the
+        parameter, the line reveals itself; without decoding, only
+        the count stands out (37 rows where there is always 1).
+      junior:
+        question: Which field gives away the attack?
+        options:
+        - The HTTP method of the request
+        - The id parameter, with quotes encoded as %27
+        - The 200 status code of the response
+        - The response size of /api/salud (96)
+        answer: 1
+      adv_snippet:
+      - 10.66.4.31  GET /buscar?q=informe%20anual  200  · 12 filas
+      - 10.66.4.33  GET /api/perfil  200
+      - 10.66.4.31  GET /api/prod?id=5%27%20OR%20%271%27%3D%271  200  · 37 filas
+      - 10.66.4.33  GET /docs?autor=Jos%C3%A9%20P%C3%A9rez  200  · 890
+      - 10.66.4.31  GET /export?destino=C%3A%5Ctemp  200
+      - 10.66.4.33  POST /api/ajustes  204
+      - 10.66.4.31  GET /api/salud  200  · 96
+      adv_suspicious:
+      - 2
+      adv_concept: 'Double encoding: `%2527` is the quote with one more layer'
+      adv_teach: |
+        Four lines carry `%` and only one is an attack. `%20` is a
+        space (annual report), `%C3%A9` is an accent in UTF-8, and
+        `%3A%5C` is `:\` encoded in a path: normal.
+        `%27` of `id` is a quote: decode it and it becomes
+        `id=5' OR '1'='1` with 37 rows where there is always 1.
+        Encoding is not an attack; the attack is WHAT it decodes to —
+        a query that changes the WHERE.
+
+        New concept: double encoding. `%2527` is a `%27`
+        whose own `%` is encoded: whoever decodes once
+        sees `%27` (a weird code, not a character) and keeps
+        going calmly; whoever does it twice sees the quote and the
+        query breaks just like without encoding. It's the same
+        disguise as in LFI, applied to the WHERE: check how many layers
+        there are in the parameter before marking a value as clean.
+    - snippet:
+      - 10.66.4.12  GET /api/prod?id=5  200  · 1 fila (84 ms)
+      - 10.66.4.19  GET /api/perfil  200  · 120 ms
+      - 10.66.4.12  GET /api/prod?id=5;WAITFOR%20DELAY%20'0:0:8'  200  · 8.0 s
+      - 10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas (95 ms)
+      - 10.66.4.19  POST /login  302  · redirige (210 ms)
+      - 10.66.4.23  GET /api/inventario?limit=50  200  · 50 filas (140 ms)
+      - 10.66.4.12  GET /api/salud  200  · 30 ms
+      suspicious:
+      - 2
+      teach: |
+        A normal 200 that takes 8.0s after a semicolon:
+        the query waited on purpose —
+        `WAITFOR DELAY '0:0:8'` delays the database and returns when
+        the clock runs out. There are no rows to show (blind
+        time-based): the clue is the requested delay in the
+        parameter, against millisecond responses in everything else.
+      junior:
+        question: What gives away the attack in this log?
+        options:
+        - The inventory limit limit=50
+        - The 200 from /api/prod with 1 row
+        - The 302 from the login redirecting
+        - The request that takes 8.0s with WAITFOR DELAY in the parameter
+        answer: 3
+      adv_snippet:
+      - 10.66.4.19  GET /api/perfil  200  · 110 ms
+      - 10.66.4.12  GET /export?archivo=informe.pdf  504  · 30.0 s (gateway timeout)
+      - 10.66.4.21  GET /api/pedidos?orden=fecha  200  · 24 filas (88 ms)
+      - 10.66.4.12  GET /api/prod?id=7%3BSLEEP(6)  200  · 6.1 s
+      - 10.66.4.23  GET /api/inventario?limit=50  200  · 50 filas (130 ms)
+      - 10.66.4.19  POST /login  302  · redirige (205 ms)
+      - 10.66.4.12  GET /api/salud  200  · 28 ms
+      adv_suspicious:
+      - 3
+      adv_concept: 'The delay is requested by the ENGINE: `SLEEP` is MySQL, not SQL Server'
+      adv_teach: |
+        Two lines hung and only one calculates its delay. The
+        504 from `/export` with 30.0 s says "gateway timeout": it's the
+        proxy limit, a slow export is not injection. The one from
+        `id=7%3BSLEEP(6)` responds 200 but takes 6.1 s and brings
+        `SLEEP(6)` in the parameter — the semicolon separates the
+        command and 6.1 s ≈ the 6 requested: the DB executed the requested
+        delay. The clue is not
+        "it took long": it is the CALCULATED delay in the parameter.
+
+        New concept: the ENGINE understands the delay.
+        The junior level showed `WAITFOR DELAY`, which is for SQL Server; `SLEEP()` is the
+        same trick in MySQL. The attacker writes the one that applies to
+        the app's database, and the number in parentheses is the
+        clock they requested — that's why 6.1 s and not "just any" slowness.
+    - snippet:
+      - 10.66.4.41  GET /api/notas?id=3  200  · 1 fila
+      - 10.66.4.42  GET /api/perfil  200
+      - 10.66.4.41  GET /api/notas?id=3 UNION SELECT usuario,clave,1 FROM usuarios--  200  · 2 filas
+      - 10.66.4.42  GET /api/notas?categoria=eventos  200  · 14 filas
+      - 10.66.4.41  POST /api/notas  201  · creada
+      - 10.66.4.42  GET /api/salud  200
+      - 10.66.4.41  GET /api/notas?id=7  200  · 1 fila
+      suspicious:
+      - 2
+      teach: |
+        `UNION SELECT` appends the result of another query to the
+        original one: 1 row from the note + 1 row of `usuarios` = 2
+        rows, and the second one carries username and password. The `--` comments
+        out the rest of the query so it doesn't break the syntax. The
+        clue is not "an extra row": it is a FOREIGN query
+        joined to your own.
+      junior:
+        question: What does the suspicious query do?
+        options:
+        - Displays the user profile
+        - Queries notes from a category
+        - Creates a new note (201)
+        - Appends the usuarios result to the original query
+        answer: 3
+      adv_snippet:
+      - 10.66.4.41  GET /api/notas?orden=titulo  200  · 14 filas
+      - 10.66.4.42  GET /api/perfil  200
+      - 10.66.4.41  GET /api/notas?id=3 ORDER BY 4--  500  · SQLSTATE
+      - 10.66.4.42  GET /api/notas?categoria=eventos  200  · 14 filas
+      - 10.66.4.41  POST /api/notas  201  · creada
+      - 10.66.4.42  GET /api/notas?orden=fecha  200  · 14 filas
+      - 10.66.4.41  GET /api/salud  200
+      adv_suspicious:
+      - 2
+      adv_concept: 'Column probing: `ORDER BY 4` counts before the UNION'
+      adv_teach: |
+        `orden=titulo` and `orden=fecha` are expected SQL: the app
+        converts them into ORDER BY and returns the same 14 rows.
+        `ORDER BY 4--` orders by the FOURTH column of a table
+        that has 3: the DB blows up with `SQLSTATE` (500). Nobody
+        orders by an index that doesn't exist — it's the attacker
+        probing how many columns they can join with UNION later.
+        The clue is the order by number that fails.
+
+        New concept: prior PROBING. Before building the
+        `UNION SELECT`, the attacker needs to know how many
+        columns the table has, because both queries have
+        to have the same number of them. They try `ORDER BY 1`, `2`,
+        `3`… and the last number that orders WITHOUT failing is the
+        number of columns. Only then do they write the UNION with that
+        number of fields.
+  - id: webshell
+    name: Web Shell
+    full: Hosted web shell
+    tagline: An uploaded file that executes commands on demand
+    plain: The attacker uploads a file that looks like an image but is actually a remote terminal on the
+      server.
+    mitre: T1505.003
+    diagram: diagrams/webshell.svg
+    what_it_is: |
+      A file with server code (`.php`, `.jsp`) uploaded to a
+      public directory: on the outside it looks like an image, on the inside
+      it executes whatever is asked. Each request with a command
+      parameter (`cmd=`) is a shell command, via GET or POST.
+    how_it_looks: |
+      An upload that returns 201 and saves to `/uploads/`, followed by
+      short requests to that file with a command parameter.
+      The shell accepts GET and POST: any request with `cmd=` —
+      just the URL in the browser is enough — triggers the command.
+      The response contains no HTML: it carries raw terminal output.
+    what_to_search: |
+      Look for requests — GET or POST — to `.php` files inside
+      the uploads folder with a command parameter (`cmd=`) and responses without an
+      HTML body. Cross-check the upload directories against the created
+      files.
+    practice:
+    - snippet:
+      - 10.66.4.12  GET /uploads/img.php  200  842
+      - 10.66.4.12  GET /img/logo.png  200  8421
+      - 10.66.4.12  POST /uploads/img.php?cmd=id  200  37
+      - 10.66.4.19  GET /api/perfil  200  1204
+      - 10.66.4.19  POST /login  302  512
+      - 10.66.4.12  GET /uploads/foto.jpg  200  22140
+      suspicious:
+      - 2
+      teach: |
+        A short POST to a `.php` in the uploads folder with a
+        command parameter, and a response that is terminal output instead
+        of HTML: someone left a shell on the server.
+      junior:
+        question: What attack does this log show?
+        options:
+        - Cross-Site Scripting
+        - Cross-Site Request Forgery
+        - Server-Side Request Forgery
+        - Web Shell
+        answer: 3
+      adv_snippet:
+      - 10.66.4.12  GET /uploads/img.php  200  842
+      - 10.66.4.12  GET /img/logo.png  200  8421
+      - 10.66.4.19  POST /api/avatars  201  318
+      - 10.66.4.12  POST /uploads/img.php?cmd=id  200  37
+      - 10.66.4.19  POST /login  302  512
+      - 10.66.4.12  GET /uploads/foto.jpg  200  22140
+      - 10.66.4.19  GET /api/perfil  200  1204
+      adv_suspicious:
+      - 3
+      adv_concept: 'Status `201`: Created — only says the file came in'
+      adv_teach: |
+        The upload of `/api/avatars` is legitimate: 201 and 318 bytes
+        of confirmation. What gives away the shell is the SHORT POST
+        to a `.php` with a command parameter (`cmd=id`) and 37
+        bytes that are not HTML: it is raw terminal output.
+        The GET to `.php` without a parameter just opens it (842 bytes);
+        the trigger is the POST with `cmd`.
+
+        New concept: read the STATUS before the line.
+        `201` is Created: the server confirms it saved something
+        and that's why legitimate uploads bring it; `204` is "ok, no
+        body" and `302` redirects the session. A `201` never condemns
+        anyone — it only says the file came in. The verdict is
+        given by what happens next: what the file is and if someone
+        executes it.
+    - snippet:
+      - 10.66.4.21  POST /uploads/foto.jpg  201  22140
+      - 10.66.4.23  GET /api/salud  200  96
+      - 10.66.4.21  POST /uploads/respaldo.sql.gz  201  1048576
+      - 10.66.4.23  POST /uploads/panel.php?cmd=cat%20/etc/passwd  200  1789
+      - 10.66.4.21  GET /api/productos  200  3477
+      - 10.66.4.23  POST /login  302  512
+      suspicious:
+      - 3
+      teach: |
+        `foto.jpg` and `respaldo.sql.gz` are expected uploads: 201
+        with the actual size of the saved file. The one that matters
+        is the POST to `panel.php` with `cmd=cat /etc/passwd` — the
+        `%20` is an encoded space, in the URL it goes as
+        `cat%20/etc/passwd` — a server file in the
+        uploads directory, a command parameter and 1789
+        bytes of raw output (the passwd). The clue is not "there was
+        an upload": it is a `.php` that receives commands.
+      junior:
+        question: Which line shows a web shell?
+        options:
+        - POST /uploads/foto.jpg (uploaded image)
+        - POST /uploads/respaldo.sql.gz (backup)
+        - POST /uploads/panel.php?cmd=cat%20/etc/passwd
+        - GET /api/productos (catalog)
+        answer: 2
+      adv_snippet:
+      - 10.66.4.21  POST /uploads/foto.jpg  201  22140
+      - 10.66.4.23  GET /api/salud  200  96
+      - 10.66.4.21  POST /uploads/panel.php?cmd=cat%20/etc/passwd  200  1789
+      - 10.66.4.23  GET /img/logo.png  200  8421
+      - 10.66.4.21  POST /uploads/informe.pdf  201  51200
+      - 10.66.4.23  GET /api/inventario  200  5612
+      - 10.66.4.21  POST /uploads/datos.csv  201  90412
+      adv_suspicious:
+      - 2
+      adv_concept: '`Content-Type`: if the response is not HTML, it''s not a page'
+      adv_teach: |
+        Three uploads to the same directory and only one is not a
+        file: `foto.jpg`, `informe.pdf` and `datos.csv` arrive
+        with 201 and their actual size, while `panel.php` accepts
+        `cmd=` and returns 1789 bytes of terminal.
+        Just because the file is in uploads doesn't make it bad — what's bad is that it EXECUTES.
+        Check if the response is HTML/file or raw command
+        output.
+
+        New concept: the `Content-Type` of the response. A
+        real page declares itself `text/html` and its body has
+        tags; the shell returns plain text with the command's
+        output. When the status is the same (200) for everything,
+        the content type is what separates a page from a
+        terminal.
+    - snippet:
+      - 10.66.4.31  POST /uploads/imagen.jpg  201  84210
+      - 10.66.4.33  GET /api/salud  200  96
+      - 10.66.4.31  POST /uploads/cache/.index.php?cmd=whoami  200  31
+      - 10.66.4.33  GET /img/logo.png  200  8421
+      - 10.66.4.31  POST /api/ajustes  204  0
+      - 10.66.4.33  GET /api/inventario  200  5612
+      - 10.66.4.31  POST /uploads/informe.pdf  201  51200
+      suspicious:
+      - 2
+      teach: |
+        `imagen.jpg` and `informe.pdf` are uploads with 201 and the
+        actual file size. `.index.php` lives in a cache path,
+        starts with a dot (hidden) and receives `cmd=whoami`
+        returning 31 bytes of raw output — nobody uploads a hidden
+        php to the cache to view it. The clue is not "there is a php":
+        it is a HIDDEN php that executes commands.
+      junior:
+        question: What gives away the web shell?
+        options:
+        - The 201 of the uploaded image
+        - The PDF report size
+        - The hidden .index.php with cmd parameter
+        - The 200 of the health API
+        answer: 2
+      adv_snippet:
+      - 10.66.4.31  POST /uploads/imagen.jpg  201  84210
+      - 10.66.4.33  GET /pages/contacto.php  200  842
+      - 10.66.4.31  POST /uploads/cache/.index.php?cmd=whoami  200  31
+      - 10.66.4.33  GET /img/logo.png  200  8421
+      - 10.66.4.31  POST /api/ajustes  204  0
+      - 10.66.4.33  GET /api/inventario  200  5612
+      - 10.66.4.31  POST /uploads/informe.pdf  201  51200
+      adv_suspicious:
+      - 2
+      adv_concept: '`allowlist` of extensions: the upload validates on the SERVER'
+      adv_teach: |
+        There are two `.php` files in the list: `contacto.php` is a page
+        of the site (GET, 842 bytes of HTML) — a PHP file is not an
+        attack. The one in `/uploads/cache/`, hidden with a
+        dot, which receives `cmd=whoami` and returns 31 bytes of
+        terminal, is. The clue got sharper: it's not "a php appears",
+        it's "php in upload directory that EXECUTES a command".
+
+        New concept: the `allowlist` of extensions. The upload
+        should accept only what the app needs — images,
+        PDF, CSV — and reject `.php` ON THE SERVER, without trusting the
+        type the browser sends. `.index.php` made it to the
+        cache because that list didn't exist: if the filter looks at
+        the name the client brings, it's not a filter.
+    - snippet:
+      - 10.66.4.41  GET /pages/contacto.php?seccion=contactos  200  842
+      - 10.66.4.42  GET /img/logo.png  200  8421
+      - 10.66.4.41  GET /api/salud  200  96
+      - 10.66.4.42  GET /uploads/img.php?cmd=uname%20-a  200  41
+      - 10.66.4.41  POST /login  302  512
+      - 10.66.4.42  GET /uploads/foto.jpg  200  22140
+      - 10.66.4.41  GET /api/perfil  200  1204
+      suspicious:
+      - 3
+      teach: |
+        `contacto.php?seccion=contactos` is a page with its
+        normal parameter (842 bytes of HTML). What doesn't fit is
+        a GET to an uploads `.php` with `cmd=uname -a` and 41
+        bytes of output: nobody asks for uname in an image link.
+        The shell is triggered from the browser with a
+        GET — the URL is enough. The clue is not the `.php`: it's
+        `cmd=` in the query string.
+      junior:
+        question: What does the out-of-place request show?
+        options:
+        - The application login
+        - A contact page with its section
+        - The image uploaded to the directory
+        - A web shell that executes uname via GET
+        answer: 3
+      adv_snippet:
+      - 10.66.4.41  GET /pages/contacto.php?seccion=contactos  200  842
+      - 10.66.4.42  GET /api/productos?categoria=ropa  200  3477
+      - 10.66.4.41  GET /uploads/img.php?cmd=id  200  37
+      - 10.66.4.42  GET /img/logo.png  200  8421
+      - 10.66.4.41  GET /pages/faq.php?pregunta=5  200  1204
+      - 10.66.4.42  POST /login  302  512
+      - 10.66.4.41  GET /api/salud  200  96
+      adv_suspicious:
+      - 2
+      adv_concept: The `body` of a POST is not recorded in the access log
+      adv_teach: |
+        Three requests receive parameters via GET: `seccion`,
+        `categoria` and `pregunta` are names that the app expects and
+        return complete pages (842, 3477 and 1204 bytes).
+        `img.php?cmd=id` receives `cmd` — the parameter that EXECUTES —
+        and returns 37 bytes that are not HTML. The clue is not "php
+        with query": it's WHAT parameter arrives and WHAT the
+        response returns.
+
+        New concept: where the command is recorded. In a
+        GET the query string travels entirely in the URL, and therefore the
+        log saves it line by line — `cmd=id` is in plain view.
+        If the attacker moves `cmd` to the `body` of a POST, the log
+        only says `POST /uploads/img.php`: the command does not appear
+        here, and a proxy or WAF that records the
+        body is needed to see it.
+    - snippet:
+      - 10.66.4.51  POST /uploads/informe.pdf  201  51200
+      - 10.66.4.52  GET /api/salud  200  96
+      - 10.66.4.51  GET /img/logo.png  200  8421
+      - 10.66.4.52  POST /uploads/img.php.jpg  201  84210
+      - 10.66.4.51  GET /uploads/img.php.jpg?cmd=cat%20/etc/hostname  200  52
+      - 10.66.4.52  POST /api/ajustes  204  0
+      - 10.66.4.51  GET /api/perfil  200  1204
+      suspicious:
+      - 4
+      teach: |
+        `informe.pdf` uploads with 201 and its size: normal.
+        `img.php.jpg` also returns 201 and 84210 bytes — an
+        upload is not an attack. The clue appears on the next
+        line: that same file receives `cmd=cat /etc/hostname`
+        and returns 52 bytes of raw output. The double extension
+        is the disguise (looks like .jpg); what gives it away is that
+        it EXECUTES commands.
+      junior:
+        question: Which line shows the web shell in action?
+        options:
+        - The 201 of informe.pdf
+        - The POST /uploads/img.php.jpg (upload)
+        - The GET /uploads/img.php.jpg?cmd=cat%20/etc/hostname
+        - The 204 of /api/ajustes
+        answer: 2
+      adv_snippet:
+      - 10.66.4.51  POST /uploads/foto.jpg  201  22140
+      - 10.66.4.52  GET /api/salud  200  96
+      - 10.66.4.51  POST /uploads/img.php.jpg  201  84210
+      - 10.66.4.52  GET /img/logo.png  200  8421
+      - 10.66.4.51  GET /uploads/img.php.jpg?cmd=id  200  37
+      - 10.66.4.52  POST /api/ajustes  204  0
+      - 10.66.4.51  GET /api/inventario  200  5612
+      adv_suspicious:
+      - 4
+      adv_concept: The `SHA256` of the file does not change with the disguise
+      adv_teach: |
+        The POST of `img.php.jpg` is just the upload: 201 and 84210
+        bytes, same as `foto.jpg` — it doesn't execute anything yet.
+        The line that matters is line 5: the SAME file receives
+        `cmd=id` and returns 37 bytes of terminal. The clue is not
+        the double extension (that's the disguise): it's the execution
+        after the upload. Without that GET, it would just be a weird
+        saved file.
+
+        New concept: the `SHA256`. The name is a disguise — tomorrow
+        it can be `foto.png` or `index.gif` — but the content hash
+        is the same as long as the file doesn't change. Once
+        you identify the shell, save the hash: with that you can
+        search for it in the EDR of all endpoints and in
+        threat intelligence, without depending on the name.
+  - id: phishing
+    name: Phishing
+    full: Identity spoofing
+    tagline: Impersonate an identity to steal credentials
+    plain: An email pretending to be someone trusted so the victim types their password into a fake site.
+    mitre: T1566.002
+    diagram: diagrams/phishing.svg
+    what_it_is: |
+      An email pretending to be someone trusted and leading to a
+      fake site shaped like the real one. The victim types their
+      password and it travels to the attacker.
+    how_it_looks: |
+      - **Domain**: **typosquatting** is a domain similar to the
+        real one, with changed letters or extra hyphens (e.g.:
+        `micros0ft.test`, with a zero). And a POST of credentials to a
+        host that was never the official one.
+      - **Email**: the `FROM` (who claims to send) can be forged;
+        the `REPLY-TO` (where your replies go) gives away
+        the attacker (e.g.: FROM `soporte@tienda.test`, REPLY-TO
+        `ayuda@gmail-libre.test`). In mail logs,
+        the `250` is the normal server response ("received"): it is
+        not suspicious.
+      - **Processes**, if there is a malicious attachment: in the **process
+        tree** (who launched whom) Office should not launch
+        powershell, cmd, or mshta, nor hide execution with
+        `-w hidden` (hidden window) or `-enc` (encoded command).
+        **Sysmon** is the Microsoft program that logs these
+        processes; its Event ID 1 is "Process created". `mshta.exe` is
+        a **LOLBin**: a legitimate Windows program that the attacker
+        uses to their advantage (e.g.: `certutil.exe` downloading a file).
+    what_to_search: |
+      Search for new domains that look official and read each host
+      down to its root domain: `login.app.evil-corp.test` ends in
+      `evil-corp.test`, which must be cross-referenced against the list
+      of official company domains. With an attachment, look at the
+      process tree to see who launches whom.
+    practice:
+    - snippet:
+      - 10.66.4.12  GET /  host=app.test  200
+      - 10.66.4.12  GET /login  host=app.test  200
+      - 10.66.4.12  POST /login  host=micros0ft-support.test  200  63B
+      - 10.66.4.19  GET /api/perfil  host=app.test  200
+      - 10.66.4.12  GET /favicon.ico  host=app.test  200
+      - 10.66.4.19  POST /login  host=app.test  302
+      suspicious:
+      - 2
+      teach: |
+        The credential POST went to a typosquatting domain, not
+        the official one. By changing a couple of letters, the form looks
+        identical and the password travels to the attacker.
+      junior:
+        question: What attack does this log show?
+        options:
+        - Scareware (fake alert that scares you into buying)
+        - Vishing (phishing by phone)
+        - Watering Hole (poisoned legitimate site)
+        - Phishing
+        answer: 3
+      adv_snippet:
+      - 10.66.4.12  GET /  host=app.test  200
+      - 10.66.4.19  GET /api/perfil  host=app.test  200
+      - 10.66.4.12  POST /login  host=app-support.test  200  63B
+      - 10.66.4.19  GET /favicon.ico  host=app.test  200
+      - 10.66.4.12  POST /login  host=app.test  302
+      - 10.66.4.19  GET /api/ajustes  host=app.test  200
+      - 10.66.4.12  GET /login  host=app.test  200
+      adv_suspicious:
+      - 2
+      adv_concept: 'Hyphen ≠ subdomain: `app-support.test` is another registered domain'
+      adv_teach: |
+        `app-support.test` looks official because it carries the brand
+        (`app`), but it is NOT the company's domain: the domain is
+        different and the credentials travel to the attacker. Watch out for the 302
+        at the end — that POST to the official host redirects to the app as
+        it should. The clue is not the 200 nor the method: it is the HOST
+        to which the credentials travel.
+
+        New concept: a hyphen does not create a subdomain. `app-support.test`
+        is a SEPARATE REGISTERED domain — anyone can register
+        it with two letters — and not a subdomain of `app.test`.
+        The modern lookalike no longer changes letters (that was
+        `micros0ft`): it just adds a hyphenated label.
+        Cross-reference the host against your official domain list,
+        not against similarity.
+    - snippet:
+      - 10.66.4.21  GET /  host=sede-sur.test  200
+      - 10.66.4.23  GET /track?id=8821  host=proveedor-envios.test  200
+      - 10.66.4.21  POST /login  host=app-facturacion.test  200  63B
+      - 10.66.4.23  GET /api/salud  host=app.test  200
+      - 10.66.4.21  GET /logo.png  host=sede-sur.test  200
+      - 10.66.4.23  POST /login  host=app.test  302
+      suspicious:
+      - 2
+      teach: |
+        `sede-sur.test` (branch office) and `proveedor-envios.test`
+        (vendor) are new but expected domains: they only
+        serve pages (200 with content). The one that matters is the
+        login POST to `app-facturacion.test` — a lookalike of
+        the official one that receives credentials with 63 bytes. The clue is not
+        "new domain": it is a new domain that RECEIVES LOGIN.
+      junior:
+        question: Which of these domains is a dangerous lookalike?
+        options:
+        - sede-sur.test (company branch office)
+        - proveedor-envios.test (shipping)
+        - app-facturacion.test (receives login)
+        - app.test (the official one)
+        answer: 2
+      adv_snippet:
+      - 10.66.4.21  GET /  host=sede-sur.test  200
+      - 10.66.4.23  GET /track?id=8821  host=proveedor-envios.test  200
+      - 10.66.4.21  POST /login  host=app-facturacion.test  200  63B
+      - 10.66.4.23  GET /img/logo.png  host=app.test  200
+      - 10.66.4.21  GET /avisos  host=sede-sur.test  200
+      - 10.66.4.23  POST /login  host=app.test  302
+      - 10.66.4.21  GET /estado  host=proveedor-envios.test  200
+      adv_suspicious:
+      - 2
+      adv_concept: 'Domain allowlist: login can only go to the `allowlist`'
+      adv_teach: |
+        All three new domains look like they belong to the company, but only
+        one receives a login POST: `app-facturacion.test` with 63
+        bytes — the credential form. `sede-sur` and
+        `proveedor-envios` only serve pages. The clue has moved:
+        it's not the domain itself, it's what is SENT to the domain (login
+        vs read).
+
+        New concept: the domain allowlist. Before looking at
+        anything, build the list of hosts that the company declared
+        official and those you already know (branch, vendor).
+        Anything that receives a login and is NOT on that list is
+        suspicious even if the domain is new and looks serious: the
+        criterion is not the age of the domain, it's who put it on the
+        list.
+    - snippet:
+      - 10.66.4.31  GET /  host=portal.sede-sur.test  200
+      - 10.66.4.33  GET /track?id=9042  host=envios.proveedor.test  200
+      - 10.66.4.31  POST /login  host=login.app.evil-corp.test  200  63B
+      - 10.66.4.33  GET /api/salud  host=app.test  200
+      - 10.66.4.31  GET /logo.png  host=portal.sede-sur.test  200
+      - 10.66.4.33  POST /login  host=app.test  302
+      suspicious:
+      - 2
+      teach: |
+        Read the host from right to left: `portal.sede-sur.test`
+        ends in `sede-sur.test` (the branch office, expected) and
+        `envios.proveedor.test` ends in `proveedor.test` (the
+        vendor). `login.app.evil-corp.test` ends in
+        `evil-corp.test` — the root domain is foreign and that's where the login POST lands.
+        The clue is not "long subdomain": it's the ROOT DOMAIN at the end.
+        Watch out when taking this to real life: in
+        `.com.ar` and `.co.uk` the registered domain is two parts
+        (`empresa.com.ar`, not `com.ar`).
+      junior:
+        question: What is the root domain receiving the password?
+        options:
+        - sede-sur.test (the expected branch office)
+        - proveedor.test (the expected vendor)
+        - evil-corp.test (the root domain of the host)
+        - app.test (the official one)
+        answer: 2
+      adv_snippet:
+      - 10.66.4.31  GET /  host=portal.sede-sur.test  200
+      - 10.66.4.33  GET /track?id=9042  host=envios.proveedor.test  200
+      - 10.66.4.31  POST /login  host=app.test.evil-corp.test  200  63B
+      - 10.66.4.33  GET /img/logo.png  host=app.test  200
+      - 10.66.4.31  GET /avisos  host=portal.sede-sur.test  200
+      - 10.66.4.33  POST /login  host=app.test  302
+      - 10.66.4.31  GET /estado  host=envios.proveedor.test  200
+      adv_suspicious:
+      - 2
+      adv_concept: 'The link lies: the `texto visible` is not the destination'
+      adv_teach: |
+        `app.test.evil-corp.test` CARRIES the official one's name
+        (`app.test`) but it doesn't end there: keep reading down to the
+        root — `evil-corp.test`. The browser would send the
+        password to that root. The other subdomains end in
+        expected domains (`sede-sur.test`, `proveedor.test`).
+        The clue has been refined: it's not "it has the official name", it's
+        "the official name is in the middle and the ROOT is different".
+
+        New concept: the visible link text lies. In the
+        email, the anchor text might say `app.test` while the destination
+        points to `evil-corp.test`: the browser shows the first one
+        and only reveals the second when you hover over it. That's why what
+        traveled in the LOG overrides what the user read on
+        screen — the padlock is also green on the foreign
+        domain.
+    - snippet:
+      - 10.66.4.61  SMTP  FROM:noreply@tienda.test  TO:colaborador@empresa.test  250
+      - 10.66.4.62  SMTP  FROM:soporte@tienda.test  TO:rrhh@empresa.test  250
+      - 10.66.4.61  SMTP  FROM:tienda.test  REPLY-TO:recursos-externos@buzon-libre.test  TO:colaborador@empresa.test  250
+      - 10.66.4.62  SMTP  FROM:compras@proveedor.test  TO:compras@empresa.test  250
+      - 10.66.4.61  SMTP  FROM:facturacion@tienda.test  TO:admin@empresa.test  250
+      - 10.66.4.62  SMTP  FROM:rrhh@empresa.test  TO:todos@empresa.test  250
+      suspicious:
+      - 2
+      teach: |
+        The sender (`FROM`) can be spoofed to say it comes
+        from the store. What's hard to fake is the `REPLY-TO`: the
+        replies go to `buzon-libre.test`, an external mailbox that
+        has nothing to do with `tienda.test`. If the email were
+        from actual support, it would reply to the same domain.
+        The clue is not who it claims to be: it's where the replies go.
+      junior:
+        question: What gives this email away?
+        options:
+        - The FROM of noreply@tienda.test
+        - The recipient is colaborador@empresa.test
+        - The 250 code from the mail server
+        - The Reply-To points to an external mailbox different from the sender
+        answer: 3
+      adv_snippet:
+      - 10.66.4.61  SMTP  FROM:noreply@tienda.test  REPLY-TO:soporte@tienda.test  TO:colaborador@empresa.test  250
+      - 10.66.4.62  SMTP  FROM:compras@proveedor.test  REPLY-TO:vendedor@proveedor.test  TO:compras@empresa.test  250
+      - 10.66.4.61  SMTP  FROM:facturacion@tienda.test  REPLY-TO:mesa-ayuda@buzon-libre.test  TO:admin@empresa.test  250
+      - 10.66.4.62  SMTP  FROM:rrhh@empresa.test  REPLY-TO:rrhh@empresa.test  TO:todos@empresa.test  250
+      - 10.66.4.61  SMTP  FROM:soporte@tienda.test  TO:colaborador@empresa.test  250
+      - 10.66.4.62  SMTP  FROM:alertas@empresa.test  TO:secops@empresa.test  250
+      adv_suspicious:
+      - 2
+      adv_concept: '`SPF`: the list of who is allowed to send on behalf of the domain'
+      adv_teach: |
+        The Reply-Tos in lines 1, 2, and 4 return the
+        response to the SAME domain as the sender (soporte@tienda,
+        vendedor@proveedor, rrhh@empresa): legitimate alias.
+        The one in line 3 says `FROM: facturacion@tienda.test` but the
+        responses land in `mesa-ayuda@buzon-libre.test` —
+        different domains. The clue is not "has a Reply-To" (almost
+        all of them do): it's a Reply-To in a domain that does
+        not match the sender.
+
+        New concept: SPF. The `250` only says that the server
+        accepted the email — not that it comes from the domain it claims to be.
+        SPF is the list that each domain publishes in its DNS with the
+        authorized servers to send on its behalf: if the email
+        arrived from another host, the check fails. DKIM signs the
+        content and DMARC defines what to do when something fails;
+        the three together answer "where did this actually come from?"
+    - snippet:
+      - 10.66.4.71  GET /  host=app.test  200
+      - 10.66.4.72  GET /docs/politicas  host=app.test  200
+      - 10.66.4.71  POST /login  host=formularios-web.test  200  63B
+      - 10.66.4.72  POST /login  host=app.test  302
+      - 10.66.4.71  GET /img/logo.png  host=app.test  200
+      - 10.66.4.72  GET /api/salud  host=app.test  200
+      - 10.66.4.71  GET /favicon.ico  host=app.test  200
+      suspicious:
+      - 2
+      teach: |
+        `formularios-web.test` is not impersonating anyone: it's a legitimate form
+        builder. But the company's login doesn't live
+        there — the POST with 63 bytes of credentials lands in
+        a third-party form built with the logo. The clue is no longer
+        "looks like the brand": it's the COMPANY'S LOGIN going to
+        a service that should never have received it.
+      junior:
+        question: What makes this traffic phishing?
+        options:
+        - The policy was read on the real domain
+        - The host app.test is the official one
+        - The favicon arrived with a 200
+        - The company login goes to a third-party form builder
+        answer: 3
+      adv_snippet:
+      - 10.66.4.71  GET /  host=app.test  200
+      - 10.66.4.72  POST /login  host=app.test  302
+      - 10.66.4.71  POST /login  host=formularios-web.test  200  63B
+      - 10.66.4.72  GET /track?id=8821  host=proveedor-envios.test  200
+      - 10.66.4.71  GET /docs/politicas  host=app.test  200
+      - 10.66.4.72  POST /api/ajustes  host=app.test  204
+      - 10.66.4.71  GET /img/logo.png  host=app.test  200
+      adv_suspicious:
+      - 2
+      adv_concept: The `endpoint` of the form decides where the password travels
+      adv_teach: |
+        Three hosts touch credentials or data: `app.test` is the
+        official one (302 and 204 expected) and `proveedor-envios.test`
+        only receives a shipment tracking request. `formularios-web.test`
+        receives the login POST with 63 bytes: it's not a lookalike
+        — it doesn't impersonate anyone — but it's not the official one either.
+        The clue has shifted: it's not "domain that looks like the brand", it's
+        "destination that shouldn't have received the login".
+
+        New concept: the form endpoint. The `<form>`
+        declares where it sends its `action` and that destination should
+        be the app's own host. When the POST goes out to
+        `formularios-web.test`, the login wasn't "integrated with a
+        service": it was handed over. A legitimate third party receives
+        tracking or analytics, never the password.
+    - snippet:
+      - Sysmon 1 · explorer.exe → WINWORD.EXE · pid=1984 · docx de red
+      - Sysmon 1 · excel.exe → powershell.exe · pid=4412 · -nop -w hidden -enc UwB0…
+      - Sysmon 1 · chrome.exe → chrome.exe · pid=2210 · renderer
+      - Sysmon 1 · services.exe → SearchIndexer.exe · pid=812
+      - Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1877 · ventas.xlsx
+      - Sysmon 1 · svchost.exe → svchost.exe · pid=1204 · netsvcs
+      suspicious:
+      - 1
+      teach: |
+        Line 2 is the trick: excel.exe —the parent— launches
+        powershell.exe with `-nop -w hidden` (no console, hidden
+        window) and `-enc` (encoded payload).
+        Lines 4 and 6 are system startups, not a child launched by an
+        Office file.
+      context: 'Situation: a user receives a file via email and executes it.'
+      junior:
+        question: Which of these lines shows the macro launching a hidden payload?
+        options:
+        - None
+        - Line 4
+        - Line 6
+        - Line 2
+        answer: 3
+      adv_snippet:
+      - Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=4102 · recycle
+      - Sysmon 1 · winword.exe → cmd.exe · pid=5590 · /c whoami & ipconfig
+      - Sysmon 1 · chrome.exe → chrome.exe · pid=2233 · renderer
+      - Sysmon 1 · explorer.exe → EXCEL.EXE · pid=3320 · nomina.xlsx
+      - Sysmon 1 · services.exe → svchost.exe · pid=702 · netsvcs
+      - Sysmon 1 · explorer.exe → explorer.exe · pid=1410
+      adv_suspicious:
+      - 1
+      adv_concept: 'Recon before damage: `whoami` and `ipconfig` only ask questions'
+      adv_teach: |
+        winword.exe launches `cmd.exe /c whoami & ipconfig`: the docx
+        asked an interpreter for recon (who you are and what network you have).
+        The legitimate parent should never have launched cmd.exe — the clue is not
+        the weird child, it is the WRONG PARENT launching it.
+
+        New concept: the recon phase. `whoami` answers what
+        user is running and `ipconfig` what network it sees: they are questions, not
+        attacks. The attacker measures the terrain before touching anything,
+        so an Office child that only asks questions hasn't executed
+        the payload yet — but it already got in, and that's enough to
+        flag it.
+    - snippet:
+      - Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=3871 · recycle
+      - Sysmon 1 · winword.exe → powershell.exe · pid=6640 · -ep bypass -w hidden
+      - Sysmon 1 · chrome.exe → chrome.exe · pid=2301 · renderer
+      - Sysmon 1 · explorer.exe → explorer.exe · pid=1411
+      - Sysmon 1 · svchost.exe → svchost.exe · pid=1189 · netsvcs
+      - Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1900 · facturas.xlsx
+      suspicious:
+      - 1
+      teach: |
+        Line 2 is the phishing child: winword.exe —an
+        Office document— launches powershell.exe with
+        `-ep bypass` (bypasses execution policy) and
+        `-w hidden` (no console). An Office document should
+        not launch hidden PowerShell. The rest are normal machine
+        processes — the clues are the parent (Office) and
+        the flags, not the name.
+      context: 'Situation: a user opens an email attachment.'
+      junior:
+        question: Which of these lines shows the phishing child process?
+        options:
+        - None
+        - Line 3
+        - Line 5
+        - Line 2
+        answer: 3
+      adv_snippet:
+      - Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=4010 · recycle
+      - Sysmon 1 · excel.exe → mshta.exe · pid=6721 · vbscript:Execute
+      - Sysmon 1 · chrome.exe → chrome.exe · pid=2350 · renderer
+      - Sysmon 1 · services.exe → SearchIndexer.exe · pid=815
+      - Sysmon 1 · services.exe → svchost.exe · pid=711 · netsvcs
+      - Sysmon 1 · explorer.exe → WINWORD.EXE · pid=2044 · contrato.docx
+      adv_suspicious:
+      - 1
+      adv_concept: 'LOLBin: `mshta.exe` is signed — that''s why the EDR doesn''t kill it'
+      adv_teach: |
+        excel.exe launches mshta.exe with vbscript: mshta is a
+        Windows tool that executes HTML/VBS — a LOLBin.
+        The child is NOT PowerShell or a weird executable: it's a
+        legitimate binary used to hide execution.
+
+        New concept: why a LOLBin hurts. `mshta.exe` comes
+        signed by Microsoft and is used by real installers:
+        the EDR lets it pass. The attacker didn't hide a weird `.exe`,
+        they hid the intent behind a trusted tool — that's why the
+        detector has to look at the PARENT and the arguments (`vbscript:Execute`),
+        not the child's signature.
+  - id: aitm
+    name: AiTM
+    full: Adversary-in-the-Middle
+    tagline: Intercepting the login between the victim and the real portal
+    plain: 'An intermediary pretends to be the login site: the victim hands over their password and even
+      the MFA code.'
+    mitre: T1557
+    diagram: diagrams/aitm.svg
+    what_it_is: |
+      **AiTM** (Adversary-in-the-Middle): an intermediary places
+      itself between the victim and the real portal, copies the
+      login, forwards the password and even the **MFA** code
+      (multifactor authentication: a second step besides the
+      password, e.g., the 6-digit cell phone code), and keeps the
+      already authenticated session cookie. The **session cookie**
+      is the permission the site gives you after login so it
+      doesn't ask for your password on every page: whoever has it
+      goes in without a password or MFA. In the practice lines,
+      the **SSO** (single sign-on: a single login for all company
+      apps) delivers a **token** (the "ticket" that proves you
+      already authenticated), which lives as long as its **TTL**
+      (`TTL 1h` = one hour) and is renewed with a `Token refresh` without
+      asking for the password again.
+    how_it_looks: |
+      Successful login from an unseen IP, followed by the same
+      cookie used from somewhere else. The domain may be the
+      correct one (transparent proxy: a network intermediary that
+      routes your traffic without you seeing it) or one pointing
+      to the attacker. In the lines, `MX` and `BR` are the
+      country of the sign-in (Mexico, Brazil), not an email
+      record. The classic sign is **impossible travel**: the
+      same user in two places that cannot be traveled between in
+      that time — Mexico and Brazil in 35 s.
+    what_to_search: |
+      Search for sessions traveling from IP to IP with the same
+      cookie. Compare the sign-in IP with the user's usual
+      geolocation and read each host from right to left up
+      to its root domain (the registered domain): `login-sso.evil-corp.test`
+      bears the name of the SSO but the root domain is `evil-corp.test`.
+    practice:
+    - snippet:
+      - Sign-in · IP 10.66.4.12 · MX · MFA
+      - Sesión usada · IP 10.66.4.44 · cookie reutilizada
+      - MFA satisfied · 4 s después del sign-in
+      - Sign-out · IP 10.66.4.12
+      - Sign-in · IP 10.66.4.19 · MX · MFA
+      - Token refresh · IP 10.66.4.12
+      suspicious:
+      - 1
+      teach: |
+        A session cookie reused from a new IP after a clean login:
+        the line is not a sign-in, it's a session being used without
+        having authenticated anything. Someone is forwarding
+        sessions — the intermediary's signature.
+      junior:
+        question: What attack does this log show?
+        options:
+        - Session Fixation (fixing the session before login)
+        - Credential Stuffing (stolen passwords tried in bulk)
+        - Adversary-in-the-Middle
+        - Kerberoasting (cracking service tickets)
+        answer: 2
+      adv_snippet:
+      - Sign-in · IP 10.66.4.12 · MX · MFA
+      - Sign-in · IP 10.66.4.19 · MX · MFA
+      - Sesión usada · IP 10.66.4.44 · cookie reutilizada
+      - Token refresh · IP 10.66.4.12
+      - Sign-out · IP 10.66.4.19
+      - MFA satisfied · IP 10.66.4.12 · 3 s después del sign-in
+      - Sign-in · IP 10.66.4.12 · MX · MFA
+      adv_suspicious:
+      - 2
+      adv_concept: 'MFA is paid only once: `pass-the-cookie` bypasses the second factor'
+      adv_teach: |
+        Sign-ins with MFA from known IPs are the norm and the
+        token refresh from 10.66.4.12 follows the legitimate
+        session. The one from 10.66.4.44 is a session used with a
+        "reused cookie" WITHOUT a new sign-in: someone forwarded the
+        victim's session to an IP that didn't authenticate anything.
+        The clue is not the new IP alone — it's the cookie traveling
+        without the login that originates it.
+
+        New concept: pass-the-cookie. You don't need to crack the
+        password or the code: the session cookie is copied and used
+        as-is — the site treats it as the complete login. That's
+        why an MFA completed in the morning doesn't stop anything at
+        night: the factor protects the entrance step, not what
+        is left inside.
+    - snippet:
+      - 10.66.4.21  GET /  302 → sso.test/login  0
+      - 10.66.4.23  GET /api/salud  200  96
+      - 10.66.4.21  GET /login?from=/panel  302 → auth-proxy.evil-corp.test/step1  0
+      - 10.66.4.23  GET /img/logo.png  200  8421
+      - 10.66.4.21  POST /api/ajustes  204  0
+      - 10.66.4.23  GET /logout  302 → sso.test/logout  0
+      suspicious:
+      - 2
+      teach: |
+        The 302s from `/` and `/logout` point to the official
+        SSO (`sso.test`): the site redirects its own login
+        properly. The one from `/login` points to
+        `auth-proxy.evil-corp.test` — an external host that is not the
+        company's SSO. The clue is not "there is a 302": it is
+        WHERE the 302 takes you.
+      junior:
+        question: What gives away the attack?
+        options:
+        - The 302 to the official SSO (sso.test)
+        - The 302 to an external host that is not the SSO
+        - The 200 of the health API
+        - The 204 without content
+        answer: 1
+      adv_snippet:
+      - 10.66.4.21  GET /docs  302 → docs.test/es  0
+      - 10.66.4.23  GET /api/salud  200  96
+      - 10.66.4.21  GET /entrar  302 → login-sso.evil-corp.test/auth  0
+      - 10.66.4.23  GET /img/logo.png  200  8421
+      - 10.66.4.21  POST /login  302 → /panel  0
+      - 10.66.4.23  GET /api/inventario  200  5612
+      - 10.66.4.21  GET /avisos  302 → sso.test/login  0
+      adv_suspicious:
+      - 2
+      adv_concept: 'Redirect `relativo`: no host in the destination, stays on your site'
+      adv_teach: |
+        There are three 302s: `/docs` goes to its own subdomain
+        (`docs.test`), `/login` redirects to `/panel` (relative,
+        within the site) and `/avisos` to the official SSO.
+        The one from `/entrar` points to `login-sso.evil-corp.test` — it
+        bears the name of the SSO but the root domain is different.
+        The clue has been refined: it's not "it redirects", it's
+        "it redirects OUTSIDE the expected domains".
+
+        New concept: relative vs absolute. A destination starting
+        with `/panel` does not travel: the browser completes it
+        with the host it already had. One with `https://…` goes
+        to the host it says — and that's where you can fall
+        outside. Always read the destination of the 302 to the
+        end, not just the first fragment.
+    - snippet:
+      - 10.66.4.31  GET /entrar?client=web&state=abc123  200  842
+      - 10.66.4.33  GET /api/salud  200  96
+      - 10.66.4.31  POST /step1?client=web&state=abc123&next=/panel  302 → app-test.evil-corp.test/cb  0
+      - 10.66.4.33  GET /img/logo.png  200  8421
+      - 10.66.4.31  GET /entrar?client=web&lang=es  200  910
+      - 10.66.4.33  POST /api/ajustes  204  0
+      - 10.66.4.31  GET /salir?client=web  302 → sso.test/logout  0
+      suspicious:
+      - 2
+      teach: |
+        The proxy mimics official parameters: `client=web` and
+        `state=` appear in the legitimate GET and even in the
+        good 302 (`/salir` → SSO). The one from `/step1` uses
+        the SAME scheme but the callback points to
+        `app-test.evil-corp.test` — the parameters are the bait; the
+        destination host is the trap. The clue is not the
+        parameter: it is the DESTINATION of the redirect.
+      junior:
+        question: Which field gives away the proxy?
+        options:
+        - The client=web parameter (it is also official)
+        - The state=abc123 (used by the official one)
+        - 'The callback host: app-test.evil-corp.test'
+        - The 200 of the /entrar page
+        answer: 2
+      adv_snippet:
+      - 10.66.4.31  GET /entrar?client=web&state=abc123  200  842
+      - 10.66.4.33  GET /api/prod?limit=50&page=2  200  3477
+      - 10.66.4.31  POST /step1?client=web&state=xyz789&next=/panel  302 → app-test.evil-corp.test/cb  0
+      - 10.66.4.33  GET /img/logo.png  200  8421
+      - 10.66.4.31  GET /entrar?client=web&lang=es&theme=dark  200  910
+      - 10.66.4.33  GET /docs?seccion=inicio  200  2210
+      - 10.66.4.31  POST /api/ajustes?forzar=1  204  0
+      adv_suspicious:
+      - 2
+      adv_concept: 'Each app registers its `redirect_uri`: the callback cannot be just any URL'
+      adv_teach: |
+        Five lines carry parameters and all are legitimate:
+        `limit/page`, `lang/theme`, `seccion` and `forzar` are normal
+        settings and pagination. The one from `/step1` repeats the
+        official scheme (`client`, `state`,
+        `next`) — which is why it looks the most similar —
+        but its callback goes to `app-test.evil-corp.test`. Encoding or
+        imitating parameters is not an attack: the attack is WHO
+        receives the redirect.
+
+        New concept: the registered redirect_uri. In an OAuth flow
+        the app declares in advance the URLs it can return to with
+        the authorization code, and the server only accepts exact
+        matches. `app-test.evil-corp.test/cb` is not on that list: if
+        the redirect went out anyway, the proxy snuck into the
+        middle of the flow. The callback list is monitored just
+        like the domain list.
+    - snippet:
+      - Token issued · via sso.test · TTL 1h
+      - Sign-in · IP 10.66.4.12 · MX · MFA
+      - Token issued · via auth.evil-corp.test · TTL 1h
+      - Token refresh · via sso.test · IP 10.66.4.12
+      - Sign-out · IP 10.66.4.12
+      - Sign-in · IP 10.66.4.19 · MX · MFA
+      suspicious:
+      - 2
+      teach: |
+        The entire system issues tokens via `sso.test`: the
+        first one and the refresh. Line 3 issues a token via
+        `auth.evil-corp.test` — the issuer is not the company's
+        SSO. The clue is not that there is a token (there always
+        are): it is WHO issues it.
+      junior:
+        question: What gives it away in this log?
+        options:
+        - The refresh via sso.test
+        - The token's 1-hour TTL
+        - The sign-out of 10.66.4.12
+        - The token issued by auth.evil-corp.test
+        answer: 3
+      adv_snippet:
+      - Sign-in · IP 10.66.4.12 · MX · MFA
+      - Token issued · via sso.test · TTL 1h
+      - Token issued · via login-sso.evil-corp.test · TTL 1h
+      - Token refresh · via sso.test · IP 10.66.4.19
+      - Sign-out · IP 10.66.4.19
+      - Token refresh · via sso.test · IP 10.66.4.12
+      - Sign-in · IP 10.66.4.12 · MX · MFA
+      adv_suspicious:
+      - 2
+      adv_concept: 'Token issuer: the `issuer` inside the token overrides the URL'
+      adv_teach: |
+        The tokens in lines 2, 5 and 6 come from
+        `sso.test` — the official issuer — with the
+        same TTL. The one on line 3 is issued by `login-sso.evil-corp.test` —
+        it bears the name of the SSO but the root domain is
+        different. The identical TTL doesn't save it: the clue is
+        the ISSUER of the token, not its duration.
+
+        New concept: the issuer. Every signed token has written
+        inside who issued it and for whom; the server validating it
+        compares that `issuer` with its own before believing
+        it. A token from another issuer doesn't pass validation
+        even if it has the same TTL and the same shape — the
+        issuer's name is inside the token, not in the URL next to
+        it.
+    - snippet:
+      - Sign-in · IP 10.66.4.12 · MX · MFA
+      - Sign-out · IP 10.66.4.12
+      - Sign-in · IP 10.66.4.77 · BR · MFA · 35 s después del sign-out
+      - Token refresh · IP 10.66.4.12
+      - Sign-in · IP 10.66.4.19 · MX · MFA
+      - MFA satisfied · 4 s después del sign-in
+      suspicious:
+      - 2
+      teach: |
+        From MX to BR in 35 seconds: no flight can explain this
+        — someone else is using the account: the proxy forwarded the
+        password and MFA that the victim typed, and the real portal
+        created a session for the attacker. Unlike
+        reused cookies, here there is a NEW sign-in
+        with full MFA. The clue is not the new IP alone: it is
+        the DISTANCE traveled in minutes.
+      junior:
+        question: What is impossible in this log?
+        options:
+        - The session's token refresh
+        - The sign-out before logging back in
+        - The MFA satisfied in 4 seconds
+        - The same user in two countries in 35 seconds
+        answer: 3
+      adv_snippet:
+      - Sign-in · IP 10.66.4.12 · MX · MFA
+      - Sign-out · IP 10.66.4.12
+      - Sign-in · IP 10.66.4.77 · BR · MFA · 35 s después del sign-out
+      - Token refresh · IP 10.66.4.12
+      - Sign-in · IP 10.66.4.19 · MX · MFA
+      - MFA satisfied · 4 s después del sign-in
+      - Sign-out · IP 10.66.4.19
+      adv_suspicious:
+      - 2
+      adv_concept: 'Geo-IP: the `geo-IP` gives country and city, not an address'
+      adv_teach: |
+        The sign-in from 10.66.4.19 in MX follows those from
+        10.66.4.12: same country, minutes later, with its MFA —
+        normal. The one from 10.66.4.77 says BR 35 s after the
+        MX sign-out: two countries in the time it takes to drink a coffee.
+        The clue is not "a new IP appears": it is the LOCATION and the
+        TIME together — crossing borders in seconds.
+
+        New concept: geo-IP. An IP does not include coordinates:
+        it is resolved against a database that returns country and city,
+        with a margin of error of kilometers. That is why here we do not compare
+        "the exact address of a user" but the country and the
+        time between two sign-ins — and that is enough: 35 s between
+        MX and BR cannot be explained by any geo-IP margin.
+  - id: bruteforce
+    name: Brute force
+    full: Brute Force
+    tagline: Try passwords until one works
+    plain: Try hundreds of passwords until one lets the attacker through.
+    mitre: T1110
+    diagram: diagrams/bruteforce.svg
+    what_it_is: |
+      **Brute force**: the attacker tries passwords one after another
+      against the same account until one works (e.g., 13 attempts against
+      `admin` in 10 seconds). **Password spraying** tries ONE password
+      against many accounts (e.g., `Verano2026` against 200 users)
+      so as not to lock out any; **credential stuffing** tries
+      username/password pairs stolen from another breach.
+    how_it_looks: |
+      A burst of authentication failures for the same user in
+      a few seconds and, at the end of the burst, a success. In
+      auth.log: `Failed password` ×N followed by `Accepted password`.
+      Probing shows up as `Invalid user`: the account does not even exist — the
+      attacker finds out which names the server accepts. And if the
+      same password is tried against different accounts, that is
+      spraying: a burst per user does not show this. In these
+      examples the source IP goes at the beginning of each line and the
+      log is simplified (in a real auth.log the IP comes after
+      `from`); the trailing `· hace 6s` (or `· hace 52 min`) says
+      how long ago each line happened.
+    what_to_search: |
+      Count login failures per user in 60-second windows
+      and throughout the day: the slow attack evades the short
+      window by spreading out the failures. A spike with a success at the end
+      is the signature; `Invalid user` across different accounts in the same
+      period points to spraying.
+    practice:
+    - snippet:
+      - 10.66.4.19  GET /api/perfil  200  1204  · hace 42s
+      - 10.66.4.19  POST /login  302  512  · hace 40s
+      - 10.66.4.77  Failed password for admin port 51022 ssh2  · hace 6s
+      - 10.66.4.77  Failed password for admin port 51023 ssh2  · hace 5s
+      - 10.66.4.77  Failed password for admin port 51024 ssh2  · hace 4s
+      - 10.66.4.77  Accepted password for admin port 51025 ssh2  · hace 3s
+      - 10.66.4.19  GET /api/productos  200  3477  · hace 1s
+      suspicious:
+      - 5
+      teach: |
+        Three consecutive failures from the same user and a success in the
+        same window: it is not a forgotten password, it is a
+        burst that found the correct one.
+      junior:
+        question: What attack does this log show?
+        options:
+        - Pass-the-Hash (using the stolen hash instead of the password)
+        - Brute Force
+        - Credential Stuffing
+        - Password Spraying
+        answer: 1
+      adv_snippet:
+      - 10.66.4.19  GET /api/perfil  200  1204  · hace 45s
+      - 10.66.4.21  GET /api/salud  401  0  · hace 44s
+      - 10.66.4.77  Failed password for admin port 51028 ssh2  · hace 6s
+      - 10.66.4.77  Failed password for admin port 51029 ssh2  · hace 5s
+      - 10.66.4.77  Failed password for admin port 51030 ssh2  · hace 4s
+      - 10.66.4.77  Accepted password for admin port 51031 ssh2  · hace 3s
+      - 10.66.4.23  GET /api/productos  200  3477  · hace 1s
+      adv_suspicious:
+      - 5
+      adv_concept: 'After N failures comes the `lockout`: that is why the attack slows down'
+      adv_teach: |
+        The 401 from `/api/salud` is a healthcheck without credentials:
+        a single attempt, fixed path, no account. The burst is something
+        else — same source, consecutive ports, three `Failed
+        password` for `admin` and an `Accepted` that closes it. The clue
+        is not "there was a 401": it is the SEQUENCE of failures for an
+        account that ends in success.
+
+        New concept: lockout. Many services lock out the
+        account after N consecutive failures: they keep the attacker out
+        but also the user who forgot the password. That is why classic
+        brute force has a short life and why the attacker
+        slows down. Check if the burst stops at a fixed
+        number of attempts: that tells you the threshold exists.
+    - snippet:
+      - 10.66.4.21  GET /api/salud  401  0  · hace 48s
+      - 10.66.4.23  GET /api/salud  401  0  · hace 47s
+      - 10.66.4.77  Failed password for ana port 52001 ssh2  · hace 5s
+      - 10.66.4.77  Failed password for ana port 52002 ssh2  · hace 4s
+      - 10.66.4.77  Accepted password for ana port 52003 ssh2  · hace 3s
+      - 10.66.4.21  GET /img/logo.png  200  8421  · hace 2s
+      - 10.66.4.23  POST /api/ajustes  204  0  · hace 1s
+      suspicious:
+      - 4
+      teach: |
+        The two 401s from `/api/salud` are healthchecks: fixed path,
+        no account, always the same — generated by the monitor. The
+        `ana` chain is indeed an attack: two `Failed password` on
+        increasing ports and one `Accepted` that got in. The clue is
+        not the loose 401: it is an account with consecutive failures that
+        ends in success.
+      junior:
+        question: Which line marks the brute force?
+        options:
+        - The 401s from /api/salud (monitor without token)
+        - The Accepted password for ana after her failures
+        - The 200 from /img/logo.png
+        - The 204 of /api/ajustes
+        answer: 1
+      adv_snippet:
+      - 10.66.4.21  GET /api/salud  401  0  · hace 50s
+      - 10.66.4.23  GET /api/salud  401  0  · hace 49s
+      - 10.66.4.25  GET /api/salud  401  0  · hace 48s
+      - 10.66.4.77  Failed password for ana port 52011 ssh2  · hace 5s
+      - 10.66.4.77  Failed password for ana port 52012 ssh2  · hace 4s
+      - 10.66.4.77  Accepted password for ana port 52013 ssh2  · hace 3s
+      - 10.66.4.21  GET /api/inventario  200  5612  · hace 1s
+      adv_suspicious:
+      - 5
+      adv_concept: '401 vs `403`: one asks for credentials, the other already rejected them'
+      adv_teach: |
+        Three identical 401s on three hosts: it is monitoring — fixed
+        path, no account, same size. The `ana` burst comes
+        from ONE source with increasing ports and ends in
+        `Accepted`. The clue has moved: it is no longer "there are 401s", it is
+        "is the 401 from a healthcheck or from an account with a
+        sequence?".
+
+        New concept: 401 and 403 are not the same. `401`
+        (Unauthorized) says "send me credentials": this is what
+        a healthcheck arriving without a token responds with. `403`
+        (Forbidden) says "I know who you are and I won't let you": login
+        has already occurred and permission is missing. A repeated 401 on a fixed path is
+        monitoring; a 403 is someone logged in asking for something they
+        cannot access.
+    - snippet:
+      - 10.66.4.51  GET /api/salud  401  0  · hace 52 min
+      - 10.66.4.52  Failed password for luis port 53001 ssh2  · hace 44 min
+      - 10.66.4.53  GET /api/salud  401  0  · hace 41 min
+      - 10.66.4.54  Failed password for mara port 53002 ssh2  · hace 39 min
+      - 10.66.4.52  Accepted password for luis port 53003 ssh2  · hace 12 min
+      - 10.66.4.51  GET /img/logo.png  200  8421  · hace 9 min
+      - 10.66.4.53  POST /api/ajustes  204  0  · hace 5 min
+      suspicious:
+      - 4
+      teach: |
+        The 401s from `/api/salud` are still healthchecks. The
+        failures for `luis` and `mara` are slow (minutes between one
+        and the other) and from different sources depending on the account — this is not
+        the burst from the first unit: it is an attack that tries little by little
+        to go unnoticed. The `Accepted password` from
+        `luis` (from the same 10.66.4.52 as its failed attempt)
+        confirms that it got in. The clue: slow is NOT safe — count failures
+        per account in long windows.
+      junior:
+        question: Which line confirms that the slow attempt got in?
+        options:
+        - The Accepted password for luis after his failure
+        - The 401s from /api/salud (healthcheck)
+        - The 200 from /img/logo.png
+        - The 204 of /api/ajustes
+        answer: 0
+      adv_snippet:
+      - 10.66.4.51  GET /api/salud  401  0  · hace 58 min
+      - 10.66.4.52  Failed password for luis port 53011 ssh2  · hace 47 min
+      - 10.66.4.53  GET /api/salud  401  0  · hace 43 min
+      - 10.66.4.54  Failed password for mara port 53012 ssh2  · hace 40 min
+      - 10.66.4.55  GET /api/salud  401  0  · hace 35 min
+      - 10.66.4.52  Accepted password for luis port 53013 ssh2  · hace 12 min
+      - 10.66.4.51  GET /api/inventario  200  5612  · hace 6 min
+      adv_suspicious:
+      - 5
+      adv_concept: '`distribuido` attack: one IP per account evades source-based lockout'
+      adv_teach: |
+        Three 401 healthchecks (fixed path, no account) and real failures
+        for `luis`/`mara` from different sources depending
+        on the account and minutes apart: the attack evades
+        the short window threshold. Only the `Accepted` from
+        `luis` (the same 10.66.4.52 as its failed attempt) proves that the
+        password worked. The clue has been refined: look at minutes, not
+        seconds.
+
+        New concept: distributed attack. If each account is
+        attacked from a different source, the IP lockout never
+        triggers: there is no single host accumulating failures. The
+        signal is no longer "an IP failing a lot" and becomes
+        "failures from different accounts spread out over time" —
+        that is why detection groups by ACCOUNT, not by source.
+    - snippet:
+      - 10.66.4.77  Failed password for ana port 54001 ssh2  · hace 20s
+      - 10.66.4.77  Failed password for luis port 54002 ssh2  · hace 18s
+      - 10.66.4.77  Failed password for mara port 54003 ssh2  · hace 16s
+      - 10.66.4.19  GET /api/perfil  200  1204  · hace 12s
+      - 10.66.4.77  Failed password for tomas port 54004 ssh2  · hace 6s
+      - 10.66.4.77  Accepted password for sofia port 54005 ssh2  · hace 3s
+      - 10.66.4.21  GET /api/salud  200  96  · hace 1s
+      suspicious:
+      - 5
+      teach: |
+        Four DIFFERENT accounts failed one after another from
+        the same source — that is not forgetfulness or testing a
+        single account: it is password spraying, one password for many accounts.
+        The `Accepted password for sofia` seals it: for that account,
+        which had not failed, the password worked. The
+        clue is not "there were failures": it is a block of different
+        accounts falling together.
+      junior:
+        question: What pattern does this log show?
+        options:
+        - 'Brute Force: one account, many passwords'
+        - 'Password Spraying: one password, many accounts'
+        - 'Credential Stuffing: stolen credentials tested in bulk'
+        - 'Pass-the-Hash: using the stolen hash instead of the password'
+        answer: 1
+      adv_snippet:
+      - 10.66.4.77  Failed password for ana port 54011 ssh2  · hace 22s
+      - 10.66.4.77  Failed password for luis port 54012 ssh2  · hace 19s
+      - 10.66.4.77  Accepted password for tomas port 54013 ssh2  · hace 14s
+      - 10.66.4.19  GET /api/perfil  200  1204  · hace 10s
+      - 10.66.4.77  Failed password for mara port 54014 ssh2  · hace 5s
+      - 10.66.4.23  GET /img/logo.png  200  8421  · hace 3s
+      - 10.66.4.21  GET /api/salud  200  96  · hace 1s
+      adv_suspicious:
+      - 2
+      adv_concept: 'Spraying + `reutilización`: one person''s password works on others'
+      adv_teach: |
+        `ana` and `luis` fail on lines 1 and 2, and `tomas`
+        GETS IN on line 3, while `mara` keeps failing
+        from the same source: a single password went through the
+        block of accounts and worked for `tomas`. The clue is not
+        `Accepted` alone — it's that the account that got in coexists
+        with OTHER accounts failing in the same window.
+
+        New concept: password reuse. A password tested
+        against 200 accounts working for one isn't luck: it's the same
+        password that user used elsewhere and that was already
+        leaked. That's why the spray ends in success without prior
+        failures for that account — and the response is to rotate the
+        password on ALL exposed accounts, not just the one that got in.
+    - snippet:
+      - 10.66.4.77  Invalid user oracle port 55001 ssh2  · hace 15s
+      - 10.66.4.77  Invalid user test port 55002 ssh2  · hace 13s
+      - 10.66.4.77  Failed password for carlos port 55003 ssh2  · hace 9s
+      - 10.66.4.19  GET /api/perfil  200  1204  · hace 7s
+      - 10.66.4.77  Accepted password for carlos port 55004 ssh2  · hace 5s
+      - 10.66.4.21  GET /api/salud  200  96  · hace 3s
+      - 10.66.4.23  GET /img/logo.png  200  8421  · hace 1s
+      suspicious:
+      - 2
+      teach: |
+        `Invalid user` says the account does NOT exist on this
+        server (e.g., testing `oracle` on a machine without Oracle):
+        `oracle` and `test` are user enumeration from the same
+        source. Line
+        3 changes the story — `Failed password for
+        carlos` is the attacker's first REAL account, with
+        a password to test. The clue is not the failure alone: it's the
+        SHIFT from a fake account to a real account.
+      junior:
+        question: What marks the start of the actual attack?
+        options:
+        - The Invalid user for oracle (non-existent account)
+        - The Invalid user for test (non-existent account)
+        - The Failed password for carlos (real account)
+        - The 200 from /api/perfil
+        answer: 2
+      adv_snippet:
+      - 10.66.4.77  Invalid user admin port 55011 ssh2  · hace 18s
+      - 10.66.4.77  Invalid user postgres port 55012 ssh2  · hace 16s
+      - 10.66.4.51  GET /api/salud  401  0  · hace 14s
+      - 10.66.4.77  Invalid user oracle port 55013 ssh2  · hace 11s
+      - 10.66.4.77  Failed password for carlos port 55014 ssh2  · hace 7s
+      - 10.66.4.19  GET /api/perfil  200  1204  · hace 4s
+      - 10.66.4.21  GET /img/logo.png  200  8421  · hace 1s
+      adv_suspicious:
+      - 4
+      adv_concept: 'Default accounts: `postgres` and `admin` give away the installed software'
+      adv_teach: |
+        The three `Invalid user` (admin, postgres, oracle)
+        probe accounts that don't exist: enumeration from the same
+        source. The 401 from `/api/salud` is the healthcheck without
+        an account. Line 5 is the first one to authenticate a
+        REAL account — `carlos` exists and its password is being
+        tested. The clue is the shift from enumeration to attack:
+        `Invalid user` authenticates nothing, `Failed password` does.
+
+        New concept: default accounts. `admin`, `postgres`,
+        and `oracle` are not invented names: they are the accounts left
+        by installers. The attacker trying them already tells you
+        what software is running on the machine — enumeration doesn't
+        just look for an open account, it also discovers the stack.
+        Change those passwords upon installation.
+  - id: c2
+    name: C2
+    full: Command and Control
+    tagline: The malware checks in with its owner at regular intervals
+    plain: The installed malware checks in with its owner periodically, like a clock.
+    mitre: T1071.001
+    diagram: diagrams/c2.svg
+    what_it_is: |
+      **C2** (command and control) is the
+      attacker's server that the installed malware queries
+      to receive orders. That repeated query is **beaconing**,
+      with a nearly regular period, sometimes hidden in DNS (the
+      "phonebook" that translates names like `app.test` to IP addresses).
+      The company sees it as normal traffic.
+    how_it_looks: |
+      Same destination with an almost constant interval — human
+      traffic is never this even. **Jitter** is how much that
+      interval varies on purpose: a beacon every 60s with 20% jitter
+      connects every 48 to 72s (never exact, always within that
+      band). 0% is a clock, the easy case; real beacons
+      usually have between 10% and 40% to blend in. A human
+      browses in bursts (1s, then 8 min): their variation is
+      enormous (80% jitter or more) and doesn't stick to any band.
+      What gives it away is not that the interval is exact, but that it
+      moves within a narrow band and doesn't stop for
+      hours. In these lines, `hace Xs` is the seconds since the
+      previous connection to the same destination and `jitter` is the
+      variation measured across the entire series. If the
+      destination CHANGES on each cycle with the same period —
+      randomly generated names — it's a **DGA** (domain generation
+      algorithm, e.g., `x7k2q.test`, `p9m4z.test`): the malware rotates
+      domains to evade blocking. If it goes via DNS: long,
+      weird queries to an uncommon domain (DNS tunneling: data
+      hidden in the queried name, e.g., `4f3a9b.evil.test`
+      instead of `www.app.test`).
+      One section of these cards is the units on
+      **persistence** (the attacker stays on the machine): the
+      **Run key** is a Windows registry entry that
+      launches a program at each login
+      (`reg add …\Run`), and `net user … /add` creates a backup account
+      to get back in.
+    what_to_search: |
+      Measure the time between requests to the same destination.
+      Intervals in a narrow band for hours = beacon, with
+      or without jitter; if the destination changes on each
+      cycle, review domains with unusually long queries.
+      On the host, check the process tree: a service,
+      the browser manager, or the browser itself should not
+      launch interpreters or LOLbins like rundll32 with javascript
+      or mshta.
+    practice:
+    - snippet:
+      - GET /api/perfil → 10.66.4.19  200  · hace 1.1s
+      - GET /style.css → 10.66.4.19  200  · hace 4.2s
+      - POST /update → 10.66.4.42  200  · hace 60.0s · jitter 0%
+      - GET /favicon.ico → 10.66.4.19  200  · hace 9.7s
+      - GET /api/productos → 10.66.4.19  200  · hace 2.8s
+      - GET /logo.png → 10.66.4.19  200  · hace 0.6s
+      suspicious:
+      - 2
+      teach: 'A distinct destination with an exact period of 60 seconds and 0% jitter (the easy case):
+        human traffic is irregular; a beacon, even with jitter, stays within a narrow band.'
+      junior:
+        question: What attack does this log show?
+        options:
+        - Lateral Movement
+        - Privilege Escalation
+        - Data Exfiltration
+        - Command and Control
+        answer: 3
+      adv_snippet:
+      - GET /api/perfil → 10.66.4.19  200  · hace 1.1s
+      - GET /style.css → 10.66.4.19  200  · hace 4.2s
+      - POST /update → 10.66.4.42  200  · hace 60.0s · jitter 0%
+      - GET /favicon.ico → 10.66.4.19  200  · hace 9.7s
+      - GET /telemetria → 10.66.4.42  200  · hace 17.3s · jitter 88%
+      - GET /api/productos → 10.66.4.19  200  · hace 2.8s
+      - GET /logo.png → 10.66.4.19  200  · hace 0.6s
+      adv_suspicious:
+      - 2
+      adv_concept: 'Not every periodic signal is a beacon: `keepalive` is also regular'
+      adv_teach: |
+        `GET /telemetria → 10.66.4.42` competes for the SAME
+        destination as the suspect, but its interval is irregular
+        (17.3s, 88% jitter: the intervals jump around): that's how
+        a real app behaves, not a clock.
+        `POST /update` goes to the same host with exactly 60.0s and
+        0% jitter — a clock. The clue is not the destination: it's the
+        regularity of the interval.
+
+        New concept: keepalive. Even a legitimate app talks
+        every so often — a healthcheck, a token refresh — and
+        sometimes with a fixed period: periodicity alone does not condemn
+        anyone. What separates a beacon is the COMBINATION: a
+        route nobody requests manually, an unknown host, and a
+        band that doesn't stop for hours.
+    - snippet:
+      - GET /telemetria → 10.66.4.42  200  · hace 14.8s · jitter 85%
+      - GET /api/salud → 10.66.4.19  200  · hace 3.3s
+      - POST /checkin → 10.66.4.42  200  · hace 45.0s · jitter 0%
+      - GET /style.css → 10.66.4.19  200  · hace 5.1s
+      - GET /telemetria → 10.66.4.42  200  · hace 19.2s · jitter 92%
+      - GET /img/logo.png → 10.66.4.19  200  · hace 0.9s
+      - POST /api/ajustes → 10.66.4.19  204  · hace 2.2s
+      suspicious:
+      - 2
+      teach: |
+        Two `GET /telemetria` to the same destination 10.66.4.42 with
+        very high jitter (85% and 92%): jumping intervals,
+        irregular traffic. `POST /checkin` goes to the SAME destination but with
+        exactly 45.0s and 0% jitter — a clock, not a person. The clue is
+        not the host or the method: it's the SHAPE of the interval.
+      junior:
+        question: What distinguishes the beacon?
+        options:
+        - That it goes to the 10.66.4.42 destination
+        - The exact 45.0s interval with 0% jitter
+        - The response status code 200
+        - That it is a POST request
+        answer: 1
+      adv_snippet:
+      - GET /telemetria → 10.66.4.42  200  · hace 14.8s · jitter 85%
+      - GET /api/salud → 10.66.4.19  200  · hace 3.3s
+      - POST /checkin → 10.66.4.42  200  · hace 52.4s · jitter 27%
+      - GET /ping → 10.66.4.42  200  · hace 11.6s · jitter 91%
+      - GET /style.css → 10.66.4.19  200  · hace 5.1s
+      - GET /telemetria → 10.66.4.42  200  · hace 21.7s · jitter 88%
+      - GET /img/logo.png → 10.66.4.19  200  · hace 0.9s
+      adv_suspicious:
+      - 2
+      adv_concept: 'Jitter as a `banda`: 27% moves the clock between 33s and 57s'
+      adv_teach: |
+        Three lines to destination 10.66.4.42 with very high jitter
+        (85%, 91%, 88%): their intervals jump around, they are not clock-like.
+        `POST /checkin` shows 52.4s with 27% jitter: not a perfect
+        clock, but with a 45s baseline that jitter moves it
+        between ~33s and ~57s and it never leaves that band — a beacon
+        that disguises itself. The destination lost value as a clue —
+        four lines share it — and what gives it away is that
+        its interval doesn't escape a narrow band.
+
+        New concept: jitter is read as a percentage of the
+        period. With a 45s baseline, a 27% jitter moves each
+        connection between 33s and 57s: the series changes value but
+        not band. With 85% it jumps between 7s and 82s — that no longer
+        looks like a clock. What matters is not the interval
+        itself, but how much it can move before breaking the band.
+    - snippet:
+      - GET /api/perfil → 10.66.4.19  200  · hace 1.1s
+      - GET /style.css → 10.66.4.66  200  · hace 60.0s · jitter 0%
+      - GET /style.css → 10.66.4.19  200  · hace 4.2s
+      - GET /img/logo.png → 10.66.4.19  200  · hace 0.6s
+      - GET /favicon.ico → 10.66.4.19  200  · hace 9.7s
+      - GET /style.css → 10.66.4.19  200  · hace 12.4s
+      - GET /api/productos → 10.66.4.19  200  · hace 2.8s
+      suspicious:
+      - 1
+      teach: |
+        `/style.css` is a common path: two legitimate GETs to
+        10.66.4.19 with irregular timings (4.2s and 12.4s). The
+        one going to 10.66.4.66 — a host that only appears for that
+        — with exact 60.0s and 0% jitter is the C2 using the same
+        file name. The clue is not the path: it's the
+        combination of a new destination + exact interval.
+      junior:
+        question: What gives away the C2?
+        options:
+        - That it uses the /style.css path
+        - The exact 60s interval toward a new host
+        - The response status code 200
+        - The size of the logo
+        answer: 1
+      adv_snippet:
+      - GET /api/perfil → 10.66.4.19  200  · hace 1.1s
+      - GET /style.css → 10.66.4.66  200  · hace 60.0s · jitter 0%
+      - GET /style.css → 10.66.4.19  200  · hace 4.2s
+      - GET /img/logo.png → 10.66.4.66  200  · hace 18.5s · jitter 83%
+      - GET /favicon.ico → 10.66.4.19  200  · hace 9.7s
+      - GET /style.css → 10.66.4.19  200  · hace 12.4s
+      - GET /api/productos → 10.66.4.19  200  · hace 2.8s
+      adv_suspicious:
+      - 1
+      adv_concept: Through `mimetismo`, the C2 requests the file the site already serves
+      adv_teach: |
+        `10.66.4.66` appears TWICE: `img/logo.png` with
+        83% jitter (irregular, it serves its static content and varies) and
+        `style.css` with exact 60.0s and 0% jitter. The new host
+        by itself is not an attack — what stands out is the clock.
+        The clue got sharper: even the same path only gives it away when
+        its interval doesn't move.
+
+        New concept: mimicry. The C2 doesn't invent a new
+        route: it requests `/style.css` because the proxy,
+        CDN, and allowlist already let that one through — nobody
+        blocks it. The disguise falls apart only when the timing
+        contradicts the path: two identical requests, one at 4.2s and
+        another at exactly 60.0s. The file name says nothing;
+        the clock does.
+    - snippet:
+      - DNS lookup → 10.66.4.53  · www.app.test  · 28B
+      - GET /style.css → 10.66.4.19  200  · hace 4.2s
+      - DNS lookup → 10.66.4.53  · 7f3a9c2e1b58d4f6a0c3e9b72d5f1a84.evil-corp.test  · 58B
+      - DNS lookup → 10.66.4.53  · api.app.test  · 30B
+      - GET /logo.png → 10.66.4.19  200  · hace 0.6s
+      - DNS lookup → 10.66.4.53  · mail.app.test  · 26B
+      - GET /api/perfil → 10.66.4.19  200  · hace 1.1s
+      suspicious:
+      - 2
+      teach: |
+        The normal subdomains of `app.test` name services
+        (`www`, `api`, `mail`) and are 26-30 bytes long. The one on
+        line 3 is a 32-character meaningless hex string
+        pointing to `evil-corp.test`: the malware
+        hides data inside the DNS query name.
+        The clue is not the DNS destination — it's the NAME queried:
+        long and one that nobody would type.
+      junior:
+        question: What gives away the DNS tunnel?
+        options:
+        - The long, meaningless subdomain toward evil-corp.test
+        - The lookup for www.app.test (28B)
+        - The 200 response for /style.css
+        - The size of logo.png
+        answer: 0
+      adv_snippet:
+      - DNS lookup → 10.66.4.53  · www.app.test  · 28B
+      - DNS lookup → 10.66.4.53  · api.app.test  · 30B
+      - DNS lookup → 10.66.4.53  · 7f3a9c2e1b58d4f6a0c3e9b72d5f1a84.evil-corp.test  · 58B
+      - DNS lookup → 10.66.4.53  · mail.app.test  · 26B
+      - GET /style.css → 10.66.4.19  200  · hace 4.2s
+      - DNS lookup → 10.66.4.53  · vpn.app.test  · 24B
+      - GET /api/perfil → 10.66.4.19  200  · hace 1.1s
+      adv_suspicious:
+      - 2
+      adv_concept: 'DNS tunnel: high `entropía` in the name = data travels in the query'
+      adv_teach: |
+        Five lines are DNS queries to services with clear names
+        (`www`, `api`, `mail`, `vpn`) of 24-30 bytes and one
+        normal web request. Line 3 queries
+        `7f3a9c2e1b58d4f6a0c3e9b72d5f1a84.evil-corp.test`: 58
+        bytes of meaningless hex. The clue is not "there is DNS"
+        (there always is): it's a name nobody would type.
+
+        New concept: entropy. Look at how many distinct
+        characters the name uses and how evenly distributed they are:
+        `www.app.test` has words and vowels; the one on line 3
+        is a string of hex where each character appears at random.
+        That high score — combined with a 58B response versus
+        those of 26-30B — is the signature of the tunnel: data travels
+        inside the queried name.
+    - snippet:
+      - GET /api/perfil → 10.66.4.19  200  · hace 1.1s
+      - GET /style.css → 10.66.4.19  200  · hace 4.2s
+      - GET /update → k7q2mxe9.test  200  · hace 60.0s · jitter 0%
+      - GET /update → p4v8zt1r.test  200  · hace 60.0s · jitter 0%
+      - GET /logo.png → 10.66.4.19  200  · hace 0.6s
+      - GET /update → w2n6ybk3.test  200  · hace 60.0s · jitter 0%
+      - GET /api/productos → 10.66.4.19  200  · hace 2.8s
+      suspicious:
+      - 3
+      teach: |
+        `k7q2mxe9.test` could just be a weird host; the next
+        line brings `p4v8zt1r.test` — another randomly generated name
+        — with the SAME 60.0s period. The host CHANGES and
+        the interval DOES NOT: upon the second domain, the DGA is confirmed,
+        the name generator that malware uses to avoid
+        depending on a fixed domain.
+      junior:
+        question: What confirms the DGA?
+        options:
+        - Two different random domains with the same period
+        - The 200 response for /style.css
+        - The size of /logo.png
+        - The 0% jitter of a single line
+        answer: 0
+      adv_snippet:
+      - GET /api/perfil → 10.66.4.19  200  · hace 1.1s
+      - GET /style.css → 10.66.4.19  200  · hace 4.2s
+      - GET /update → r8m3kq0x.test  200  · hace 60.0s · jitter 0%
+      - GET /update → t5d9wz2n.test  200  · hace 60.0s · jitter 0%
+      - GET /update → h6j1vcl4.test  200  · hace 60.0s · jitter 0%
+      - GET /logo.png → 10.66.4.19  200  · hace 0.6s
+      - GET /api/productos → 10.66.4.19  200  · hace 2.8s
+      adv_suspicious:
+      - 2
+      adv_concept: 'DGA: what''s useful to count are the `NXDOMAIN`, not the weird domains'
+      adv_teach: |
+        Three lines carry `/update` with exact 60.0s and
+        0% jitter toward `r8m3kq0x`, `t5d9wz2n` and `h6j1vcl4`: the same
+        request to three meaningless domains — the
+        new host by itself doesn't give it away (as in the third unit), but the fact that they ARE BORN AND
+        DIE with the same clock does. The clue is the pattern:
+        the name changes every 60 seconds and the interval, never.
+
+        New concept: NXDOMAIN. When the generated domain
+        has not been registered yet or is blocked, the resolver
+        replies with NXDOMAIN — "that name does not exist". A spike in
+        NXDOMAINs from the same machine is the cheapest signal of
+        a DGA: no need to capture anything, just count the names
+        that failed to resolve. The ones that did resolve point to
+        the sinkhole: a server of yours that handles them to see what
+        the malware requests.
+    - snippet:
+      - Sysmon 1 · explorer.exe → rundll32.exe · pid=4820 · javascript:RunHTMLApplication
+      - Sysmon 1 · chrome.exe → chrome.exe · pid=2280 · renderer
+      - Sysmon 1 · services.exe → svchost.exe · pid=701 · netsvcs
+      - Sysmon 1 · svchost.exe → svchost.exe · pid=1190 · netsvcs
+      - Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1888 · control.xlsx
+      - Sysmon 1 · powershell.exe → powershell.exe · pid=5001 · Get-Process
+      suspicious:
+      - 0
+      teach: |
+        Line 1: rundll32.exe executes code via `javascript:` —
+        a LOLbin. explorer.exe (the file manager)
+        never launches rundll32 with javascript. Lines 3 and 5 are system startups;
+        the clue is the suspicious child under an innocent parent.
+      context: 'Situation: something weird is executing on the machine without the user requesting it.'
+      junior:
+        question: Which of these lines shows the child executing?
+        options:
+        - Line 1
+        - Line 3
+        - Line 5
+        - None
+        answer: 0
+      adv_snippet:
+      - Sysmon 1 · explorer.exe → explorer.exe · pid=1420
+      - Sysmon 1 · chrome.exe → chrome.exe · pid=2310 · renderer
+      - Sysmon 1 · svchost.exe → cmd.exe · pid=6602 · /c net user soporte /add
+      - Sysmon 1 · services.exe → svchost.exe · pid=710 · netsvcs
+      - Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=3910 · recycle
+      - Sysmon 1 · powershell.exe → powershell.exe · pid=5100 · Get-NetTCPConnection
+      adv_suspicious:
+      - 1
+      adv_concept: 'Backdoor account: `net user` leaves another way back in'
+      adv_teach: |
+        svchost.exe —a Windows service— launches
+        `cmd.exe /c net user … /add`: it creates a local account from
+        a service. No legitimate service creates users like that;
+        the clue is the PARENT (a service) launching an interpreter
+        with an administrative command.
+
+        New concept: the backdoor account. `net user … /add`
+        leaves a new user with a password that the attacker
+        already knows: even if you clean the malware, that password still
+        opens the machine. That's why, besides the weird process,
+        look at the created users and the groups the new user was added to —
+        persistence is not always a file that runs at startup.
+    - snippet:
+      - Sysmon 1 · winlogon.exe → cmd.exe · pid=6710 · reg add …\Run /v sysupd
+      - Sysmon 1 · chrome.exe → chrome.exe · pid=2322 · renderer
+      - Sysmon 1 · services.exe → svchost.exe · pid=715 · netsvcs
+      - Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1912 · inventario.xlsx
+      - Sysmon 1 · services.exe → SearchIndexer.exe · pid=818
+      - Sysmon 1 · svchost.exe → svchost.exe · pid=1201 · netsvcs
+      suspicious:
+      - 0
+      teach: |
+        Line 1: winlogon.exe launches `cmd.exe /c reg add …\Run`
+        — it writes an autostart value (a registry entry
+        that starts a program at every login), meaning
+        **persistence**: the child saves itself for the next
+        session. winlogon only manages login; it never
+        adds Run keys.
+      context: 'Situation: the user just logged into the machine.'
+      adv_context: 'Situation: the user is browsing a website.'
+      junior:
+        question: Which of these lines shows the child saving itself for the next session?
+        options:
+        - Line 1
+        - Line 4
+        - Line 6
+        - None
+        answer: 0
+      adv_snippet:
+      - Sysmon 1 · explorer.exe → OUTLOOK.EXE · pid=3955 · recycle
+      - Sysmon 1 · chrome.exe → powershell.exe · pid=6811 · -w hidden -nop -c IEX…
+      - Sysmon 1 · explorer.exe → explorer.exe · pid=1433
+      - Sysmon 1 · services.exe → svchost.exe · pid=718 · netsvcs
+      - Sysmon 1 · explorer.exe → EXCEL.EXE · pid=1930 · presupuesto.xlsx
+      - Sysmon 1 · explorer.exe → WINWORD.EXE · pid=2110 · informe.docx
+      adv_suspicious:
+      - 1
+      adv_concept: '`IEX`: the payload downloads as TEXT and executes on the fly'
+      adv_teach: |
+        chrome.exe launches powershell.exe: drive-by — the browser executed code downloaded from the web. Chrome should never launch powershell; its legitimate children are other renderers. The clue is the parent (browser) and the child (script interpreter).
+
+        New concept: `IEX` (Invoke-Expression) takes whatever arrives as text and executes it as code. The `-c IEX…` of the child says powershell is not running a saved script: it downloads the payload on the spot and passes it through the interpreter. Combined with `-nop` (no startup profile) and `-w hidden` (hidden window), it's the signature of something that didn't want to stay on disk.
+  - id: exfil
+    name: Data exfiltration
+    full: Exfiltration
+    tagline: Get the data out of the perimeter
+    plain: After stealing, the data is sent outward in large volumes.
+    mitre: T1567
+    diagram: diagrams/exfil.svg
+    what_it_is: |
+      After stealing, the data leaves the **perimeter** (the edge of the company network: what crosses it leaves your control): packaged, renamed to disguise it, and uploaded to a service the attacker controls.
+    how_it_looks: |
+      Huge outbound volumes to a new destination, almost always off-hours. A `.jpg` of 480 MB or a PUT with a Content-Length of hundreds of megabytes. The same data also leaves in chunks: files of the same size that you have to add up, and the same size repeated many times a day disguised as normal traffic. In the practice lines, `sal` is traffic leaving your network, `ent` incoming, and `443` the HTTPS port.
+    what_to_search: |
+      Top outbound bytes by destination and hour. A destination with no history with gigabytes = investigate, and read each host from right to left down to its root domain: in `sync.test.mirror-host.test`, `sync.test` is in the middle and the registered root domain is `mirror-host.test` (watch out for `.com.ar`: there the registered one has two parts).
+      If the volume arrives in small chunks, add up the whole day before ruling it out: 14 MB × 48 transfers = 672 MB; no single one draws attention, all of them together do.
+    practice:
+    - snippet:
+      - sal 443 → app.test  12MB  · 14:22  · visto 34 veces en 30 días
+      - sal 443 → app.test  8MB  · 14:25  · visto 34 veces en 30 días
+      - sal 443 → 10.66.9.31  480MB  · 03:14  · visto 0 veces en 30 días
+      - ent 443 ← app.test  3MB  · 14:26  · visto 34 veces en 30 días
+      - sal 443 → app.test  11MB  · 14:31  · visto 34 veces en 30 días
+      - sal 80 → app.test  2MB  · 14:33  · visto 34 veces en 30 días
+      suspicious:
+      - 2
+      teach: |
+        480 MB to a destination with no history at 03:14: huge volume, weird hour, and new host — the trinity of exfiltration.
+      junior:
+        question: What attack does this log show?
+        options:
+        - Exfiltration (getting the data out of the perimeter)
+        - Discovery (reconnoitering the environment)
+        - Collection (gathering data)
+        - Defense Evasion (hiding activity)
+        answer: 0
+      adv_snippet:
+      - sal 443 → app.test  12MB  · 14:22  · visto 34 veces en 30 días
+      - sal 443 → backup.test  210MB  · 02:00  · visto 41 veces en 30 días
+      - sal 443 → 10.66.9.31  480MB  · 03:14  · visto 0 veces en 30 días
+      - ent 443 ← app.test  3MB  · 14:26  · visto 34 veces en 30 días
+      - sal 443 → sync.test  96MB  · 14:25  · visto 60 veces en 30 días
+      - sal 443 → app.test  11MB  · 14:31  · visto 34 veces en 30 días
+      - sal 80 → app.test  2MB  · 14:33  · visto 34 veces en 30 días
+      adv_suspicious:
+      - 2
+      adv_concept: '`backup` window: the backup runs at 02:00, not at 03:14'
+      adv_teach: |
+        The 210MB backup and the 96MB sync go to expected destinations (`backup.test`, `sync.test`) on schedule: large volume alone is not an attack. The 480MB one goes to a host WITH NO history at 03:14. The clue is not the size: it's size + new destination + weird hour, all three together.
+
+        New concept: the backup window. Backups run at a fixed, known schedule — 02:00, when nobody is working — toward destinations the company declared. That window is your baseline: 210MB at 02:00 passes without issue, 480MB at 03:14 to a new host does not. The weird hour is not suspicious for happening in the small hours: it is for falling OUTSIDE the window where each type of traffic lives.
+    - snippet:
+      - sal 443 → backup.test  350MB  · 02:00  · visto 41 veces en 30 días
+      - sal 443 → sync.test  88MB  · 09:15  · visto 60 veces en 30 días
+      - sal 443 → 10.66.9.44  480MB  · 03:22  · visto 0 veces en 30 días
+      - ent 443 ← app.test  3MB  · 09:16  · visto 34 veces en 30 días
+      - sal 443 → backup.test  190MB  · 02:03  · visto 41 veces en 30 días
+      - sal 443 → app.test  9MB  · 11:40  · visto 34 veces en 30 días
+      - sal 80 → app.test  2MB  · 11:42  · visto 34 veces en 30 días
+      suspicious:
+      - 2
+      teach: |
+        The 350MB and 190MB go to `backup.test` with a backup schedule and the 88MB to `sync.test` during work hours: large, but expected. The 480MB one goes to 10.66.9.44 — a destination that does not appear in the history — at 03:22.
+        The clue is not the size: it's THE DESTINATION.
+      junior:
+        question: What turns the large volume into an attack?
+        options:
+        - That backup.test receives 350MB in the early hours
+        - The destination with no history with 480MB off-hours
+        - That sync.test synchronizes 88MB
+        - The 3MB coming in from app.test
+        answer: 1
+      adv_snippet:
+      - sal 443 → backup.test  350MB  · 02:00  · visto 41 veces en 30 días
+      - sal 443 → sync.test  88MB  · 09:15  · visto 60 veces en 30 días
+      - sal 443 → 10.66.9.44  480MB  · 03:22  · visto 0 veces en 30 días
+      - sal 443 → backup.test  190MB  · 02:03  · visto 41 veces en 30 días
+      - ent 443 ← app.test  3MB  · 09:16  · visto 34 veces en 30 días
+      - sal 443 → app.test  9MB  · 11:40  · visto 34 veces en 30 días
+      - sal 443 → sync.test  64MB  · 17:05  · visto 60 veces en 30 días
+      adv_suspicious:
+      - 2
+      adv_concept: 'Reverse PTR: a raw IP has no `nombre` behind it to save it'
+      adv_teach: |
+        There are four large lines: two backups to `backup.test` (02:00 and 02:03) and two syncs to `sync.test` — destinations with history and their own schedule. The one to 10.66.9.44 is the only one with no history and off-hours. The clue moved: size is a tie; what decides is WHERE it goes.
+
+        New concept: reverse PTR. An IP resolves backwards: the question "what name does this address use?" is answered by its PTR record in DNS. Destinations with history come with a name (`backup.test`, `sync.test`); a raw IP that doesn't answer that question has no history behind it — and if it also hits at 03:22, no name can save it.
+    - snippet:
+      - sal 443 → app.test  12MB  · 14:22
+      - sal 443 → backup.test  210MB  · 02:00
+      - sal 443 → sync.test.mirror-host.test  14MB  · 03:31  · 48 chunks
+      - ent 443 ← app.test  3MB  · 14:26
+      - sal 443 → sync.test  64MB  · 17:05
+      - sal 443 → app.test  9MB  · 11:40
+      - sal 80 → app.test  2MB  · 14:33
+      suspicious:
+      - 2
+      teach: |
+        The large ones go to expected domains (`backup.test`, `sync.test`). The suspicious one weighs only 14MB — which looks normal — but they are 48 chunks totaling ~672MB at 03:31, and the host is `sync.test` IN THE MIDDLE of another domain: the root is `mirror-host.test`.
+        The clue is not the size or the name: it's the ROOT domain + the sum of the chunks.
+      junior:
+        question: What gives away the chunk line?
+        options:
+        - That each chunk weighs only 14MB
+        - 'The host: the root domain is mirror-host.test'
+        - The 210MB backup from backup.test
+        - The 3MB coming in from app.test
+        answer: 1
+      adv_snippet:
+      - sal 443 → app.test  12MB  · 14:22
+      - sal 443 → backup.test  210MB  · 02:00
+      - sal 443 → sync.test.mirror-host.test  14MB  · 03:31  · 48 chunks
+      - ent 443 ← app.test  3MB  · 14:26
+      - sal 443 → sync.test  64MB  · 17:05
+      - sal 443 → backup.test  175MB  · 02:04
+      - sal 443 → app.test  9MB  · 11:40
+      adv_suspicious:
+      - 2
+      adv_concept: 'Chunking: the attacker splits the data to avoid crossing the `umbral`'
+      adv_teach: |
+        Two backups and a sync to their domains — large and expected. The 14MB one looks like the smallest of all, but it is 48 chunks (~672MB in total) at 03:31 and its host has `sync.test` in the middle: keep reading to the root (`mirror-host.test`). The clue got sharper: read the entire domain and ADD UP the chunks before ruling it out.
+
+        New concept: the alert threshold. Network teams send alerts when a transfer exceeds a certain size — that's why the attacker chunks: with 48 uploads of 14MB, none crosses the threshold, but the day adds up to 672MB. The signal stops being "a giant transfer" and becomes "the sum of a destination in the daily window".
+    - snippet:
+      - sal 25 → mail.app.test  2KB  · 09:12  · newsletter
+      - sal 443 → app.test  9MB  · 14:31
+      - 'sal 25 → mail.app.test  22MB  · 23:47  · adjunto: base-2026.zip'
+      - ent 443 ← app.test  3MB  · 14:26
+      - sal 443 → backup.test  210MB  · 02:00
+      - sal 80 → app.test  2MB  · 14:33
+      suspicious:
+      - 2
+      teach: |
+        Outbound traffic on port 25 is just a few KB and leaves during sending hours — newsletters and system alerts. Line 3 uses the SAME channel with 22MB and a `.zip` at 23:47: a mailing list doesn't attach a database. The clue is not the channel (company email usually goes out through its relay, port 25 or 587): it's the VOLUME and the attachment inside it, off-hours.
+      junior:
+        question: What gives away this outbound transfer?
+        options:
+        - The 22MB email with a .zip at 23:47
+        - The 2KB newsletter at 09:12
+        - The nightly backup from backup.test
+        - The 9MB toward app.test
+        answer: 0
+      adv_snippet:
+      - sal 25 → mail.app.test  2KB  · 09:12  · newsletter
+      - sal 25 → mail.app.test  4KB  · 12:30  · alerta de sistema
+      - sal 443 → backup.test  210MB  · 02:00
+      - 'sal 25 → mail.app.test  22MB  · 23:47  · adjunto: base-2026.zip'
+      - ent 443 ← app.test  3MB  · 14:26
+      - sal 443 → sync.test  88MB  · 09:15
+      - sal 80 → app.test  2MB  · 14:33
+      adv_suspicious:
+      - 3
+      adv_concept: 'Attachment limit: a `límite` of 10 MB didn''t stop the 22 MB'
+      adv_teach: |
+        The two benign emails (2KB and 4KB) are the natural
+        channel for alerts: small and during business hours. The 210MB backup
+        is larger, but goes over 443 to its expected destination
+        at its scheduled time. Line 4 combines all three: 22MB
+        + `.zip` + 23:47 through the SAME channel as the alerts.
+        The clue isn't "over port 25" nor "it's large" (the backup
+        is bigger): it's large INSIDE the email and off-hours.
+
+        New concept: the attachment limit. Email gateways
+        cut off large attachments — 10 or 25 MB depending on
+        the policy — and yet the 22MB one went out at 23:47.
+        This tells you two things: that policy doesn't cover
+        this channel and that someone sent an entire database in
+        one go. Look at who sent it and to whom, not just how
+        much it weighs.
+    - snippet:
+      - sal 443 → backup.test  210MB  · 02:00
+      - sal 443 → sync.test  2MB  · 09:05
+      - sal 443 → sync.test  2MB  · 09:52
+      - sal 443 → sync.test  2MB  · 10:41
+      - sal 443 → sync.test  2MB  · 11:29
+      - sal 443 → sync.test  2MB  · 12:17
+      - sal 443 → sync.test  2MB  · 13:06
+      - sal 443 → app.test  12MB  · 14:22
+      - ent 443 ← app.test  3MB  · 14:26
+      - sal 443 → sync.test  2MB  · 14:43
+      - sal 443 → sync.test  2MB  · 15:31
+      - sal 443 → sync.test  2MB  · 16:20
+      - sal 443 → sync.test  2MB  · 17:08
+      - sal 443 → sync.test  2MB  · 18:01
+      - sal 443 → sync.test  2MB  · 18:50
+      suspicious:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 9
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      teach: |
+        The backup is large and goes on time; app.test is
+        normal traffic. Count the 2MB syncs: there are TWELVE on
+        the same day, all identical, to the same destination —
+        nobody syncs twelve times with the same content.
+        The clue is not the size of the line: it's HOW MANY TIMES
+        the same upload repeats.
+      junior:
+        question: What turns these 2MB into exfiltration?
+        options:
+        - That today it already uploaded the same 2MB 12 times
+        - That today it already uploaded the same 2MB 3 times
+        - That it goes over port 443
+        - That sync.test is an expected destination
+        answer: 0
+      adv_snippet:
+      - sal 443 → backup.test  210MB  · 02:00
+      - sal 443 → sync.test  88MB  · 09:15
+      - sal 443 → sync.test  2MB  · 09:50
+      - sal 443 → sync.test  2MB  · 10:44
+      - sal 443 → sync.test  2MB  · 11:38
+      - sal 443 → sync.test  2MB  · 12:32
+      - sal 443 → sync.test  2MB  · 13:26
+      - sal 443 → sync.test  2MB  · 14:20
+      - sal 80 → app.test  2MB  · 14:33
+      - sal 443 → sync.test  2MB  · 15:14
+      - sal 443 → sync.test  2MB  · 16:08
+      - ent 443 ← app.test  3MB  · 16:40
+      - sal 443 → sync.test  2MB  · 17:02
+      - sal 443 → sync.test  2MB  · 17:56
+      - sal 443 → sync.test  2MB  · 18:07
+      - sal 443 → sync.test  2MB  · 18:50
+      adv_suspicious:
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 9
+      - 10
+      - 12
+      - 13
+      - 14
+      - 15
+      adv_concept: 'Low & slow: each upload goes through — what nothing explains is the `cuenta`'
+      adv_teach: |
+        The real sync uploads 88MB once in the morning and the
+        backup 210MB at its scheduled time: different sizes,
+        each one once. The 2MB from app.test is normal traffic —
+        once. Count the 2MB syncs: TWELVE, all identical, on
+        the same day. The clue is not the size: it's the REPETITION
+        without variation toward the same destination.
+
+        New concept: low & slow. Lowering the size of each
+        upload until none of them looks weird is the same chunking
+        tactic, here applied over time: 2MB every 48 minutes doesn't
+        cross any threshold and doesn't trigger any alerts. What the
+        attacker cannot disguise is the count: twelve times the
+        same sync on the same day cannot be explained by any
+        app schedule.
+  - id: mfa-fatigue
+    name: MFA fatigue
+    full: MFA fatigue
+    tagline: Tire them out with pushes until they approve one
+    plain: With the password in hand, the attacker sends endless MFA prompts until the victim approves
+      one out of fatigue.
+    mitre: T1621
+    diagram: diagrams/mfa-fatigue.svg
+    what_it_is: |
+      With the password already in hand, the attacker triggers
+      MFA challenges without stopping: each one is a **push**, the
+      "Approve sign-in?" notification on the phone. The victim rejects nine, and on the tenth — tired — approves it. The second factor is bypassed.
+    how_it_looks: |
+      Burst of denied MFA challenges in minutes, followed by an
+      approval and a sign-in from the attacker's IP (`(×3)` in
+      a line = three rejections in that minute). After the
+      approval, check if a new MFA method is registered: the
+      attacker secures the account to return without raising suspicion.
+    what_to_search: |
+      Count MFA challenges per account in short windows and also
+      throughout the day: spread-out denials count.
+      Denials ×N + immediate approval = fatigue. If denials
+      from different accounts appear in the same window, they are
+      targets of the same attacker going after the team.
+    practice:
+    - snippet:
+      - MFA denied · l.vega@empresa.test · 14:02 (×3)
+      - MFA denied · l.vega@empresa.test · 14:03 (×3)
+      - MFA denied · l.vega@empresa.test · 14:05 (×3)
+      - MFA approved · l.vega@empresa.test · 14:06 (tras 9 denegados)
+      - Sign-in success · IP 10.66.4.91 · 14:06
+      - MFA denied · p.sosa@empresa.test · 15:11
+      suspicious:
+      - 3
+      teach: |
+        Nine denials and one approval in the same window: the
+        victim yielded out of fatigue, not conviction. Afterward,
+        the sign-in from the attacker's IP.
+      junior:
+        question: What attack does this log show?
+        options:
+        - Adversary-in-the-Middle
+        - Brute Force
+        - MFA Fatigue
+        - Credential Stuffing (stolen passwords tried in bulk)
+        answer: 2
+      adv_snippet:
+      - MFA approved · l.vega@empresa.test · 09:14 (1er intento)
+      - MFA denied · l.vega@empresa.test · 14:02 (×3)
+      - MFA denied · l.vega@empresa.test · 14:03 (×3)
+      - MFA denied · l.vega@empresa.test · 14:05 (×3)
+      - MFA approved · l.vega@empresa.test · 14:06 (tras 9 denegados)
+      - Sign-in success · IP 10.66.4.91 · 14:06
+      - MFA denied · p.sosa@empresa.test · 15:11
+      adv_suspicious:
+      - 4
+      adv_concept: 'Number matching: the push asks for the `número` on the screen, not just a tap'
+      adv_teach: |
+        The approval at 09:14 is a normal login: first attempt,
+        with no prior denials. The sequence at 14:02-14:05
+        consists of three minutes of denials (×3 each) and the approval "after 9
+        denials" with a sign-in from a new IP. The clue is not the
+        approval: it's the PRIOR DENIALS in the same window.
+
+        New concept: number matching. The old push was a simple
+        Approve/Reject button: a tired person approves it. The
+        modern one asks to type the number shown on the
+        screen — the attacker, who can't see it, cannot
+        approve it. If your tenant still accepts the simple one,
+        fatigue remains viable: check how challenges are
+        configured, not just how many fail.
+    - snippet:
+      - MFA approved · m.rios@empresa.test · 09:31 (1er intento)
+      - MFA denied · l.vega@empresa.test · 10:12 (rechazado, no reconocido)
+      - MFA denied · l.vega@empresa.test · 14:02 (×3)
+      - MFA denied · l.vega@empresa.test · 14:03 (×3)
+      - MFA approved · l.vega@empresa.test · 14:04 (tras 6 denegados)
+      - Sign-in success · IP 10.66.4.91 · 14:04
+      - MFA approved · m.rios@empresa.test · 16:20 (1er intento)
+      suspicious:
+      - 4
+      teach: |
+        The approvals at 09:31 and 16:20 go through without prior denials
+        — first attempt, work hours, normal login. The denial
+        at 10:12 is an isolated rejection: the victim didn't recognize
+        the push and done. The burst at 14:02-14:03 followed by an
+        approval "after 6 denials" and a new IP is definitely fatigue. The
+        clue is not "there are denials": it's BURST DENIALS +
+        immediate approval.
+      junior:
+        question: What distinguishes the attack?
+        options:
+        - The first-try approvals of m.rios (09:31 and 16:20)
+        - The burst of denials followed by immediate approval
+        - The isolated denial at 10:12 (normal rejection)
+        - Having denials in the list
+        answer: 1
+      adv_snippet:
+      - MFA approved · m.rios@empresa.test · 09:31 (1er intento)
+      - MFA denied · l.vega@empresa.test · 10:12 (rechazado, no reconocido)
+      - MFA denied · l.vega@empresa.test · 14:02 (×2)
+      - MFA denied · l.vega@empresa.test · 14:03 (×2)
+      - MFA denied · l.vega@empresa.test · 14:04 (×2)
+      - MFA approved · l.vega@empresa.test · 14:05 (tras 6 denegados)
+      - Sign-in success · IP 10.66.4.91 · 14:05
+      adv_suspicious:
+      - 5
+      adv_concept: The denial warns that someone ALREADY has the `contraseña` in hand
+      adv_teach: |
+        Three benign signals around it: two first-try approvals
+        (m.rios) and a sporadic denial at 10:12. l.vega's sequence
+        is something else — six denials (×2) in three
+        consecutive minutes, approval "after 6 denials" and sign-in
+        from a new IP. The clue is the complete SEQUENCE, not
+        any single line.
+
+        New concept: the challenge is triggered by someone who already
+        has the password. An MFA denial doesn't warn "someone touched your phone": it warns "someone logged in with your password and the second factor stopped it." That's why a denial is the most honest signal there is — and if one appears, even isolated, change that password even if the login didn't go through.
+    - snippet:
+      - MFA denied · l.vega@empresa.test · 09:12 (×2)
+      - MFA denied · l.vega@empresa.test · 11:47 (×2)
+      - MFA denied · l.vega@empresa.test · 14:33
+      - MFA approved · l.vega@empresa.test · 16:02 (tras 5 denegados repartidos)
+      - Sign-in success · IP 10.66.4.91 · 16:02
+      - MFA approved · m.rios@empresa.test · 10:05 (1er intento)
+      - MFA denied · p.sosa@empresa.test · 15:11 (rechazado)
+      suspicious:
+      - 3
+      teach: |
+        The denials at 09:12, 11:47, and 14:33 look like
+        normal rejections if you look at them one by one — they are
+        spread out across hours to avoid tripping the short window.
+        The approval at 16:02 says "after 5 spread-out denials"
+        and a sign-in arrives from a new IP: the attacker kept
+        insisting all day until they gave in. The clue: a LONG
+        window counts too — count by account, not by minute.
+      junior:
+        question: Why does this attack go unnoticed?
+        options:
+        - Because the denials are spread out over hours, not in a burst
+        - Because the victim doesn't have MFA
+        - Because the approval was on the first try
+        - Because the attacker's IP is the usual one
+        answer: 0
+      adv_snippet:
+      - MFA denied · l.vega@empresa.test · 09:12 (×2)
+      - MFA approved · m.rios@empresa.test · 10:05 (1er intento)
+      - MFA denied · l.vega@empresa.test · 11:47 (×2)
+      - MFA approved · l.vega@empresa.test · 16:02 (tras 5 denegados repartidos)
+      - Sign-in success · IP 10.66.4.91 · 16:02
+      - MFA denied · l.vega@empresa.test · 14:33
+      - MFA denied · p.sosa@empresa.test · 15:11 (rechazado, no reconocido)
+      adv_suspicious:
+      - 3
+      adv_concept: 'Window `deslizante`: the cross-hour count catches the slow attack'
+      adv_teach: |
+        The approval at 10:05 by m.rios is in the middle and is legitimate (first attempt). The story is still about l.vega: five denials spread between 09:12 and 14:33, approval "after 5 scattered denials", and a new sign-in IP — and even p.sosa rejects one without consequences. The clue has been refined: group BY ACCOUNT throughout the day, not by a minute window.
+
+        New concept: the sliding window. Don't just look at "today between 14:00 and 14:10": shift a bit backward and forward and count everything that falls inside. That cross-hour count is what catches the slow attack; looking only at the window where the alert triggered makes you miss precisely what the attacker hid.
+    - snippet:
+      - MFA denied · m.rios@empresa.test · 10:12
+      - MFA denied · p.sosa@empresa.test · 10:12
+      - MFA denied · l.vega@empresa.test · 10:13
+      - MFA denied · l.vega@empresa.test · 10:14
+      - MFA approved · l.vega@empresa.test · 10:15 (tras 2 denegados)
+      - Sign-in success · IP 10.66.4.91 · 10:15
+      suspicious:
+      - 1
+      teach: |
+        Two DIFFERENT accounts hit in the same minute: m.rios and p.sosa aren't using the app at the same time or rejecting together — someone is spamming the exact same push to the whole team. At 10:13-10:15 the burst concentrates on l.vega and subsides. The clue isn't the burst on a single account: it's DENIALS FROM DIFFERENT ACCOUNTS in the same window.
+      junior:
+        question: What does this sequence add to the fatigue pattern?
+        options:
+        - Denials from three different accounts in the same minute
+        - That l.vega ends up approving
+        - The sign-in from a new IP
+        - Having consecutive denials
+        answer: 0
+      adv_snippet:
+      - MFA approved · m.rios@empresa.test · 09:31 (1er intento)
+      - MFA denied · m.rios@empresa.test · 10:12
+      - MFA denied · p.sosa@empresa.test · 10:12
+      - MFA denied · l.vega@empresa.test · 10:13
+      - MFA denied · l.vega@empresa.test · 10:14
+      - MFA approved · l.vega@empresa.test · 10:15 (tras 2 denegados)
+      - Sign-in success · IP 10.66.4.91 · 10:15
+      adv_suspicious:
+      - 2
+      adv_concept: 'Campaign with `lista de credenciales`: the same push goes through the team'
+      adv_teach: |
+        m.rios approved on the first try at 09:31 — their stray denial at 10:12 would be noise (they didn't recognize a push and that's it). But it falls in the EXACT same minute as p.sosa's denial: that's TWO different accounts in one minute, and the third (l.vega) starts the next one. The clue isn't the 09:31 approval or a stray denial: it's the CONCENTRATION of different accounts in the same window.
+
+        New concept: the credential list. No one has the password to three accounts at the same time by chance: the attacker bought or stole a list and is testing it all at once. That's why the denials for m.rios, p.sosa, and l.vega fall in the same minute — they aren't stubborn users, it's a single operator going down the list. The response changes: notify all three, not just the one who approved.
+    - snippet:
+      - MFA denied · l.vega@empresa.test · 14:02 (×3)
+      - MFA denied · l.vega@empresa.test · 14:03 (×3)
+      - MFA approved · l.vega@empresa.test · 14:04 (tras 6 denegados)
+      - Sign-in success · IP 10.66.4.91 · 14:04
+      - MFA method added · l.vega@empresa.test · phone (número nuevo) · 14:06
+      - MFA denied · p.sosa@empresa.test · 15:11
+      suspicious:
+      - 4
+      teach: |
+        The burst and the approval explain the fatigue; what confirms the success of the attack is line 5: two minutes after the rushed approval, a NEW MFA method appears with a number the victim didn't register. The attacker secures the account to return without depending on the push. The clue isn't the approval: it's the METHOD CHANGE immediately afterwards.
+      junior:
+        question: What confirms that the attack continued after the approval?
+        options:
+        - The registration of a new MFA method 2 minutes later
+        - The burst of denials 14:02-14:03
+        - The sign-in from a new IP
+        - The approval arrived after 6 denials
+        answer: 0
+      adv_snippet:
+      - MFA approved · m.rios@empresa.test · 09:31 (1er intento)
+      - MFA method added · m.rios@empresa.test · app (nueva app) · 09:33
+      - MFA denied · l.vega@empresa.test · 14:02 (×3)
+      - MFA denied · l.vega@empresa.test · 14:03 (×3)
+      - MFA approved · l.vega@empresa.test · 14:04 (tras 6 denegados)
+      - Sign-in success · IP 10.66.4.91 · 14:04
+      - MFA method added · l.vega@empresa.test · phone (número nuevo) · 14:06
+      adv_suspicious:
+      - 6
+      adv_concept: 'Factor enrollment: a `notificación` sent to the previous email gives it away'
+      adv_teach: |
+        m.rios also added a method — but two minutes after an approval ON THE FIRST TRY, using an app she installed and with no denials: self-enrollment. l.vega's arrives after 6 denials and from the session that logged in with a new IP. The clue isn't "a method was added" (changing phones is normal): it's AFTER WHAT and from which session.
+
+        New concept: enrolling a factor is a high-risk event. Changing your phone is normal, but enrollment should trigger a notification to the previous email and stay in the history: if no one requested it, it's the attacker securing the account. Cross-check the new method against the session that added it — l.vega's came from the one that logged in with the new IP.
+  - id: cred-dump
+    name: Credential theft
+    full: LSASS dumping
+    tagline: Dump memory to steal hashes and move laterally
+    plain: A program extracts saved passwords from Windows memory.
+    mitre: T1003.001
+    diagram: diagrams/cred-dump.svg
+    what_it_is: |
+      A dump tool extracts the memory of `lsass.exe`, the Windows process that keeps track of who logged in and with what credential: dumping it means taking the passwords of everyone who signed in. Sysmon records these accesses (ID 10 = access to another process's memory). A hash is the password turned into a fingerprint: with it you authenticate without knowing it, and thus lateral movement continues — from machine to machine with those credentials.
+    how_it_looks: |
+      Sysmon 10: a process opening `lsass.exe` with a `GrantedAccess` that includes reading its memory, and then a large `.dmp` in a temp folder. `GrantedAccess` is a hexadecimal number that says what permissions the process requested on lsass: `0x1000` only queries basic info, `0x1010` includes "read memory" (the pattern of Mimikatz, a known attack tool) and `0x1fffff` is "all permissions" (typical of ProcDump). The values in the examples are illustrative.
+    what_to_search: |
+      Look at WHO opens lsass (`SourceImage`: path and process name) and with what `GrantedAccess`. First, build the list of processes that actually do this in your network (antivirus, EDR, Windows services) and alert on those not in it; `0x1fffff` is noisier and tuned per environment. Don't rely on digital signatures: `procdump.exe` is signed by Microsoft and is still used to dump lsass. Watch for the creation of `.dmp` outside of official tools and any copy of `SAM`/`SYSTEM` outside of `System32\config` (e.g. in Temp): that's also a dump.
+    practice:
+    - snippet:
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      - Sysmon 10 · C:\Users\Public\procdump.exe → lsass.exe · GrantedAccess 0x1fffff
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      - Sysmon 3 · sesión de red abierta
+      - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
+      suspicious:
+      - 2
+      teach: |
+        `procdump.exe` is signed by Microsoft (it's from Sysinternals) and yet it's the attack: nobody uses it on lsass on an office workstation. What gives it away is WHO it is (a dump tool running from `C:\Users\Public`), the permission it requested (`0x1fffff`, all permissions) and the fact that a `.dmp` usually appears afterward. `svchost.exe` asks for `0x1000`: it only queries basic info, it doesn't read memory.
+      junior:
+        question: What attack does this log show?
+        options:
+        - Pass-the-Hash (using the stolen hash instead of the password)
+        - OS Credential Dumping
+        - Process Injection (inserting code into a process)
+        - Scheduled Task (a task set to run automatically)
+        answer: 1
+      adv_snippet:
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      - Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\Users\Public\volcador.exe → lsass.exe · GrantedAccess 0x1010
+      - Sysmon 3 · sesión de red abierta
+      - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      adv_suspicious:
+      - 3
+      adv_concept: 'Baseline: the suspicious reader is the one not on the `lista`'
+      adv_teach: |
+        `svchost.exe` (Windows) and `MsMpEng.exe` (the antivirus) open lsass from their usual folders, and the antivirus even asks to read memory (`0x1410`): the permission alone isn't enough to convict. `volcador.exe` runs from `C:\Users\Public`, is not on the list of processes that open lsass on the network, and asks for `0x1010` (includes reading memory). The clue isn't "someone read lsass" — it's WHO read it: is it on your list of known processes?
+
+        New concept: the reader baseline. Nobody looks at lsass "just to see what happens": first you build the list of processes that actually open it — antivirus, EDR, Windows services — with their path and usual permission. Anything that falls outside that list is the only thing worth alerting on, because the permission alone doesn't distinguish anything.
+    - snippet:
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\Temp\kbgdumper.exe → lsass.exe · GrantedAccess 0x1010
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      - Sysmon 3 · sesión de red abierta
+      - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      suspicious:
+      - 2
+      teach: |
+        `svchost.exe` is a Windows process and `MsMpEng.exe` the
+        antivirus: they open lsass from their usual paths
+        (`System32`, `Program Files`). `kbgdumper.exe` runs from
+        `C:\Temp` and is not in any list of processes that open
+        lsass. Here the name helps, but a real attacker uses
+        innocent names: check the path and permission. The question
+        is not "did it read lsass?" — everyone reads it — it's "WHO
+        read it?".
+      junior:
+        question: Which lsass read is suspicious?
+        options:
+        - svchost.exe (Windows process)
+        - MsMpEng.exe (antivirus, in Program Files)
+        - kbgdumper.exe (runs from C:\Temp, weird name)
+        - 'None: everyone reads lsass'
+        answer: 2
+      adv_snippet:
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\Temp\kbgdumper.exe → lsass.exe · GrantedAccess 0x1010
+      - Sysmon 3 · sesión de red abierta
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      - 'Sysmon 11 · file created: C:\Temp\notas.txt · 2KB'
+      adv_suspicious:
+      - 3
+      adv_concept: 'The EDR reads lsass on purpose: `sensor.exe` looks for passwords in memory'
+      adv_teach: |
+        Three known readers now: Windows service,
+        antivirus and EDR — all three open lsass from `System32` or
+        `Program Files`, and the antivirus and EDR request `0x1410`
+        (includes reading memory). The permission is tied and no
+        longer distinguishes anything: the only one outside those folders and the
+        known list continues to be `kbgdumper.exe`. The clue
+        moved: filter by WHO (path and known list),
+        not by permission.
+
+        New concept: why the EDR reads lsass. It's not
+        out of curiosity: they compare memory against their signatures to
+        hunt dumps and cleartext passwords — that's why `sensor.exe`
+        requests to read memory and that's fine. The criterion is not "read",
+        but who and from where: the sensor lives in Program Files
+        with your vendor's signature; `kbgdumper.exe`, in Temp,
+        has no one behind it.
+    - snippet:
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - Sysmon 1 · C:\Windows\System32\wbem\wmiprvse.exe · creado
+      - Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\ProgramData\auditool.exe → lsass.exe · GrantedAccess 0x1fffff
+      - Sysmon 3 · sesión de red abierta
+      - 'Sysmon 11 · file created: C:\Windows\Temp\informe.txt · 2KB'
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      suspicious:
+      - 3
+      teach: |
+        `wmiprvse.exe` is the normal WMI host and the known
+        readers are doing their thing. `auditool.exe` SOUNDS like an
+        auditing tool, but an audit doesn't need
+        `0x1fffff` (all permissions) on lsass, and it runs from
+        `C:\ProgramData`, outside of `Program Files` and
+        `System32`: it's credential dumping with a
+        disguised name. The clue is not the access: it's WHO requests it
+        (a path not in your known list) behind
+        a tool name.
+      junior:
+        question: What gives away the dump?
+        options:
+        - That svchost.exe reads lsass (Windows process)
+        - The GrantedAccess 0x1fffff of auditool.exe from C:\ProgramData
+        - The 2KB report in Temp
+        - The open network session
+        answer: 1
+      adv_snippet:
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - Sysmon 1 · C:\Windows\System32\wbem\wmiprvse.exe · creado
+      - Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\ProgramData\auditool.exe → lsass.exe · GrantedAccess 0x1fffff
+      - Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410
+      - 'Sysmon 11 · file created: C:\Windows\Temp\informe.txt · 2KB'
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      adv_suspicious:
+      - 3
+      adv_concept: 'Binary reputation: when name and path fail, check `reputación`'
+      adv_teach: |
+        Three known readers (Windows, antivirus and EDR) open
+        lsass from their paths, with permissions that already include reading
+        memory. `auditool.exe` mimics a tool's
+        name, but is not in the list of known
+        processes and runs from `C:\ProgramData` requesting
+        `0x1fffff`. The clue got sharper: neither the tool
+        name nor the permission is enough on its own — what remains is WHO it is.
+
+        New concept: binary reputation. When the
+        name and path don't decide, check the file: SHA256 hash,
+        publisher signature and how many antiviruses flag it.
+        An `auditool.exe` that nobody installed and that doesn't come from a
+        known publisher falls with that — the path already told you what
+        to look at, the reputation confirms it.
+    - snippet:
+      - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2601.dmp · 256KB'
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - 'Sysmon 11 · file created: C:\Temp\lsass.dmp · 84MB'
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      - Sysmon 3 · sesión de red abierta
+      - 'Sysmon 11 · file created: C:\ProgramData\app\cache.bin · 4MB'
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      suspicious:
+      - 2
+      teach: |
+        Dumps are not rare: Windows dumps its crashes in
+        `C:\Windows\Minidump` with KB sizes and `cache.bin` is
+        app cache. `C:\Temp\lsass.dmp` weighs 84MB and is in
+        Temp: it is the FULL dump of lsass memory,
+        the one that stores passwords. The clue is not ".dmp was created": it is WHAT process dumped, WHERE and how big.
+      junior:
+        question: What gives away this file creation?
+        options:
+        - The 84MB .dmp in C:\Temp
+        - The Windows crash dump in Minidump
+        - The open network session
+        - cmd.exe created
+        answer: 0
+      adv_snippet:
+      - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2601.dmp · 256KB'
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - 'Sysmon 11 · file created: C:\Windows\Minidump\0112-2602.dmp · 384KB'
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      - 'Sysmon 11 · file created: C:\Temp\lsass.dmp · 84MB'
+      - Sysmon 3 · sesión de red abierta
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      adv_suspicious:
+      - 4
+      adv_concept: The legitimate dump is written by `WerFault`, not the crashing program
+      adv_teach: |
+        The two Minidump dumps (256KB and 384KB) are crash dumps of
+        failed processes: same Windows folder, KB sizes.
+        The Temp one weighs 84MB — an order of magnitude more —
+        in a folder where nobody debugs. The clue is not "there
+        are dumps" (there always are): it's the SIZE and
+        LOCATION of the lsass dump.
+
+        New concept: WerFault. When a process crashes, the Windows
+        error reporting service (WerFault.exe) dumps it and the
+        file is born in Minidump with a few KBs. A `.dmp`
+        that didn't come from there — especially in Temp and tens of
+        megabytes — was written by another process on purpose. Check who
+        created the file: if it's not WerFault or the crashing process,
+        no one was debugging it.
+    - snippet:
+      - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SAM · 4MB'
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - 'Sysmon 11 · file created: C:\Temp\SAM · 4MB'
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      - Sysmon 3 · sesión de red abierta
+      - 'Sysmon 11 · file created: C:\ProgramData\app\cache.bin · 4MB'
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      suspicious:
+      - 2
+      teach: |
+        On a machine with registry backup enabled,
+        Windows copies its hives to `System32\config\RegBack` with
+        their names and paths — line 1 is that backup.
+        (Since Windows 10 1803 it's disabled by default: the files
+        appear at 0 KB or don't appear, unless someone enables
+        `EnablePeriodicBackup`.) Line 3 dumps the SAME SAM to
+        `C:\Temp`: a destination nothing legitimate uses. The clue is not
+        "a copy of SAM exists": it's the DESTINATION. With the
+        backup disabled, any `SAM` or `SYSTEM` created outside
+        of `System32\config` is already suspicious by itself.
+      junior:
+        question: What turns this copy into an attack?
+        options:
+        - That SAM was copied to C:\Temp instead of RegBack
+        - That RegBack has its 4MB SAM
+        - That svchost reads lsass
+        - That cmd.exe was created
+        answer: 0
+      adv_snippet:
+      - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SAM · 4MB'
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - 'Sysmon 11 · file created: C:\Windows\System32\config\RegBack\SYSTEM · 8MB'
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      - 'Sysmon 11 · file created: C:\Temp\SAM · 4MB'
+      - Sysmon 3 · sesión de red abierta
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      adv_suspicious:
+      - 4
+      adv_concept: The SAM stores the `hashes` of the accounts — that's why they take it
+      adv_teach: |
+        RegBack holds SAM (4MB) and SYSTEM (8MB) in its backup
+        folder: the registry backup copies (when
+        enabled), with their names and paths. Line 5
+        dumps the SAME SAM to C:\Temp — same size,
+        out of place. The clue is not "there's a copy of SAM" (with the
+        backup active, there is): it's the DESTINATION. Temp is not where
+        Windows backs up anything.
+
+        New concept: what's inside. The SAM has the hashes
+        of the local accounts and the SYSTEM the key with which
+        they are encrypted: together they allow cracking the passwords without
+        touching the machine again. That's why the attacker takes
+        both — and why a copy of those files outside of
+        `System32\config` is not a backup, it's theft.
+    - snippet:
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      - Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\Users\Public\updater.exe → lsass.exe · GrantedAccess 0x1fffff
+      - Sysmon 3 · sesión de red abierta
+      - 'Sysmon 11 · file created: C:\Windows\Temp\actualizacion.tmp · 2KB'
+      - Sysmon 1 · C:\Windows\System32\cmd.exe · creado
+      suspicious:
+      - 3
+      teach: |
+        `updater.exe` sounds like an update and there is even a
+        legitimate `update.exe` in the list: the name doesn't give it away.
+        What gives away the dump is the permission — `0x1fffff`,
+        all permissions, which no updater asks for on lsass —
+        and the path `C:\Users\Public`, outside of `Program Files` and
+        `System32`. The clue is not the name: it's WHAT it asks for and
+        WHERE it runs.
+      junior:
+        question: What gives away updater.exe?
+        options:
+        - That it creates a 2KB .tmp file in Temp
+        - The GrantedAccess 0x1fffff on lsass from C:\Users\Public
+        - That svchost.exe reads lsass (Windows process)
+        - The open network session
+        answer: 1
+      adv_snippet:
+      - Sysmon 10 · C:\Windows\System32\svchost.exe → lsass.exe · GrantedAccess 0x1000
+      - Sysmon 1 · C:\Program Files\editor\update.exe · creado
+      - Sysmon 10 · C:\Program Files\Windows Defender\MsMpEng.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\Program Files\edr-agent\sensor.exe → lsass.exe · GrantedAccess 0x1410
+      - Sysmon 10 · C:\Program Files\WinUpd\updater.exe → lsass.exe · GrantedAccess 0x1fffff
+      - Sysmon 3 · sesión de red abierta
+      - 'Sysmon 11 · file created: C:\Windows\Temp\actualizacion.tmp · 2KB'
+      adv_suspicious:
+      - 4
+      adv_concept: 'Principle of `mínimo privilegio`: excess gives away the updater'
+      adv_teach: |
+        Here the suspect runs from `C:\Program Files`, a trusted
+        path: the path no longer decides. Known readers
+        ask for `0x1000` (query only) or `0x1410` (includes reading
+        memory, which antivirus and EDR request). The
+        `updater.exe` asks for `0x1fffff`: ALL permissions, which
+        nothing legitimate needs just to update itself. The clue has
+        moved: neither name nor path — the PERMISSION remains.
+
+        New concept: least privilege. An updater only
+        needs to write to its folder; asking for all
+        permissions on lsass is asking too much — the excess itself
+        is the signal, even if the path looks legitimate. If a
+        process asks for more than its job requires, it is
+        asking for something else.

@@ -1,0 +1,2219 @@
+# source-sha256: 45e0da03f2a7dd8849e7abdda2d60079af3850fd324e1d20256b9ebe2df6ea79
+# Banco de exámenes de Entrenamiento (spec 2026-12-10 §4 y §10.1)
+#
+# Siete exámenes de cierre (B0..B6) de 10 preguntas cada uno, más el
+# examen final de 70. Contenido ESTÁTICO: sin IA, sin reloj, sin guardar
+# respuestas (SPEC-v2 §9). El dataset es el toy de los ejercicios, nunca
+# datos reales de SC-001.
+#
+# LA REGLA DE ESTE ARCHIVO (ola 3 de la revisión didáctica): nada de lo
+# que toma un examen puede estar sin enseñar antes en el camino. Cada
+# query se resuelve sólo con operadores que una ficha o un ejercicio de
+# ese bloque (o de uno anterior) enseña, y cada término técnico del
+# enunciado está definido en una ficha. `training/test_exam.py` (sección
+# 11) lo verifica y falla nombrando la pregunta y el operador o término.
+# Por eso la mezcla no es la misma en todos los bloques (exam.MEZCLA):
+# B0 no enseñó sintaxis, así que no pide escribir queries; B4 y B5
+# entrenan criterio, así que sólo dejan las queries que revelan
+# información.
+#
+# Formas (schema §4 de la spec; `rule` es de la spec B6 2026-12-12 §6):
+#   mc     question + options (>= 2) + answer (índice dentro de options)
+#   query  task + expect (sólo rows | min_rows | columns | order |
+#          first_field) + solution {kql, spl}
+#   text   task + keywords (grupos de sinónimos) + hints [+ min_hits]
+#   rule   task + attack + benign + expect {min_tp, max_fp}: se CORRE contra
+#          los datasets de sigma-datasets (medición, no lectura) y su
+#          `variant` es obligatoria, con su propio par attack/benign
+#
+# Todas traen:
+#   why     la explicación que se muestra en la corrección (sin ids
+#           internos: el alumno lee títulos de fichas).
+#   ficha   ids de las fichas de blocks.yaml que el alumno repasa si
+#           falla; la pantalla muestra sus TÍTULOS. Tienen que ser del
+#           bloque del examen o de uno anterior.
+#   NUNCA scaffold: en un examen no hay andamiaje.
+#
+# Las query traen `solution` con la misma consulta en KQL y en SPL; se
+# muestra, en el lenguaje del alumno, recién al corregir. El test corre
+# las dos contra el dataset y exige el `expect`.
+#
+# Las text traen `hints`: UNA frase por grupo de `keywords`, en el mismo
+# orden. Es lo que se muestra cuando la respuesta no aprobó y faltó esa
+# idea: señala hacia dónde pensar, sin dar la respuesta palabra por
+# palabra. La corrección (training/text_match.py) ignora acentos,
+# matchea desde el inicio de una palabra y NO cuenta una clave que ya
+# está en el enunciado: por eso ningún grupo puede estar hecho sólo de
+# palabras de la pregunta.
+#
+# `variant` (opcional) es la versión alternativa que el EXAMEN FINAL usa en
+# lugar de la base: mismo tipo, misma clave principal, hereda `why`. Hay 3
+# por módulo — en B0..B5 de tipos distintos, en B6 las dos reglas y una
+# query: si no, el final sería una copia del examen de módulo.
+#
+# Los expect de las queries están verificados contra
+# training/toy-datasets/oficina-limpia.yaml, en KQL y en SPL: un expect
+# inventado sería una pregunta imposible. Los pares attack/benign de las
+# reglas son los mismos de training/sigma-exercises.yaml, donde también
+# están sus referencias medidas (SX-01/02/09/10 pasan los cuatro el expect
+# {min_tp: 1, max_fp: 0}).
+version: 1.0
+dataset: toy-datasets/oficina-limpia.yaml
+exams:
+  B0:
+  - id: E0-01
+    type: mc
+    question: What is a SIEM?
+    options:
+    - An antivirus installed on every endpoint
+    - A place where logs from the entire organization are gathered so you can run queries against them
+    - A firewall that filters outbound traffic
+    - A database of users and permissions
+    answer: 1
+    ficha:
+    - C-siem
+    why: Systems generate events all the time and each one is saved as a row; rows of the same type go
+      together in a table. A SIEM answers questions about tables, nothing more.
+    variant:
+      question: A SIEM, in one line, is...
+      options:
+      - A corporate vulnerability scanner
+      - The schedule of authorized scans in the environment
+      - A place where organizational logs are gathered so you can run queries against them
+      - An agent that blocks malware on endpoints
+      answer: 2
+  - id: E0-02
+    type: mc
+    question: Before writing a query, what is the first question to ask?
+    options:
+    - What is the severity of the alert?
+    - Where does this data live?
+    - How many events are there in the SIEM?
+    - Who is the user that generated the event?
+    answer: 1
+    ficha:
+    - C-siem
+    why: 'You can''t just "search the SIEM" in general: you query a table. If you look for a network connection
+      in the process table, it''s not that you won''t find anything suspicious—it''s that you''re looking
+      in the wrong place. Choosing the table is the first step, not a minor detail.'
+  - id: E0-03
+    type: mc
+    question: In which KQL table are created processes logged?
+    options:
+    - DeviceNetworkEvents
+    - DeviceFileEvents
+    - DeviceProcessEvents
+    - DeviceRegistryEvents
+    answer: 2
+    ficha:
+    - C-tablas
+    why: Each type of telemetry lives in its own table. In KQL (Defender), processes are in DeviceProcessEvents;
+      in Splunk, the equivalent is the sourcetype Sysmon:ProcessCreate.
+  - id: E0-04
+    type: mc
+    question: What does Event ID 4688 mean?
+    options:
+    - Successful logon
+    - Process created
+    - Special privileges assigned
+    - The audit log was cleared
+    answer: 1
+    ficha:
+    - C-eventids
+    why: '4688 is process created, the native equivalent of Sysmon 1. 4624 is a successful logon, 4672
+      special privileges, and 1102 the clearing of the audit log. Don''t memorize the number: memorize
+      what question each one answers.'
+  - id: E0-05
+    type: mc
+    question: In KQL (Defender), where do DNS queries live?
+    options:
+    - DeviceProcessEvents
+    - DeviceNetworkEvents, mixed in with connections
+    - DeviceFileEvents
+    - DeviceRegistryEvents
+    answer: 1
+    ficha:
+    - C-tablas
+    why: 'Defender does not have a dedicated DNS table: queries live inside DeviceNetworkEvents, alongside
+      connections. Splunk does have its own sourcetype (Sysmon:DnsQuery). This is the difference between
+      languages that causes the most counting errors.'
+    variant:
+      question: You want to see the domains resolved by a machine. In Defender, where do you look?
+      options:
+      - In a dedicated DNS table
+      - In DeviceProcessEvents, because resolving a name is a process
+      - In DeviceNetworkEvents, along with connections
+      - In DeviceRegistryEvents
+      answer: 2
+  - id: E0-06
+    type: mc
+    question: In a process event, which field tells you who launched whom?
+    options:
+    - 'The account: `AccountName` in KQL, `User` in SPL'
+    - 'The parent: `InitiatingProcessFileName` in KQL, `ParentImage` in SPL'
+    - 'The machine: `DeviceName` in KQL, `host` in SPL'
+    - 'The time: `Timestamp` in KQL, `_time` in SPL'
+    answer: 1
+    ficha:
+    - C-evento
+    why: 'In process events, there is one field that is worth more than the other four combined: the parent,
+      who launched whom (`InitiatingProcessFileName` in KQL, `ParentImage` in SPL). The account answers
+      "who", the machine "where", and the time "when".'
+    variant:
+      question: 'Two events with the same `powershell.exe`: one was opened by a user and the other by
+        a macro. Which field distinguishes them?'
+      options:
+      - 'The parent: `InitiatingProcessFileName` in KQL, `ParentImage` in SPL'
+      - 'The time: `Timestamp` in KQL, `_time` in SPL'
+      - 'The machine: `DeviceName` in KQL, `host` in SPL'
+      - 'The account: `AccountName` in KQL, `User` in SPL'
+      answer: 0
+  - id: E0-07
+    type: mc
+    question: '`explorer.exe` launches `WINWORD.EXE`: a user double-clicked a document. What changes if
+      `WINWORD.EXE` is the one launching `powershell.exe`?'
+    options:
+    - 'Nothing: `powershell.exe` means the same thing with any parent'
+    - 'It changes the meaning: an Office document launching a command shell is typical of a macro'
+    - 'It''s normal: Word always launches a shell when opening a document'
+    - Only the event time matters, not who launched it
+    answer: 1
+    ficha:
+    - C-evento
+    why: Same `powershell.exe`, opposite meanings, and the difference lies entirely in the parent. A user
+      double-clicking is `explorer.exe` launching Word; Word launching `powershell.exe` is what a macro
+      does.
+  - id: E0-08
+    type: mc
+    question: Among these Windows Event IDs, which one always deserves a look, even if it triggers just
+      once?
+    options:
+    - 4672, special privileges
+    - 4688, process created
+    - 4624, successful logon
+    - 1102, the audit log was cleared
+    answer: 3
+    ficha:
+    - C-eventids
+    why: '1102 is the audit log cleared: whoever covers their tracks usually has something to hide, so it always
+      deserves a question (who and why: an authorized rotation also triggers it). 4672 is noisy (every
+      SYSTEM logon triggers it), 4688 and 4624 are everyday activity.'
+    variant:
+      question: Someone cleared the audit log on a server. Which Event ID records this?
+      options:
+      - '4624'
+      - '1102'
+      - '4672'
+      - '4688'
+      answer: 1
+  - id: E0-09
+    type: text
+    task: You searched for a network connection in the process table and nothing came up. Why doesn't
+      that mean there is nothing suspicious?
+    keywords:
+    - - equivocad
+      - otra tabla
+      - tabla correcta
+      - lugar incorrecto
+      - otro lugar
+      - no corresponde
+      - wrong
+      - incorrect
+      - other table
+      - another table
+      - different table
+      - correct table
+      - right table
+      - wrong place
+      - wrong location
+      - other place
+      - another place
+      - somewhere else
+      - elsewhere
+      - doesn't belong
+      - doesnt belong
+    - - devicenetworkevents
+      - networkconnect
+      - eventos de red
+      - tabla de red
+      - tabla de conexion
+      - network events
+      - network event
+      - network table
+      - network log
+      - connection table
+      - connections table
+      - event id 3
+      - sysmon 3
+    - - ausencia
+      - no encontr
+      - no pas
+      - no hay evidencia
+      - no prueba
+      - no demuestra
+      - no garantiza
+      - vacio
+      - absence
+      - didn't find
+      - didnt find
+      - not find
+      - didn't happen
+      - didnt happen
+      - no evidence
+      - not evidence
+      - doesn't prove
+      - doesnt prove
+      - does not prove
+      - proves nothing
+      - doesn't show
+      - doesnt show
+      - doesn't guarantee
+      - does not guarantee
+      - empty
+      - no results
+      - no rows
+      - zero results
+    hints:
+    - 'Think about where you looked: does that table store that type of event?'
+    - Which table stores network connections?
+    - What does an empty result actually prove?
+    min_hits: 2
+    ficha:
+    - C-siem
+    - C-tablas
+    why: 'If you search for a network connection in the process table, it''s not that you didn''t find
+      anything suspicious: it''s that you''re looking in the wrong place. An empty result only proves
+      something if you searched where that data would exist.'
+    variant:
+      task: 'A coworker says: I checked and there was nothing, so the machine is clean. What do you tell
+        them?'
+  - id: E0-10
+    type: text
+    task: What four questions does every event in this lab answer, and what extra field do process events
+      have?
+    keywords:
+    - - cuando
+      - timestamp
+      - _time
+      - hora
+      - fecha
+      - momento
+      - when
+      - time
+      - date
+      - moment
+    - - donde
+      - devicename
+      - host
+      - equipo
+      - maquina
+      - servidor
+      - where
+      - computer
+      - machine
+      - server
+      - device
+      - endpoint
+    - - quien
+      - accountname
+      - user
+      - cuenta
+      - usuario
+      - who
+      - account
+    - - que paso
+      - que ocurrio
+      - que hizo
+      - que se hizo
+      - la ip
+      - el archivo
+      - que accion
+      - que evento
+      - what happened
+      - what occurred
+      - what did
+      - what was done
+      - what was run
+      - what ran
+      - what process
+      - the process
+      - the ip
+      - ip address
+      - the file
+      - what action
+      - action
+      - activity
+      - what event
+    - - padre
+      - initiatingprocess
+      - parentimage
+      - lanz
+      - proceso que lo
+      - parent
+      - initiating process
+      - launch
+      - spawn
+      - started by
+      - who started
+      - created by
+      - process that
+    hints:
+    - 'A question is missing: when did it happen?'
+    - 'A question is missing: on which machine did it happen?'
+    - 'A question is missing: with which account did it happen?'
+    - 'The one that changes depending on the event type is missing: the specific process, IP, or file.'
+    - 'The extra field for process events is missing: which piece of data tells you how that process started?'
+    min_hits: 4
+    ficha:
+    - C-evento
+    why: 'When (Timestamp in KQL, _time in SPL), where (DeviceName / host), who (AccountName / User) and
+      what (the process, IP, or file). And in process events, there''s a fifth field that is worth more
+      than the other four combined: who launched whom, InitiatingProcessFileName in KQL and ParentImage
+      in SPL.'
+  B1:
+  - id: E1-01
+    type: mc
+    question: What does `where` do in a query (in SPL, the base search filter)?
+    options:
+    - Selects the columns to display
+    - Filters the rows that match the condition
+    - Groups the rows and counts each group
+    - Joins two tables by a key
+    answer: 1
+    ficha:
+    - C-where
+    why: where lets only the rows that meet the condition pass. It is the operator you will use the most
+      along the way; in SPL that condition goes in the base search, without an operator.
+    variant:
+      question: Letting only the rows that meet a condition pass is the job of...
+      options:
+      - project
+      - where
+      - summarize
+      - join
+      answer: 1
+  - id: E1-02
+    type: mc
+    question: What does `project` do (in SPL, `table`)?
+    options:
+    - Filters rows based on a condition
+    - Chooses the columns you name and discards the rest
+    - Sorts results from highest to lowest
+    - Counts how many distinct rows there are
+    answer: 1
+    ficha:
+    - C-project
+    why: project keeps only the columns you name. Without projecting, a real table returns all its columns
+      and nothing is visible. In SPL the same step is called table.
+  - id: E1-03
+    type: mc
+    question: In a text equality filter, what is correct?
+    options:
+    - 'In KQL it is written with a single equal sign: `DeviceName = "PC-VENTAS-01"`'
+    - In KQL, two signs and the text in quotes (`DeviceName == "PC-VENTAS-01"`); in SPL, one sign and
+      quotes (`host="PC-VENTAS-01"`)
+    - In KQL the word `equals` is used, and in SPL too
+    - In both languages the text goes without quotes
+    answer: 1
+    ficha:
+    - C-where
+    why: 'In KQL equality is == with two signs: with just one it doesn''t compile. In SPL the base search
+      filter takes a single sign (field="value"). In both, text goes in quotes and numbers do not; and
+      watch out: not every value with digits is a number, there are text columns that store codes.'
+  - id: E1-04
+    type: mc
+    question: What can go wrong if you put `project` before `where`?
+    options:
+    - '`project` only lets one column through and the filter comes up empty'
+    - You discard the column you were going to filter with, and the filter no longer has anything
+      to act upon
+    - '`where` accepts only the first column of the table'
+    - The engine changes the column order without warning
+    answer: 1
+    ficha:
+    - C-query
+    why: 'Each line after the | is a pipeline step and the order matters: the row enters from the top,
+      the step transforms it and lets it pass down. If you project first, you might discard the field
+      you were going to filter with afterwards.'
+  - id: E1-05
+    type: query
+    task: What processes were created on PC-VENTAS-01? Pull only those events.
+    expect:
+      rows: 4
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | where DeviceName == "PC-VENTAS-01"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-VENTAS-01"
+    ficha:
+    - C-where
+    why: 'Four events: OUTLOOK.EXE, chrome.exe, WINWORD.EXE and powershell.exe. The host is named DeviceName
+      in KQL and host in SPL.'
+    variant:
+      task: Pull all process creation events from host PC-VENTAS-01.
+  - id: E1-06
+    type: query
+    task: Show only the timestamp and the command line of each process.
+    expect:
+      rows: 10
+      columns: 2
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | project Timestamp, ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | table _time, CommandLine
+    ficha:
+    - C-project
+    why: 'Ten rows and two columns: to answer "what ran and when?" two are enough, the rest is noise for
+      the recipient of your response. project (or table in SPL) leaves only the columns you name, in the
+      order you write them.'
+  - id: E1-07
+    type: query
+    task: Find the processes whose command line mentions PowerShell.
+    expect:
+      rows: 3
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | where ProcessCommandLine contains "powershell"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="*powershell*"
+    ficha:
+    - C-where
+    why: 'Three: the nightly backup on SRV-FILE-01, the Get-Service on PC-IT-03 and the inventory on PC-VENTAS-01.
+      contains is case-insensitive; in SPL the wildcard (*) on both sides acts as contains.'
+  - id: E1-08
+    type: query
+    task: 'Pull the processes from user machines: hosts whose name starts with PC-.'
+    expect:
+      rows: 8
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | where DeviceName startswith "PC-"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-*"
+    ficha:
+    - C-where
+    why: 'startswith lets values that start with the text pass (in SPL, the wildcard goes at the end:
+      host="PC-*"). Out of the ten processes, eight ran on PC-* machines and the other two on SRV-FILE-01.'
+  - id: E1-09
+    type: text
+    task: What is the difference between `where` and `project`, what can go wrong if you use them in the
+      wrong order, and how is it avoided?
+    keywords:
+    - - filtra
+      - filas
+      - 'fila '
+      - cumplen
+      - condicion
+      - se queda con las que
+      - filter
+      - rows
+      - row
+      - meet
+      - match
+      - condition
+      - keeps the ones that
+    - - columna
+      - campos
+      - elige
+      - se queda solo con
+      - descarta columnas
+      - column
+      - field
+      - choose
+      - chooses
+      - select
+      - picks
+      - keeps only
+      - discards columns
+      - drops columns
+    - - descart
+      - perd
+      - ya no esta
+      - ya no existe
+      - no existe
+      - desaparec
+      - no queda
+      - se fue
+      - discard
+      - drop
+      - remov
+      - lose
+      - losing
+      - lost
+      - missing
+      - no longer
+      - does not exist
+      - doesn't exist
+      - doesnt exist
+      - disappear
+      - not there
+      - is gone
+    - - primero filtr
+      - filtrar primero
+      - filtras primero
+      - antes de proyectar
+      - antes de elegir
+      - primero el where
+      - where primero
+      - where antes
+      - filter first
+      - filtering first
+      - first filter
+      - filter before
+      - before projecting
+      - before project
+      - before choosing
+      - before selecting
+      - where first
+      - where before
+      - where goes first
+    hints:
+    - Think about what one of the two operators does to the table's rows.
+    - And what does the other operator choose?
+    - If the first step discards something the second needs, what happens?
+    - What order avoids the problem?
+    min_hits: 3
+    ficha:
+    - C-where
+    - C-project
+    why: 'where filters ROWS, project chooses COLUMNS. If you project before filtering, you might discard
+      the field you were going to filter with and the filter fails: that''s why you filter first.'
+    variant:
+      task: A coworker writes `project` before `where` and afterwards their filter fails. What do you
+        explain to them?
+  - id: E1-10
+    type: text
+    task: Why does the pipeline order matter? Give a concrete example of what can go wrong and how it
+      is avoided.
+    keywords:
+    - - de arriba
+      - paso
+      - recibe
+      - lo que llega
+      - resultado del anterior
+      - uno despues del otro
+      - en cadena
+      - secuencia
+      - from above
+      - from the top
+      - top to bottom
+      - step
+      - receives
+      - input
+      - what arrives
+      - what comes in
+      - result of the previous
+      - previous step
+      - one after the other
+      - chain
+      - sequence
+    - - project antes
+      - proyectar antes
+      - project primero
+      - proyectas primero
+      - columnas antes
+      - elegir columnas antes
+      - primero hago un project
+      - project y luego
+      - project before
+      - projecting before
+      - project first
+      - projecting first
+      - columns before
+      - columns first
+      - choosing columns before
+      - selecting columns
+      - i do a project first
+      - project and then
+      - project then
+    - - descart
+      - perd
+      - ya no
+      - no existe
+      - desaparec
+      - no esta
+      - discard
+      - drop
+      - remov
+      - lose
+      - lost
+      - missing
+      - gone
+      - no longer
+      - does not exist
+      - doesn't exist
+      - doesnt exist
+      - disappear
+      - not there
+      - isn't there
+      - isnt there
+    - - filtr
+      - where primero
+      - primero el where
+      - filter
+      - where first
+      - where before
+    hints:
+    - 'Think about how a row travels through the query: what does each step receive?'
+    - 'You need a concrete example: two operators that, in the wrong order, fail.'
+    - What is lost in that example?
+    - How is it avoided?
+    min_hits: 3
+    ficha:
+    - C-query
+    why: 'The row enters from the top, the step transforms it and lets it pass down. Filter before choosing
+      the columns: otherwise, you might discard the field you were going to filter with.'
+  B2:
+  - id: E2-01
+    type: mc
+    question: What does `summarize count() by ⟨campo⟩` do (in SPL, `stats count by ⟨campo⟩`)?
+    options:
+    - Counts the rows of each distinct group of the field
+    - Lists the values of the field without repeating
+    - Sorts rows from highest to lowest
+    - Joins two tables using the field as a key
+    answer: 0
+    ficha:
+    - C-agregar
+    why: by defines the groups —one row for each distinct value of that column— and count() counts the
+      rows of each group. It is the leap from "what happened" to "where it happened most".
+    variant:
+      question: Grouping by a field and counting how many rows are in each group is the job of... (in
+        SPL, `stats`)
+      options:
+      - distinct
+      - order by
+      - join
+      - summarize count() by ⟨field⟩
+      answer: 3
+  - id: E2-02
+    type: mc
+    question: You want events from a single hour, from 09:00 to 10:00 on a given day. How do you narrow
+      down the time?
+    options:
+    - In KQL, `where Timestamp == "09:00"`; in SPL, `time="09:00"`
+    - In KQL, `where Timestamp between (datetime(2026-03-10 09:00:00) .. datetime(2026-03-10 10:00:00))`;
+      in SPL, `earliest` and `latest` in the base search
+    - In KQL, `project` with both hours; in SPL, `table` with both hours
+    - 'It is not possible: you have to pull everything and look at the hours by eye'
+    answer: 1
+    ficha:
+    - C-ventana
+    why: 'Without a window, the query sweeps months of data. In KQL it is written with `between` and two
+      `datetime()` inside a where (both endpoints are included); in SPL, with `earliest` and `latest`
+      on the first line (`earliest` is inclusive, `latest` is not). An exact equality does not work: no event
+      occurs right at "09:00" sharp.'
+    variant:
+      question: In SPL, `earliest` and `latest` narrow down the time. Where are they written?
+      options:
+      - After a `where`
+      - In the base search, before the first pipe
+      - Inside `table`
+      - After `stats`
+      answer: 1
+  - id: E2-03
+    type: mc
+    question: You want the list of hosts that appear in the events, without repeating and without counting.
+      What do you use?
+    options:
+    - '`order by DeviceName` (in SPL, `sort host`)'
+    - '`project DeviceName` (in SPL, `table host`)'
+    - '`distinct DeviceName` (in SPL, `dedup host`)'
+    - '`summarize count() by DeviceName` (in SPL, `stats count by host`)'
+    answer: 2
+    ficha:
+    - C-agregar
+    why: '"Which ones appear?" is distinct: lists without repeating and without counting. summarize counts
+      each group, order by only sorts and project leaves all rows, with repeated hosts.'
+  - id: E2-04
+    type: mc
+    question: To answer "how many processes were there on each host?", what do you use?
+    options:
+    - '`distinct DeviceName` (in SPL, `dedup host`)'
+    - '`summarize count() by DeviceName` (in SPL, `stats count by host`)'
+    - '`order by DeviceName` (in SPL, `sort host`)'
+    - '`project DeviceName` (in SPL, `table host`)'
+    answer: 1
+    ficha:
+    - C-agregar
+    why: '"How many of each?" is counting with by. distinct only lists without repeating and without counting;
+      project discards columns; order by sorts, does not group.'
+  - id: E2-05
+    type: query
+    task: Count how many processes were created on each host.
+    expect:
+      rows: 4
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | summarize count() by DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | stats count by host
+    ficha:
+    - C-agregar
+    why: 'Four groups: PC-VENTAS-01 with 4, and PC-CONTA-02, SRV-FILE-01 and PC-IT-03 with 2 each. Each
+      row is no longer an event: it is a group with its count.'
+    variant:
+      task: Per host, how many process events were there in the dataset?
+  - id: E2-06
+    type: query
+    task: List the distinct hosts that appear in the network events.
+    expect:
+      rows: 4
+    solution:
+      kql: |
+        DeviceNetworkEvents
+        | distinct DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | dedup host
+        | table host
+    ficha:
+    - C-agregar
+    why: 'Four hosts, unique and uncounted: if you want the count by group, use summarize count() by (in
+      SPL, stats count by).'
+  - id: E2-07
+    type: query
+    task: Count the total events in the network table, in a single row.
+    expect:
+      rows: 1
+    solution:
+      kql: |
+        DeviceNetworkEvents
+        | summarize count()
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | stats count
+    ficha:
+    - C-agregar
+    why: A single row with the total. Without by, there are no groups. In KQL there are nine network events
+      (five connections and four DNS responses); in SPL the Sysmon:NetworkConnect table brings only the
+      five connections, because DNS lives in another sourcetype.
+  - id: E2-08
+    type: query
+    task: For each file name, count how many process events occurred.
+    expect:
+      rows: 7
+      columns: 2
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | summarize count() by FileName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | stats count by Image
+    ficha:
+    - C-agregar
+    why: 'Seven groups and two columns (the name and the count): powershell.exe appears three times, chrome.exe
+      two, the rest once.'
+  - id: E2-09
+    type: text
+    task: In an aggregated result, what does each row represent, and how does that change the way you read it?
+    keywords:
+    - - grupo
+      - agrupad
+      - valor distinto
+      - categoria
+      - group
+      - distinct value
+      - unique value
+      - category
+      - bucket
+    - - conteo
+      - count
+      - total
+      - cuantos
+      - numero
+      - cantidad
+      - how many
+      - number
+      - amount
+      - quantity
+      - tally
+    - - no es un evento
+      - ya no es
+      - no son eventos
+      - evento suelto
+      - no es un log
+      - not an event
+      - isn't an event
+      - isnt an event
+      - no longer
+      - not events
+      - single event
+      - individual event
+      - loose event
+      - not a log
+      - summar
+    - - forma
+      - patron
+      - donde pasa
+      - donde hay mas
+      - mas eventos
+      - abris primero
+      - el que mas
+      - priori
+      - tiene mas
+      - tiene menos
+      - shape
+      - pattern
+      - where it happens
+      - where there are more
+      - where there is more
+      - more events
+      - open first
+      - the most
+      - outlier
+      - stands out
+      - has more
+      - has less
+    hints:
+    - 'Each row summarizes many rows from the original table: under what criteria?'
+    - What number accompanies each row?
+    - Previously, each row was an event. What is it now?
+    - What does a group count let you see that you couldn't see by reading events one by one?
+    min_hits: 3
+    ficha:
+    - C-agregar
+    why: 'Each row is no longer an event: it is a group with its count. A host with 400 processes when
+      the rest have 20 is the one you open first: you stop looking at loose events and start looking at
+      shapes.'
+    variant:
+      task: After a summarize, what is each row of the result?
+  - id: E2-10
+    type: text
+    task: When do you use `desc` and when `asc`? And why do you sort after filtering?
+    keywords:
+    - - mas nuevo
+      - mas reciente
+      - recien
+      - ultimo
+      - lo ultimo
+      - newer
+      - newest
+      - new first
+      - most recent
+      - recent
+      - just happened
+      - last
+      - latest
+    - - mas viejo
+      - mas antiguo
+      - cadena
+      - cronolog
+      - reconstru
+      - historia
+      - en el orden en que
+      - older
+      - oldest
+      - chain
+      - chronolog
+      - reconstruct
+      - rebuild
+      - history
+      - story
+      - timeline
+      - sequence
+      - in the order that
+      - order in which
+    - - lo que llega
+      - descart
+      - menos filas
+      - lo que queda
+      - no lo que
+      - pipeline ordena
+      - ordena lo
+      - dara el resultado
+      - resultado para ordenar
+      - lo que dejo pasar
+      - lo que deja pasar
+      - lo que se filtra
+      - sobre el resultado
+      - nada que ordenar
+      - what arrives
+      - what comes in
+      - discard
+      - fewer rows
+      - less rows
+      - less data
+      - what is left
+      - what's left
+      - whats left
+      - remaining
+      - not what
+      - pipeline orders
+      - pipeline sorts
+      - orders what
+      - sorts what
+      - will give the result
+      - result to order
+      - result to sort
+      - let through
+      - lets through
+      - what passes
+      - what passed
+      - what it passes through
+      - what is filtered
+      - filtered rows
+      - filtered result
+      - already filtered
+      - over the result
+      - on the result
+      - nothing to order
+      - nothing to sort
+    hints:
+    - 'One of the two directions is for seeing the latest thing that happened: which one, and what do
+      you put first?'
+    - The other is for counting how something developed, step by step.
+    - 'Think about what the ordering step receives: everything that was there, or what the filter let
+      through?'
+    min_hits: 3
+    ficha:
+    - C-orden
+    why: 'desc puts the newest first ("what just happened?"), asc puts the oldest first and is used to
+      rebuild an attack chain. And you sort after filtering: the pipeline sorts what
+      arrives, not what you discarded.'
+  B3:
+  - id: E3-01
+    type: mc
+    question: What does `join` do?
+    options:
+    - Joins two tables by a common key
+    - Groups the time column into windows
+    - Counts the distinct values of a column
+    - Filters out rows that do not meet the condition
+    answer: 0
+    ficha:
+    - C-join
+    why: 'A single table rarely tells the story: the file that was created lives in one table and the
+      process that wrote it in another. join links them by a common key (host with host, hash with hash).'
+    variant:
+      question: The file that was created lives in one table and the process that wrote it in another.
+        Which operator links them?
+      options:
+      - bin
+      - join
+      - dcount
+      - distinct
+      answer: 1
+  - id: E3-02
+    type: mc
+    question: What is `bin(Timestamp, 1h)` for (in SPL, `bin _time span=1h`)?
+    options:
+    - Filters the events from the last hour
+    - Sorts the events by hour
+    - Groups time into one-hour windows
+    - Joins the events of two hosts in the same hour
+    answer: 2
+    ficha:
+    - C-bin
+    why: 'bin chops up the time column. Each row of the result is a window with its count: it''s no longer
+      an event, it''s a bar. Choosing the span is choosing the question: from 1 hour you see the day,
+      from 5 minutes you see the burst.'
+  - id: E3-03
+    type: mc
+    question: In the same `summarize`, if `count()` is much greater than `dcount()` (in SPL, `count` and
+      `dc()`), what does it mean?
+    options:
+    - That the query has a syntax error
+    - That columns are missing in the result
+    - 'That something is repeating: the same destination, the same account, the same window'
+    - That the dataset is incomplete
+    answer: 2
+    ficha:
+    - C-distintos
+    why: 'Counting everything inflates the number: a thousand connections to the same site are ONE thing.
+      When count exceeds dcount, it shows you the repetition; the distinct count measures the breadth of the
+      hunt.'
+  - id: E3-04
+    type: mc
+    question: A join is expensive. What is best to do before joining the two tables?
+    options:
+    - Sort both tables by the key
+    - Filter each side so that what reaches the join is small
+    - Project all columns from both
+    - Rename the key so there are no errors
+    answer: 1
+    ficha:
+    - C-join
+    why: 'Filter before joining: what arrives from the other table has to arrive SMALL. And if the key
+      names differ, rename one beforehand: the key must exist on both sides.'
+  - id: E3-05
+    type: query
+    task: Host SRV-FILE-01 wrote files. What processes were created on that same host? Unify the two sources
+      using the host as a key.
+    expect:
+      rows: 2
+    solution:
+      kql: |
+        DeviceFileEvents
+        | where DeviceName == "SRV-FILE-01"
+        | join (DeviceProcessEvents) on DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
+        | join host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+    ficha:
+    - C-join
+    why: Two processes on that host. The key is the host (DeviceName in KQL, host in SPL) and the filter
+      goes before joining, on the left side.
+    variant:
+      task: Unify the files written by SRV-FILE-01 with the processes on that same host, using the host
+        as a key.
+  - id: E3-06
+    type: query
+    task: Group the network connections into 1-hour intervals and count how many there were in each.
+    expect:
+      rows: 4
+    solution:
+      kql: |
+        DeviceNetworkEvents
+        | summarize count() by bin(Timestamp, 1h)
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | timechart span=1h count
+    ficha:
+    - C-bin
+    why: Four windows, and each row is a bar, not an event. In KQL, which also counts DNS responses, it
+      gives 4 at 08h, 2 at 09h, 1 at 10h and 2 at 11h; in SPL, which counts only connections, 2, 1, 1
+      and 1.
+  - id: E3-07
+    type: query
+    task: For each host, list the distinct destinations it contacted and the total connections it made.
+    expect:
+      rows: 4
+      columns: 3
+    solution:
+      kql: |
+        DeviceNetworkEvents
+        | summarize Destinos = dcount(RemoteIP), Total = count() by DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | stats dc(DestinationIp) as Destinos, count as Total by host
+    ficha:
+    - C-distintos
+    why: 'Four rows and three columns. Both aggregations together in the same summarize are the trick:
+      PC-VENTAS-01 contacted 2 distinct destinations (in KQL, with 4 network events counting DNS; in SPL,
+      2 connections) and the rest, 1.'
+  - id: E3-08
+    type: query
+    task: 'Return only real network connections—without DNS queries—and leave three columns: when, on which
+      host, and toward which IP.'
+    expect:
+      rows: 5
+      columns: 3
+    solution:
+      kql: |
+        DeviceNetworkEvents
+        | where ActionType != "DnsQueryResponse"
+        | project Timestamp, DeviceName, RemoteIP
+      spl: |
+        index=endpoint sourcetype="Sysmon:NetworkConnect"
+        | table _time, host, DestinationIp
+    ficha:
+    - C-where
+    - C-project
+    why: Five connections and three columns. In KQL, out of the nine network events, four are DNS responses
+      and must be removed with a != on the action type; in SPL there is no need to filter, because DNS
+      lives in its own sourcetype.
+  - id: E3-09
+    type: text
+    task: What questions does a pivot solve that a filter alone cannot?
+    keywords:
+    - - dos fuentes
+      - dos tablas
+      - dos lados
+      - correlacion
+      - unir
+      - join
+      - cruzar
+      - relacionar
+      - mas de una tabla
+      - two sources
+      - 2 sources
+      - multiple sources
+      - two tables
+      - 2 tables
+      - both tables
+      - multiple tables
+      - two sides
+      - correlat
+      - combine
+      - merge
+      - link
+      - cross
+      - relate
+      - more than one table
+    - - alrededor
+      - que mas paso
+      - mas alla
+      - contexto
+      - antes y despues
+      - otros eventos
+      - relacionado
+      - around
+      - what else happened
+      - what else
+      - beyond
+      - context
+      - before and after
+      - other events
+      - related
+    - - ventana
+      - ritmo
+      - rafaga
+      - periodic
+      - cada cuanto
+      - tiempo
+      - window
+      - interval
+      - rhythm
+      - burst
+      - how often
+      - frequency
+      - beacon
+      - time
+    - - distint
+      - dcount
+      - unicos
+      - sin repetir
+      - distinct
+      - unique
+      - without repeating
+      - dedup
+    hints:
+    - A filter looks at a single table. What does a pivot with two let you do?
+    - Think about the question an L2 asks after reading the alert they received.
+    - 'Another way to pivot is to look at time in chunks: what do you see this way?'
+    - 'And one more: counting without inflating. What correctly counts things that repeat?'
+    ficha:
+    - C-join
+    - C-bin
+    - C-distintos
+    why: 'An L1 analyst responds to an incoming alert; an L2 analyst asks, "what else happened around
+      this?", and you do that by pivoting: joining two sources, slicing time to see the rhythm, or counting
+      the distinct values. A filter only narrows things down within a table.'
+    variant:
+      task: An L2 analyst asks, "what else happened around this?". What type of operation answers that
+        question?
+  - id: E3-10
+    type: text
+    task: How do you read each row of the result from a `bin`, and why does the chosen span change the
+      question?
+    keywords:
+    - - barra
+      - ventana
+      - intervalo
+      - tramo
+      - franja
+      - bloque de tiempo
+      - bar
+      - window
+      - interval
+      - span
+      - time block
+      - block of time
+      - time range
+      - bucket
+      - slot
+      - slice
+      - chunk
+      - period
+    - - no es un evento
+      - ya no es
+      - no son eventos
+      - conteo
+      - cuantos
+      - not an event
+      - isn't an event
+      - isnt an event
+      - no longer
+      - not events
+      - count
+      - how many
+      - number of events
+      - total
+    - - rafaga
+      - pico
+      - detalle
+      - fino
+      - 5 minutos
+      - chico
+      - pequeno
+      - burst
+      - spike
+      - peak
+      - detail
+      - granular
+      - fine
+      - 5 minutes
+      - 5 min
+      - 5m
+      - small
+      - short
+    - - aplana
+      - dia completo
+      - panorama
+      - grande
+      - una hora
+      - se pierde
+      - tendencia
+      - flatten
+      - smooth
+      - full day
+      - whole day
+      - overview
+      - big picture
+      - large
+      - big
+      - wide
+      - long
+      - one hour
+      - 1 hour
+      - 1h
+      - lost
+      - lose
+      - hide
+      - trend
+    hints:
+    - 'Each row represents a slice of time: what would you call it?'
+    - 'And it is no longer what it was in the original table: what does the row say?'
+    - What do you see with short spans?
+    - And what happens when the span is too long?
+    min_hits: 3
+    ficha:
+    - C-bin
+    why: 'Each row is a window with its count, a bar. A small span shows the burst, a large span shows
+      the day: too large flattens everything, too small turns it into noise. Choosing the span means choosing
+      the question.'
+  B4:
+  - id: E4-01
+    type: mc
+    question: What is evidence?
+    options:
+    - What is deduced from the data
+    - 'What you saw in the data: there is a row that states it'
+    - What you filled in without looking
+    - The severity assigned to the alert by the rule
+    answer: 1
+    ficha:
+    - C-evidencia
+    why: 'Evidence is what you saw in the data ("process rundll32.exe connected to 203.0.113.5 at 09:42":
+      there is a row that states it). What is deduced is an inference, and what you filled in without
+      looking is an assumption.'
+    variant:
+      question: If you cannot point to the row that proves it, what is it that you are writing down?
+      options:
+      - Evidence
+      - Inference or assumption
+      - A verdict
+      - A critical severity alert
+      answer: 1
+  - id: E4-02
+    type: mc
+    question: An alert states that 40 hosts contacted a suspicious domain. How many compromised hosts
+      do you have?
+    options:
+    - 40, because all 40 touched the domain
+    - Only 1, because there is always only one
+    - The ones marked as critical by the rule
+    - 'None confirmed: you have 40 to investigate'
+    answer: 3
+    ficha:
+    - C-alcance
+    why: '"How many do I need to investigate?" and "how many are compromised?" are two different numbers.
+      Verify before asserting: perhaps 39 resolved it via DNS and only one completed the connection.'
+  - id: E4-03
+    type: mc
+    question: Which of these TRIGGERS escalation to incident response?
+    options:
+    - The alert coming in marked as critical
+    - The case being complicated and making you feel unsure
+    - A compromised service account
+    - A high volume of identical alerts
+    answer: 2
+    ficha:
+    - C-escalar
+    why: 'Compromised privileged credentials trigger escalation: that account reaches everything it has
+      access to. Severity was assigned by a rule, not an investigation; volume is fixed by tuning the
+      rule; and not understanding a binary is solved by investigating, not by escalating.'
+  - id: E4-04
+    type: mc
+    question: Which of these does NOT justify escalation on its own?
+    options:
+    - Ongoing data exfiltration
+    - Ransomware with active encryption
+    - Not knowing the family of the malware found
+    - 'Scope beyond your authority: multiple sites or domains'
+    answer: 2
+    ficha:
+    - C-escalar
+    why: 'A contained case with verified scope gets resolved: not knowing the family is a knowledge gap,
+      not a decision criterion, and it is resolved by investigating or requesting analysis.'
+  - id: E4-05
+    type: query
+    task: For each PowerShell execution, show the timestamp, the host, and the account that ran it.
+    expect:
+      rows: 3
+      columns: 3
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | where ProcessCommandLine contains "powershell"
+        | project Timestamp, DeviceName, AccountName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="*powershell*"
+        | table _time, host, User
+    ficha:
+    - C-evidencia
+    why: 'Three executions and three columns: a service account on SRV-FILE-01, t.admin on PC-IT-03, and
+      a.lopez on PC-VENTAS-01. Each row is a row you can point to: that is evidence.'
+    variant:
+      task: List when, on which host, and with which account each PowerShell execution ran.
+  - id: E4-06
+    type: query
+    task: On which machines were files written? List the distinct hosts.
+    expect:
+      rows: 2
+    solution:
+      kql: |
+        DeviceFileEvents
+        | distinct DeviceName
+      spl: |
+        index=endpoint sourcetype="Sysmon:FileCreate"
+        | dedup host
+        | table host
+    ficha:
+    - C-alcance
+    why: 'Two hosts: PC-VENTAS-01 (WINWORD.EXE temp file) and SRV-FILE-01 (robocopy backup). Here is the
+      scope of the signal: the machines to investigate, which are not the same as the compromised ones.'
+  - id: E4-07
+    type: mc
+    question: 'You have high confidence that the activity is malicious, but low precision: the malicious
+      activity is mixed with a lot of legitimate traffic, and blocking it would cut off everything. What
+      action is proportionate?'
+    options:
+    - 'Block right away: with high confidence you don''t need anything else'
+    - Do nothing until precision is perfect
+    - Contain the specific asset (isolate the machine, revoke sessions) and escalate, without a broad
+      block
+    - 'Close the alert: if precision is low, the signal is useless'
+    answer: 2
+    ficha:
+    - C-matriz
+    why: 'Confidence says it is real; low precision says that acting with a broad control would sweep
+      up a lot of benign traffic. The matrix dictates containing the specific asset and escalating, rather
+      than blocking. Blocking with weak evidence on either axis is the most costly mistake: taking down
+      production over a false positive costs you the credibility needed for the next block.'
+  - id: E4-08
+    type: mc
+    question: The SOC runbook states "domain controller compromised → always escalate". You have one compromised,
+      but the case seems small and manageable. What do you do?
+    options:
+    - 'I''ll resolve it myself: if it''s manageable, escalating would be asking for unnecessary help'
+    - 'I escalate: the runbook is procedure, not judgment, and it applies here'
+    - I wait to have more evidence before deciding whether to escalate
+    - I ask a colleague whether they think it's a good idea to escalate
+    answer: 1
+    ficha:
+    - C-escalar
+    why: 'Some escalations are not decided by judgment calls: they are written into the runbook (the SOC
+      procedure). The judgment criteria on the card are for what the runbook does not cover. If the runbook
+      says escalate, you escalate; and failing to escalate when a trigger is met leaves an incident running.'
+  - id: E4-09
+    type: text
+    task: What do you need to be able to show so that what you write is evidence and not an inference?
+      And if you write something inferred anyway, how do you present it?
+    keywords:
+    - - fila
+      - registro
+      - log
+      - evento
+      - dato
+      - row
+      - record
+      - event
+      - data
+    - - query
+      - consulta
+      - reproduc
+      - captura
+      - resultado
+      - senalar
+      - repro
+      - capture
+      - screenshot
+      - result
+      - point
+    - - supuesto
+      - deduc
+      - sin mirar
+      - interpret
+      - hipotesis
+      - lectura
+      - assum
+      - suppos
+      - infer
+      - guess
+      - opinion
+      - without looking
+      - hypothes
+      - reading
+    - - como lo que es
+      - aclar
+      - etiquet
+      - marcar
+      - diferenci
+      - separar
+      - rotul
+      - for what it is
+      - clarif
+      - explicit
+      - call it
+      - label
+      - mark
+      - flag
+      - differen
+      - distinguish
+      - separat
+      - tag
+    hints:
+    - Think of something that is in the data and that someone else can see with their own eyes.
+    - How does another person find it? What would you need to give them?
+    - 'Anything lacking that goes by other names: which ones?'
+    - If you still want to write it, how do you present it?
+    ficha:
+    - C-evidencia
+    why: 'The practical rule when writing: if you cannot point to the row, it is not evidence. State it
+      anyway, but state it for what it is. All three (evidence, inference, and assumption) are written
+      similarly and acted upon differently.'
+    variant:
+      task: Describe how you would separate evidence from inference when writing a report.
+  - id: E4-10
+    type: text
+    task: What do you bring to IR when you escalate a case, and what have you verified before doing so?
+    keywords:
+    - - que paso
+      - hallazgo
+      - las filas
+      - timeline
+      - cronologia
+      - evidencia
+      - what happened
+      - what occurred
+      - finding
+      - the rows
+      - chronology
+      - evidence
+    - - conten
+      - contuv
+      - aislaste
+      - bloque
+      - accion tomada
+      - contain
+      - isolat
+      - block
+      - disabled
+      - revoked
+      - action taken
+      - actions taken
+    - - verifiqu
+      - confirm
+      - que no
+      - pendiente
+      - falta
+      - verified
+      - unverified
+      - checked
+      - what not
+      - what is not
+      - not yet
+      - unknown
+      - pending
+      - missing
+    - - pedi
+      - solicit
+      - que necesito
+      - que espero
+      - que quiero que
+      - request
+      - ask
+      - i need
+      - need from
+      - i expect
+      - i want
+      - help with
+    hints:
+    - The first thing IR needs is to understand what happened, using data.
+    - What have you already done to stop the damage?
+    - Distinguish what you have verified from what you haven't yet.
+    - 'The fourth point is what turns a difficult case into an escalation: what do you expect from IR?'
+    min_hits: 3
+    ficha:
+    - C-escalar
+    why: 'If you escalate, bring four things: what happened (evidence), what you already contained, what
+      you verified and what you didn''t, and what you are asking of IR. If you can''t complete the fourth,
+      it''s probably not an escalation yet: it''s a question.'
+  B5:
+  - id: E5-01
+    type: mc
+    question: A server is sending data outward right now, and on another machine there is an alert from
+      two days ago that no one acknowledged. Which step comes first?
+    options:
+    - 'Investigate the old alert: it has the most data'
+    - Write the report for both before touching anything
+    - Stop the ongoing transfer (contain, reversible) and then investigate the old alert
+    - Wait to confirm the old alert, so as not to act without evidence
+    answer: 2
+    ficha:
+    - C-prioridad
+    why: 'The first question in the order is "where is the damage now?": if something is happening this
+      minute, what stops the damage goes first. Containment is reversible and cheap; the old alert won''t
+      get worse in the hours it takes to contain the other. Investigation comes after.'
+    variant:
+      question: On one server you see an active outbound connection to an unknown IP, and on another there
+        is an unexpected reboot from a week ago. What goes first?
+      options:
+      - Review the reboot from a week ago, which is already complete
+      - Cut off the open outbound connection and then investigate the reboot
+      - Draft the report for both situations
+      - Wait for the reboot to happen again
+      answer: 1
+  - id: E5-02
+    type: mc
+    question: A machine shows a weird process and you still don't know how it got there. You want to act
+      fast. What do you choose?
+    options:
+    - 'Reinstall the machine right away: that way nothing is left for sure'
+    - Close the alert without looking at anything, to avoid wasting time
+    - Reboot the machine to see if the process comes back
+    - Look at what process launched it and what it did before, to decide how to contain
+    answer: 3
+    ficha:
+    - C-prioridad
+    why: 'The step that REVEALS information comes before the one that ACTS: acting without knowing what
+      ran or how it got in is shooting blind, and sometimes cuts the trail. Reinstalling or rebooting
+      erases evidence; closing the alert without looking is a gamble, not a step.'
+  - id: E5-03
+    type: mc
+    question: Why does the step that stops damage go first?
+    options:
+    - Because it's the fastest thing to do
+    - Because containment is the reversible and cheap action, and the damage continues while you hesitate
+    - Because IR always asks for it this way
+    - Because it's the first chip on the list
+    answer: 1
+    ficha:
+    - C-prioridad
+    why: 'If something is happening this minute, what stops the damage goes first: containment is the
+      reversible and cheap action. Investigation comes after.'
+  - id: E5-04
+    type: mc
+    question: Which step should NOT go into the slots?
+    options:
+    - The one that reveals information
+    - The one that stops the damage
+    - 'The one that neither reveals information nor stops damage: closing, rebooting, fixing right away
+      without looking'
+    - The one that verifies before claiming
+    answer: 2
+    ficha:
+    - C-prioridad
+    - C-sim
+    why: 'If a step neither reveals information nor stops damage—closing, rebooting, "fixing" right away
+      without looking—it''s extra: it feels productive and contributes nothing. Putting in a step that
+      doesn''t belong costs as much as ordering badly.'
+  - id: E5-05
+    type: query
+    task: 'List the processes launched by a Windows service: the parent is services.exe. Return all their
+      fields.'
+    expect:
+      rows: 2
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFileName contains "services"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*services*"
+    ficha:
+    - C-evento
+    why: 'Two, both in SRV-FILE-01: powershell.exe (the nightly backup) and robocopy.exe. The parent is
+      the field that decides the meaning of the process, and looking at it is a step that reveals information
+      before acting.'
+    variant:
+      task: What processes did services.exe launch? Return all their fields.
+  - id: E5-06
+    type: mc
+    question: 'Two findings: one already narrowed down to a single machine, which is isolated, and another
+      that could be moving to other machines. Which one do you prioritize to investigate?'
+    options:
+    - The narrowed down one, because it's the one you already know best
+    - 'The one that may be moving: what can move or hide while you hesitate takes priority over what is
+      already narrowed down'
+    - Both at the same time, splitting the time equally
+    - None, until you have a critical severity alert
+    answer: 1
+    ficha:
+    - C-prioridad
+    why: 'The third question in the order is "what has more scope?": prioritize what can move or hide
+      while you hesitate over what is already narrowed down. The severity of the alert does not decide
+      the order.'
+  - id: E5-07
+    type: mc
+    question: You don't know yet whether a suspicious file reached more than one machine, and you have to decide
+      which step goes in the slot. What do you choose?
+    options:
+    - Note down «it's on multiple machines», just in case
+    - Assume it's only on one, because there are no other alerts
+    - Search for it with a query across the other machines before claiming anything
+    - Isolate all the machines in the office
+    answer: 2
+    ficha:
+    - C-prioridad
+    why: 'The fourth question in the order is "is this a fact or an assumption?": what you haven''t verified
+      is not a step, it''s a gamble. Verifying before claiming is the step that reveals information;
+      isolating everything without knowing is acting blind.'
+  - id: E5-08
+    type: query
+    task: Before disabling an account, list the distinct accounts that ran PowerShell.
+    expect:
+      rows: 3
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | where ProcessCommandLine contains "powershell"
+        | distinct AccountName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" CommandLine="*powershell*"
+        | dedup User
+        | table User
+    ficha:
+    - C-prioridad
+    - C-agregar
+    why: 'Three accounts: a service account, t.admin, and a.lopez. Before acting on an account, it''s
+      best to know how many are involved: disabling the wrong one (a service account, for example) breaks
+      business processes. It''s a step that reveals information.'
+  - id: E5-09
+    type: text
+    task: 'Your first step when several alerts hit at once: what do you look at before moving
+      a chip?'
+    keywords:
+    - - situacion entera
+      - toda la situacion
+      - leer
+      - completa
+      - contexto
+      - entera
+      - entire situation
+      - whole situation
+      - full picture
+      - big picture
+      - read
+      - complete
+      - context
+      - entire
+      - whole
+      - everything
+      - all the alerts
+    - - cuantas
+      - cantidad
+      - alcance
+      - cuantos equipos
+      - hosts
+      - how many
+      - number
+      - amount
+      - scope
+      - extent
+      - blast radius
+      - machines
+      - how many hosts
+    - - impacto
+      - dano
+      - afectad
+      - critico
+      - en curso
+      - ahora mismo
+      - impact
+      - damage
+      - harm
+      - affect
+      - critical
+      - severity
+      - ongoing
+      - in progress
+      - active
+      - happening now
+      - right now
+    - - priori
+      - que primero
+      - urgen
+      - orden
+      - what first
+      - what goes first
+      - urgent
+      - order
+    hints:
+    - Before choosing anything, how much of the situation do you need to have read?
+    - 'Think about the magnitude: how many things are happening and where?'
+    - What do you care to know about what has already broken or is breaking?
+    - With that, what do you decide next?
+    ficha:
+    - C-sim
+    why: 'Read the entire situation before grabbing a chip: how many alerts, what impact, where the damage
+      is. The order comes from there, not from the first chip you see.'
+    variant:
+      task: Three alerts arrive at the same time. What do you do before choosing the four steps?
+  - id: E5-10
+    type: text
+    task: 'Describe how you would document the decision of a simulation: what you chose, what you discarded,
+      why, and in what sequence you placed them.'
+    keywords:
+    - - seleccion
+      - cuatro pasos
+      - los 4
+      - pasos que
+      - marque
+      - tome
+      - select
+      - picked
+      - i marked
+      - i chose
+      - four steps
+      - 4 steps
+      - the 4
+      - the four
+      - steps that
+      - steps i
+      - in the slots
+    - - sobr
+      - irrelevant
+      - tardio
+      - no aportan
+      - los otros
+      - descarte
+      - dejé afuera
+      - extra
+      - unnecessary
+      - not needed
+      - irrelevant
+      - late
+      - don't contribute
+      - dont contribute
+      - not contribute
+      - add nothing
+      - adds nothing
+      - the others
+      - other steps
+      - discard
+      - left out
+      - leftover
+      - exclud
+      - reject
+    - - porque
+      - ya que
+      - criterio
+      - razon
+      - motivo
+      - justific
+      - because
+      - since
+      - criteri
+      - reason
+      - rationale
+      - motive
+      - justif
+    - - orden
+      - antes que
+      - restriccion
+      - primero
+      - luego
+      - despues
+      - pares
+      - order
+      - before
+      - restriction
+      - constraint
+      - depend
+      - first
+      - then
+      - next
+      - later
+      - after
+      - pair
+    hints:
+    - Start with what ended up in the slots.
+    - And what was left out? Name what kind of steps were extra.
+    - 'The part that weighs the most: the reason for each decision.'
+    - You still need to say in what sequence, and based on which relationships, you ordered them.
+    min_hits: 3
+    ficha:
+    - C-sim
+    - C-prioridad
+    why: Choosing 4 out of 8 is part of the criteria, so the record has to show what you chose, what you
+      discarded, and why, plus the order and the "this before that" pairs that support it. A report is
+      written in words that someone else can understand.
+  B6:
+  - id: E6-01
+    type: mc
+    question: In a Sigma rule, which part combines the conditions that trigger the alert?
+    options:
+    - title and level, which are what the analyst sees in the queue
+    - logsource, which indicates which telemetry the events come from
+    - detection and its condition, which tie together the field selections
+    - description, which tells the context of the attack for the reader
+    answer: 2
+    ficha:
+    - C-sigma-anatomia
+    why: detection combines field selections (Image|endswith, CommandLine|contains...) and the condition
+      says how to combine them (and, or). logsource only says which table the events come from; title,
+      level, and description are for whoever reads the alert, not for the engine.
+  - id: E6-02
+    type: mc
+    question: 'You measure a rule: it yields 3 TP and 2 FP, and the exercise asks for 0 false positives.
+      What happened?'
+    options:
+    - 'Passed: it detected the incident three times'
+    - 'Failed: it detected the incident, but pulled in legitimate activity'
+    - 'Failed: it didn''t detect anything, because the TP is low'
+    - Passed, because a high TP always compensates for the FPs
+    answer: 1
+    ficha:
+    - C-sigma-ciclo
+    why: 'Passing takes two things: TP >= min_tp AND FP <= max_fp (the FP limit set by the exercise). With
+      2 FPs and a limit of 0, the rule sweeps up legitimate activity: in production, an alert that
+      fires constantly is an alert nobody looks at. A high TP does not compensate for an out-of-limit
+      FP.'
+  - id: E6-03
+    type: mc
+    question: 'An attacker recompiles their malware: they change the hash and rename the file. Which rule
+      condition will still work?'
+    options:
+    - The binary's hash
+    - The file name
+    - A combination of parent-child and intent in the command line
+    - The IP of the server from which the file was downloaded
+    answer: 2
+    ficha:
+    - C-sigma-durabilidad
+    why: You have to capture durable behavior, not replaceable artifacts. A hash changes with a single
+      byte, a name with a rename, and an IP with another infrastructure; the parent-child relationship
+      and the intent in the command line are part of the technique and are hard for them to redo.
+  - id: E6-04
+    type: query
+    task: Return the events where the parent process is OUTLOOK.EXE and the child process is WINWORD.EXE.
+      Include all their fields.
+    expect:
+      rows: 1
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | where InitiatingProcessFileName == "OUTLOOK.EXE" and FileName == "WINWORD.EXE"
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" ParentImage="*OUTLOOK.EXE" Image="*WINWORD.EXE"
+    ficha:
+    - C-sigma-buena
+    - C-where
+    why: 'A single event, in PC-VENTAS-01: WINWORD.EXE opening Propuesta.docx at 9:00, launched by Outlook.
+      It''s the same idea as `parent and child` in a Sigma rule: a condition on the parent and another
+      on the child, joined with and (in SPL, separated by a space in the search).'
+    variant:
+      task: 'Excel launched a PowerShell. Return that event: the parent process is EXCEL.EXE and the child
+        is powershell.exe.'
+  - id: E6-05
+    type: query
+    task: Group the events by the process that initiated them and count how many there were in each group.
+    expect:
+      rows: 5
+      columns: 2
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | summarize c = count() by InitiatingProcessFileName
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate"
+        | stats count as c by ParentImage
+    ficha:
+    - C-agregar
+    why: 'Five groups: explorer.exe with 5, services.exe with 2, and EXCEL.EXE, OUTLOOK.EXE, and powershell.exe
+      with one each. summarize (stats in SPL) splits the table into groups and returns one row per group
+      with its count.'
+  - id: E6-06
+    type: query
+    task: From each execution of powershell.exe, return only the command line.
+    expect:
+      rows: 3
+      columns: 1
+    solution:
+      kql: |
+        DeviceProcessEvents
+        | where FileName endswith "powershell.exe"
+        | project ProcessCommandLine
+      spl: |
+        index=endpoint sourcetype="Sysmon:ProcessCreate" Image="*powershell.exe"
+        | table CommandLine
+    ficha:
+    - C-where
+    - C-project
+    why: 'Three: the nightly backup -NoProfile -File Backup-Nightly.ps1, the IT user''s Get-Service, and
+      the -File Get-InventoryReport.ps1 that Excel launched. project (table in SPL) leaves only the columns
+      you asked for.'
+  - id: E6-07
+    type: rule
+    task: |
+      Write a Windows process_creation Sigma rule that detects this pattern: an Office binary (WINWORD, EXCEL, or POWERPNT) launching rundll32.exe with a DLL that appeared in a user-writable path (Temp, Downloads). It is measured twice — it has to detect the incident events, and against days of normal office activity it cannot pull in legitimate activity: Office launches processes all day.
+    attack: atk-001-office-rundll
+    benign: benign-oficina
+    expect:
+      min_tp: 1
+      max_fp: 0
+    ficha:
+    - C-sigma-anatomia
+    - C-sigma-buena
+    why: 'Grading is by measurement, not by reading: the rule runs twice and both have to pass: TP >=
+      1 against the incident and FP = 0 against normal use. The condition joins the selections with and:
+      if you leave it too vague, it pulls in legitimate activity and the FP goes over the limit; if you
+      tighten it too much, it doesn''t detect the incident and the TP stays at zero. Neither passes.'
+    variant:
+      task: |
+        Write a Windows process_creation Sigma rule that detects this pattern: powershell.exe downloading and executing code from a web server — the command line contains WebClient object download methods (DownloadString, DownloadFile). It is measured twice — against the incident it has to detect it, and against normal server behavior it cannot pull in everyday deploys, which also use powershell.
+      attack: atk-002-ps-download
+      benign: benign-servidor
+  - id: E6-08
+    type: rule
+    task: |
+      This rule ended up in production and doesn't detect anything: 0 TP against the incident — a scheduled task created from cmd.exe executed a binary in ProgramData — and daily noise doesn't flag it either, so nobody noticed. Fix it: the rule has to detect the creation of the task itself. It is measured against the incident and against a week of endpoint noise.
+
+          detection:
+            parent_schtasks:
+              ParentImage|endswith: '\schtasks.exe'
+            child:
+              Image|endswith:
+                - '\cmd.exe'
+                - '\powershell.exe'
+            condition: parent_schtasks and child
+    attack: atk-009-schtasks-persist
+    benign: benign-ruido
+    expect:
+      min_tp: 1
+      max_fp: 0
+    ficha:
+    - C-sigma-buena
+    - C-sigma-ciclo
+    why: 'A rule is fixed against measurement, not intuition: the symptom leads and then you look at the
+      condition. Which side of the parent-child relationship is it looking at? Which selection is missing
+      to cover the incident, or extra so it doesn''t pull in legitimate activity? Passing takes two things:
+      TP >= 1 against the incident and FP = 0 against noise; if only one of the two is met, it didn''t
+      pass.'
+    variant:
+      task: |
+        This rule ended up in production and flags everything: 29 false positives against the office — IT's daily scripts that Office launches with -File and the rundll32 from add-ins. By day three nobody looks at it. Fix it: keep the detection of the incident (a macro that launched wscript from Excel) and lower the FPs to zero. It is measured against the incident and against normal office activity.
+
+            detection:
+              parent_office:
+                ParentImage|endswith:
+                  - '\WINWORD.EXE'
+                  - '\EXCEL.EXE'
+                  - '\POWERPNT.EXE'
+                  - '\OUTLOOK.EXE'
+              bad_child:
+                Image|endswith:
+                  - '\powershell.exe'
+                  - '\wscript.exe'
+                  - '\cscript.exe'
+                  - '\rundll32.exe'
+              condition: parent_office and bad_child
+      attack: atk-010-excel-macro
+      benign: benign-oficina
+  - id: E6-09
+    type: text
+    task: 'Explain why a rule that detects EVERYTHING is useless in production: what happens to the analyst?'
+    keywords:
+    - - falso positivo
+      - falsos positivos
+      - fp
+      - ruido
+      - alertas de mas
+      - muchas alertas
+      - alertas que no
+      - false positive
+      - false alarm
+      - benign
+      - noise
+      - noisy
+      - too many alerts
+      - many alerts
+      - lots of alerts
+      - extra alerts
+      - bad alerts
+    - - fatiga
+      - satur
+      - abruma
+      - cola
+      - colapsa
+      - no da abasto
+      - demasiadas
+      - fatigue
+      - tired
+      - saturat
+      - overwhelm
+      - overload
+      - flood
+      - swamp
+      - queue
+      - collapse
+      - can't keep up
+      - cant keep up
+      - too many
+    - - silenc
+      - ignora
+      - deja de mirar
+      - no la mira
+      - desactiva
+      - se acostumbra
+      - no la lee
+      - silenc
+      - mute
+      - ignor
+      - dismiss
+      - stops looking
+      - stop looking
+      - stops checking
+      - doesn't look
+      - doesnt look
+      - disabl
+      - turn off
+      - turns off
+      - gets used to
+      - get used to
+      - desensiti
+      - doesn't read
+      - doesnt read
+    - - incidente real
+      - ataque real
+      - se le pasa
+      - pierde el
+      - perder lo importante
+      - ahoga
+      - no ve el
+      - real incident
+      - real attack
+      - actual attack
+      - true positive
+      - miss
+      - lose the
+      - loses the
+      - overlook
+      - unnoticed
+      - doesn't see
+      - doesnt see
+      - buried
+      - drown
+    hints:
+    - 'A rule that triggers on everything produces a very specific type of alert: which one?'
+    - Think about the analyst's alert queue at the end of the day.
+    - Over time, what does a person do with an alert that is almost always a false positive?
+    - And what happens the day a real attack comes in?
+    min_hits: 3
+    ficha:
+    - C-sigma-ciclo
+    - C-sigma-fp
+    why: 'A rule with a high FP rate is ignored by everyone: the analyst silences it by day three, and when
+      the real incident hits, they miss it too. FP limits are part of detection: the rule must cover the
+      pattern without dragging in legitimate activity, or it covers nothing.'
+  - id: E6-10
+    type: text
+    task: 'Describe how you review a rule that stopped working: what do you look at first and what does
+      each thing tell you?'
+    keywords:
+    - - tp
+      - contra el ataque
+      - contra el incidente
+      - volver a medir
+      - volves a medir
+      - vuelvo a medir
+      - medir
+      - mido
+      - medis
+      - medimos
+      - medila
+      - medicion
+      - against the attack
+      - against the incident
+      - retest
+      - re-test
+      - rerun
+      - re-run
+      - run it again
+      - test it again
+      - test it against
+      - measur
+      - remeasure
+      - re-measure
+      - true positive
+    - - cobertura
+      - dejo de detectar
+      - ya no detecta
+      - falso negativo
+      - no detecta
+      - perdi
+      - coverage
+      - stopped detecting
+      - no longer detect
+      - not detecting
+      - false negative
+      - fn
+      - does not detect
+      - doesn't detect
+      - doesnt detect
+      - miss
+      - lost
+    - - fp
+      - falsos positivos
+      - ruido
+      - marca de mas
+      - benigno
+      - corpus
+      - false positive
+      - noise
+      - noisy
+      - over-trigger
+      - overtrigger
+      - flags too much
+      - legitimate
+      - benign
+    - - entorno
+      - cambio el proceso
+      - version
+      - habito
+      - actualiz
+      - cambio en el sistema
+      - recien despues
+      - environment
+      - process changed
+      - something changed
+      - habit
+      - behavior change
+      - updat
+      - upgrad
+      - config
+      - system change
+      - only afterwards
+      - afterwards
+    hints:
+    - Before guessing, what do you do with the rule and the attack dataset?
+    - If that number dropped, what did you lose?
+    - And against the benign corpus, what does an increased number tell you?
+    - 'Only at the end: what external factor to the rule could have changed?'
+    min_hits: 3
+    ficha:
+    - C-sigma-ciclo
+    why: 'First, you re-MEASURE against the datasets: a dropped TP is lost coverage, a raised FP is new
+      noise; and only afterwards do you look at the environment: what process, version, or habit changed.
+      Measurement separates the symptom from the cause; guessing doesn''t.'

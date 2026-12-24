@@ -1256,13 +1256,16 @@ def api_checklist(_payload):
 # El dataset de entrenamiento (`oficina-limpia.yaml`) no tiene adversario ni
 # clave: se puede cachear un motor por stack sin riesgo, igual que `Lab`.
 
-_TRAINING = {"data": None, "events": {}, "engines": {}}
+# "data" va por idioma (los ejercicios pueden tener copia en inglés); los
+# datasets y motores no dependen del idioma.
+_TRAINING = {"data": {}, "events": {}, "engines": {}}
 
 
 def _training_data():
-    if _TRAINING["data"] is None:
-        _TRAINING["data"] = track.load_exercises()
-    return _TRAINING["data"]
+    lang = i18n_msg.get_lang()
+    if lang not in _TRAINING["data"]:
+        _TRAINING["data"][lang] = track.load_exercises()
+    return _TRAINING["data"][lang]
 
 
 def _training_engine(stack, item=None):
@@ -1515,7 +1518,7 @@ def api_training_hint(payload):
 # `/api/training/judge`, después de que respondió. Es la misma regla que ya
 # aplicaba `api_drill_get`.
 
-_BLOCKS = {"doc": None, "ctx": None}
+_BLOCKS = {}  # idioma -> (doc, ctx): blocks.yaml puede tener copia en inglés
 
 
 def _pathway():
@@ -1526,7 +1529,8 @@ def _pathway():
     la puerta de entrada del simulador — romperse a mitad de camino es el
     fallo de onboarding de la v1 otra vez.
     """
-    if _BLOCKS["doc"] is None:
+    lang = i18n_msg.get_lang()
+    if lang not in _BLOCKS:
         doc = pathway.load_blocks()
         ctx = pathway.context(_training_data())
         problems = pathway.validate(doc, ctx)
@@ -1534,8 +1538,8 @@ def _pathway():
             raise RuntimeError(
                 "blocks.yaml tiene referencias rotas:\n  - "
                 + "\n  - ".join(problems))
-        _BLOCKS["doc"], _BLOCKS["ctx"] = doc, ctx
-    return _BLOCKS["doc"], _BLOCKS["ctx"]
+        _BLOCKS[lang] = (doc, ctx)
+    return _BLOCKS[lang]
 
 
 def api_training_blocks(_payload):

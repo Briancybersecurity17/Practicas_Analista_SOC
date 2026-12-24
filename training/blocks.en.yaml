@@ -1,0 +1,1255 @@
+# source-sha256: aff519126b6130e3db3d2967a0d7379fc95838f12de7842062bcfe7b024187b5
+# Los seis bloques del camino de entrenamiento (SPEC-v2 §3.2)
+#
+# QUÉ ES UN BLOQUE, Y POR QUÉ NO ES UN NIVEL
+# ──────────────────────────────────────────
+# `exercises.yaml` agrupa por T0/T1/T2, que es la **dificultad** del ejercicio.
+# Un bloque es el **tramo del camino**: responde una pregunta ("¿qué estoy
+# mirando?", "¿cómo cuento?") y mezcla lo que haga falta para responderla —
+# fichas de lectura, ejercicios de query, drills de criterio.
+#
+# Los dos conviven a propósito. T1-5 sigue siendo un T1 para el motor, la CLI y
+# el puente de errores; para el camino es el bloque 2. Si se hubieran
+# renombrado los niveles, los IDs T1-4..T1-8 cambiaban y con ellos la CLI, el
+# puente y buena parte de los 950 tests, sin que el alumno gane nada.
+#
+# CÓMO SE LEE `items`
+# ───────────────────
+# Cada ítem es un paso del bloque, con `kind`:
+#
+#   card      una ficha de lectura (definida acá, en `cards`)
+#   exercise  un ejercicio de exercises.yaml o de event-ids.yaml, por ID
+#   drill     una señal de action-drills.yaml, por ID (D-01..D-10)
+#   escalation  un caso de escalation-cases.yaml, por ID (E-01..E-11)
+#
+# `blocks.py` resuelve cada ID contra su archivo. Un ID que no existe es un
+# error de carga, no un ítem que se ignora en silencio: un bloque al que le
+# falta un paso se nota en el mapa, no en un stacktrace tres pantallas después.
+#
+# EL BLOQUE 0 TIENE QUE SER CORTO
+# ───────────────────────────────
+# §10.1 decisión #4: no hay examen de entrada. El ajuste lo hace el desempeño.
+# La contraparte de esa decisión es que **el bloque 0 tiene que costarle dos
+# minutos a quien ya sabe**: 4 fichas que se leen en 30 segundos cada una, y se
+# pueden saltear. Si el bloque 0 se vuelve un curso, la decisión #4 se rompe.
+version: 1.0
+blocks:
+- id: B0
+  title: Orientation
+  question: What am I looking at?
+  teaches: |
+    What a SIEM is, why data is structured in tables, what lives in each,
+    and how to read an individual event.
+  note: |
+    If you've already worked with a SIEM, the four cards will take you two
+    minutes. Skip them: the exercises are at the end of the block.
+
+    ◆ References (the button on the top bar) is there for you to learn
+    more: open it whenever a name, Event ID, or column is unfamiliar
+    to you. It brings up six windows, in three groups:
+    - **Windows**, with its Event IDs, Sysmon, and PowerShell tabs.
+    - **Lab fields** and **Linux**.
+    - **Atomic Red Team**, **Telemetry architecture**, and **Forensic
+      triage**.
+  items:
+  - kind: card
+    id: C-siem
+  - kind: card
+    id: C-tablas
+  - kind: card
+    id: C-evento
+  - kind: card
+    id: C-eventids
+  - kind: exercise
+    id: T0-1
+  - kind: exercise
+    id: T0-2
+  - kind: exercise
+    id: T0-3
+  - kind: exercise
+    id: T0-4
+  - kind: exercise
+    id: T0-5
+  - kind: exercise
+    id: T0-6
+  - kind: exercise
+    id: T0-7
+  - kind: exercise
+    id: T0-8
+  - kind: exercise
+    id: T0-9
+- id: B1
+  title: First queries
+  question: How do I isolate what matters?
+  teaches: |
+    `where` to filter rows, `project`/`table` to choose columns, text
+    comparisons, and pipeline order.
+  note: |
+    The column names for each table —KQL and SPL— are in ◆
+    References → Lab fields. Each exercise also states which
+    operators you need (`requiere:` in the header); if you make a mistake
+    on a field, the engine lists the available ones for you.
+
+    The two Linux telemetry exercises (T1-10 and T1-11) rely
+    on ◆ References → Linux: Ubuntu logs, pattern searching —
+    there are no Event IDs there.
+  items:
+  - kind: card
+    id: C-query
+  - kind: card
+    id: C-where
+  - kind: card
+    id: C-project
+  - kind: exercise
+    id: T1-1
+  - kind: exercise
+    id: T1-2
+  - kind: exercise
+    id: T1-3
+  - kind: exercise
+    id: T1-8
+  - kind: exercise
+    id: T1-9
+  - kind: exercise
+    id: T1-10
+  - kind: exercise
+    id: T1-11
+  - kind: exercise
+    id: T1-13
+  - kind: exercise
+    id: T1-16
+  - kind: exercise
+    id: T1-17
+  - kind: exercise
+    id: T1-18
+- id: B2
+  title: Aggregate and sort
+  question: How do I count, group, and prioritize?
+  teaches: |
+    `summarize count() by` / `stats count by`, `order by` / `sort`,
+    `distinct`, time ranges, and how to read an aggregated result.
+  note: |
+    The leap in this block isn't about syntax: it's that you stop looking at individual
+    events and start looking at **patterns**. A count by host tells you where
+    to look before you even know what you're looking for.
+  items:
+  - kind: card
+    id: C-agregar
+  - kind: card
+    id: C-orden
+  - kind: card
+    id: C-ventana
+  - kind: exercise
+    id: T1-4
+  - kind: exercise
+    id: T1-5
+  - kind: exercise
+    id: T1-6
+  - kind: exercise
+    id: T1-7
+  - kind: exercise
+    id: T1-12
+  - kind: exercise
+    id: T1-14
+  - kind: exercise
+    id: T1-15
+- id: B3
+  title: Pivot
+  question: How do I connect two data sources?
+  teaches: |
+    `bin()` to group by time windows and spot **beaconing**
+    (sustained periodic connection to the same address: one every 60s,
+    for hours), `join` to correlate, `dcount()` to count
+    distinct values.
+  note: |
+    This is the L2 threshold. An L1 handles the alert that landed on them; an L2
+    asks "what else happened around it?", and that is done by pivoting.
+  items:
+  - kind: card
+    id: C-bin
+  - kind: card
+    id: C-join
+  - kind: card
+    id: C-distintos
+  - kind: exercise
+    id: T2-1
+  - kind: exercise
+    id: T2-2
+  - kind: exercise
+    id: T2-3
+  - kind: exercise
+    id: T2-4
+  - kind: exercise
+    id: T2-5a
+  - kind: exercise
+    id: T2-5b
+  - kind: exercise
+    id: T2-5c
+  - kind: exercise
+    id: T2-5d
+  - kind: exercise
+    id: T2-6
+  - kind: exercise
+    id: T2-7
+  - kind: exercise
+    id: T2-8
+  - kind: exercise
+    id: T2-9
+  - kind: exercise
+    id: T2-10
+- id: B4
+  title: Criteria
+  question: What do I do with what I found?
+  teaches: |
+    Evidence vs. inference vs. assumption. Scope: under investigation is not
+    the same as compromised. The action matrix (confidence × precision).
+    When to escalate, and what does not justify escalation.
+  note: |
+    There is no syntax to practice here. What gets trained is decision-making, and
+    it is graded differently: there is no single correct action per signal; there are
+    actions whose cost of error is proportional to the evidence you have.
+
+    One thing this block does NOT simulate: the clock. Here you have all the time
+    you want to think. In a real shift you don't — decisions are made with
+    a growing alert queue. "Medium confidence, reversible action, and
+    move on" is usually worth more than certainty that arrives 40 minutes late.
+  items:
+  - kind: card
+    id: C-evidencia
+  - kind: card
+    id: C-matriz
+  - kind: drill
+    id: D-01
+  - kind: drill
+    id: D-02
+  - kind: drill
+    id: D-03
+  - kind: drill
+    id: D-04
+  - kind: card
+    id: C-alcance
+  - kind: drill
+    id: D-05
+  - kind: drill
+    id: D-06
+  - kind: drill
+    id: D-07
+  - kind: drill
+    id: D-08
+  - kind: drill
+    id: D-09
+  - kind: drill
+    id: D-10
+  - kind: card
+    id: C-escalar
+  - kind: escalation
+    id: E-01
+  - kind: escalation
+    id: E-02
+  - kind: escalation
+    id: E-03
+  - kind: escalation
+    id: E-06
+  - kind: escalation
+    id: E-08
+  - kind: escalation
+    id: E-09
+  - kind: escalation
+    id: E-04
+  - kind: escalation
+    id: E-07
+- id: B5
+  title: Decision simulations
+  question: This lands on your desk. What do you do first?
+  teaches: |
+    An ongoing situation, multiple alerts at once, and a sequence of
+    steps that you put in order. You are graded on the order, not on an exact match.
+  note: |
+    There is no single correct sequence. The answer key defines constraints
+    ("this before that"), not a list: any order that respects
+    them gets full points. What is also evaluated is which 4 steps
+    you chose from the longer list — including something irrelevant costs
+    as much as the wrong order.
+  items:
+  - kind: card
+    id: C-sim
+  - kind: card
+    id: C-prioridad
+  - kind: simulation
+    id: SIM-01
+  - kind: simulation
+    id: SIM-02
+  - kind: simulation
+    id: SIM-03
+  - kind: simulation
+    id: SIM-04
+  - kind: simulation
+    id: SIM-05
+  - kind: simulation
+    id: SIM-06
+  - kind: simulation
+    id: SIM-07
+  - kind: simulation
+    id: SIM-08
+- id: B6
+  title: Detection (Sigma)
+  question: How do I write a rule that lasts?
+  teaches: |
+    Sigma rules in neutral format: logsource, detection, condition, and
+    modifiers. The write → measure → harden cycle with dual execution:
+    **TP** (true positive: the rule detects the attack)
+    against the attack, **FP** (false positive: flags something normal)
+    against benign data; typical sources of FPs and pattern-based
+    hardening. Which artifact is
+    fragile and which holds up, how to avoid evasion, and the decision
+    whether a signal deserves a rule, block, threat hunting, or monitoring.
+  note: |
+    A rule that isn't measured is an opinion with syntax. Each step
+    of this block is run against real datasets: TP ≥ 1 and FP
+    within the exercise limit, or it fails.
+
+    When the rule detects nothing or drags along 29 FPs, the job is not
+    to write another one: it is to harden the one you have — and measure
+    again. The benign dataset is the one that teaches; against the attack
+    alone, every rule looks perfect.
+  items:
+  - kind: card
+    id: C-sigma-que
+  - kind: card
+    id: C-sigma-anatomia
+  - kind: rule
+    id: SX-01
+  - kind: rule
+    id: SX-02
+  - kind: rule
+    id: SX-03
+  - kind: rule
+    id: SX-04
+  - kind: card
+    id: C-sigma-ciclo
+  - kind: rule
+    id: SX-05
+  - kind: rule
+    id: SX-06
+  - kind: card
+    id: C-sigma-buena
+  - kind: rule
+    id: SX-07
+  - kind: rule
+    id: SX-08
+  - kind: card
+    id: C-sigma-fp
+  - kind: rule
+    id: SX-09
+  - kind: rule
+    id: SX-10
+  - kind: card
+    id: C-sigma-durabilidad
+  - kind: rule
+    id: SX-11
+  - kind: rule
+    id: SX-12
+  - kind: card
+    id: C-sigma-evasion
+  - kind: rule
+    id: SX-13
+  - kind: rule
+    id: SX-14
+  - kind: card
+    id: C-sigma-stack
+  - kind: rule
+    id: SX-15
+  - kind: card
+    id: C-sigma-cuando
+  - kind: decision
+    id: SX-16
+  - kind: decision
+    id: SX-17
+  - kind: decision
+    id: SX-18
+  - kind: decision
+    id: SX-19
+  - kind: decision
+    id: SX-20
+  - kind: decision
+    id: SX-21
+cards:
+- id: C-siem
+  title: What is a SIEM, and why everything lives in tables
+  body: |
+    A SIEM is a place where **logs** from across the entire
+    organization are gathered —the records that each device writes about what it does,
+    such as «PC-VENTAS-01 opened excel.exe at 09:02»— so you can
+    run queries against them. Nothing more than that.
+
+    Devices generate events all the time: a process was opened,
+    a connection was made to an IP, a file was written. Each of those events is
+    sent to the SIEM and stored as **a row**. Rows of the same
+    type are stored together in a **table**.
+
+    Why it matters: you can't just "search the SIEM" generally. You query
+    a table. If you look for a network connection in the processes table, it's not
+    that you won't find anything suspicious — it's that you're looking in the
+    wrong place.
+
+    **The first question of every investigation is always the same:
+    where does this data live?**
+  takeaway: A SIEM answers questions about tables. Choosing the table is the first step, not a detail.
+- id: C-tablas
+  title: The tables in this lab
+  body: |
+    This simulator uses two query languages, and the exercises exist
+    in both: **KQL** (Microsoft's: Defender, its EDR; Sentinel, its
+    SIEM) and **SPL** (Splunk's). Each language with its platform is a
+    **stack**: the names change with it. Events
+    come from **endpoints** (the PCs and servers in the
+    organization), where **Sysmon** —a free Microsoft tool—
+    logs every process, connection, and file. There are five types of endpoint
+    events, and each language calls them differently:
+
+    | What happened | KQL (Defender) | SPL (Splunk) |
+    |---|---|---|
+    | Process created | `DeviceProcessEvents` | `Sysmon:ProcessCreate` |
+    | Connection opened | `DeviceNetworkEvents` | `Sysmon:NetworkConnect` |
+    | Domain resolved | `DeviceNetworkEvents` | `Sysmon:DnsQuery` |
+    | File written | `DeviceFileEvents` | `Sysmon:FileCreate` |
+    | Registry touched | `DeviceRegistryEvents` | `Sysmon:RegistryEvent` |
+
+    Look at the third row. **Defender does not have a DNS table**: queries
+    live inside `DeviceNetworkEvents`. Splunk does have a separate
+    **sourcetype** (the name Splunk uses to tag each event type,
+    such as `Sysmon:DnsQuery`). This is the difference that causes the
+    most counting errors.
+
+    The three identity and cloud tables do not live here: they are only used
+    in the next block, where they are explained.
+  more: |
+    Note: a real Splunk usually has a single sourcetype for Sysmon and
+    distinguishes the type by `EventCode` (1=process, 3=network, 11=file,
+    13=registry, 22=DNS): ask how it is indexed. The fields are
+    in ◆ References → Windows → Sysmon.
+  takeaway: Five endpoint tables. DNS does not have its own table in Defender; identity/cloud tables are
+    in the next block. The columns for all of them are in ◆ References → Lab fields.
+- id: C-evento
+  title: Anatomy of an Event
+  body: |
+    Every event in this lab answers four questions, always the
+    same ones:
+
+    - **When?** — `Timestamp` in KQL, `_time` in SPL. The same data with
+      two names; this is what costs the most when switching stacks.
+    - **Where?** — `DeviceName` / `host`. Which machine it happened on.
+    - **Who?** — `AccountName` / `User`. Which account. In **Kerberos**
+      (Windows domain authentication) that column doesn't exist:
+      who requested it is in `TargetUserName`; in the cloud, in
+      `UserPrincipalName`. Note: the Windows Event Viewer calls
+      that `TargetUserName` "Account Name" — that's the viewer's label,
+      not another column.
+    - **What?** — depends on the type: the process that was created, the IP it
+      connected to, the file that was written.
+
+    Notice: `host` and `_time` are lowercase, but `User` is not. It's not a
+    typo — `host` and `_time` are Splunk's own fields;
+    `User`, `Image` and `ParentImage` are Sysmon fields, and Sysmon preserves
+    its original capitalization.
+
+    And in process events there is a fifth field that is worth more than the
+    other four combined: **who launched whom**.
+    `InitiatingProcessFileName` in KQL, `ParentImage` in SPL.
+
+    `explorer.exe` launching `WINWORD.EXE` is a user double-clicking.
+    `WINWORD.EXE` launching `powershell.exe` is a macro. Same
+    `powershell.exe`, opposite meanings — and the difference is
+    entirely in the parent.
+  takeaway: When, where, who, what. And in processes, the parent is the field that decides the meaning.
+- id: C-eventids
+  title: Windows Event IDs
+  body: |
+    When events come from the Windows Security log, each one
+    carries an **Event ID**: a number that tells you what happened. There are hundreds, but
+    eight cover most of what you'll see in L1 and L2.
+
+    Four to start with, one line each:
+
+    | ID | What it is |
+    |---|---|
+    | **4624** | Successful logon. The **LogonType** says how they got in: 2=at the machine's keyboard, 3=over the network (to a shared folder), 10=RDP (Remote Desktop) |
+    | **4688** | Process created. The native equivalent of Sysmon 1 |
+    | **4672** | Special privileges. Noisy: every SYSTEM logon triggers this |
+    | **1102** | The audit log was cleared. **Always worth looking at: ask who and why** |
+
+    Don't memorize them by number: memorize what question each one answers.
+
+    There are four others —4625 (failed logon), 4648 (explicit credentials),
+    4720 (account created), and 4698 (scheduled task)— which are in the
+    reference with their fields and their gotcha, not in this table: memorizing eight
+    rows of a table doesn't teach as much as knowing the reference exists
+    and opening it when needed.
+
+    The complete profile of each event —fields, error codes, and its
+    gotcha— opens with ◆ References → Windows → Event IDs, from
+    any screen.
+    Three of the eight are tricky enough to have their own
+    exercise at the end of this block.
+  takeaway: Eight Event IDs cover L1/L2. The complete reference opens with ◆ References → Windows → Event
+    IDs.
+- id: C-evidencia
+  title: Evidence, Inference, and Assumption
+  body: |
+    All three look alike when you write a report, and they don't carry the same weight.
+
+    - **Evidence** is what you saw in the data. "Process
+      `rundll32.exe` connected to 203.0.113.5 at 09:42" — there is a row that
+      says so.
+    - **Inference** is what is deduced from the evidence. "That connection is
+      a **C2**" (command and control: the attacker's server that
+      the malware calls to receive orders) — reasonable, but it's your
+      reading, not a fact.
+    - **Assumption** is what you filled in without looking. "The attacker came in through
+      phishing" — might be true and still you didn't verify it.
+
+    Why the distinction is operational and not philosophical: **all three are
+    written similarly and acted upon differently.** Isolating a host based on evidence
+    is a defensible decision. Isolating it based on an assumption is a decision you
+    won't be able to justify when asked.
+
+    Isolating is a form of **containment**: cutting off the damage without deleting
+    evidence. Isolating the host from the network, disabling the account, or blocking the IP are reversible.
+    Reinstalling the machine also cuts off the damage, but you lose the trail.
+
+    The rule of thumb when writing: if you can't point to the row, it's not
+    evidence. State it anyway, but state it for what it is.
+
+    And there is a fourth case that is none of the three: **the absence of
+    data**. "I didn't find the event" could mean it didn't happen, that it's not
+    audited (the **GPO** that enables that logging —the group policy, the
+    configuration that the domain imposes on machines— is not
+    enabled), or that the host
+    stopped reporting to the SIEM. All three read the same —"no evidence of
+    execution"— and carry different weight. Before writing that, verify that the
+    data would exist if what you are looking for had actually happened. ◆
+    References → Telemetry Architecture shows where each
+    log comes from and why it's usually missing.
+  takeaway: If you can't point to the row that proves it, it's not evidence. Write it as an inference.
+- id: C-matriz
+  title: The action matrix — confidence and precision
+  body: |
+    When you face a signal, the **action matrix** tells you how much force to use.
+    You estimate it with two questions:
+
+    - **Confidence**: is it real? How sure you are that it is malicious.
+      High: you watch it happen or several sources confirm it (the EDR shows
+      commands running on a machine right now). Low: a single weak
+      clue (one odd log).
+    - **Precision**: if you act on this signal, how much benign activity
+      do you take down with it? High: it points almost only at the malicious (the domain
+      of an already confirmed phishing campaign). Low: the malicious
+      comes mixed with a lot of legitimate activity (blocking outbound port 443
+      stops the malware and also all web browsing).
+
+    With both estimates, the action follows by itself:
+
+    | Confidence | Precision | What you do |
+    |---|---|---|
+    | high | high | **block and hunt**: you cut off the indicator and search for it across the rest of the environment |
+    | high | low | **contain and escalate**: you isolate the specific asset and notify **IR** (the incident response team); you don't apply a broad control |
+    | medium | high | **alert and hunt**: you leave an alert in place and check how many cases there are |
+    | low | any | **monitor and enrich**: you gather context before acting |
+
+    The levels in between are a mix: the less sure and the less precise,
+    the softer the action.
+
+    The rule that governs it all: a strong control with weak evidence is a
+    high risk of cutting off something legitimate. Blocking with low confidence is
+    the most expensive mistake, because taking down production over a false
+    positive costs you the credibility you need to block the
+    next time. And there are two exceptions: with an active adversary on the
+    network, or with compromised credentials, you don't block: you contain and
+    escalate.
+  takeaway: Confidence = Is it real? Precision = How much benign activity do I drag along if I act? With
+    both, the action is clear; strong control with weak evidence is the expensive mistake.
+- id: C-alcance
+  title: Scope — under investigation is not compromised
+  body: |
+    Two questions that get confused all the time:
+
+    - *How many hosts do I have to investigate?*
+    - *How many hosts are compromised?*
+
+    If an alert says 40 machines contacted a suspicious domain,
+    you have 40 to investigate. You do not have 40 compromised. Maybe 39
+    resolved it via DNS and only one completed the connection and executed something.
+
+    It happens more often than it seems: a URL in a bulk email is
+    resolved by dozens of security agents validating it before it
+    reaches the inbox, and a DNS **sinkhole** (a server
+    that replies with a fake address so malware doesn't reach
+    its real destination) stops it right there. The query is real; the connection never
+    existed.
+
+    Inflating the scope is a costly mistake in both directions. If
+    you report 40 compromised, it triggers an incident response bigger than
+    the incident. If you report 1 because you only looked at the alert host,
+    the rest keep running.
+
+    The solution is to verify before claiming: a query that counts **distinct hosts**
+    with the signal, and another that counts those that went from contact
+    to execution. They are two different numbers and both go into the report.
+
+    And the nuance that turns this into judgment: **"a single host" without having
+    verified the scope is not a finding, it's an assumption.**
+  takeaway: Investigation scope and compromise scope are two numbers. Verify both.
+- id: C-escalar
+  title: When to escalate, and what isn't enough
+  body: |
+    Escalating to Incident Response (IR) is not asking for help: it is
+    transferring a decision that is not yours to make.
+
+    **What triggers an escalation:**
+
+    - Compromised privileged credentials (a service account, a
+      domain admin). Everything that account can touch is exposed.
+    - Containment that breaks production (backups,
+      billing, email): an L2 alone does not decide that.
+    - Data exfiltration in progress, or ransomware with active encryption.
+    - Scope beyond your authority: multiple sites, multiple domains.
+    - **The runbook says so.** The **runbook** is the SOC's
+      written procedure: "compromised domain controller → escalate,
+      always" is procedure, not judgment — ask what yours is
+      on day one. In a SOC with **SLA**s
+      (service level agreements) escalations are already in the contract.
+
+    **What is not enough on its own:**
+
+    - The alert has critical severity: the severity was set by a
+      rule, not an investigation.
+    - The case is complicated or makes you feel unsure: you solve that by
+      asking questions. Not understanding a binary yet is a knowledge gap,
+      not a decision criterion.
+    - Confirmed malware, contained and with verified scope:
+      such a case is resolved, not escalated.
+    - High volume: hundreds of identical alerts are usually
+      a poorly tuned rule, and that is fixed with **tuning** (adjusting
+      the rule so it stops firing on normal activity, e.g., excluding the
+      nightly backup). Volume *feels* like severity and it
+      is not.
+
+    The cost of a mistake goes in both directions, and it is asymmetric: not
+    escalating when a trigger is met leaves an incident running; escalating
+    without one burns credibility — **on the third false escalation they stop
+    answering you quickly, and that costs you the escalation that actually mattered.**
+
+    **What to bring:** what happened (evidence), what you already contained,
+    what you verified and what you didn't, and **what you are asking IR for**.
+    Without the fourth, it probably isn't an escalation yet: it's a question.
+  takeaway: You escalate when the decision is not yours, not when the case is difficult.
+- id: C-agregar
+  title: Counting and grouping
+  body: |
+    Up to this point you've been returning rows. **Aggregating** is looking at the table in a different way: instead of reading individual events, you count them. It's the leap from "what happened" to "where did it happen the most" — and it's the first thing an analyst does when opening a case.
+
+    | What you ask | KQL | SPL |
+    |---|---|---|
+    | how many are in each group? | `summarize count() by ⟨campo⟩` | `stats count by ⟨campo⟩` |
+    | how many are there in total? | `summarize count()` | `stats count` |
+    | which ones are there, without duplicates? | `distinct ⟨campo⟩` | `dedup ⟨campo⟩` |
+
+    - **`by` defines the groups**: one row for each distinct value of that column. Without `by` there are no groups: you get a single number with the total.
+    - **Reading the result changes**: each row is no longer an event — it's a group with its count. A host with 400 processes when the rest have 20 is the one you open first.
+    - **how many of each?** means counting with `by`. **which ones appear?** is `distinct`: a list without duplicates and without counting. In SPL, `dedup` leaves the full event in the table (not just the column): if you only want the column, chain
+      `dedup ⟨campo⟩ | table ⟨campo⟩`.
+
+    Column names — both the ones you group by and the ones you project afterwards — are in ◆ References → Lab fields.
+  takeaway: Count by groups with summarize/stats; without by you get the total, and distinct lists without
+    duplicates. Each row is a group, not an event.
+- id: C-orden
+  title: Sorting results
+  body: |
+    The table returned by a query preserves the order in which the engine built it, not the order in which the events actually happened. To read them in order, you have to ask for it:
+
+    `DeviceProcessEvents`
+    `| order by ⟨campo⟩ desc`
+
+    - **KQL**: `order by ⟨campo⟩ desc` or `asc` — the direction is written in words.
+    - **SPL**: `sort`, and the direction goes as a prefix to the field:
+      `-` descending, `+` ascending (`sort -⟨campo⟩`).
+
+    **`desc`** puts the newest first: this is what you want for
+    "what just happened?". **`asc`** puts the oldest first: this is the one you use to reconstruct an attack chain, so the story reads in the order it occurred.
+
+    Sorting is requested **after** filtering: first `where`,
+    then `order by` — the pipeline sorts what arrives, not what you discarded.
+  takeaway: desc is newest first; asc reads the attack chain in chronological order. In SPL the direction
+    is a prefix, not a word.
+- id: C-ventana
+  title: Scoping the time
+  body: |
+    In a real incident, scoping the time is the first step: without a time window, the query scans months of data and takes minutes — or the engine cuts it off. The window is written differently in each language.
+
+    **KQL** — `between` with two `datetime()`:
+
+    `DeviceProcessEvents`
+    `| where ⟨campo⟩ between (datetime(2026-03-10 09:00:00) .. datetime(2026-03-10 10:00:00))`
+
+    **SPL** — `earliest` and `latest`, in the base search and without a pipe:
+
+    `index=endpoint earliest="2026-03-10T09:00:00" latest="2026-03-10T10:00:00"`
+
+    - **KQL**: both bounds are included (`..` closes both sides of the range). **SPL**: `earliest` is included and `latest` is not: an event that occurred right at the time of `latest` is left out.
+    - In KQL the range goes **after `where`**; in SPL it goes on the first line, along with the rest of the filters — just like wildcards.
+    - `earliest` is the older bound and `latest` the newer one. If you invert them, nothing matches.
+
+    Each engine requires its exact date format: if it doesn't compile, check how the column writes time in ◆ References → Lab fields.
+  takeaway: 'Without a time window there is no investigation: scope the time first. KQL between with datetime();
+    SPL earliest and latest in the base search.'
+- id: C-query
+  title: Anatomy of a query
+  body: |
+    A query is a question with a shape. It is read from top to bottom, like a recipe: first you state **which table you are querying** and then, separated by `|`, what you want to do to it.
+
+    `DeviceProcessEvents`
+    `| where ⟨campo⟩ == "PC-VENTAS-01"`
+    `| project Timestamp, ⟨campo⟩, ProcessCommandLine`
+
+    The column name goes where it says `⟨campo⟩`: don't guess it, it's in ◆ References → Lab fields.
+
+    Each line after `|` is a step in the **pipeline**: the row enters from the top, the step transforms it and lets it pass down. **Order matters** — filter before choosing columns: otherwise, you might discard the field you were going to filter by.
+
+    **In KQL** the `|` separates the table from the operators. **In SPL** there is no pipe at the beginning: the filter goes on the same line as the search (`index=endpoint sourcetype="Sysmon:ProcessCreate" ⟨campo⟩="PC-VENTAS-01"`)
+    and the following steps are indeed chained with `|`.
+
+    Not all questions go to the same tables. For **Kerberos**
+    (how Windows checks who you are on the company network)
+    and for M365 there are three specific ones, and they live in Sentinel, not in Defender.
+    A **ticket** is the proof you are given when authenticating, like a festival wristband:
+
+    | What happened | KQL (Sentinel / Log Analytics) | SPL (Splunk) |
+    |---|---|---|
+    | A Kerberos ticket was requested (4768/4769) | `SecurityEvent` | `XmlWinEventLog:Security` |
+    | Someone signed in to Entra ID | `AADNonInteractiveUserSignInLogs` | `azure:monitor:aad` |
+    | A mailbox operation was performed (Exchange) | `OfficeActivity` | `o365:management:activity` |
+
+    The first line is always the table. Querying the wrong table is not "finding nothing suspicious": it's looking in the wrong place.
+  takeaway: Table → | → operators, from top to bottom. Filter before choosing columns; in SPL the filter
+    goes in the base search.
+- id: C-where
+  title: Filtering rows with where
+  body: |
+    `where` lets only the rows that meet the condition pass through. It is the operator you will use the most on this learning path.
+
+    | What you want | KQL | SPL |
+    |---|---|---|
+    | equality | `⟨campo⟩ == "valor"` | `⟨campo⟩="valor"` |
+    | contains | `⟨campo⟩ contains "valor"` | `⟨campo⟩="*valor*"` |
+    | starts with | `⟨campo⟩ startswith "valor"` | `⟨campo⟩="valor*"` |
+    | ends with | `⟨campo⟩ endswith "valor"` | `⟨campo⟩="*valor"` |
+    | negate | `⟨campo⟩ != "valor"` or `not(⟨condición⟩)` | `⟨campo⟩!="valor"` |
+    | both at the same time (`and`) | `⟨cond1⟩ and ⟨cond2⟩` | both in the search, separated by a space |
+    | either of the two (`or`) | `⟨cond1⟩ or ⟨cond2⟩` | `OR` in a real Splunk; this lab doesn't support it |
+
+    **In KQL** the filter goes after `|`. **In SPL** it goes in the base search, without an operator: `index=endpoint ⟨campo⟩="valor"`. Wildcards
+    (`*`) act as `contains`.
+
+    Combining is asking for different things. "PowerShell **and** NOT run by `usuario.demo`":
+    `⟨campo⟩ contains "powershell" and ⟨otro⟩ != "usuario.demo"`.
+    "One account **or** the other":
+    `⟨campo⟩ == "ana" or ⟨campo⟩ == "luis"`. If you mix `and` with
+    `or`, use parentheses.
+
+    Three details that cost attempts:
+
+    - **Equality is `==`**, with two equals signs. With only one, it won't compile.
+    - **Text goes in quotes**; numbers do not. Watch out: not every value with digits is a number — there are text columns that store codes, and there the value goes in quotes like any text. If in doubt, follow the format shown in the exercise template.
+    - **`contains` is case-insensitive**: `"PowerShell"` and
+      `"powershell"` find the same thing.
+
+    If the engine tells you the column doesn't exist, you aren't imagining it: check which ones that table has in ◆ References → Lab fields.
+  takeaway: == with two equals signs, text in quotes, contains to search anywhere. Unsure about a column → Lab fields.
+- id: C-project
+  title: 'Choose columns: project / table'
+  body: |
+    `project` keeps only the columns you name and discards the
+    rest. Without projecting, a real table returns all its columns and
+    nothing is readable.
+
+    `DeviceProcessEvents`
+    `| project Timestamp, ⟨campo⟩, ProcessCommandLine`
+
+    **In SPL**, the same step is called `table`:
+
+    `index=endpoint sourcetype="Sysmon:ProcessCreate"`
+    `| table _time, ⟨campo⟩, CommandLine`
+
+    Three rules:
+
+    - **Less is more**: to answer "what ran and when?", three columns
+      are enough. The rest is noise for whoever receives your answer.
+    - **Order matters**: the columns appear in the order you type them.
+    - **The names must exist** in that table: if you make a mistake, the
+      engine won't stay quiet — it lists the available ones for you. They are in ◆
+      References → Lab fields.
+  takeaway: Fewer columns = readable answer. project in KQL, table in SPL, in whatever order you want.
+    Names are in Lab fields.
+- id: C-join
+  title: Joining two sources
+  body: |
+    A single table rarely tells the whole story: the file that was created
+    lives in one table and the process that wrote it in another. **join**
+    unites them by a key they have in common.
+
+    | What you want | KQL | SPL |
+    |---|---|---|
+    | join two tables | `join (⟨tabla⟩) on ⟨clave⟩` | `join ⟨clave⟩ [search ⟨tabla⟩]` |
+    | filter one side | the `where` goes first, in each table | the filter goes inside the `[search]` |
+
+    - **The key must exist on both sides**: host with host,
+      hash with hash. If the names differ, rename one before
+      joining: `rename ⟨campo⟩ AS ⟨otro⟩` in SPL; in KQL, the
+      `on` clause accepts an equality between columns from both sides.
+    - **Filter before joining**: a join is expensive — what comes from
+      the other table must arrive SMALL.
+    - **Reading the result**: each row is a combination of both
+      sides. If a column name was repeated, the engine renames it
+      so they don't collide.
+    - **Watch out for the default**: in real KQL, a `join` without `kind=`
+      keeps ONLY a single row from the left for each key value
+      (`innerunique`). If you need all combinations,
+      write `kind=inner`.
+
+    When identity matters, join by content and not by name:
+    an attacker can change the name, but not the hash.
+  takeaway: 'join unites by a common key; filter before joining because it''s expensive, and rename if
+    the names differ. Name vs hash: nobody changes the hash.'
+- id: C-bin
+  title: Grouping in time
+  body: |
+    A list of events tells you WHAT happened; to see the RHYTHM, you need
+    to chop time into windows. That's how a burst shows up: if each
+    window brings more or less the same, there's nothing to see — if one
+    grows or the pattern repeats periodically, that's your signal.
+
+    A classic case is **beaconing**: an infected machine "calls
+    home" every so often. Exactly one connection every 60 seconds for 6
+    hours: no human browses like that. In 5-minute windows, the
+    same number of connections in each one, for hours.
+
+    | What you ask | KQL | SPL |
+    |---|---|---|
+    | how many per window? | `summarize count() by bin(⟨campo⟩, 1h)` | `timechart span=1h count` |
+    | group without counting | `summarize by bin(⟨campo⟩, 5m)` | `bin ⟨campo⟩ span=5m` |
+
+    - **`bin` chops the time column**: each row of the result
+      is a window with its count — it's no longer an event, it's a
+      bar.
+    - **Choosing the span is choosing the question**: with 1 hour you see the whole
+      day; with 5 minutes you see the burst. Too big flattens everything,
+      too small turns it into noise.
+    - **In SPL**, `timechart` groups and charts in a single step;
+      `bin` only chops, so you can count afterwards with `stats`.
+
+    The columns are in ◆ References → Lab fields.
+  takeaway: bin chops time into windows; each row is a bar, not an event. Small shows the burst, big shows
+    the day. In SPL, timechart does both.
+- id: C-distintos
+  title: Counting distinct values
+  body: |
+    `count()` counts rows; `dcount()` counts UNIQUE values.
+    How many connections did it make? count. How many distinct destinations did it go to? dcount.
+
+    | What you ask | KQL | SPL |
+    |---|---|---|
+    | how many per group? | `summarize count() by ⟨campo⟩` | `stats count by ⟨campo⟩` |
+    | how many distinct? | `summarize dcount(⟨campo⟩)` | `stats dc(⟨campo⟩)` |
+    | both together | `summarize Total = count(), Unicos = dcount(⟨campo⟩) by ⟨grupo⟩` | `stats count, dc(⟨campo⟩) by ⟨grupo⟩` |
+
+    - **Both in the same summarize** is the trick: if `count` is
+      much greater than `dcount`, something is repeating — the same destination,
+      the same account, the same window.
+    - **Why it matters in a hunt**: counting everything inflates the number
+      (a thousand connections to the same site are ONE thing); distinct values measure
+      the surface area — how many distinct ones you touched, how many distinct
+      accounts were tried.
+    - **Reading the alias**: `Total = count()` gives the
+      column a name so the result can be read without translating.
+
+    The columns are in ◆ References → Lab fields.
+  takeaway: count counts rows, dcount counts unique values; both in the same summarize show repetition.
+    Distinct values measure the hunt's surface area.
+- id: C-sim
+  title: How a simulation is played
+  body: |
+    A simulation is what arrives in a shift: a situation with
+    several alerts at once and nothing telling you what to do. On the
+    left there are MORE steps than you need, each one a **chip**
+    (a card you move to a slot); on the right, four
+    slots.
+
+    - **You choose 4 out of 8.** Discarding is part of your judgment: the list
+      brings extra steps — delayed, irrelevant, or outright
+      bad ones. Including a wrong step costs as much as ordering badly.
+    - **Order represents constraints, not a fixed list.** "This before
+      that": any sequence of 4 that respects the pairs
+      scores full points, no matter which slot each one lands in.
+    - **Read the entire situation before grabbing a chip**: how many
+      alerts, what impact, where the damage is. The order comes from
+      there, not from the first chip you see.
+    - **If a term sounds unfamiliar** —an extension, a binary, a
+      service— don't skip it: ◆ References (Windows, Telemetry,
+      Triage) is there to learn more. A report is written with
+      words someone else understands.
+
+    Steps are moved by clicking or dragging; the
+    "Evaluate" button becomes enabled when all four slots are full.
+  takeaway: Choosing 4 out of 8 is part of your judgment — discard before ordering. The order is pairs
+    of "this before that", not a fixed list.
+- id: C-prioridad
+  title: How to order
+  body: |
+    With the four steps chosen, the order is decided by four
+    questions:
+
+    1. **Where is the damage right now?** If something is happening this
+       minute, what stops the damage goes first — containment (cutting off
+       the damage without wiping out evidence) is the reversible and cheap
+       action. Then you investigate.
+    2. **What do I need to know to act?** The step that REVEALS
+       information comes before the one that ACTS: acting without knowing what
+       ran or how it got in is shooting blind, and sometimes destroys the
+       trail.
+    3. **What has the widest scope?** Prioritize what can move or
+       hide while you hesitate, over what is already contained.
+    4. **Is this a fact or an assumption?** What you haven't verified
+       is not a step, it's a guess — in B4 you already saw that verification
+       comes before stating.
+
+    And if a step neither reveals information nor stops damage — closing,
+    rebooting, "fixing" right away without looking — it's useless: it feels
+    productive and contributes nothing.
+  takeaway: Damage in progress is stopped first; then, information before action. Prioritize scope and
+    verify before asserting.
+- id: C-sigma-que
+  title: What is a Sigma rule
+  body: |
+    Sigma is an open and neutral format for writing a detection
+    rule once and translating it to KQL or SPL. It is written in
+    **YAML**: an indented text where each line is `clave: valor`
+    (for example, `level: high`).
+
+    - **The rule is neutral, the stack isn't.** You write the logic once
+      and the compiler translates it to your SIEM's syntax
+      (Sentinel, Splunk, Elastic) without rewriting the reasoning.
+    - **`logsource.category` is the same vocabulary as our
+      data**: `process_creation` is `process_creation` on both
+      sides — that's why the same rule runs on this laboratory's
+      data.
+    - **You don't start with a blank page.** SigmaHQ (community
+      repository) brings rules already with their logsource, their detection,
+      and their documented falsepositives: the real starting point is
+      adapting an existing rule to your own environment.
+
+    A rule that is carried from one job to another without losing the
+    reasoning behind it is one of the few pieces of SOC knowledge
+    that doesn't stay tied to an employer's tool.
+  takeaway: 'Sigma is detection in neutral YAML: the logsource is the same vocabulary as the data, and
+    the stack translation is up to the compiler, not you.'
+- id: C-sigma-anatomia
+  title: Anatomy of a rule
+  body: |
+    A rule is a YAML text with a few sections. The smallest one that
+    works (what follows each `#` explains them):
+
+    ```yaml
+    title: Enumeración de privilegios con whoami  # qué detecta, en una frase
+    logsource:             # de qué telemetría salen los eventos
+      category: process_creation
+      product: windows
+    detection:
+      selection:           # una selección: campos y valores
+        Image|endswith: '\whoami.exe'
+        CommandLine|contains:   # tras el | va un modificador
+          - '/priv'
+          - '/all'
+      condition: selection     # cómo se combinan las selecciones
+    falsepositives:        # qué actividad legítima podría dispararla
+      - Un administrador revisando sus propios permisos
+    level: low             # para priorizar (de informational a critical)
+    ```
+
+    **Mandatory**: `title`, `logsource` (`category` + `product`) and
+    `detection`, with at least one selection and a `condition` that
+    combines them (`condition: parent and child`). **Optional but
+    important**: `falsepositives` — documented from the start, not
+    after someone complains — and `level`.
+
+    **Modifiers** go after the pipe, each with an
+    example:
+
+    - `contains`: the value appears anywhere in the field.
+      `CommandLine|contains: 'whoami'`.
+    - `startswith` / `endswith`: it's at the beginning or at the end.
+      `Image|endswith: '\cmd.exe'`.
+    - `all`: all items in the list must be present; without `all`,
+      one is enough. `CommandLine|contains|all: ['-enc', '-nop']` requires both
+      things.
+    - `re`: regular expression. `CommandLine|re: 'whoami\s+/priv'`.
+
+    The compiler supports those five and conditions with `and`, `or`,
+    `not`, parentheses, `1 of filtro_*` and `all of`. Any other
+    modifier **fails with an explicit error** naming the
+    problem — it never silently translates to something different from what
+    you asked for.
+  takeaway: 'Mandatory: title, logsource, detection with condition. Modifiers: contains, startswith, endswith,
+    all, re — anything else is an explicit error, not silent translation.'
+- id: C-sigma-ciclo
+  title: The write → measure → harden cycle
+  body: |
+    Writing the rule is the easy part. Ensuring it doesn't generate hundreds of
+    false positives on Monday morning is a skill you train with a repeating
+    three-step cycle. Two acronyms you will read all the time:
+    a **TP** (true
+    positive) is when the rule fires and there was an attack — 3 TPs against the
+    incident dataset means it detected all 3 executions. An **FP**
+    (false positive) is when it fires and it was normal activity — 40 FPs are
+    40 alerts on normal work. Each exercise sets an
+    **FP limit** (almost always 0).
+
+    1. **Write** the rule based on the technique you want to
+       detect — almost always starts broad, on the most obvious
+       behavior of the attack.
+    2. **Measure with dual execution**: against the attack dataset
+       → TP; against the benign corpus → FP. Both measurements
+       matter equally.
+    3. **Harden** based on what the measurement revealed:
+       you understand the CAUSE of each FP (what do those legitimate
+       activities have in common?) and adjust the condition to exclude
+       them without failing to catch the attack.
+
+    Then measure again: the cycle doesn't end in one round.
+    Over-hardening introduces false negatives — if the rule stopped
+    detecting the attack, step back one.
+
+    **If a working rule stopped firing**, the order is the same
+    cycle: first measure it against the attack (if the TP dropped,
+    you lost coverage), then against the benign (if the FP went up,
+    there's new noise) and only at the end look at the environment:
+    did a software version change, a habit, how logging is done?
+    Measuring first separates the symptom from the cause; guessing doesn't.
+
+    The most common mistake is skipping step 2: a rule that was never
+    tested against the hard cases has only passed the easy test. The hard one is
+    staying quiet on normal activity.
+  takeaway: Writing is easy; measuring against attack AND benign is the job. Harden, re-measure, iterate
+    — over-hardening also breaks the rule.
+- id: C-sigma-buena
+  title: 'Good vs bad: the relationship is not enough'
+  body: |
+    The classic example of the full cycle, with the same intent and
+    two opposite results:
+
+    **First attempt** — parent-child relationship only:
+
+    ```yaml
+    detection:
+      parent:
+        ParentImage|endswith:
+          - '\WINWORD.EXE'
+          - '\EXCEL.EXE'
+      child:
+        Image|endswith: '\powershell.exe'
+      condition: parent and child
+    ```
+
+    Against the scenario it detects the chain ✅, but against a week-long
+    benign corpus: **412 FPs** — daily IT scripts, mail merge templates,
+    signed add-ins. With 412 FPs the rule won't be deployed: nobody
+    is looking at it by day three.
+
+    **Hardened** — **intent** is added beyond the relationship
+    (snippet: added to the previous `detection` block, along with
+    `parent` and `child`; `filter_*` are the exclusions
+    of legitimate activity, written just like any other selection):
+
+    ```yaml
+      suspicious:
+        CommandLine|contains:
+          - '-enc'
+          - 'EncodedCommand'
+          - '-w hidden'
+      condition: parent and child and suspicious and not 1 of filter_*
+    ```
+
+    Re-measurement: 3 TPs, **0 FPs**. Deployable.
+
+    The lesson: the parent-child relationship alone **describes normal office
+    behavior**. What separates the attack is the intent in the command line,
+    and what separates the benign FP is a pattern-based allowlist — not an
+    exact value.
+  takeaway: Relationship alone = 412 FPs. Relationship + intent + pattern allowlist = 0 FPs. The jump
+    from "what" to "with what intent" is the core lesson.
+- id: C-sigma-fp
+  title: Where FPs come from, and how to harden
+  body: |
+    Almost no FP appears at random. The recurring categories:
+
+    - **Tools used by attackers and IT alike**: PsExec,
+      WMI, remote PowerShell. "PsExec executed" without context is
+      noise every time IT deploys something.
+    - **Environment-specific software**: backup, monitoring, and EDR tools
+    that read memory, compress files, or generate periodic traffic —
+    they look like an attack but are normal work.
+    - **Service accounts and on-call admins**: off-hours activity that is
+    their documented normal behavior.
+
+    How to harden, from most robust to most fragile:
+
+    1. **Pattern allowlist**: `CommandLine|contains` with the known script
+       path or installation prefix — generalizes to future similar cases.
+       Example: the FP is
+       `C:\IT\deploy.ps1` launched from Excel every day →
+       add `filter_it: CommandLine|contains: 'C:\IT\'`
+       (the folder prefix, not the exact file path).
+    2. **Context**: parent + cmdline together, or the binary signer,
+       instead of a single field.
+    3. **Exact value** (the account `X`, the host `Y`):
+       works as a pragmatic solution, but it's a **fragile exception** —
+       document it as such in `falsepositives`, because the day
+       another case appears with the same legitimate reason, the FP returns.
+
+    And the trade-off is never settled once and for all: a broad rule
+    captures more variants and fatigues the queue; a specific one makes
+    little noise, but is easier to evade.
+  takeaway: Harden by pattern (allowlist, parent+cmdline, signer), not by exact value — and document the
+    fragile exception if there's no other way.
+- id: C-sigma-durabilidad
+  title: 'Durability: behavior vs artifact'
+  body: |
+    The red line: **detection must capture durable behavior**, not a
+    replaceable artifact.
+
+    ```yaml
+    # ❌ Frágil — muere cuando el atacante recompila
+    Hashes|contains: 'MD5=a4f2c1...'
+
+    # ❌ Frágil — muere con un rename
+    Image|endswith: '\inv_4471.dll'
+
+    # ✅ Durable — el comportamiento es parte del TTP
+    ParentImage|endswith: '\WINWORD.EXE'
+    Image|endswith: '\rundll32.exe'
+    CommandLine|contains: ',DllRegisterServer'
+    ```
+
+    An **IOC** (indicator of compromise: a hash, an IP, a domain)
+    identifies a ONE-OFF instance: the
+    attacker recompiles the binary —a single different byte changes the
+    entire hash—, rotates network infrastructure, and the indicator becomes
+    useless overnight.
+
+    Behavior —the **TTP**, how the attacker operates: comes in through an
+    email with a macro and launches `rundll32`— describes something more stable:
+    changing the hash costs them one byte; needing a web server to launch
+    a shell for the attack to work costs them re-engineering the technique.
+
+    IOCs are not useless — fast for a known active campaign and good for
+    triage. But a strategy that relies SOLELY on IOCs ages poorly: each
+    new campaign requires updating the entire list.
+  takeaway: Hashes and filenames die tomorrow; parent-child relationships and command-line intent last
+    as long as the technique lives.
+- id: C-sigma-evasion
+  title: Test for evasion before trusting
+  body: |
+    A rule that detects the EXACT version of the attack it was written with
+    guarantees nothing about variants — and an adversary rarely repeats the
+    same shape if they suspect they've been detected.
+
+    Evasion questions for any new rule:
+
+    - What happens if the process or file **name changes**, but the behavior
+      is the same?
+    - What if the **order of two steps is inverted**, or an innocuous
+      intermediate step is added between the two that the rule correlates?
+    - What if they use **another tool for the same effect** — another
+      **LOLBin** (legitimate Windows binary used by the attacker to their
+      advantage, e.g., `certutil.exe` downloading a file), another
+      persistence mechanism?
+
+    Example: a rule requiring exact RC4 encryption (`0x17`) in
+    Kerberoasting is evaded by requesting the ticket with AES.
+    A rule detecting the **burst** (multiple accounts requested by the
+    same requester in a short time, regardless of encryption)
+    still works, because the underlying behavior didn't change.
+
+    You don't need to cover all variants from day one — but you do need to
+    document which ones it DOESN'T cover, so whoever operates it knows
+    its limits. The habit that separates someone who writes rules from someone
+    who thinks like an engineer: facing any new condition, ask *"what minimal attacker
+    change would break this without changing their objective?"* — before
+    deploying, which is when that question is cheap.
+  takeaway: 'Before deploying, test how your own rule can be evaded: rename, order, different tool. And
+    document what variants it doesn''t cover.'
+- id: C-sigma-stack
+  title: Stack translation
+  body: |
+    The rule is neutral; the stack is not. Our compiler translates the
+    same logic to KQL and SPL, with a **supported subset**:
+
+    - **Modifiers**: `contains`, `startswith`, `endswith`,
+      `all`, and `re`. All five work the same in both
+      stacks.
+    - **Conditions**: block names, `and`, `or`,
+      `not`, parentheses, `1 of filtro_*` and `all of`.
+
+    What falls outside the subset **fails with an explicit error**, it
+    never translates silently:
+
+    ```
+    Modificador no soportado: |windash
+       El modificador |windash no está soportado.
+       Soportados: all, contains, endswith, re, startswith
+    ```
+
+    The error tells you what actually exists. Example: in real Sigma,
+    `CommandLine|contains|windash: '-nop'` also matches `/nop`
+    (dash and slash are accepted as equivalent in Windows).
+    Here it doesn't compile: the workaround is to write both variants with a
+    supported modifier, `CommandLine|contains: ['-nop', '/nop']`.
+
+    Translating is not transcribing: a modifier your SIEM doesn't understand
+    doesn't "sort of work", it fails to compile — and a rule that doesn't
+    compile in production is a rule that detects nothing, silently.
+  takeaway: 'Supported subset: contains, startswith, endswith, all, re + and/or/not/1 of/all of. Anything
+    else is an explicit error with an alternative, never a silent translation.'
+- id: C-sigma-cuando
+  title: When to write a rule?
+  body: |
+    Useful CTI ends in a measurable control, and there are four options:
+
+    | Control | When it applies |
+    |---|---|
+    | **detection** | the signal is specific and defensible: you write the rule and measure it |
+    | **block** | the link is cheap to cut and the damage of not doing so is greater than the cost of a false positive |
+    | **hunt** | the problem ALREADY exists in your environment, independent of this attacker: you search and remediate |
+    | **monitor** | you don't know anything yet: gather context before acting |
+
+    Four invented cases, one per control, to test judgment:
+
+    - **A test server with RDP exposed to the Internet →
+      block.** Closing the port is cheap and reversible; waiting to
+      detect the intrusion attempt is more expensive than any
+      false positive.
+    - **`vssadmin delete shadows /all` executed by a user account
+      → detection.** Almost no legitimate process deletes all
+      Windows backups: the signal is specific, the rule is written
+      and measured.
+    - **Service accounts with passwords unchanged for
+      eight years → hunt.** It doesn't depend on any attacker: the problem
+      may already be in your environment, so you list and remediate.
+    - **An unknown IP requested the login page once → monitor.**
+      A single isolated event without context: gather information before
+      spending a rule or a block.
+
+    If your answer to everything is "write a rule", you're not
+    deciding: you're dodging the question of the cost of each
+    control.
+  takeaway: Detection, block, hunt, or monitor depending on confidence, precision, and the cost of being
+    wrong — not everything ends in a rule, and the distribution of your answers reveals your bias.

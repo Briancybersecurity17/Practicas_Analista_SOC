@@ -992,10 +992,19 @@ document.addEventListener("soc-lang", () => {
   }
   if (SH.screen === "exam") renderExam();
   if (refOpen()) renderReference();
+  // El catálogo de la Academia trae contenido traducido (academy.en.yaml):
+  // abierto, se vuelve a pedir con el idioma nuevo; cerrado, se olvida y
+  // la próxima apertura lo pide.
   if (!q("#academia-overlay").hidden) {
-    if (ACADEMIA.id) renderAcademiaDetail(ACADEMIA.id);
-    else if (MIXED.kind) renderMixed(MIXED.kind, MIXED.idx);
-    else renderAcademiaList();
+    api("/api/academy").then((r) => {
+      if (r && r.ok) SH.academia = r;
+      if (q("#academia-overlay").hidden) return;
+      if (ACADEMIA.id) renderAcademiaDetail(ACADEMIA.id);
+      else if (MIXED.kind) renderMixed(MIXED.kind, MIXED.idx);
+      else renderAcademiaList();
+    });
+  } else {
+    SH.academia = null;
   }
   if (q("#ac-notes") && !q("#ac-notes").hidden) {
     const ataque = (((SH.academia || {}).attacks) || [])
