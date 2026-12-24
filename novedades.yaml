@@ -217,3 +217,7 @@ entradas:
     fecha: "2026-12-24"
     notas:
       - "En el camino de Entrenamiento, la barra de avance de cada bloque mide lo mismo en todos y queda alineada, también en el celular: antes un título largo o con candado la achicaba."
+  - version: 45
+    fecha: "2026-12-24"
+    notas:
+      - "Referencias → Campos del lab: con el celular en horizontal (o en tablet) cada campo es una fila con KQL, SPL y qué responde lado a lado. Entran unas tres veces más campos por pantalla. En vertical sigue apilado como antes."

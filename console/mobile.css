@@ -956,37 +956,46 @@ html.is-touch .md-table { max-width: 100%; }
    copian a una query, y partirlos («TimeGenerat|ed», «properties.userPrinc|
    ipalName») es peor que gastar un renglón. Cada fila pasa a una pila de tres
    líneas —KQL, SPL, glosa— con el stack rotulado por CSS en lugar del
-   encabezado, que ya no tiene columnas a las que apuntar. */
-html.is-touch .lab-cols,
-html.is-touch .lab-cols tbody,
-html.is-touch .lab-cols tr { display: block; width: 100%; }
-html.is-touch .lab-cols thead { display: none; }
-html.is-touch .lab-cols tr {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line-soft, #1d242e);
+   encabezado, que ya no tiene columnas a las que apuntar.
+   Sólo en angosto (2026-12-24): con 700px o más (celular horizontal,
+   tablet) la pila dejaba vacía la mitad derecha. Ahí vuelve la tabla de
+   tres columnas, sin partir los identificadores: la columna se ensancha y
+   la glosa toma lo que queda. */
+@media (max-width: 699px) {
+  html.is-touch .lab-cols,
+  html.is-touch .lab-cols tbody,
+  html.is-touch .lab-cols tr { display: block; width: 100%; }
+  html.is-touch .lab-cols thead { display: none; }
+  html.is-touch .lab-cols tr {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line-soft, #1d242e);
+  }
+  html.is-touch .lab-cols tbody tr:last-child { border-bottom: none; }
+  html.is-touch .lab-cols td {
+    display: block;
+    padding-top: 1px;
+    padding-bottom: 1px;
+    border-bottom: none;
+  }
+  html.is-touch .lab-cols td:nth-child(1),
+  html.is-touch .lab-cols td:nth-child(2) {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: baseline;
+  }
+  html.is-touch .lab-cols td:nth-child(1)::before { content: "KQL"; }
+  html.is-touch .lab-cols td:nth-child(2)::before { content: "SPL"; }
+  html.is-touch .lab-cols td:nth-child(1)::before,
+  html.is-touch .lab-cols td:nth-child(2)::before {
+    font: 700 10px/1.5 var(--mono, monospace);
+    letter-spacing: .08em;
+    color: var(--accent, #4da3ff);
+  }
+  html.is-touch .lab-cols td:nth-child(3) { padding-left: 40px; }
 }
-html.is-touch .lab-cols tbody tr:last-child { border-bottom: none; }
-html.is-touch .lab-cols td {
-  display: block;
-  padding-top: 1px;
-  padding-bottom: 1px;
-  border-bottom: none;
+@media (min-width: 700px) {
+  html.is-touch .lab-cols code { overflow-wrap: normal; }
 }
-html.is-touch .lab-cols td:nth-child(1),
-html.is-touch .lab-cols td:nth-child(2) {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-items: baseline;
-}
-html.is-touch .lab-cols td:nth-child(1)::before { content: "KQL"; }
-html.is-touch .lab-cols td:nth-child(2)::before { content: "SPL"; }
-html.is-touch .lab-cols td:nth-child(1)::before,
-html.is-touch .lab-cols td:nth-child(2)::before {
-  font: 700 10px/1.5 var(--mono, monospace);
-  letter-spacing: .08em;
-  color: var(--accent, #4da3ff);
-}
-html.is-touch .lab-cols td:nth-child(3) { padding-left: 40px; }
 /* Pestañas (`AADNonInteractiveUserSignInLogs 18` mide 309px sin partir). */
 html.is-touch .ref-tab {
   max-width: 100%;
