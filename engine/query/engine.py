@@ -16,7 +16,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "renderer"))
 
-from errors import QueryError, QuerySyntaxError, SchemaError, UnsupportedError  # noqa: E402,F401
+from errors import QueryError, QuerySyntaxError, SchemaError, UnsupportedError, bil  # noqa: E402,F401
 from executor import execute  # noqa: E402
 from kql_parser import parse_kql  # noqa: E402
 from render import load_mapping, load_schema, render_event  # noqa: E402
@@ -93,7 +93,8 @@ class QueryEngine:
     def __init__(self, events, stack="kql", mapping_override=None, host_os=None,
                  schema_override=None):
         if stack not in ("kql", "spl"):
-            raise ValueError(f"Stack no soportado: {stack!r}. Usá 'kql' o 'spl'.")
+            raise ValueError(bil(f"Stack no soportado: {stack!r}. Usá 'kql' o 'spl'.",
+                                 f"Unsupported stack: {stack!r}. Use 'kql' or 'spl'."))
         self.stack = stack
         self.events = events
         self.schema = schema_override if schema_override is not None else load_schema()
@@ -179,8 +180,10 @@ class QueryEngine:
         types = self._source_index.get(key)
         if not types:
             raise SchemaError(
-                f"Fuente desconocida: '{source}'\n"
-                f"   Disponibles: {', '.join(self.available_sources())}"
+                bil(f"Fuente desconocida: '{source}'\n"
+                    f"   Disponibles: {', '.join(self.available_sources())}",
+                    f"Unknown source: '{source}'\n"
+                    f"   Available: {', '.join(self.available_sources())}")
             )
 
         rows = []

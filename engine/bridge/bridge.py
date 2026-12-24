@@ -182,20 +182,26 @@ def _id_sort_key(exercise_id):
 ERROR_SIGNATURES = [
     # (operador a practicar, patrón sobre el texto del error, por qué)
     ("join", r"no se pueden unir tablas|union",
-     "Querés correlacionar dos fuentes. Eso es `join`, y es el umbral de L2."),
+     ("Querés correlacionar dos fuentes. Eso es `join`, y es el umbral de L2.",
+      "You want to correlate two sources. That's `join`, and it's the L2 threshold.")),
     ("bin", r"make-series|series de tiempo|timechart",
-     "Querés agrupar por ventanas de tiempo. Eso es `bin()`."),
+     ("Querés agrupar por ventanas de tiempo. Eso es `bin()`.",
+      "You want to group by time windows. That's `bin()`.")),
     ("summarize", r"mv-expand|transaction|\brare\b|probablemente se resuelva "
                   r"con .summarize",
-     "Lo que buscás se resuelve agregando: `summarize` / `stats`."),
+     ("Lo que buscás se resuelve agregando: `summarize` / `stats`.",
+      "What you're after is solved by aggregating: `summarize` / `stats`.")),
     ("where", r"no hay regex|extract|\bparse\b|\bsplit\b|\brex\b|wildcards",
-     "Filtrar por contenido parcial se hace con `contains`/`startswith`, "
-     "no con regex."),
+     ("Filtrar por contenido parcial se hace con `contains`/`startswith`, "
+      "no con regex.",
+      "Filtering by partial content is done with `contains`/`startswith`, not with regex.")),
     ("project", r"no hay campos calculados|\beval\b|'extend'|\bextend\b",
-     "No hay campos calculados en este lab. Para elegir y mostrar columnas: "
-     "`project` / `table`."),
-    ("top", r"\bhead\b.*no soportado",
-     "Para quedarte con los primeros N: `top`."),
+     ("No hay campos calculados en este lab. Para elegir y mostrar columnas: "
+      "`project` / `table`.",
+      "There are no calculated fields in this lab. To choose and show columns: `project` / `table`.")),
+    ("top", r"\bhead\b.*(?:no soportado|not supported)",
+     ("Para quedarte con los primeros N: `top`.",
+      "To keep the first N: `top`.")),
 ]
 
 # Un error de sintaxis seco no dice qué operador practicar, pero sí en qué
@@ -208,39 +214,53 @@ SYNTAX_SIGNATURES = [
     # (a) El hueco sin rellenar: no es falta de conocimiento, es que no se
     #     entendió que el andamiaje deja espacios. Ningún ejercicio arregla
     #     eso — lo arregla leer la instrucción de la plantilla.
-    ("_sin_ejercicio", r"hueco sin completar",
-     "Eso no es un error de conocimiento: la plantilla del andamiaje te "
-     "dejó un espacio para completar. Reemplazá los guiones por un nombre "
-     "de columna y volvé a ejecutar."),
+    ("_sin_ejercicio", r"hueco sin completar|unfilled placeholder",
+     ("Eso no es un error de conocimiento: la plantilla del andamiaje te "
+      "dejó un espacio para completar. Reemplazá los guiones por un nombre "
+      "de columna y volvé a ejecutar.",
+      "That's not a knowledge gap: the scaffolding template left you a blank to fill in. Replace the dashes with a column name and run it again.")),
 
     # (b) La columna existe pero el pipeline la descartó: es el ORDEN de
     #     los operadores, no dónde vive el dato ni qué hace `project`.
     #     Va a su propia clave porque el ejercicio correcto es T1-9, y el
     #     índice de `project` devolvería T1-2 primero — que enseña qué hace
     #     `project`, no que el orden importa.
-    ("_orden_pipeline", r"existe en la tabla, pero ya no est",
-     "La columna existe: el problema es el ORDEN del pipeline. Cada etapa "
-     "solo ve lo que le pasó la anterior, así que un `project` antes del "
-     "`where` deja fuera la columna que el filtro necesita."),
+    ("_orden_pipeline", r"existe en la tabla, pero ya no est|exists in the table, but it.s no longer",
+     ("La columna existe: el problema es el ORDEN del pipeline. Cada etapa "
+      "solo ve lo que le pasó la anterior, así que un `project` antes del "
+      "`where` deja fuera la columna que el filtro necesita.",
+      "The column exists: the problem is the ORDER of the pipeline. Each stage only sees what the previous one passed on, so a `project` before the `where` leaves out the column the filter needs.")),
 
     ("where", r"se esperaba un valor|operador de comparaci[óo]n|"
-              r"comilla sin cerrar",
-     "El error está en la condición del `where`: falta un valor, "
-     "una comilla o el operador de comparación."),
+              r"comilla sin cerrar|expected a value|comparison operator",
+     ("El error está en la condición del `where`: falta un valor, "
+      "una comilla o el operador de comparación.",
+      "The error is in the `where` condition: a value, a quote or the comparison operator is missing.")),
     # Una columna inexistente es un problema de orientación —qué campos
     # tiene esta tabla—, no de cómo se proyecta. T0 es la pista que entrena
     # exactamente eso: "¿dónde vive este dato y cómo se llama?".
-    ("_orientacion", r"columna no encontrada",
-     "Ese campo no existe en esa tabla. No es un error de escritura: es no "
-     "tener mapeado qué campos tiene cada fuente. El mensaje del motor "
-     "lista las columnas disponibles — esa lista es la respuesta."),
+    ("_orientacion", r"columna no encontrada|column not found",
+     ("Ese campo no existe en esa tabla. No es un error de escritura: es no "
+      "tener mapeado qué campos tiene cada fuente. El mensaje del motor "
+      "lista las columnas disponibles — esa lista es la respuesta.",
+      "That field doesn't exist in that table. It's not a typo: it's not having mapped which fields each source has. The engine's message lists the available columns — that list is the answer.")),
     # Una tabla inexistente NO es un problema de `where`: es no saber dónde
     # vive el dato, que es exactamente lo que entrena T0. Mandarlo a un
     # ejercicio de filtrado sería enseñar lo que no falló.
-    ("_orientacion", r"fuente desconocida",
-     "Esa tabla no existe en este stack. El problema no es cómo filtrás, es "
-     "saber dónde vive el dato — y eso es la pista T0."),
+    ("_orientacion", r"fuente desconocida|unknown source",
+     ("Esa tabla no existe en este stack. El problema no es cómo filtrás, es "
+      "saber dónde vive el dato — y eso es la pista T0.",
+      "That table doesn't exist in this stack. The problem isn't how you filter, it's knowing where the data lives — and that's track T0.")),
 ]
+
+
+def _lang():
+    """El idioma del alumno (i18n_msg); sin él, castellano."""
+    try:
+        import i18n_msg
+    except ImportError:  # pragma: no cover
+        return "es"
+    return i18n_msg.get_lang()
 
 
 def diagnose(error_text, index=None):
@@ -259,7 +279,8 @@ def diagnose(error_text, index=None):
     index = index if index is not None else build_index()
     low = error_text.lower()
 
-    for operator, pattern, why in ERROR_SIGNATURES + SYNTAX_SIGNATURES:
+    for operator, pattern, whys in ERROR_SIGNATURES + SYNTAX_SIGNATURES:
+        why = whys[1] if _lang() == "en" else whys[0]
         if re.search(pattern, low):
             # `_sin_ejercicio`: hay algo que decir pero ningún ejercicio que
             # ofrecer. Pasa cuando el error no revela un hueco de
@@ -277,7 +298,7 @@ def diagnose(error_text, index=None):
                 "why": why,
                 "exercises": exercises[:2],
                 "kind": ("capacidad"
-                         if (operator, pattern, why) in ERROR_SIGNATURES
+                         if (operator, pattern, whys) in ERROR_SIGNATURES
                          else "sintaxis"),
             }
     return None

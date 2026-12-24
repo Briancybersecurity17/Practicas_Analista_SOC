@@ -18,7 +18,7 @@ from qast import (
     Aggregation, Between, BoolOp, Comparison, Distinct, Extend, Join, Not,
     Project, Query, Sort, Summarize, TimeBucket, Top, Where,
 )
-from errors import QuerySyntaxError, UnsupportedError
+from errors import QuerySyntaxError, UnsupportedError, bil
 from lexer import TokenStream, tokenize
 
 KQL_OPERATORS = {
@@ -45,7 +45,8 @@ def parse_span(text, stream=None):
     unit = raw[-1]
     if unit not in SPAN_UNITS or not raw[:-1].replace(".", "").isdigit():
         raise QuerySyntaxError(
-            f"Intervalo de tiempo inválido: '{text}'. Formato: 1m, 5m, 1h, 1d"
+            bil(f"Intervalo de tiempo inválido: '{text}'. Formato: 1m, 5m, 1h, 1d",
+                f"Invalid time interval: '{text}'. Format: 1m, 5m, 1h, 1d")
         )
     return int(float(raw[:-1]) * SPAN_UNITS[unit]), raw
 
@@ -58,18 +59,19 @@ class KQLParser:
     # ── Entrada ───────────────────────────────────────────────────────
 
     def parse(self):
-        table = self.ts.expect("IDENT", what="un nombre de tabla").value
+        table = self.ts.expect("IDENT", what=bil("un nombre de tabla", "a table name")).value
         if self.ts.accept("LPAREN"):
             # Sintaxis de función ASIM real: _Im_WebSession(). No soportamos
             # parámetros — cualquier cosa antes del ')' es un error normal.
-            self.ts.expect("RPAREN", what="')' (no se soportan parámetros)")
+            self.ts.expect("RPAREN", what=bil("')' (no se soportan parámetros)", "')' (parameters aren't supported)"))
         stages = []
         while self.ts.accept("PIPE"):
             stages.append(self.parse_stage())
         if not self.ts.at_end():
             tok = self.ts.peek()
             raise QuerySyntaxError(
-                f"Se esperaba '|' entre operadores, se encontró '{tok.value}'",
+                bil(f"Se esperaba '|' entre operadores, se encontró '{tok.value}'",
+                    f"Expected '|' between operators, found '{tok.value}'"),
                 position=tok.pos, query=self.text,
             )
         return Query(source=table, source_display=table, stages=stages)
@@ -78,7 +80,8 @@ class KQLParser:
         tok = self.ts.peek()
         if tok.kind != "IDENT":
             raise QuerySyntaxError(
-                f"Se esperaba un operador después de '|', se encontró '{tok.value}'",
+                bil(f"Se esperaba un operador después de '|', se encontró '{tok.value}'",
+                    f"Expected an operator after '|', found '{tok.value}'"),
                 position=tok.pos, query=self.text,
             )
 
@@ -128,15 +131,15 @@ class KQLParser:
             self.ts.expect("RPAREN", what="')'")
             return inner
 
-        field_tok = self.ts.expect("IDENT", what="un nombre de campo")
+        field_tok = self.ts.expect("IDENT", what=bil("un nombre de campo", "a field name"))
         field = field_tok.value
 
         # between (datetime(..) .. datetime(..))
         if self.ts.at_keyword("between"):
             self.ts.next()
-            self.ts.expect("LPAREN", what="'(' después de between")
+            self.ts.expect("LPAREN", what=bil("'(' después de between", "'(' after between"))
             start = self.parse_value()
-            self.ts.expect("DOTDOT", what="'..' entre las dos fechas")
+            self.ts.expect("DOTDOT", what=bil("'..' entre las dos fechas", "'..' between the two dates"))
             end = self.parse_value()
             self.ts.expect("RPAREN", what="')'")
             return Between(field, start, end)
@@ -144,7 +147,7 @@ class KQLParser:
         # in (a, b, c)
         if self.ts.at_keyword("in"):
             self.ts.next()
-            self.ts.expect("LPAREN", what="'(' después de in")
+            self.ts.expect("LPAREN", what=bil("'(' después de in", "'(' after in"))
             values = [self.parse_value()]
             while self.ts.accept("COMMA"):
                 values.append(self.parse_value())
@@ -162,8 +165,10 @@ class KQLParser:
                 return Comparison(field, "contains" if op == "has" else op,
                                   self.parse_value())
             raise QuerySyntaxError(
-                f"Operador de comparación desconocido: '{op_tok.value}'. "
-                f"Soportados: == != < > <= >= contains startswith endswith in between",
+                bil(f"Operador de comparación desconocido: '{op_tok.value}'. "
+                    f"Soportados: == != < > <= >= contains startswith endswith in between",
+                    f"Unknown comparison operator: '{op_tok.value}'. "
+                    f"Supported: == != < > <= >= contains startswith endswith in between"),
                 position=op_tok.pos, query=self.text,
             )
 
@@ -171,14 +176,16 @@ class KQLParser:
         op_tok = self.ts.peek()
         if op_tok.kind != "OP":
             raise QuerySyntaxError(
-                f"Se esperaba un operador de comparación después de '{field}'",
+                bil(f"Se esperaba un operador de comparación después de '{field}'",
+                    f"Expected a comparison operator after '{field}'"),
                 position=op_tok.pos, query=self.text,
             )
         self.ts.next()
         op = op_tok.value
         if op == "=":
             raise QuerySyntaxError(
-                "En KQL la igualdad se escribe '==', no '='",
+                bil("En KQL la igualdad se escribe '==', no '='",
+                    "In KQL equality is written '==', not '='"),
                 position=op_tok.pos, query=self.text,
             )
         if op == "=~":
@@ -214,16 +221,17 @@ class KQLParser:
             return tok.value
 
         raise QuerySyntaxError(
-            f"Se esperaba un valor, se encontró '{tok.value}'",
+            bil(f"Se esperaba un valor, se encontró '{tok.value}'",
+                f"Expected a value, found '{tok.value}'"),
             position=tok.pos, query=self.text,
         )
 
     # ── project / distinct ────────────────────────────────────────────
 
     def parse_column_list(self, operator):
-        cols = [self.ts.expect("IDENT", what=f"un nombre de columna en {operator}").value]
+        cols = [self.ts.expect("IDENT", what=bil(f"un nombre de columna en {operator}", f"a column name in {operator}")).value]
         while self.ts.accept("COMMA"):
-            cols.append(self.ts.expect("IDENT", what="un nombre de columna").value)
+            cols.append(self.ts.expect("IDENT", what=bil("un nombre de columna", "a column name")).value)
         return cols
 
     def parse_project(self):
@@ -237,7 +245,7 @@ class KQLParser:
     def parse_order(self):
         if self.ts.at_keyword("by"):
             self.ts.next()
-        field = self.ts.expect("IDENT", what="un campo para ordenar").value
+        field = self.ts.expect("IDENT", what=bil("un campo para ordenar", "a field to sort by")).value
         descending = True
         if self.ts.at_keyword("asc"):
             self.ts.next()
@@ -265,20 +273,22 @@ class KQLParser:
 
         if not aggs and not by:
             raise QuerySyntaxError(
-                "summarize necesita al menos una agregación o un 'by'. "
-                "Ejemplo: summarize count() by DeviceName"
+                bil("summarize necesita al menos una agregación o un 'by'. "
+                    "Ejemplo: summarize count() by DeviceName",
+                    "summarize needs at least one aggregation or a 'by'. "
+                    "Example: summarize count() by DeviceName")
             )
         return Summarize(aggs, by)
 
     def parse_aggregation(self):
-        first = self.ts.expect("IDENT", what="una función de agregación")
+        first = self.ts.expect("IDENT", what=bil("una función de agregación", "an aggregation function"))
 
         # alias = func(...)
         alias = None
         if self.ts.at("OP", "="):
             self.ts.next()
             alias = first.value
-            first = self.ts.expect("IDENT", what="una función de agregación")
+            first = self.ts.expect("IDENT", what=bil("una función de agregación", "an aggregation function"))
 
         func = first.value.lower()
         if func not in AGG_FUNCS:
@@ -286,16 +296,18 @@ class KQLParser:
         if func not in SUPPORTED_AGGS:
             raise UnsupportedError(f"{func}()", stack="kql")
 
-        self.ts.expect("LPAREN", what=f"'(' después de {func}")
+        self.ts.expect("LPAREN", what=bil(f"'(' después de {func}", f"'(' after {func}"))
         arg = None
         if not self.ts.at("RPAREN"):
-            arg = self.ts.expect("IDENT", what="un nombre de campo").value
+            arg = self.ts.expect("IDENT", what=bil("un nombre de campo", "a field name")).value
         self.ts.expect("RPAREN", what="')'")
 
         if func == "count" and arg:
-            raise QuerySyntaxError("count() no lleva argumentos. Usá dcount(campo).")
+            raise QuerySyntaxError(bil("count() no lleva argumentos. Usá dcount(campo).",
+                                      "count() takes no arguments. Use dcount(field)."))
         if func != "count" and not arg:
-            raise QuerySyntaxError(f"{func}() necesita un campo. Ejemplo: {func}(Timestamp)")
+            raise QuerySyntaxError(bil(f"{func}() necesita un campo. Ejemplo: {func}(Timestamp)",
+                                      f"{func}() needs a field. Example: {func}(Timestamp)"))
 
         return Aggregation(func, arg, alias)
 
@@ -303,30 +315,30 @@ class KQLParser:
         tok = self.ts.peek()
         if tok.kind == "IDENT" and tok.value.lower() == "bin":
             self.ts.next()
-            self.ts.expect("LPAREN", what="'(' después de bin")
-            field = self.ts.expect("IDENT", what="un campo de tiempo").value
-            self.ts.expect("COMMA", what="',' entre el campo y el intervalo")
+            self.ts.expect("LPAREN", what=bil("'(' después de bin", "'(' after bin"))
+            field = self.ts.expect("IDENT", what=bil("un campo de tiempo", "a time field")).value
+            self.ts.expect("COMMA", what=bil("',' entre el campo y el intervalo", "',' between the field and the interval"))
             span_tok = self.ts.next()
             if span_tok.kind == "NUMBER":
-                unit = self.ts.expect("IDENT", what="una unidad de tiempo (m, h, d)").value
+                unit = self.ts.expect("IDENT", what=bil("una unidad de tiempo (m, h, d)", "a time unit (m, h, d)")).value
                 span_text = f"{span_tok.value}{unit}"
             else:
                 span_text = span_tok.value
             seconds, text = parse_span(span_text)
             self.ts.expect("RPAREN", what="')'")
             return TimeBucket(field, seconds, text)
-        return self.ts.expect("IDENT", what="un campo para agrupar").value
+        return self.ts.expect("IDENT", what=bil("un campo para agrupar", "a field to group by")).value
 
     # ── top ───────────────────────────────────────────────────────────
 
     def parse_top(self):
-        count_tok = self.ts.expect("NUMBER", what="un número después de top")
+        count_tok = self.ts.expect("NUMBER", what=bil("un número después de top", "a number after top"))
         count = int(float(count_tok.value))
         by_field = None
         descending = True
         if self.ts.at_keyword("by"):
             self.ts.next()
-            by_field = self.ts.expect("IDENT", what="un campo después de by").value
+            by_field = self.ts.expect("IDENT", what=bil("un campo después de by", "a field after by")).value
             if self.ts.at_keyword("asc"):
                 self.ts.next()
                 descending = False
@@ -340,24 +352,26 @@ class KQLParser:
         kind = "inner"
         if self.ts.at_keyword("kind"):
             self.ts.next()
-            self.ts.expect("OP", "=", what="'=' después de kind")
-            kind_tok = self.ts.expect("IDENT", what="inner o leftouter")
+            self.ts.expect("OP", "=", what=bil("'=' después de kind", "'=' after kind"))
+            kind_tok = self.ts.expect("IDENT", what=bil("inner o leftouter", "inner or leftouter"))
             kind = kind_tok.value.lower()
             if kind not in ("inner", "leftouter"):
                 raise UnsupportedError(f"join kind={kind}", stack="kql")
 
-        self.ts.expect("LPAREN", what="'(' con la tabla a unir")
-        right_table = self.ts.expect("IDENT", what="el nombre de la tabla a unir").value
+        self.ts.expect("LPAREN", what=bil("'(' con la tabla a unir", "'(' with the table to join"))
+        right_table = self.ts.expect("IDENT", what=bil("el nombre de la tabla a unir", "the name of the table to join")).value
 
         subquery = []
         while self.ts.accept("PIPE"):
             subquery.append(self.parse_stage())
-        self.ts.expect("RPAREN", what="')' cerrando la subconsulta del join")
+        self.ts.expect("RPAREN", what=bil("')' cerrando la subconsulta del join", "')' closing the join subquery"))
 
         if not self.ts.at_keyword("on"):
             raise QuerySyntaxError(
-                "join necesita 'on' con la clave de unión. "
-                "Ejemplo: | join (DeviceLogonEvents) on DeviceName"
+                bil("join necesita 'on' con la clave de unión. "
+                    "Ejemplo: | join (DeviceLogonEvents) on DeviceName",
+                    "join needs 'on' with the join key. "
+                    "Example: | join (DeviceLogonEvents) on DeviceName")
             )
         self.ts.next()
 
@@ -367,33 +381,38 @@ class KQLParser:
         # sintaxis vieja (un solo IDENT) sigue intacta en el else.
         if self.ts.at("DOLLAR"):
             side_a, field_a = self.parse_join_key_ref()
-            self.ts.expect("OP", "==", what="'==' entre los dos campos del join")
+            self.ts.expect("OP", "==", what=bil("'==' entre los dos campos del join", "'==' between the two join fields"))
             side_b, field_b = self.parse_join_key_ref()
             if side_a == side_b:
                 raise QuerySyntaxError(
-                    f"join necesita un campo de '$left' y otro de '$right', "
-                    f"no dos de '${side_a}'. Ejemplo: "
-                    f"on $left.CampoA == $right.CampoB"
+                    bil(f"join necesita un campo de '$left' y otro de '$right', "
+                        f"no dos de '${side_a}'. Ejemplo: "
+                        f"on $left.CampoA == $right.CampoB",
+                        f"join needs one field from '$left' and one from '$right', "
+                        f"not two from '${side_a}'. Example: "
+                        f"on $left.FieldA == $right.FieldB")
                 )
             sides = {side_a: field_a, side_b: field_b}
             return Join(right_table, kind=kind, subquery=subquery,
                         on_left=sides["left"], on_right=sides["right"])
 
-        on = self.ts.expect("IDENT", what="el campo de unión").value
+        on = self.ts.expect("IDENT", what=bil("el campo de unión", "the join field")).value
         return Join(right_table, on, kind, subquery)
 
     def parse_join_key_ref(self):
         """Parsea '$left.Campo' o '$right.Campo'. Devuelve (lado, campo)."""
-        self.ts.expect("DOLLAR", what="'$left.Campo' o '$right.Campo'")
+        self.ts.expect("DOLLAR", what=bil("'$left.Campo' o '$right.Campo'", "'$left.Field' or '$right.Field'"))
         tok = self.ts.expect(
-            "IDENT", what="'left.Campo' o 'right.Campo' después de '$'"
+            "IDENT", what=bil("'left.Campo' o 'right.Campo' después de '$'", "'left.Field' or 'right.Field' after '$'")
         )
         side, dot, field_name = tok.value.partition(".")
         side = side.lower()
         if not dot or side not in ("left", "right"):
             raise QuerySyntaxError(
-                f"Se esperaba '$left.Campo' o '$right.Campo', se encontró "
-                f"'${tok.value}'",
+                bil(f"Se esperaba '$left.Campo' o '$right.Campo', se encontró "
+                    f"'${tok.value}'",
+                    f"Expected '$left.Field' or '$right.Field', found "
+                    f"'${tok.value}'"),
                 position=tok.pos, query=self.text,
             )
         return side, field_name
@@ -401,15 +420,15 @@ class KQLParser:
     # ── extend ────────────────────────────────────────────────────────
 
     def parse_extend(self):
-        name_tok = self.ts.expect("IDENT", what="el nombre de la columna nueva")
-        self.ts.expect("OP", "=", what="'=' después del nombre de columna en extend")
-        func_tok = self.ts.expect("IDENT", what="una función, ej: tostring(...)")
+        name_tok = self.ts.expect("IDENT", what=bil("el nombre de la columna nueva", "the new column name"))
+        self.ts.expect("OP", "=", what=bil("'=' después del nombre de columna en extend", "'=' after the column name in extend"))
+        func_tok = self.ts.expect("IDENT", what=bil("una función, ej: tostring(...)", "a function, e.g. tostring(...)"))
         func = func_tok.value.lower()
         if func not in EXTEND_FUNCS:
             raise UnsupportedError(f"extend {func_tok.value}()", stack="kql")
-        self.ts.expect("LPAREN", what=f"'(' después de {func_tok.value}")
+        self.ts.expect("LPAREN", what=bil(f"'(' después de {func_tok.value}", f"'(' after {func_tok.value}"))
         path_tok = self.ts.expect(
-            "IDENT", what="una ruta de campo, ej: Campo.subcampo"
+            "IDENT", what=bil("una ruta de campo, ej: Campo.subcampo", "a field path, e.g. Field.subfield")
         )
         self.ts.expect("RPAREN", what="')'")
         return Extend(name_tok.value, func, path_tok.value)
@@ -417,5 +436,5 @@ class KQLParser:
 
 def parse_kql(text):
     if not text or not text.strip():
-        raise QuerySyntaxError("Query vacía")
+        raise QuerySyntaxError(bil("Query vacía", "Empty query"))
     return KQLParser(text).parse()

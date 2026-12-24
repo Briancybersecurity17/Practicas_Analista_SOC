@@ -22,7 +22,7 @@ from qast import (
     Aggregation, Between, BoolOp, Comparison, Distinct, Join, Not,
     Project, Query, Rename, Sort, Summarize, TimeBucket, Top, Where,
 )
-from errors import QuerySyntaxError, UnsupportedError
+from errors import QuerySyntaxError, UnsupportedError, bil
 from lexer import TokenStream, tokenize
 
 SPL_OPERATORS = {
@@ -44,7 +44,8 @@ def parse_span(text):
     unit = raw[-1]
     if unit not in SPAN_UNITS or not raw[:-1].replace(".", "").isdigit():
         raise QuerySyntaxError(
-            f"Intervalo inválido: '{text}'. Formato: span=1m, span=5m, span=1h"
+            bil(f"Intervalo inválido: '{text}'. Formato: span=1m, span=5m, span=1h",
+                f"Invalid interval: '{text}'. Format: span=1m, span=5m, span=1h")
         )
     return int(float(raw[:-1]) * SPAN_UNITS[unit]), raw
 
@@ -99,7 +100,8 @@ class SPLParser:
         if not self.ts.at_end():
             tok = self.ts.peek()
             raise QuerySyntaxError(
-                f"Se esperaba '|' entre comandos, se encontró '{tok.value}'",
+                bil(f"Se esperaba '|' entre comandos, se encontró '{tok.value}'",
+                    f"Expected '|' between commands, found '{tok.value}'"),
                 position=tok.pos, query=self.text,
             )
         return Query(source=source, source_display=source, stages=stages)
@@ -125,13 +127,14 @@ class SPLParser:
                 continue
             if self.ts.at_keyword("or"):
                 raise UnsupportedError(
-                    "OR en la búsqueda base", stack="spl"
+                    bil("OR en la búsqueda base", "OR in the base search"), stack="spl"
                 )
 
             tok = self.ts.peek()
             if tok.kind != "IDENT":
                 raise QuerySyntaxError(
-                    f"Se esperaba 'campo=valor', se encontró '{tok.value}'",
+                    bil(f"Se esperaba 'campo=valor', se encontró '{tok.value}'",
+                        f"Expected 'field=value', found '{tok.value}'"),
                     position=tok.pos, query=self.text,
                 )
             field = self.ts.next().value
@@ -139,8 +142,10 @@ class SPLParser:
             op_tok = self.ts.peek()
             if op_tok.kind != "OP":
                 raise QuerySyntaxError(
-                    f"Se esperaba '=' después de '{field}'. "
-                    f"En SPL la búsqueda base filtra con campo=valor.",
+                    bil(f"Se esperaba '=' después de '{field}'. "
+                        f"En SPL la búsqueda base filtra con campo=valor.",
+                        f"Expected '=' after '{field}'. "
+                        f"In SPL the base search filters with field=value."),
                     position=op_tok.pos, query=self.text,
                 )
             self.ts.next()
@@ -167,8 +172,10 @@ class SPLParser:
 
         if not source_parts:
             raise QuerySyntaxError(
-                "La búsqueda base necesita al menos un index o sourcetype. "
-                'Ejemplo: index=endpoint sourcetype="Sysmon:ProcessCreate"'
+                bil("La búsqueda base necesita al menos un index o sourcetype. "
+                    'Ejemplo: index=endpoint sourcetype="Sysmon:ProcessCreate"',
+                    "The base search needs at least an index or a sourcetype. "
+                    'Example: index=endpoint sourcetype="Sysmon:ProcessCreate"')
             )
 
         source = (source_parts.get("sourcetype") or source_parts.get("source")
@@ -181,7 +188,8 @@ class SPLParser:
         tok = self.ts.peek()
         if tok.kind != "IDENT":
             raise QuerySyntaxError(
-                f"Se esperaba un comando después de '|', se encontró '{tok.value}'",
+                bil(f"Se esperaba un comando después de '|', se encontró '{tok.value}'",
+                    f"Expected a command after '|', found '{tok.value}'"),
                 position=tok.pos, query=self.text,
             )
 
@@ -234,15 +242,16 @@ class SPLParser:
             nxt = self.ts.next()
             return f"-{nxt.value}"
         raise QuerySyntaxError(
-            f"Se esperaba un valor, se encontró '{tok.value}'",
+            bil(f"Se esperaba un valor, se encontró '{tok.value}'",
+                f"Expected a value, found '{tok.value}'"),
             position=tok.pos, query=self.text,
         )
 
     def parse_column_list(self, command):
-        cols = [self.ts.expect("IDENT", what=f"un campo en {command}").value]
+        cols = [self.ts.expect("IDENT", what=bil(f"un campo en {command}", f"a field in {command}")).value]
         while True:
             if self.ts.accept("COMMA"):
-                cols.append(self.ts.expect("IDENT", what="un campo").value)
+                cols.append(self.ts.expect("IDENT", what=bil("un campo", "a field")).value)
             elif self.ts.at("IDENT") and not self.ts.at_keyword(*SPL_OPERATORS):
                 cols.append(self.ts.next().value)       # SPL permite separar por espacios
             else:
@@ -262,7 +271,7 @@ class SPLParser:
             descending = True
         elif self.ts.at("OP", "+"):
             self.ts.next()
-        field = self.ts.expect("IDENT", what="un campo para ordenar").value
+        field = self.ts.expect("IDENT", what=bil("un campo para ordenar", "a field to sort by")).value
         return Sort(field, descending)
 
     def parse_head(self):
@@ -295,14 +304,15 @@ class SPLParser:
         K-11, corregido tras el reviewer final: la primera versión
         inventaba `bin(campo, span)` dentro de `by`, sintaxis que SPL
         real no tiene)."""
-        field = self.ts.expect("IDENT", what="un campo de tiempo (ej. _time)").value
+        field = self.ts.expect("IDENT", what=bil("un campo de tiempo (ej. _time)", "a time field (e.g. _time)")).value
         if not self.ts.at_keyword("span"):
             raise QuerySyntaxError(
-                "bin necesita 'span=', ej.: bin _time span=5m",
+                bil("bin necesita 'span=', ej.: bin _time span=5m",
+                    "bin needs 'span=', e.g. bin _time span=5m"),
                 position=self.ts.peek().pos, query=self.text,
             )
         self.ts.next()
-        self.ts.expect("OP", "=", what="'=' después de span")
+        self.ts.expect("OP", "=", what=bil("'=' después de span", "'=' after span"))
         seconds, text = parse_span(str(self.parse_value()))
         return TimeBucket(field, seconds, text)
 
@@ -317,19 +327,21 @@ class SPLParser:
         return Rename(pairs)
 
     def parse_rename_pair(self):
-        old = self.ts.expect("IDENT", what="un campo para renombrar").value
+        old = self.ts.expect("IDENT", what=bil("un campo para renombrar", "a field to rename")).value
         if not self.ts.at_keyword("as"):
             raise QuerySyntaxError(
-                f"rename necesita 'AS' después de '{old}'. "
-                f"Ejemplo: rename {old} AS nuevo_nombre",
+                bil(f"rename necesita 'AS' después de '{old}'. "
+                    f"Ejemplo: rename {old} AS nuevo_nombre",
+                    f"rename needs 'AS' after '{old}'. "
+                    f"Example: rename {old} AS new_name"),
                 position=self.ts.peek().pos, query=self.text,
             )
         self.ts.next()
-        new = self.ts.expect("IDENT", what="el nombre nuevo después de 'AS'").value
+        new = self.ts.expect("IDENT", what=bil("el nombre nuevo después de 'AS'", "the new name after 'AS'")).value
         return (old, new)
 
     def parse_aggregation(self):
-        tok = self.ts.expect("IDENT", what="una función de agregación")
+        tok = self.ts.expect("IDENT", what=bil("una función de agregación", "an aggregation function"))
         func = tok.value.lower()
 
         if func not in AGG_FUNCS:
@@ -342,16 +354,17 @@ class SPLParser:
         arg = None
         if self.ts.accept("LPAREN"):
             if not self.ts.at("RPAREN"):
-                arg = self.ts.expect("IDENT", what="un campo").value
+                arg = self.ts.expect("IDENT", what=bil("un campo", "a field")).value
             self.ts.expect("RPAREN", what="')'")
 
         alias = None
         if self.ts.at_keyword("as"):
             self.ts.next()
-            alias = self.ts.expect("IDENT", what="un alias después de 'as'").value
+            alias = self.ts.expect("IDENT", what=bil("un alias después de 'as'", "an alias after 'as'")).value
 
         if canonical != "count" and not arg:
-            raise QuerySyntaxError(f"{func}() necesita un campo. Ejemplo: {func}(host)")
+            raise QuerySyntaxError(bil(f"{func}() necesita un campo. Ejemplo: {func}(host)",
+                                      f"{func}() needs a field. Example: {func}(host)"))
 
         return Aggregation(canonical, arg, alias)
 
@@ -359,7 +372,7 @@ class SPLParser:
         span_seconds, span_text = 60, "1m"
         if self.ts.at_keyword("span"):
             self.ts.next()
-            self.ts.expect("OP", "=", what="'=' después de span")
+            self.ts.expect("OP", "=", what=bil("'=' después de span", "'=' after span"))
             span_seconds, span_text = parse_span(str(self.parse_value()))
 
         aggs = [self.parse_aggregation()]
@@ -376,20 +389,22 @@ class SPLParser:
             if self.ts.at_keyword("and"):
                 self.ts.next()
                 continue
-            field = self.ts.expect("IDENT", what="un campo").value
-            self.ts.expect("OP", what="'=' después del campo")
+            field = self.ts.expect("IDENT", what=bil("un campo", "a field")).value
+            self.ts.expect("OP", what=bil("'=' después del campo", "'=' after the field"))
             filters.append(wildcard_to_comparison(field, self.parse_value()))
         if not filters:
-            raise QuerySyntaxError("| search necesita al menos un filtro campo=valor")
+            raise QuerySyntaxError(bil("| search necesita al menos un filtro campo=valor",
+                                      "| search needs at least one field=value filter"))
         return Where(filters[0] if len(filters) == 1 else BoolOp("and", filters))
 
     def parse_where_cmd(self):
         """| where campo>N — comparaciones numéricas, que la base no permite."""
-        field = self.ts.expect("IDENT", what="un campo").value
+        field = self.ts.expect("IDENT", what=bil("un campo", "a field")).value
         op_tok = self.ts.peek()
         if op_tok.kind != "OP":
             raise QuerySyntaxError(
-                f"Se esperaba un comparador después de '{field}'",
+                bil(f"Se esperaba un comparador después de '{field}'",
+                    f"Expected a comparator after '{field}'"),
                 position=op_tok.pos, query=self.text,
             )
         self.ts.next()
@@ -397,15 +412,16 @@ class SPLParser:
         return Where(Comparison(field, op, self.parse_value()))
 
     def parse_join(self):
-        on = self.ts.expect("IDENT", what="el campo de unión").value
-        self.ts.expect("LBRACKET", what="'[' con la subbúsqueda del join")
+        on = self.ts.expect("IDENT", what=bil("el campo de unión", "the join field")).value
+        self.ts.expect("LBRACKET", what=bil("'[' con la subbúsqueda del join", "'[' with the join subsearch"))
 
         depth = 1
         start = self.ts.pos
         while depth > 0:
             tok = self.ts.peek()
             if tok.kind == "EOF":
-                raise QuerySyntaxError("Falta cerrar ']' en el join")
+                raise QuerySyntaxError(bil("Falta cerrar ']' en el join",
+                                          "Missing closing ']' in the join"))
             if tok.kind == "LBRACKET":
                 depth += 1
             elif tok.kind == "RBRACKET":
@@ -428,5 +444,5 @@ class SPLParser:
 
 def parse_spl(text):
     if not text or not text.strip():
-        raise QuerySyntaxError("Query vacía")
+        raise QuerySyntaxError(bil("Query vacía", "Empty query"))
     return SPLParser(text).parse()

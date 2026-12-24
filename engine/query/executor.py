@@ -15,7 +15,7 @@ from qast import (
     Aggregation, Between, BoolOp, Comparison, Distinct, Extend, Join, Not,
     Project, Rename, Sort, Summarize, TimeBucket, Top, Where,
 )
-from errors import SchemaError
+from errors import SchemaError, bil
 
 ANSWER_KEY_FIELDS = {"attck", "noise", "chain_step"}
 
@@ -89,7 +89,8 @@ def evaluate(condition, row):
     if isinstance(condition, Comparison):
         return evaluate_comparison(condition, row)
 
-    raise SchemaError(f"Condición no reconocida: {type(condition).__name__}")
+    raise SchemaError(bil(f"Condición no reconocida: {type(condition).__name__}",
+                           f"Unrecognized condition: {type(condition).__name__}"))
 
 
 def evaluate_comparison(cmp, row):
@@ -307,21 +308,29 @@ def missing_column_error(missing, available, table_schema=None, operator=None):
     # (1) Huecos de plantilla
     holes = [m for m in missing if m.lower() in PLACEHOLDERS]
     if holes:
-        return SchemaError(
+        return SchemaError(bil(
             f"Hay un hueco sin completar: {', '.join(holes)}\n"
             f"\n"
             f"   Eso no es un nombre de columna — es un espacio que te dejó\n"
             f"   el andamiaje (o el pivoteo por clic) para que lo llenes vos.\n"
             f"\n"
             f"   Reemplazalo por una de estas:\n"
-            f"   {', '.join(available) or '(sin columnas)'}"
-        )
+            f"   {', '.join(available) or '(sin columnas)'}",
+            f"There's an unfilled placeholder: {', '.join(holes)}\n"
+            f"\n"
+            f"   That isn't a column name — it's a blank the scaffolding\n"
+            f"   (or click-to-pivot) left for you to fill in.\n"
+            f"\n"
+            f"   Replace it with one of these:\n"
+            f"   {', '.join(available) or '(no columns)'}"
+        ))
 
     # (2) Existía en la tabla y una etapa anterior la descartó
     dropped = [m for m in missing if m in schema]
     if dropped:
         names = ", ".join(dropped)
-        return SchemaError(
+        n = len(available)
+        return SchemaError(bil(
             f"La columna {names} existe en la tabla, pero ya no está acá.\n"
             f"\n"
             f"   Una etapa anterior del pipeline la descartó. Lo que llega a\n"
@@ -335,14 +344,30 @@ def missing_column_error(missing, available, table_schema=None, operator=None):
             f"\n"
             f"   Dos formas de arreglarlo:\n"
             f"     · mové el filtro ARRIBA del `project`\n"
-            f"     · o agregá {names} a la lista del `project`"
-        )
+            f"     · o agregá {names} a la lista del `project`",
+            f"The column {names} exists in the table, but it's no longer here.\n"
+            f"\n"
+            f"   An earlier stage of the pipeline dropped it. All that reaches\n"
+            f"   this `{operator or 'operator'}` are these columns:\n"
+            f"   {', '.join(available)}\n"
+            f"\n"
+            f"   The pipeline runs top to bottom, and each stage only sees\n"
+            f"   what the previous one passed on. If a `project` keeps\n"
+            f"   {n} column{'s' if n != 1 else ''}, "
+            f"the rest don't exist for the stages after it.\n"
+            f"\n"
+            f"   Two ways to fix it:\n"
+            f"     · move the filter ABOVE the `project`\n"
+            f"     · or add {names} to the `project` list"
+        ))
 
     # (3) No existe en ninguna parte
-    return SchemaError(
+    return SchemaError(bil(
         f"Columna no encontrada: {', '.join(missing)}\n"
-        f"   Columnas disponibles: {', '.join(available)}"
-    )
+        f"   Columnas disponibles: {', '.join(available)}",
+        f"Column not found: {', '.join(missing)}\n"
+        f"   Available columns: {', '.join(available)}"
+    ))
 
 
 # Etapas que cambian la FORMA de las filas: después de una de estas, una
@@ -477,7 +502,8 @@ def apply_stage(rows, stage, dataset=None, renderer=None, table_schema=None,
                                        table_schema, "extend")
         return [extend_row(row, stage) for row in rows]
 
-    raise SchemaError(f"Etapa no reconocida: {type(stage).__name__}")
+    raise SchemaError(bil(f"Etapa no reconocida: {type(stage).__name__}",
+                           f"Unrecognized stage: {type(stage).__name__}"))
 
 
 def tostring_value(value):
@@ -509,7 +535,8 @@ def extend_row(row, stage):
 
 def apply_join(left_rows, stage, dataset, renderer):
     if dataset is None or renderer is None:
-        raise SchemaError("join necesita acceso al dataset completo")
+        raise SchemaError(bil("join necesita acceso al dataset completo",
+                               "join needs access to the full dataset"))
 
     right_rows = renderer(stage.table)
     # El subquery es una query completa sobre OTRA tabla: necesita su

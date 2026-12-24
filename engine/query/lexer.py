@@ -8,7 +8,7 @@ escrito da un error seco y realista, como un SIEM de verdad).
 
 from dataclasses import dataclass
 
-from errors import QuerySyntaxError
+from errors import QuerySyntaxError, bil
 
 
 @dataclass
@@ -87,7 +87,8 @@ def tokenize(text):
                 i += 1
             if i >= n:
                 raise QuerySyntaxError(
-                    f"String sin cerrar: falta {quote}", position=start, query=text
+                    bil(f"String sin cerrar: falta {quote}",
+                        f"Unclosed string: missing {quote}"), position=start, query=text
                 )
             i += 1
             tokens.append(Token("STRING", "".join(buf), start))
@@ -115,7 +116,7 @@ def tokenize(text):
                 j += 1
             if depth != 0:
                 raise QuerySyntaxError(
-                    "datetime() sin cerrar", position=start, query=text
+                    bil("datetime() sin cerrar", "Unclosed datetime()"), position=start, query=text
                 )
             inner = text[i + 9:j].strip().strip("'\"")
             tokens.append(Token("DATETIME", inner, start))
@@ -196,7 +197,7 @@ def tokenize(text):
             continue
 
         raise QuerySyntaxError(
-            f"Carácter inesperado: {ch!r}", position=i, query=text
+            bil(f"Carácter inesperado: {ch!r}", f"Unexpected character: {ch!r}"), position=i, query=text
         )
 
     tokens.append(Token("EOF", "", n))
@@ -243,9 +244,10 @@ class TokenStream:
         if self.at(kind, value):
             return self.next()
         expected = what or (f"'{value}'" if value else kind)
-        got = "fin de la query" if tok.kind == "EOF" else f"'{tok.value}'"
+        got = bil("fin de la query", "end of query") if tok.kind == "EOF" else f"'{tok.value}'"
         raise QuerySyntaxError(
-            f"Se esperaba {expected}, se encontró {got}",
+            bil(f"Se esperaba {expected}, se encontró {got}",
+                f"Expected {expected}, found {got}"),
             position=tok.pos,
             query=self.source,
         )

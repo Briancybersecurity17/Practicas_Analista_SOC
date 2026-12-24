@@ -13,32 +13,72 @@ Si todo fuera didáctico, el motor sería más indulgente que un SIEM real y
 enseñaría sintaxis inválida (riesgo #1).
 """
 
+import sys
+from pathlib import Path
+
+# El idioma del alumno (header X-Lang → i18n_msg, por request). Sin él,
+# castellano: el motor también corre suelto, en tests y en demo.py.
+_ENGINE = str(Path(__file__).resolve().parents[1])
+if _ENGINE not in sys.path:
+    sys.path.append(_ENGINE)
+try:
+    import i18n_msg
+except ImportError:  # pragma: no cover
+    i18n_msg = None
+
+
+def bil(es, en):
+    """El texto de un error en el idioma del alumno. Cada mensaje nace en
+    los dos idiomas juntos, así ninguno queda sin traducir."""
+    if i18n_msg is not None and i18n_msg.get_lang() == "en":
+        return en
+    return es
+
+
 SUPPORTED_KQL = (
     "where · project · order by · summarize (count, min, max, dcount, bin) · "
     "distinct · top · join"
 )
 SUPPORTED_SPL = (
-    "search (filtros en la base) · table · sort · stats (count, min, max, dc) · "
-    "timechart · dedup · head · join"
+    ("search (filtros en la base) · table · sort · stats (count, min, max, dc) · "
+     "timechart · dedup · head · join"),
+    ("search (filters in the base search) · table · sort · stats (count, min, "
+     "max, dc) · timechart · dedup · head · join"),
 )
 
-# Sugerencias para los operadores que quedan fuera (SPEC §9bis.3)
+# Sugerencias para los operadores que quedan fuera (SPEC §9bis.3), en
+# castellano y en inglés. El puente (engine/bridge) reconoce los dos.
 HINTS = {
-    "mv-expand": "Lo que intentás hacer probablemente se resuelva con `summarize`.",
-    "extract": "No hay extracción por regex en este lab. Probá con `contains`.",
-    "parse": "No hay parsing de strings. Probá filtrar con `contains`/`startswith`.",
-    "split": "No hay split de strings en este lab.",
-    "make-series": "Para series de tiempo usá `summarize count() by bin(Timestamp, 1m)`.",
-    "let": "No hay variables. Escribí la expresión completa en la query.",
-    "union": "No se pueden unir tablas. Consultá una tabla por vez.",
-    "render": "No hay visualización; el motor devuelve filas.",
-    "evaluate": "Los plugins de `evaluate` no están soportados.",
-    "rex": "No hay regex en este lab. Probá con wildcards: Campo=\"*texto*\".",
-    "eval": "No hay campos calculados. Filtrá directamente sobre los campos existentes.",
-    "lookup": "No hay lookups externos. Para correlacionar, usá `join`.",
-    "transaction": "No está soportado. Para agrupar, usá `stats`.",
-    "rare": "No está soportado. Probá con `stats count by` y ordená ascendente.",
-    "regex": "No hay regex en este lab. Probá con wildcards: Campo=\"*texto*\".",
+    "mv-expand": ("Lo que intentás hacer probablemente se resuelva con `summarize`.",
+                  "What you're trying to do is probably solved with `summarize`."),
+    "extract": ("No hay extracción por regex en este lab. Probá con `contains`.",
+                "There's no regex extraction in this lab. Try `contains`."),
+    "parse": ("No hay parsing de strings. Probá filtrar con `contains`/`startswith`.",
+              "There's no string parsing. Try filtering with `contains`/`startswith`."),
+    "split": ("No hay split de strings en este lab.",
+              "There's no string split in this lab."),
+    "make-series": ("Para series de tiempo usá `summarize count() by bin(Timestamp, 1m)`.",
+                    "For time series use `summarize count() by bin(Timestamp, 1m)`."),
+    "let": ("No hay variables. Escribí la expresión completa en la query.",
+            "There are no variables. Write the full expression in the query."),
+    "union": ("No se pueden unir tablas. Consultá una tabla por vez.",
+              "Tables can't be combined with union. Query one table at a time."),
+    "render": ("No hay visualización; el motor devuelve filas.",
+               "There's no visualization; the engine returns rows."),
+    "evaluate": ("Los plugins de `evaluate` no están soportados.",
+                 "`evaluate` plugins aren't supported."),
+    "rex": ("No hay regex en este lab. Probá con wildcards: Campo=\"*texto*\".",
+            "There's no regex in this lab. Try wildcards: Field=\"*text*\"."),
+    "eval": ("No hay campos calculados. Filtrá directamente sobre los campos existentes.",
+             "There are no calculated fields. Filter directly on the existing fields."),
+    "lookup": ("No hay lookups externos. Para correlacionar, usá `join`.",
+               "There are no external lookups. To correlate, use `join`."),
+    "transaction": ("No está soportado. Para agrupar, usá `stats`.",
+                    "Not supported. To group, use `stats`."),
+    "rare": ("No está soportado. Probá con `stats count by` y ordená ascendente.",
+             "Not supported. Try `stats count by` and sort ascending."),
+    "regex": ("No hay regex en este lab. Probá con wildcards: Campo=\"*texto*\".",
+              "There's no regex in this lab. Try wildcards: Field=\"*text*\"."),
 }
 
 
@@ -68,18 +108,22 @@ class UnsupportedError(QueryError):
     def __init__(self, operator, stack="kql"):
         self.operator = operator
         self.stack = stack
-        supported = SUPPORTED_KQL if stack == "kql" else SUPPORTED_SPL
+        supported = SUPPORTED_KQL if stack == "kql" else bil(*SUPPORTED_SPL)
         hint = HINTS.get(operator.lower().strip())
+        lang = "KQL" if stack == "kql" else "SPL"
 
         msg = [
-            f"Operador no soportado: '{operator}'",
+            bil(f"Operador no soportado: '{operator}'",
+                f"Unsupported operator: '{operator}'"),
             "",
-            f"   Este lab implementa un subconjunto de {'KQL' if stack == 'kql' else 'SPL'}:",
+            bil(f"   Este lab implementa un subconjunto de {lang}:",
+                f"   This lab implements a subset of {lang}:"),
             f"   {supported}",
         ]
         if hint:
-            msg += ["", f"   {hint}"]
-        msg += ["", "   Ver: training/kql-spl-equivalencias.md"]
+            msg += ["", f"   {bil(*hint)}"]
+        msg += ["", bil("   Ver: training/kql-spl-equivalencias.md",
+                        "   See: training/kql-spl-equivalencias.md (in Spanish)")]
         super().__init__("\n".join(msg))
 
 
