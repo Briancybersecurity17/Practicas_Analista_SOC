@@ -24,9 +24,15 @@ contadores la rompería. Calca la semántica de progress_track:
 import json
 import re
 from datetime import datetime, timezone
+import sys
 from pathlib import Path
 
 import yaml
+
+_ENGINE = Path(__file__).resolve().parent.parent / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
 
 ROOT = Path(__file__).resolve().parents[1]
 ACADEMY_DIR = Path(__file__).resolve().parent / "academy"
@@ -358,7 +364,7 @@ def load_academy():
     ValueError con todos los errores si el currículo no valida.
     """
     try:
-        raw = yaml.safe_load(YAML_PATH.read_text(encoding="utf-8"))
+        raw = load_content_yaml(YAML_PATH)
     except OSError as e:
         raise ValueError(f"academy.yaml ilegible: {e}")
     doc = (raw or {}).get("academy") if isinstance(raw, dict) else None

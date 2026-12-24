@@ -23,6 +23,11 @@ if hasattr(sys.stdout, "reconfigure"):
 
 import yaml  # noqa: E402
 
+_ENGINE = Path(__file__).resolve().parent.parent / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATASETS = HERE / "sigma-datasets"
@@ -45,7 +50,7 @@ def load(path=None):
     """
     path = Path(path) if path else EXERCISES
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = load_content_yaml(path)
     except OSError as e:
         raise ValueError(f"sigma-exercises.yaml ilegible: {e}")
     doc = raw if isinstance(raw, dict) else None

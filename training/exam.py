@@ -22,6 +22,11 @@ from pathlib import Path
 
 import yaml
 
+_ENGINE = Path(__file__).resolve().parent.parent / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+
 import sigma_steps
 import text_match
 import track
@@ -90,7 +95,7 @@ def load_bank(path=None):
     producción siempre es exam-bank.yaml, al lado de este archivo.
     """
     destino = Path(path) if path else BANK
-    return yaml.safe_load(destino.read_text(encoding="utf-8"))
+    return load_content_yaml(destino)
 
 
 def fichas():
@@ -102,7 +107,7 @@ def fichas():
     es lo que dice desde qué examen se la puede mencionar. `text` es el
     cuerpo + el takeaway, para los tests de alineación.
     """
-    doc = yaml.safe_load(BLOCKS_YAML.read_text(encoding="utf-8")) or {}
+    doc = load_content_yaml(BLOCKS_YAML) or {}
     cartas = {c["id"]: c for c in doc.get("cards") or []}
     salida = {}
     for b in doc.get("blocks") or []:

@@ -79,3 +79,6 @@ console/_http_harness.py
 engine/test-fixtures/
 # Sin barra: matchea en cualquier profundidad (console/, training/...)
 test_*.py
+
+# Herramientas de construcción (traducción del contenido)
+tools/

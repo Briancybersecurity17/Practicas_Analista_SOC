@@ -35,9 +35,15 @@ import posixpath
 import re
 import shlex
 from datetime import datetime, timezone
+import sys
 from pathlib import Path
 
 import yaml
+
+_ENGINE = Path(__file__).resolve().parent.parent / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
 
 import sigma_steps  # noqa: E402  (training/: jueces de Práctica Sigma)
 import text_match  # noqa: E402  (training/: corrección por palabras clave)
@@ -92,7 +98,7 @@ def load():
     ValueError con todos los errores si el contenido no valida.
     """
     try:
-        raw = yaml.safe_load(YAML_PATH.read_text(encoding="utf-8"))
+        raw = load_content_yaml(YAML_PATH)
     except OSError as e:
         raise ValueError(f"mixed-exercises.yaml ilegible: {e}")
     doc = (raw or {}).get("mixed_exercises") if isinstance(raw, dict) else None

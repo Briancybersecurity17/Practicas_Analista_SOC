@@ -44,6 +44,11 @@ if str(ROOT) not in sys.path:
 
 import yaml  # noqa: E402
 
+_ENGINE = Path(__file__).resolve().parent.parent / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+
 import exam  # noqa: E402
 import sigma_steps  # noqa: E402
 import track  # noqa: E402
@@ -89,52 +94,52 @@ GATE_BLOCKS = ("B0", "B1", "B2", "B3", "B4", "B5", "B6")
 
 def load_blocks(path=None):
     path = Path(path) if path else HERE / "blocks.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_event_ids(path=None):
     path = Path(path) if path else HERE / "event-ids.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_atomic_tests(path=None):
     path = Path(path) if path else HERE / "atomic-tests.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_telemetry_architecture(path=None):
     path = Path(path) if path else HERE / "telemetry-architecture.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_forensic_triage(path=None):
     path = Path(path) if path else HERE / "forensic-triage.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_sysmon_reference(path=None):
     path = Path(path) if path else HERE / "sysmon-reference.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_powershell_triage(path=None):
     path = Path(path) if path else HERE / "powershell-triage.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_drills(path=None):
     path = Path(path) if path else HERE / "action-drills.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_escalations(path=None):
     path = Path(path) if path else HERE / "escalation-cases.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def load_simulations(path=None):
     if path:
-        return yaml.safe_load(Path(path).read_text(encoding="utf-8"))["situations"]
+        return load_content_yaml(Path(path))["situations"]
     import simulations as sim_engine
     return sim_engine.load_simulations()
 

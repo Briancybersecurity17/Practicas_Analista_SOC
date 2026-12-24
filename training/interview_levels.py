@@ -28,9 +28,15 @@ ValueError con el nombre del culpable en el mensaje, en vez de filtrar
 en silencio.
 """
 
+import sys
 from pathlib import Path
 
 import yaml
+
+_ENGINE = Path(__file__).resolve().parent.parent / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
 
 HERE = Path(__file__).resolve().parent
 LEVELS_PATH = HERE / "interview-levels.yaml"
@@ -47,7 +53,7 @@ def load_levels(path=None):
     (`version`) no se cuela como si fuera un nivel.
     """
     p = Path(path) if path else LEVELS_PATH
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_content_yaml(p) or {}
     levels = data.get("levels")
     if not isinstance(levels, dict) or not levels:
         raise ValueError(f"{p.name}: falta el bloque `levels`")

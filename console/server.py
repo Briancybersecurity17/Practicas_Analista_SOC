@@ -85,6 +85,7 @@ import yaml_load  # noqa: E402
 import ai_credentials  # noqa: E402
 import progress_bundle  # noqa: E402  (console/: exportar/importar el progreso)
 import app_update  # noqa: E402  (console/: ¿hay versión nueva? ¿se puede bajar?)
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
 import i18n_msg  # noqa: E402  (engine/: tr() de los mensajes, spec i18n Fase 3)
 import learning_profile  # noqa: E402
 import teacher_seed  # noqa: E402
@@ -225,7 +226,7 @@ class Lab:
         self.config = yaml.safe_load(
             (ROOT / "lab.config.yaml").read_text(encoding="utf-8"))
         self._engines = {}       # (scenario_id, stack) -> QueryEngine
-        self._scenarios = {}     # scenario_id -> dict (scenario.yaml)
+        self._scenarios = {}     # (scenario_id, idioma) -> dict (scenario.yaml)
         self._host_os = None     # host -> "windows"|"linux" (inventario ACME)
 
     def host_os(self):
@@ -260,12 +261,12 @@ class Lab:
 
     @property
     def scenario(self):
-        sid = self.current_scenario_id()
-        if sid not in self._scenarios:
-            self._scenarios[sid] = yaml.safe_load(
-                (self.scenario_dir() / "scenario.yaml").read_text(
-                    encoding="utf-8"))
-        return self._scenarios[sid]
+        # La clave incluye el idioma: el texto del caso puede tener copia
+        # en inglés (scenario.en.yaml) y cambiar de idioma no reinicia.
+        key = (self.current_scenario_id(), i18n_msg.get_lang())
+        if key not in self._scenarios:
+            self._scenarios[key] = load_content_yaml(self.scenario_dir() / "scenario.yaml")
+        return self._scenarios[key]
 
     def engine(self, stack):
         sid = self.current_scenario_id()
@@ -576,9 +577,7 @@ def api_alert_status(_payload):
 # correcta (ver el propio YAML).
 
 def _monitoring_alerts():
-    data = yaml.safe_load(
-        (ROOT / "training" / "monitoring-alerts.yaml").read_text(
-            encoding="utf-8"))
+    data = load_content_yaml(ROOT / "training" / "monitoring-alerts.yaml")
     return data["alerts"]
 
 
@@ -1012,14 +1011,12 @@ def api_report_export_evaluation(_payload):
 # en el DOM, se lee con F12.
 
 def _drills():
-    data = yaml.safe_load(
-        (ROOT / "training" / "action-drills.yaml").read_text(encoding="utf-8"))
+    data = load_content_yaml(ROOT / "training" / "action-drills.yaml")
     return data["signals"]
 
 
 def _matrix_rubric():
-    return yaml.safe_load(
-        (ROOT / "rubrics" / "action-matrix.yaml").read_text(encoding="utf-8"))
+    return load_content_yaml(ROOT / "rubrics" / "action-matrix.yaml")
 
 
 def _decision_rules():
@@ -1030,8 +1027,7 @@ def _decision_rules():
     referencia, no clave: saber que existe un "criterio de autoridad" no
     dice si ESTE caso lo activa.
     """
-    doc = yaml.safe_load(
-        (ROOT / "rubrics" / "escalation.yaml").read_text(encoding="utf-8"))
+    doc = load_content_yaml(ROOT / "rubrics" / "escalation.yaml")
     return [{"id": r["id"], "name": r["name"], "rule": r["rule"].strip(),
              "example": r["example"].strip()}
             for r in doc.get("decision_rules", [])]
@@ -1187,7 +1183,7 @@ def api_rule_reference(_payload):
     path = LAB.exercise_path()
     if not path.exists():
         return {"ok": False, "error": i18n_msg.tr("srv.rule.reference.falta.ejercicio.deteccion")}
-    ex = yaml.safe_load(path.read_text(encoding="utf-8"))
+    ex = load_content_yaml(path)
     return {
         "ok": True,
         "reference_rule": ex["reference_rule"],
@@ -1202,7 +1198,7 @@ def _rule_exercise():
     path = LAB.exercise_path()
     if not path.exists():
         return None
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return load_content_yaml(path)
 
 
 def api_rule_task(_payload):
@@ -1246,9 +1242,7 @@ def api_rule_hint(payload):
 
 
 def api_checklist(_payload):
-    data = yaml.safe_load(
-        (ROOT / "rubrics" / "closing-checklist.yaml").read_text(
-            encoding="utf-8"))
+    data = load_content_yaml(ROOT / "rubrics" / "closing-checklist.yaml")
     return {"ok": True, "items": data["items"]}
 
 
@@ -1623,8 +1617,7 @@ def api_training_step(payload):
                       if c["id"] == step_id), None)
         if not found:
             return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.caso", step_id=step_id)}
-        criteria = yaml.safe_load(
-            (ROOT / "rubrics" / "escalation.yaml").read_text(encoding="utf-8"))
+        criteria = load_content_yaml(ROOT / "rubrics" / "escalation.yaml")
         return {
             "ok": True, "kind": "escalation",
             "case": {"id": found["id"], "case": found["case"].strip()},
@@ -1752,8 +1745,7 @@ def api_training_judge(payload):
             "triggers": [t for t in (payload.get("triggers") or [])
                          if isinstance(t, str)],
         }
-        criteria = yaml.safe_load(
-            (ROOT / "rubrics" / "escalation.yaml").read_text(encoding="utf-8"))
+        criteria = load_content_yaml(ROOT / "rubrics" / "escalation.yaml")
 
         # `escalate.grade` devuelve sobre 40: es la parte A de §12.4, donde el
         # resto del puntaje son la calidad del handoff, que no se mide acá.

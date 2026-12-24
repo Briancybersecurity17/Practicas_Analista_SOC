@@ -44,6 +44,11 @@ if str(ROOT / "engine") not in sys.path:
 
 import yaml  # noqa: E402
 
+_ENGINE = Path(__file__).resolve().parent.parent / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+
 import i18n_msg  # noqa: E402  (tr() de los mensajes, spec i18n Fase 3)
 from engine import QueryEngine  # noqa: E402
 from errors import QueryError  # noqa: E402
@@ -91,7 +96,7 @@ def load_exercises(path=None, event_ids=True):
     nadie más abajo necesita saber en qué archivo estaban.
     """
     path = Path(path) if path else HERE / "exercises.yaml"
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = load_content_yaml(path)
 
     if event_ids:
         existing = {i["id"] for i in data.get("T0", [])}
@@ -99,7 +104,7 @@ def load_exercises(path=None, event_ids=True):
             extra = HERE / fname
             if not extra.exists():
                 continue
-            doc = yaml.safe_load(extra.read_text(encoding="utf-8")) or {}
+            doc = load_content_yaml(extra) or {}
             for item in doc.get("exercises", []):
                 # Un ID repetido sería un ejercicio que tapa a otro según el
                 # orden de carga. Falla acá, donde se ve, no en el mapa.
