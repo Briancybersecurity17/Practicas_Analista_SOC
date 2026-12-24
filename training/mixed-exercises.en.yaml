@@ -275,8 +275,10 @@ mixed_exercises:
         - herramienta
         - coordinad
         - masiv
+        - automation
         - burst
         - human
+        - dispersal
         - tool
         - coordinat
         - mass
@@ -458,6 +460,7 @@ mixed_exercises:
         - exfiltr
         - canal encubierto
         - c2
+        - exfiltration
         - covert channel
         - command and control
         - data theft
@@ -468,6 +471,7 @@ mixed_exercises:
         - dga
         - sin intervencion
         - no lo escribe
+        - automation
         - generat
         - machine
         - algorithm
@@ -502,6 +506,7 @@ mixed_exercises:
         - noche
         - patron
         - madrugada
+        - anomaly
         - unusual
         - night
         - pattern
@@ -530,6 +535,7 @@ mixed_exercises:
         - leaving
         - departing
         - leak
+        - exfiltration
         - data theft
         - taking
         - inside threat
@@ -592,6 +598,7 @@ mixed_exercises:
         - malici
         - trojan
         - trust
+        - legitimate
         - remote control
         - legit
         - back door
@@ -622,7 +629,9 @@ mixed_exercises:
         - suben de nivel
         - privesc
         - uac
+        - elevate
         - 'moves up a level '
+        - privilege escalation
         - escalat
         - elevat
         - level up
@@ -636,9 +645,12 @@ mixed_exercises:
         - credencial
         - dump
         - volcad
-        - credential
-        - inject
+        - injection
+        - persistence
         - install
+        - credential
+        - memory dump
+        - inject
     teach: |
       You looked at the distance between the role and the privilege: a standard user account with debug privilege enabled is an already accomplished escalation, not a weird configuration. The material told you that the attacker doesn't need to break anything if they can escalate: they consolidate control by elevating permissions, and from up there they read, install, and persist.
   - id: mx-s13
@@ -679,16 +691,16 @@ mixed_exercises:
         - impersona
         - se hace pasar
         - social engineering
+        - pretext
         - 'spoof '
+        - fake supplier
         - 'impersonate '
         - 'posing as '
         - spoof
         - impersonat
         - posing as
         - pretend
-        - pretext
         - fake vendor
-        - fake supplier
         - fake provider
     teach: |
       You looked at the complete staircase: the email gives the context (the order), the document asks to enable content, and right after that the download starts. Each step is voluntary by the user, which is why the deception works. The material told you that the macro isn't the problem — it's the door: what matters is what it downloads and executes next.
@@ -718,6 +730,7 @@ mixed_exercises:
         - pool
         - miner
         - mining
+        - mined
         - crypto
       - - persist
         - reaparec
@@ -726,17 +739,21 @@ mixed_exercises:
         - se reinstala
         - autoinici
         - se relanza
+        - persistence
+        - reappears
+        - restart
+        - resurrect
+        - reinstalls
+        - auto-start
+        - relaunches
         - reappear
         - comes back
         - come back
         - came back
-        - restart
         - relaunch
         - respawn
-        - resurrect
         - reinstall
         - autostart
-        - auto-start
     teach: |
       You looked at three signs together: maxed-out resources with no known task, an unusual external port, and a process that comes back to life. The material told you that the miner does not hide its CPU hunger or its conversation with the pool — what it does try to do is return after every shutdown. The signal is the cycle, not the isolated spike.
   - id: mx-s15
@@ -762,10 +779,11 @@ mixed_exercises:
         - metronom
         - ritmo fijo
         - beacon
-        - interval
         - constant
-        - consistent
+        - interval
+        - metronome
         - fixed rhythm
+        - consistent
         - every 60
         - heartbeat
       - - reciente
@@ -1193,18 +1211,15 @@ mixed_exercises:
     email:
       from: notificaciones@seguro-cuenta-48h.test
       to: lucia.mendez@comercio-sur.test
-      subject: Tu cuenta se cerrará en 24 horas
-      body: |
-        Estimada Lucía:
+      subject: Your account will be closed in 24 hours
+      body: |-
+        Dear Lucía:
 
-        Detectamos actividad inusual en tu cuenta. Si no verificás tu
-        identidad en las próximas 24 horas, tu acceso quedará
-        suspendido de forma permanente.
+        We detected unusual activity on your account. If you do not verify your identity within the next 24 hours, your access will be permanently suspended.
 
-        Ingresá desde el enlace y confirmá tus datos para evitar el
-        cierre.
+        Log in via the link and confirm your details to avoid the closure.
 
-        — Equipo de Seguridad
+        — Security Team
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1263,16 +1278,13 @@ mixed_exercises:
     email:
       from: direccion@comercio-sur.test
       to: contabilidad@comercio-sur.test
-      subject: Transferencia antes de que cierre el banco
+      subject: Transfer before the bank closes
       body: |
-        Equipo de contabilidad:
+        Accounting team:
 
-        Necesito que antes de las 17:00 se liquide la quincena al
-        proveedor nuevo (cuenta 4455-7788). Es una operación que aprobé
-        yo, sin comité.
+        I need the biweekly payment to the new vendor (account 4455-7788) settled before 5:00 PM. This is an operation I approved, without a committee.
 
-        No consultes a nadie sobre esto: es confidencial y la cerramos
-        el lunes.
+        Do not ask anyone about this: it is confidential and we will close it on Monday.
 
         Martín Roldán
     junior:
@@ -1346,15 +1358,13 @@ mixed_exercises:
     email:
       from: no-responder@beneficios-empleados.test
       to: lucia.mendez@comercio-sur.test
-      subject: 10 de cada 100 usuarios perdieron su contraseña
+      subject: 10 out of 100 users lost their password
       body: |
-        ¿Sabías que 10 de cada 100 usuarios son hackeados por no
-        cambiar su contraseña?
+        Did you know that 10 out of 100 users get hacked for not changing their password?
 
-        Vos sos de los pocos que todavía no la actualizó.
+        You are one of the few who still hasn't updated it.
 
-        Actualizala ahora desde el enlace y quedate entre los que se
-        protegen.
+        Update it now via the link and stay among those who protect themselves.
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1411,15 +1421,13 @@ mixed_exercises:
     email:
       from: premios@sorteo-clientes-sur.test
       to: lucia.mendez@comercio-sur.test
-      subject: 'Ganaste un iPhone: reclamalo en 24 hs'
+      subject: 'You won an iPhone: claim it in 24 hours'
       body: |
-        Felicitaciones, Lucía:
+        Congratulations, Lucía:
 
-        Tu correo fue elegido en el sorteo de fin de año. Solo quedan
-        3 premios por reclamar.
+        Your email was selected in the year‑end giveaway. Only 3 prizes remain to be claimed.
 
-        Ingresá tus datos y la dirección de entrega antes de que venza
-        el plazo.
+        Enter your details and delivery address before the deadline expires.
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1481,15 +1489,14 @@ mixed_exercises:
     email:
       from: alerta-seguridad@monitoreo-equipos.test
       to: lucia.mendez@comercio-sur.test
-      subject: Ransomware detectado en tu equipo
+      subject: Ransomware detected on your device
       body: |
-        Tu equipo WIN-LUCIA presenta señales de un ransomware:
-        archivos abiertos sin permiso y procesos inusuales.
+        Your device WIN-LUCIA shows signs of ransomware:
+        unauthorized file access and unusual processes.
 
-        Si no descargás la herramienta de remediación en 1 hora, el
-        cifrado será irreversible.
+        If you don't download the remediation tool within 1 hour, the encryption will be irreversible.
 
-        Descargá el parche ahora mismo.
+        Download the patch right now.
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1530,8 +1537,8 @@ mixed_exercises:
         - channel
         - domain
         - sender
-        - exe
         - install
+        - exe
         - download
     teach: |
       The email doesn't ask for interest, it asks for panic: ransomware on your machine and a one-hour window to "avoid irreversible encryption." Fear turns off checking — and the request is exactly what someone who wants an executable from you would do: download and run. The detail that gives it away is the logistics: IT never sends remediation tools by email to end users with threats and deadlines, intervention happens through the support channel.
@@ -1541,15 +1548,13 @@ mixed_exercises:
     email:
       from: facturacion@logistica-sur-2026.test
       to: lucia.mendez@comercio-sur.test
-      subject: Lucía, tu factura 88214 de noviembre
+      subject: Lucia, your November invoice 88214
       body: |
-        Hola Lucía Fernández:
+        Hello Lucía Fernández:
 
-        Adjuntamos la factura 88214 a nombre de Comercio Sur S.A. por
-        el envío del 12/11 al depósito de Av. Rivera 4455.
+        We have attached invoice 88214 addressed to Comercio Sur S.A. for the shipment on 12/11 to the depot at Av. Rivera 4455.
 
-        El vencimiento es en 5 días hábiles. Ingresá al portal para
-        descargar el PDF.
+        The due date is in 5 business days. Please log in to the portal to download the PDF.
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1578,6 +1583,7 @@ mixed_exercises:
         - knows
         - prior information
         - leak
+        - spear phishing
         - targeted
         - custom
         - they know
@@ -1612,19 +1618,15 @@ mixed_exercises:
     email:
       from: cobranzas@facturas-vencidas-48hs.test
       to: lucia.mendez@comercio-sur.test
-      subject: 'Factura 8821 vence hoy: pago inmediato'
+      subject: 'Invoice 8821 due today: immediate payment'
       body: |
-        Estimado equipo de Comercio Sur:
+        Dear Comercio Sur team:
 
-        La factura 8821 por servicios vence hoy a las 17:00 y no
-        registra pago. De no acreditarse antes del cierre, el
-        servicio quedará suspendido y se aplicará un recargo
-        automático del 15%.
+        Invoice 8821 for services is due today at 17:00 and has not been paid. If it is not credited before the cutoff, the service will be suspended and an automatic surcharge of 15% will be applied.
 
-        Ingresá al portal y liquidá la deuda para evitar la
-        suspensión.
+        Please log in to the portal and settle the debt to avoid suspension.
 
-        — Cobranzas
+        — Billing
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1689,19 +1691,16 @@ mixed_exercises:
     email:
       from: aduana@envios-retenidos-ley.test
       to: lucia.mendez@comercio-sur.test
-      subject: 'Tu paquete retenido: paga el impuesto o se destruye'
-      body: |
-        Aviso de la Aduana Central:
+      subject: 'Your package is held: pay the tax or it gets destroyed'
+      body: |-
+        Notice from Central Customs:
 
-        Tu envío internacional quedó retenido por falta de pago del
-        impuesto de importación. Si en 24 horas no abonás los
-        $45.000, el paquete será destruido según el artículo 214 y
-        no podrás reclamar.
+        Your international shipment has been held due to non‑payment of the import tax. If you do not pay the $45,000 within 24 hours, the package will be destroyed according to article 214 and you will not be able to claim it.
 
-        Pagá aquí mismo para liberar la entrega:
+        Pay here now to release the delivery:
         https://aduana-pagos-liberacion.test/pago
 
-        — Aduana Central
+        — Central Customs
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1760,20 +1759,18 @@ mixed_exercises:
     email:
       from: rrhh@comercio-sur.test
       to: equipo@comercio-sur.test
-      subject: 'Encuesta de clima: ya 300 personas respondieron'
-      body: |
-        Equipo:
+      subject: 'Climate survey: 300 people have already responded'
+      body: |-
+        Team:
 
-        La encuesta de clima laboral ya lleva 300 respuestas. El
-        87% calificó la gestión como excelente y sólo falta tu
-        opinión para cerrar el informe anual.
+        The employee climate survey already has 300 responses. 87% rated management as excellent, and we only need your opinion to finish the annual report.
 
-        Respondé en menos de 2 minutos:
+        Respond in under 2 minutes:
         https://encuestas-clima.interno-avisos.test/form
 
-        El cierre es mañana. ¡Sumate!
+        The deadline is tomorrow. Join us!
 
-        — Recursos Humanos
+        — Human Resources
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1833,18 +1830,15 @@ mixed_exercises:
     email:
       from: seguridad@actualizacion-obligatoria.test
       to: lucia.mendez@comercio-sur.test
-      subject: 'Actualización de seguridad obligatoria: 2 horas'
-      body: |
+      subject: 'Mandatory security update: 2 hours'
+      body: |-
         Lucía:
 
-        Detectamos una vulnerabilidad crítica en tu cuenta. Debés
-        instalar la actualización de seguridad en las próximas 2
-        horas o tu acceso será bloqueado automáticamente por
-        política.
+        We have detected a critical vulnerability in your account. You must install the security update within the next 2 hours or your access will be automatically blocked by policy.
 
-        Descargá el parche desde el enlace y reiniciá la estación:
+        Download the patch from the link and restart the workstation:
 
-        — Equipo de Seguridad
+        — Security Team
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1902,18 +1896,15 @@ mixed_exercises:
     email:
       from: alertas@banco-cuenta-bloqueo.test
       to: lucia.mendez@comercio-sur.test
-      subject: Tu cuenta bancaria será suspendida por inactividad
-      body: |
-        Estimada Lucía:
+      subject: Your bank account will be suspended due to inactivity
+      body: |-
+        Dear Lucía:
 
-        Por un período superior a 90 días sin movimientos, tu
-        cuenta bancaria será suspendida y los fondos transferidos
-        al Estado si no regularizás tu situación hoy.
+        After more than 90 days of inactivity, your bank account will be suspended and the funds transferred to the State if you do not regularize your situation today.
 
-        Verificá tu identidad desde el enlace para mantener la
-        cuenta activa:
+        Verify your identity via the link to keep the account active:
 
-        — Departamento de Cumplimiento
+        — Compliance Department
     junior:
       question: What is this email and what technique is used?
       options:
@@ -1974,18 +1965,18 @@ mixed_exercises:
     email:
       from: premios@sorteo-ganadores-finales.test
       to: lucia.mendez@comercio-sur.test
-      subject: ¡Ganaste! Tu premio de $800.000 te espera
-      body: |
-        Felicitaciones Lucía:
+      subject: You won! Your $800,000 prize is waiting.
+      body: |-
+        Congratulations Lucía:
 
-        Tu número fue seleccionado en el sorteo anual de clientes
-        y has ganado $800.000. Para cobrar, confirmá tus datos
-        bancarios en las próximas 48 horas o el premio se anula y
-        se sortea de nuevo.
+        Your number was selected in the annual customer lottery
+        and you have won $800,000. To claim it, confirm your
+        bank details within the next 48 hours or the prize will be cancelled and
+        the draw will be held again.
 
-        Reclamá tu premio aquí:
+        Claim your prize here:
 
-        — Promociones
+        — Promotions
     junior:
       question: What is this email and what technique is used?
       options:
@@ -2050,19 +2041,18 @@ mixed_exercises:
     email:
       from: becas@convocatoria-nacional-2026.test
       to: lucia.mendez@comercio-sur.test
-      subject: Seleccionada para la beca completa de formación
-      body: |
+      subject: Selected for the full training scholarship
+      body: |-
         Lucía:
 
-        Felicitaciones: fuiste preseleccionada para la beca de
-        formación completa (valor $2.400.000), con cupos limitados
-        a 50 personas en todo el país.
+        Congratulations: you were pre‑selected for the full training scholarship
+        (value $2,400,000), limited to 50 people nationwide.
 
-        Para confirmar tu lugar aboná el trámite de inscripción de
-        $12.000 en las próximas 24 horas. Si no confirmás, la
-        beca pasa a la siguiente persona de la lista.
+        To confirm your spot, pay the registration fee of
+        $12,000 within the next 24 hours. If you do not confirm, the
+        scholarship will be offered to the next person on the list.
 
-        — Comisión de Becas
+        — Scholarship Committee
     junior:
       question: What is this email and what technique is used?
       options:
@@ -2124,19 +2114,18 @@ mixed_exercises:
     email:
       from: soporte@mesa-de-ayuda-interna.test
       to: lucia.mendez@comercio-sur.test
-      subject: 'Solicitud de acceso: tu estación requiere revisión'
-      body: |
+      subject: 'Access request: your workstation requires review'
+      body: |-
         Lucía:
 
-        Somos el equipo de soporte técnico. Detectamos actividad
-        anómala en tu estación y necesitamos revisarla con
-        urgencia. Para no interrumpir tu trabajo, pasanos tu
-        usuario y clave temporal por este correo y nosotros nos
-        encargamos del resto.
+        We are the technical support team. We detected anomalous activity
+        on your workstation and need to review it urgently. To avoid
+        interrupting your work, send us your temporary username and password
+        via this email and we’ll handle the rest.
 
-        No respondas a este mensaje si ya se solucionó.
+        Do not reply to this message if the issue has already been resolved.
 
-        — Mesa de Ayuda
+        — Help Desk
     junior:
       question: What is this email and what technique is used?
       options:
@@ -2163,12 +2152,12 @@ mixed_exercises:
         - social engineering
         - fake support
         - disguise
+        - pretext
         - authority
         - spoof
         - impersonat
         - posing as
         - pretend
-        - pretext
       - - credencial
         - contrasena
         - password
@@ -2189,18 +2178,18 @@ mixed_exercises:
     email:
       from: contacto@servicio-cliente-sur.test
       to: lucia.mendez@comercio-sur.test
-      subject: Lucía, actualizá los datos de tu pedido 4471
-      body: |
-        Hola Lucía:
+      subject: Lucia, update the details for your order 4471
+      body: |-
+        Hello Lucía:
 
-        Recibimos tu pedido 4471 del 14 de noviembre a nombre de
-        Lucía Méndez, con envío a Av. Sur 1240. Sólo nos falta
-        confirmar un dato para despacharlo.
+        We received your order 4471 from November 14 under the name
+        Lucía Méndez, shipping to Av. Sur 1240. We only need
+        to confirm one detail before dispatching it.
 
-        Completá la confirmación en el portal de clientes y tu
-        pedido sale hoy:
+        Complete the confirmation in the customer portal and your
+        order will ship today:
 
-        — Servicio al Cliente
+        — Customer Service
     junior:
       question: What is this email and what technique is used?
       options:
@@ -2227,6 +2216,7 @@ mixed_exercises:
         - real data
         - knows
         - leak
+        - spear phishing
         - targeted
         - they know
         - custom
@@ -3647,6 +3637,7 @@ mixed_exercises:
         - artefactos
         - feed
         - lista
+        - IOC
         - compromise
         - artifacts
         - list
@@ -3668,6 +3659,7 @@ mixed_exercises:
         - telemetry
         - past
         - backward
+        - retroactive
         - historic
         - log
         - records
