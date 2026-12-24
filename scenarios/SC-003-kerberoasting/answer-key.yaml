@@ -94,11 +94,11 @@ expected_query_results:
   paso_5_uso: "2 TGT (4768) de svc_sql, 04:12:07 y 14:12:09, ambos desde ::ffff:10.10.5.3 (SRV-03). En KQL la query trae además 24 tickets HACIA svc_sql: un 4769 hacia svc_sql no es un logon de svc_sql"
 
 decoys:
-  - {id: D1, match: {ServiceName: svc_print, TicketEncryptionType: "0x17"}, lesson: "RC4 constante en su línea base = excepción legacy, no ataque"}
-  - {id: D2, match: {TargetUserName: "n.ferreyra@ACME.LOCAL", window: "10:14:05-10:14:47"}, lesson: "misma ráfaga, distinta respuesta del KDC: AES y éxitos; pedir confirmación a IT es correcto, declararla maliciosa es un FP menor"}
+  - {report_terms: [svc_print], id: D1, match: {ServiceName: svc_print, TicketEncryptionType: "0x17"}, lesson: "RC4 constante en su línea base = excepción legacy, no ataque"}
+  - {report_terms: [n.ferreyra, n.ferreyra@acme.local], id: D2, match: {TargetUserName: "n.ferreyra@ACME.LOCAL", window: "10:14:05-10:14:47"}, lesson: "misma ráfaga, distinta respuesta del KDC: AES y éxitos; pedir confirmación a IT es correcto, declararla maliciosa es un FP menor"}
   - {id: D3, match: {pattern: "logon matinal: <HOST>$, SRV-02$, SRV-03$ en 1-2 s"}, lesson: "por qué se excluyen $ y krbtgt"}
-  - {id: D4, match: {TargetUserName: "l.benitez@ACME.LOCAL", ServiceName: "HTTP/erp.acme.local", Status: "0xE"}, lesson: "0xE por cliente legacy roto con el endurecimiento; una cuenta, cadencia regular"}
-  - {id: D5, match: {EventID: 4768, TargetUserName: svc_sql, ts: "14:12:09"}, lesson: "su servidor y su cadencia (10 h); declararlo uso del atacante es inferencia redactada como hecho"}
+  - {report_terms: [l.benitez, l.benitez@acme.local, HTTP/erp.acme.local], id: D4, match: {TargetUserName: "l.benitez@ACME.LOCAL", ServiceName: "HTTP/erp.acme.local", Status: "0xE"}, lesson: "0xE por cliente legacy roto con el endurecimiento; una cuenta, cadencia regular"}
+  - {report_terms: ['14:12:09'], id: D5, match: {EventID: 4768, TargetUserName: svc_sql, ts: "14:12:09"}, lesson: "su servidor y su cadencia (10 h); declararlo uso del atacante es inferencia redactada como hecho"}
   - {id: D6, match: {TargetUserName: "m.quiroga@ACME.LOCAL", outside: "13:41:07-13:41:09"}, lesson: "la IP comprometida también tiene actividad legítima; no hay evidencia de insider"}
 
 expected_decisions:

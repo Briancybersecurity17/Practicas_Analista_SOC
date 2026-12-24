@@ -202,7 +202,8 @@ scope:
 
 # ── Señuelos (elementos benignos que parecen del ataque) ──────────────
 decoys:
-  - what: 8 sesiones plink.exe desde SRV-03 a hosts internos en puertos
+  - report_terms: [plink, plink.exe]
+    what: 8 sesiones plink.exe desde SRV-03 a hosts internos en puertos
       22/3389/5985/445/9100 (15:01–15:08).
     count: 8
     why_benign: >-
@@ -214,7 +215,8 @@ decoys:
       pid padre + método de autenticación + regularidad las separan
       del nmap del paso 2 (un SYN por destino, sin sesión).
 
-  - what: 8 scripts powershell.exe -File C:\Scripts\sync_NN.ps1 apuntando
+  - report_terms: [sync_*, 'C:\Scripts\sync_*']
+    what: 8 scripts powershell.exe -File C:\Scripts\sync_NN.ps1 apuntando
       a 10.10.5.3 (SRV-03) en 9100/1433/445.
     count: 8
     why_benign: >-
@@ -227,7 +229,8 @@ decoys:
       hay ejecución ofensiva (el paso 3 sí usa -enc y nace de
       sqlservr.exe).
 
-  - what: 12 claves Run legítimas (Teams, OneDrive, GoogleUpdate,
+  - report_terms: [OneDrive, SecurityHealth, GoogleUpdate, Google Update]
+    what: 12 claves Run legítimas (Teams, OneDrive, GoogleUpdate,
       SecurityHealth) en equipos de la flota.
     count: 12
     why_benign: >-
@@ -238,7 +241,8 @@ decoys:
       ruta determinan la lectura. El registro malicioso de este caso
       (paso 6) está en el firewall, no en Run.
 
-  - what: 4 eventos benignos de FIN-PC-05 antes del ataque (2 temp de
+  - report_terms: [kb.acme.local]
+    what: 4 eventos benignos de FIN-PC-05 antes del ataque (2 temp de
       Word, 1 chrome a kb.acme.local y su consulta DNS, 10:20–10:41).
     count: 4
     why_benign: >-
@@ -249,7 +253,8 @@ decoys:
       eventos previos sitúan la línea de tiempo y evitan marcar al
       usuario como "ya comprometida a las 10:20".
 
-  - what: evt-0003 — sincronización LDAP rutinaria del relay de correo
+  - report_terms: [evt-0003, mailsync, postfix/master]
+    what: evt-0003 — sincronización LDAP rutinaria del relay de correo
       a 10.10.5.2:389 (14:15:44), minutos antes de la ráfaga.
     count: 1
     why_benign: >-

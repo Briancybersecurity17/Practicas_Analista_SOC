@@ -23,7 +23,7 @@ en el repo:
   - La forma real de `scenarios/*/answer-key.yaml` (`agents/evaluator.md`):
     `scope.hosts_compromised`/`accounts_compromised`, `attck_coverage`
     como lista de `{id, evidence}`, `attck_not_evidenced` como lista de
-    `{id, why}`, `decoys` como lista de `{what, count, why_benign, lesson}`,
+    `{id, why}`, `decoys` como lista de `{what, count, why_benign, lesson}` (opcionales: `report_terms`, `events`),
     `expected_decisions.escalation.should_escalate`.
   - Una forma simplificada (`scope.hosts`/`accounts`, listas de strings)
     que usan los tests con fixtures inventadas — la interfaz tiene que
@@ -62,6 +62,46 @@ ESCALATION_DECISION_WEIGHT_FRACTION = 0.6  # el resto es el proxy de contención
 UNAIDED_PIVOT_SCORE_FLOOR_FRACTION = 0.7   # piso si usó join/bin/dcount sin ayuda
 DECOY_FALSE_POSITIVE_MAX_PENALTY_FRACTION = 0.3  # señuelo marcado malicioso
 EPISTEMIC_LIMITATION_NOTE_BONUS_FRACTION = 0.2   # reconocer el gap, no ocultarlo
+
+
+# El informe puede venir en castellano o en inglés: cada lista de frases
+# cubre los dos idiomas, para que el mismo informe puntúe igual.
+ESCALATION_RE = (
+    r"(?:escal\w*\s+a\s+ir|escalat\w*\s+(?:this\s+|it\s+)?to\s+(?:the\s+)?"
+    r"(?:ir(?:\s+team)?|incident\s+response(?:\s+team)?))"
+    r"\??[\s*:-]{0,10}(s[ií]|yes|no)\b")
+CLOSED_AS_FP_RE = (
+    r"falso positivo|cerrad[oa]\s+como\s+fp\b|verdict\W{0,5}fp\b|"
+    r"false[\s-]positive\b|closed\s+(?:(?:it|this|the\s+case)\s+)?as\s+"
+    r"(?:an?\s+)?fp\b")
+DECLARED_BENIGN_RE = (
+    r"benign|descart|no es malicios|falso positivo|"
+    r"dismiss|discard|rul(?:ed|ing)\s+(?:it\s+)?out|not\s+malicious|"
+    r"false[\s-]positive")
+FLAGGED_MALICIOUS_RE = (
+    r"malicios|sospechos|confirmad|comprometid|"
+    r"malicious|suspicious|confirmed|compromised")
+_GAPS = (
+    r"\bgaps?\b|\blimitacion|\bno se (investig|confirm|pudo)|\bpendient|"
+    r"\blimitation|\bpending\b|"
+    r"\b(?:could\s*not|couldn['’]t|cannot|can['’]t|unable\s+to)\s+(?:be\s+)?"
+    r"(?:determine|confirm|investigate|verif)|"
+    r"\b(?:not|didn['’]t)\s+(?:be\s+)?(?:investigat|confirm|determine)")
+# Para los datos de un señuelo (`report_terms`, `events`): acusación
+# explícita en la misma oración, y nada que la desmienta.
+ACCUSED_RE = (
+    r"malicios|sospechos|comprometid|malicious|suspicious|compromised")
+CLEARED_RE = (
+    DECLARED_BENIGN_RE + r"|leg[ií]tim|legitimate|authori[sz]ed|autorizad|"
+    r"\bclean\b|\blimpi|unrelated|sin relaci|unaffected|"
+    r"(?:\bno\b|\bnot\b|n['’]t\b)[^,]{0,25}(?:" + ACCUSED_RE + r")")
+TIMELINE_RE = r"\btimeline\b|\|\s*(?:hora|time|hour)\s*\|"
+HEDGE_RE = (
+    r"hip[oó]tesis|sin evento|no evidenciad|sin respaldo|sin confirmar|"
+    r"hypothes[ie]s|no\s+(?:supporting\s+)?(?:event|evidence)|not\s+evidenced|"
+    r"without\s+(?:an?\s+)?(?:supporting\s+)?(?:event|evidence|support)|"
+    r"unsupported|unconfirmed|not\s+confirmed")
+LIMITATION_RE = _GAPS + r"|\binferencia\b|\binference\b"
 
 
 # ── Utilidades genéricas de texto ───────────────────────────────────────
@@ -265,10 +305,9 @@ def _detect_escalation_decision(report_text):
     # calibración contra SC-001 en `test_scoring.py` para confirmar que
     # sigue detectando la decisión real.
     text = report_text or ""
-    m = re.search(r"escal\w*\s+a\s+ir\??[\s*:-]{0,10}(s[ií]|no)\b",
-                  text, re.IGNORECASE)
+    m = re.search(ESCALATION_RE, text, re.IGNORECASE)
     if m:
-        return m.group(1).lower().startswith("s")
+        return m.group(1).lower() != "no"
     return None
 
 
@@ -307,14 +346,32 @@ def _score_decision_escalation(answer_key, weight, report_text):
     }
 
 
+def _decoy_terms_flagged(decoy, text):
+    """
+    True si el informe acusa un dato propio del señuelo (`report_terms` o
+    `events` de la clave): no dependen del idioma, a diferencia de `what`.
+    Un término terminado en `*` es un prefijo.
+    """
+    terms = _as_list(decoy.get("report_terms")) + _as_list(decoy.get("events"))
+    if not terms:
+        return False
+    alternatives = "|".join(
+        re.escape(t[:-1]) if t.endswith("*")
+        else re.escape(t) + r"(?![\w-]|\.\w)"
+        for t in (str(term).lower() for term in terms))
+    term_re = r"(?<![\w.-])(?:" + alternatives + r")"
+    return any(
+        re.search(term_re, part) and re.search(ACCUSED_RE, part)
+        and not re.search(CLEARED_RE, part)
+        for part in re.split(r"\n|(?<=[.;!?])\s+", text))
+
+
 # ── Dimensión 5: falsos negativos (penalización desproporcionada) ───────
 
 def _score_false_negatives(answer_key, weight, report_text):
     text = (report_text or "").lower()
     verdict_tp = _verdict_is_true_positive(answer_key)
-    closed_as_fp = bool(re.search(
-        r"falso positivo|cerrad[oa]\s+como\s+fp\b|verdict\W{0,5}fp\b",
-        text))
+    closed_as_fp = bool(re.search(CLOSED_AS_FP_RE, text))
 
     # Cerrar como FP un caso que en realidad es TP: todo el peso, por
     # diseño (rubrics/L2.yaml#false_negatives, penalty: disproportionate).
@@ -333,22 +390,19 @@ def _score_false_negatives(answer_key, weight, report_text):
             if idx == -1:
                 continue
             window = text[max(0, idx - 150):idx + 150]
-            if re.search(r"benign|descart|no es malicios|falso positivo",
-                         window):
+            if re.search(DECLARED_BENIGN_RE, window):
                 declared_benign.append(evt)
 
     flagged = 0
     decoys = _decoys(answer_key)
     for decoy in decoys:
         ident = decoy.get("what") if isinstance(decoy, dict) else str(decoy)
-        if not ident:
-            continue
-        needle = str(ident).lower()
-        idx = text.find(needle)
-        if idx == -1:
-            continue
-        window = text[max(0, idx - 100):idx + 100]
-        if re.search(r"malicios|sospechos|confirmad|comprometid", window):
+        needle = str(ident or "").lower()
+        idx = text.find(needle) if needle else -1
+        if idx != -1 and re.search(
+                FLAGGED_MALICIOUS_RE, text[max(0, idx - 100):idx + 100]):
+            flagged += 1
+        elif isinstance(decoy, dict) and _decoy_terms_flagged(decoy, text):
             flagged += 1
 
     if declared_benign:
@@ -378,12 +432,10 @@ def _score_false_negatives(answer_key, weight, report_text):
 def _score_documentation(report_text, weight):
     text = report_text or ""
     signals = {
-        "has_timeline": bool(re.search(
-            r"\btimeline\b|\|\s*hora\s*\|", text, re.IGNORECASE)),
+        "has_timeline": bool(re.search(TIMELINE_RE, text, re.IGNORECASE)),
         "cites_events": bool(_cited_events(text)),
-        "has_gaps_or_limitations": bool(re.search(
-            r"\bgaps?\b|\blimitacion|\bno se (investig|confirm|pudo)|"
-            r"\bpendient", text, re.IGNORECASE)),
+        "has_gaps_or_limitations": bool(re.search(_GAPS, text,
+                                                  re.IGNORECASE)),
         "has_structure": len(re.findall(r"^#{1,3}\s", text,
                                          re.MULTILINE)) >= 2,
     }
@@ -406,14 +458,10 @@ def _score_epistemic_rigor(answer_key, weight, report_text, cited_techs):
     for tech in not_in_coverage:
         idx = text.find(tech)
         window = text[max(0, idx - 80):idx + 80] if idx != -1 else ""
-        if not re.search(
-                r"hip[oó]tesis|sin evento|no evidenciad|sin respaldo|"
-                r"sin confirmar", window, re.IGNORECASE):
+        if not re.search(HEDGE_RE, window, re.IGNORECASE):
             without_hedge.append(tech)
 
-    has_limitation = bool(re.search(
-        r"\bgaps?\b|\blimitacion|\bno se (investig|confirm|pudo)|"
-        r"\bpendient|\binferencia\b", text, re.IGNORECASE))
+    has_limitation = bool(re.search(LIMITATION_RE, text, re.IGNORECASE))
 
     penalty = min(1.0, 0.5 * len(without_hedge))
     score = weight * (1 - penalty)

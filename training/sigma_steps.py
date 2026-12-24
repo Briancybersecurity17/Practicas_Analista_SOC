@@ -27,6 +27,7 @@ _ENGINE = Path(__file__).resolve().parent.parent / "engine"
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
 from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+import i18n_msg  # noqa: E402  (tr() del feedback, según el idioma del usuario)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -230,7 +231,7 @@ def grade_decision(item, action, justification):
     """
     text = "" if justification is None else str(justification)
     if len(text.strip()) < 20:
-        raise ValueError("la justificacion tiene menos de 20 caracteres.")
+        raise ValueError(i18n_msg.tr("srv.sigma.steps.short"))
 
     key = item.get("key") or {}
     notes = []
@@ -239,10 +240,13 @@ def grade_decision(item, action, justification):
     if action == key.get("action"):
         score += 60
         notes.append(("accion", "ok",
-                      f"si, la accion correcta es '{key.get('action')}'."))
+                      i18n_msg.tr("srv.sigma.steps.action.ok",
+                                  expected=key.get("action"))))
     else:
         notes.append(("accion", "mal",
-                      f"se esperaba '{key.get('action')}', no '{action}'."))
+                      i18n_msg.tr("srv.sigma.steps.action.wrong",
+                                  expected=key.get("action"),
+                                  action=action)))
 
     # Cuenta GRUPOS de sinónimos alcanzados, no palabras sueltas, con la
     # semántica común de `text_match` (la misma de los exámenes y de los
@@ -256,10 +260,10 @@ def grade_decision(item, action, justification):
     if hits >= need:
         score += 40
         notes.append(("justificacion", "ok",
-                      f"justificacion con {hits}/{len(keywords)} grupos "
-                      f"clave (minimo {need})."))
+                      i18n_msg.tr("srv.sigma.steps.why.ok", hits=hits,
+                                  total=len(keywords), need=need)))
     else:
         notes.append(("justificacion", "mal",
-                      f"la justificacion alcanza {hits}/{len(keywords)} "
-                      f"grupos; se necesitan {need}."))
+                      i18n_msg.tr("srv.sigma.steps.why.wrong", hits=hits,
+                                  total=len(keywords), need=need)))
     return score, notes

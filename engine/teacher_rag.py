@@ -24,6 +24,10 @@ if str(ROOT) not in sys.path:
 
 import yaml  # noqa: E402
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import i18n_msg  # noqa: E402  (la IA responde en el idioma de la interfaz)
+
 
 # Parseo memoizado por archivo (B1, spec 2026-12-08-eficiencia… §4):
 # el patrón de `engine/sigma/measure.py:_DATASET_CACHE`. El YAML de
@@ -337,6 +341,7 @@ def build_messages(question: str, context: str, history: list[dict] | None = Non
             "casos YA CERRADOS, no es la clave de ningún caso) ---\n\n"
             + format_profile_for_prompt(user_profile)
         )
+    system_content += i18n_msg.reply_language_note()
     messages = [{"role": "system", "content": system_content}]
     for turn in history or []:
         messages.append({"role": "user", "content": turn["question"]})

@@ -963,10 +963,9 @@ document.addEventListener("soc-lang", () => {
   // Fase 2: las pantallas de analista se re-pintan con los datos ya
   // cargados (el markup lo hace applyI18n; esto es lo que sale de JS).
   if (SH.screen === "analyze") window.SOCConsole.repaint();
-  if (SH.screen === "monitoring") {
-    fillMonTypeFilters();
-    renderMonitoringLists();
-  }
+  // Las alertas traen contenido traducido: se vuelven a pedir con X-Lang.
+  if (SH.screen === "monitoring") openMonitoring();
+  if (!q("#playbook-overlay").hidden && PB.current) loadPlaybookNode(PB.current.id);
   // Fase 3.5: Entrevista y selector «Revisar:» se repintan con los
   // datos ya cargados. Una ronda en curso NO se re-renderiza: perder
   // lo escrito en el textarea es peor que esperar al próximo render.

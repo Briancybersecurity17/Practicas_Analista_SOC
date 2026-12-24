@@ -74,7 +74,8 @@ def build_messages(question: str, answer: str, rubric: list) -> list:
             f"\nCriterios del entrevistador:\n{criterios}\n"
             f"\nRespuesta del candidato:\n{answer}\n"
             "\nComentá su comunicación en 2-4 oraciones.")
-    return [{"role": "system", "content": SYSTEM_PROMPT},
+    return [{"role": "system",
+             "content": SYSTEM_PROMPT + i18n_msg.reply_language_note()},
             {"role": "user", "content": user}]
 
 

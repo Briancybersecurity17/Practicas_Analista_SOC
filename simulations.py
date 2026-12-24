@@ -32,12 +32,19 @@ from pathlib import Path
 
 import yaml
 
+import sys  # noqa: E402
+_ENGINE = Path(__file__).resolve().parent / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+import i18n_msg  # noqa: E402  (tr() del feedback, según el idioma del usuario)
+
 ROOT = Path(__file__).resolve().parent
 SIMULATIONS_FILE = ROOT / "training" / "simulations.yaml"
 
 
 def load_simulations():
-    doc = yaml.safe_load(SIMULATIONS_FILE.read_text(encoding="utf-8"))
+    doc = load_content_yaml(SIMULATIONS_FILE)
     return doc["situations"]
 
 
@@ -84,12 +91,12 @@ def shuffled_options(sim_id, options, key=None):
 
 
 # Las tres clases de opción descartada (S2). El id viaja en la clave; el
-# nombre en castellano es lo que ve el alumno.
-WHY_NOT_KIND_NAMES = {
-    "irrelevant": "irrelevante",   # no aporta a esta situación
-    "late": "tardía",              # sirve, pero después o no entre estos 4
-    "bad": "mala",                 # daña o salta la investigación
-}
+# nombre, en el idioma del usuario, es lo que ve el alumno.
+WHY_NOT_KINDS = (
+    "irrelevant",   # no aporta a esta situación
+    "late",         # sirve, pero después o no entre estos 4
+    "bad",          # daña o salta la investigación
+)
 
 
 def why_not_text(key, option_id):
@@ -105,7 +112,9 @@ def why_not_text(key, option_id):
     text = " ".join(str(entry.get("text", "")).split())
     if not text:
         return ""
-    kind = WHY_NOT_KIND_NAMES.get(entry.get("kind"), "")
+    kind = entry.get("kind")
+    kind = (i18n_msg.tr("srv.simulations.kind." + kind)
+            if kind in WHY_NOT_KINDS else "")
     return f"({kind}) {text}" if kind else text
 
 
@@ -164,11 +173,12 @@ def grade(answer, key, labels=None):
                 if positions[a] < positions[b]:
                     score += per_pair
                     notes.append(("orden", "ok",
-                                  f"{fmt(a)} antes de {fmt(b)}: correcto."))
+                                  i18n_msg.tr("srv.simulations.order.ok",
+                                              first=fmt(a), second=fmt(b))))
                 else:
                     notes.append(("orden", "violated",
-                                  f"Pusiste {fmt(b)} antes de {fmt(a)}, y "
-                                  f"el orden correcto es al revés."))
+                                  i18n_msg.tr("srv.simulations.order.violated",
+                                              first=fmt(a), second=fmt(b))))
             elif has_a or has_b:
                 faltante = a if not has_a else b
                 if faltante not in relevant:
@@ -176,9 +186,9 @@ def grade(answer, key, labels=None):
                     # la restricción queda satisfecha por defecto.
                     score += per_pair
                     notes.append(("orden", "ok",
-                                  f"{fmt(a)} antes de {fmt(b)}: no aplica, "
-                                  f"{fmt(faltante)} no era un paso "
-                                  f"relevante de esta situación."))
+                                  i18n_msg.tr("srv.simulations.order.na",
+                                              first=fmt(a), second=fmt(b),
+                                              missing=fmt(faltante))))
                 else:
                     # Falta SOLO uno, y SÍ era relevante elegirlo: no se
                     # violó activamente el orden, pero tampoco se
@@ -186,16 +196,16 @@ def grade(answer, key, labels=None):
                     # activa.
                     score += per_pair * 0.5
                     notes.append(("orden", "missing",
-                                  f"Para aplicar el criterio de {fmt(a)} "
-                                  f"antes de {fmt(b)} hace falta elegir "
-                                  f"los dos; te faltó {fmt(faltante)}."))
+                                  i18n_msg.tr("srv.simulations.order.one",
+                                              first=fmt(a), second=fmt(b),
+                                              missing=fmt(faltante))))
             else:
                 # Faltan los DOS: ni se violó ni se aplicó el criterio.
                 # Sin crédito — a diferencia de "falta uno", acá no hubo
                 # ningún intento de aplicarlo.
                 notes.append(("orden", "missing",
-                              f"No elegiste ni {fmt(a)} ni {fmt(b)} — no "
-                              f"se puede evaluar ese criterio de orden."))
+                              i18n_msg.tr("srv.simulations.order.both",
+                                          first=fmt(a), second=fmt(b))))
 
     # ── relevant incluidos: 30 puntos repartidos ───────────────────────
     if relevant:
@@ -205,8 +215,8 @@ def grade(answer, key, labels=None):
                 score += per_item
             else:
                 notes.append(("relevante", "missing",
-                              f"{fmt(r)} era un paso relevante y no lo "
-                              f"elegiste."))
+                              i18n_msg.tr("srv.simulations.relevant.missing",
+                                          item=fmt(r))))
 
     # ── distractores evitados: 30 puntos de base, se resta por cada uno
     # elegido ────────────────────────────────────────────────────────
@@ -226,14 +236,13 @@ def grade(answer, key, labels=None):
         per_slot = 30 / max(len(distinct), 1)
         for d in distractors:
             score -= per_slot
-            text = (f"{fmt(d)} no era uno de los pasos relevantes "
-                    f"de esta situación.")
+            text = i18n_msg.tr("srv.simulations.distractor", item=fmt(d))
             # S2 (ola 3): si la clave trae el "por qué no" de esta opción,
             # la nota dice de qué clase de descarte se trataba y por qué.
             # Sin esa entrada, la nota queda genérica como antes.
             why = why_not_text(key, d)
             if why:
-                text += f" Por qué no — {why}"
+                text += " " + i18n_msg.tr("srv.simulations.why.not", why=why)
             notes.append(("distractor", "distractor", text))
 
     return max(0, min(100, round(score))), notes

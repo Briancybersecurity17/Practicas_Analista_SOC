@@ -26,7 +26,12 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent
+_ENGINE = ROOT / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+import i18n_msg  # noqa: E402  (tr() del feedback, según el idioma del usuario)
 import yaml  # noqa: E402
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
 
 CASES = ROOT / "training" / "escalation-cases.yaml"
 CRITERIA = ROOT / "rubrics" / "escalation.yaml"
@@ -47,7 +52,7 @@ def load_cases():
 
 
 def load_criteria():
-    return yaml.safe_load(CRITERIA.read_text(encoding="utf-8"))
+    return load_content_yaml(CRITERIA)
 
 
 def load_answers():
@@ -97,15 +102,21 @@ def grade(answer, key, criteria):
     score = 0
     notes = []
 
+    def call(value):
+        return i18n_msg.tr("srv.escalate.call." + ("yes" if value else "no"))
+
     correct = answer["escalate"] == key["escalate"]
     if correct:
         score += 15
         notes.append(("call", "ok",
-                      f"Decisión correcta: {'escalar' if key['escalate'] else 'no escalar'}."))
+                      i18n_msg.tr("srv.escalate.call.ok",
+                                  call=call(key["escalate"]))))
     else:
+        given = i18n_msg.tr("srv.escalate.decided."
+                            + ("yes" if answer["escalate"] else "no"))
         notes.append(("call", "wrong",
-                      f"Decidiste {'escalar' if answer['escalate'] else 'NO escalar'}; "
-                      f"corresponde {'escalar' if key['escalate'] else 'no escalar'}."))
+                      i18n_msg.tr("srv.escalate.call.wrong", given=given,
+                                  expected=call(key["escalate"]))))
 
     # Justificación: pesa más que el sí/no
     chosen = set(answer.get("triggers", []))
@@ -120,43 +131,44 @@ def grade(answer, key, criteria):
             score += max(0, pts)
             if hits == expected and not extra:
                 notes.append(("why", "ok",
-                              f"Triggers correctos: {', '.join(sorted(hits))}."))
+                              i18n_msg.tr("srv.escalate.why.ok",
+                                          hits=', '.join(sorted(hits)))))
             else:
                 missing = expected - chosen
-                msg = f"Identificaste {', '.join(sorted(hits))}."
+                msg = i18n_msg.tr("srv.escalate.why.identified",
+                                  hits=', '.join(sorted(hits)))
                 if missing:
-                    msg += f" También aplica: {', '.join(sorted(missing))}."
+                    msg += " " + i18n_msg.tr("srv.escalate.why.missing",
+                                             items=', '.join(sorted(missing)))
                 if extra:
-                    msg += f" No aplica: {', '.join(sorted(extra))}."
+                    msg += " " + i18n_msg.tr("srv.escalate.why.extra",
+                                             items=', '.join(sorted(extra)))
                 notes.append(("why", "partial", msg))
         else:
             notes.append(("why", "wrong",
-                          f"Ningún trigger correcto. Los que aplican: "
-                          f"{', '.join(sorted(expected))}."))
+                          i18n_msg.tr("srv.escalate.why.none",
+                                      items=', '.join(sorted(expected)))))
     else:
         if not chosen:
             score += 25
             notes.append(("why", "ok",
-                          "Correcto: ningún trigger se cumple."))
+                          i18n_msg.tr("srv.escalate.why.ok.none")))
         else:
             notes.append(("why", "wrong",
-                          f"Marcaste {', '.join(sorted(chosen))}, pero ninguno "
-                          f"se cumple en este caso."))
+                          i18n_msg.tr("srv.escalate.why.wrong",
+                                      items=', '.join(sorted(chosen)))))
 
     # Penalización desproporcionada: no escalar habiendo triggers
     if key["escalate"] and not answer["escalate"]:
         score -= 20
         notes.append(("penalty", "severe",
-                      "No escalar con triggers cumplidos deja un incidente "
-                      "corriendo. Es el error más caro de esta decisión."))
+                      i18n_msg.tr("srv.escalate.penalty.under")))
 
     # Escalar sin trigger: quema credibilidad
     if not key["escalate"] and answer["escalate"]:
         score -= 10
         notes.append(("penalty", "alta",
-                      "Escalar sin trigger quema la credibilidad del SOC "
-                      "ante IR. Al tercer falso escalado dejan de atenderte "
-                      "rápido."))
+                      i18n_msg.tr("srv.escalate.penalty.over")))
 
     return max(0, min(40, score)), notes
 

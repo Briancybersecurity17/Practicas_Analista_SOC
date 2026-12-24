@@ -28,7 +28,12 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent
+_ENGINE = ROOT / "engine"
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+import i18n_msg  # noqa: E402  (tr() del feedback, según el idioma del usuario)
 import yaml  # noqa: E402
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
 
 DRILLS = ROOT / "training" / "action-drills.yaml"
 RUBRIC = ROOT / "rubrics" / "action-matrix.yaml"
@@ -59,7 +64,7 @@ def load_drills():
 
 
 def load_rubric():
-    return yaml.safe_load(RUBRIC.read_text(encoding="utf-8"))
+    return load_content_yaml(RUBRIC)
 
 
 def load_answers():
@@ -137,22 +142,28 @@ def grade(answer, key, rubric):
     pts = {0: 30, 1: 21, 2: 10}.get(d, 3)
     score += pts
     if d == 0:
-        notes.append(("confidence", "ok", f"Confidence {answer['confidence']}: correcto."))
+        notes.append(("confidence", "ok",
+                      i18n_msg.tr("srv.drill.confidence.ok",
+                                  level=answer["confidence"])))
     else:
         notes.append(("confidence", "off",
-                      f"Estimaste {answer['confidence']}, la referencia dice "
-                      f"{key['confidence']}."))
+                      i18n_msg.tr("srv.drill.confidence.off",
+                                  given=answer["confidence"],
+                                  expected=key["confidence"])))
 
     # Precisión — 30
     d = distance(answer["precision"], key["precision"])
     pts = {0: 30, 1: 21, 2: 10}.get(d, 3)
     score += pts
     if d == 0:
-        notes.append(("precision", "ok", f"Precisión {answer['precision']}: correcto."))
+        notes.append(("precision", "ok",
+                      i18n_msg.tr("srv.drill.precision.ok",
+                                  level=answer["precision"])))
     else:
         notes.append(("precision", "off",
-                      f"Estimaste {answer['precision']}, la referencia dice "
-                      f"{key['precision']}."))
+                      i18n_msg.tr("srv.drill.precision.off",
+                                  given=answer["precision"],
+                                  expected=key["precision"])))
 
     # Acción — 20, contra TUS estimaciones (coherence_over_correctness).
     # Un modificador (adversario activo, fuera de autoridad, credenciales
@@ -166,19 +177,24 @@ def grade(answer, key, rubric):
     if answer["action"] in valid:
         score += 20
         if answer["action"] == key["action"]:
-            notes.append(("action", "ok", f"{answer['action']}: correcta y coherente."))
+            notes.append(("action", "ok",
+                          i18n_msg.tr("srv.drill.action.ok",
+                                      action=answer["action"])))
         else:
             notes.append(("action", "coherent",
-                          f"{answer['action']} es COHERENTE con tus estimaciones "
-                          f"({answer['confidence']}/{answer['precision']}), así que "
-                          f"puntúa completo. La referencia llega a "
-                          f"{key['action']} porque estima distinto."))
+                          i18n_msg.tr("srv.drill.action.coherent",
+                                      action=answer["action"],
+                                      confidence=answer["confidence"],
+                                      precision=answer["precision"],
+                                      expected=key["action"])))
     else:
         score += 5
         notes.append(("action", "incoherent",
-                      f"Estimaste {answer['confidence']}/{answer['precision']}, que "
-                      f"en la matriz da {coherent} — elegiste {answer['action']}. "
-                      f"La incoherencia interna es lo que se penaliza."))
+                      i18n_msg.tr("srv.drill.action.incoherent",
+                                  confidence=answer["confidence"],
+                                  precision=answer["precision"],
+                                  coherent=coherent,
+                                  action=answer["action"])))
 
     # Penalización desproporcionada: BLOCK con confidence baja
     blocked_low = (answer["action"].startswith("BLOCK")
@@ -186,25 +202,20 @@ def grade(answer, key, rubric):
     if blocked_low:
         score -= 25
         notes.append(("penalty", "severe",
-                      "BLOCK con confidence " + answer["confidence"] +
-                      ". Control fuerte + evidencia débil: es el error que "
-                      "más caro sale en un SOC real."))
+                      i18n_msg.tr("srv.drill.penalty.block",
+                                  level=answer["confidence"])))
 
     # Costo del error — 20
     cost = answer.get("error_cost", "")
     if len(cost) >= 60:
         score += 20
-        notes.append(("cost", "ok",
-                      "Presupuestaste el costo del error en las dos "
-                      "direcciones."))
+        notes.append(("cost", "ok", i18n_msg.tr("srv.drill.cost.ok")))
     elif len(cost) >= 20:
         score += 12
-        notes.append(("cost", "thin",
-                      "El costo del error está pero es superficial. "
-                      "¿Qué se rompe si actuás y qué pasa si no actuás?"))
+        notes.append(("cost", "thin", i18n_msg.tr("srv.drill.cost.thin")))
     else:
         notes.append(("cost", "missing",
-                      "No dijiste el costo del error en las dos direcciones."))
+                      i18n_msg.tr("srv.drill.cost.missing")))
 
     return max(0, min(100, score)), notes
 

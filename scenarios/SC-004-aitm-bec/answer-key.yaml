@@ -510,23 +510,31 @@ commonly_missed:
   why: 'Reflejo de endpoint: aislar FIN-PC-04 parece ''contener''.'
   consequence: 'Aislar el equipo no revoca nada: la sesión vive en el navegador del atacante (R-18).'
 decoys:
-- what: Reenvío externo de e.medina al estudio contable
+- report_terms: [e.medina, e.medina@acme.example]
+  what: Reenvío externo de e.medina al estudio contable
   why_benign: Destino = el estudio contable de la política personalizada del entorno; creada desde la IP de oficina, en su sesión, en horario laboral.
-- what: Regla de n.ferreyra que mueve y marca como leído (carpeta Alertas)
+- report_terms: [n.ferreyra, n.ferreyra@acme.example]
+  what: Regla de n.ferreyra que mueve y marca como leído (carpeta Alertas)
   why_benign: 'Misma FORMA que la del atacante, otro contexto: su IP/sesión de siempre, correo interno de monitoreo.'
-- what: Reglas de p.herrera y v.acosta vía UpdateInboxRules (Outlook de escritorio); c.ibarra vía New-InboxRule (OWA)
+- report_terms: [p.herrera, p.herrera@acme.example, c.ibarra, c.ibarra@acme.example]
+  what: Reglas de p.herrera y v.acosta vía UpdateInboxRules (Outlook de escritorio); c.ibarra vía New-InboxRule (OWA)
   why_benign: Rutina. Enseñan que la regla legítima existe en las dos formas (R-29).
-- what: l.benitez desde Uruguay (riesgo bajo, unfamiliarFeatures)
+- report_terms: [l.benitez, l.benitez@acme.example]
+  what: l.benitez desde Uruguay (riesgo bajo, unfamiliarFeatures)
   why_benign: 'Viaje: UA de su propio celular, sesiones nuevas propias, sin reglas ni borrados. Misma detección que el atacante — por eso la detección sola no decide.'
-- what: d.romero desde un ISP hogareño con Firefox (riesgo bajo)
+- report_terms: [d.romero, d.romero@acme.example]
+  what: d.romero desde un ISP hogareño con Firefox (riesgo bajo)
   why_benign: Guardia de IT, en Argentina, su propia sesión; solo lee correo.
-- what: 'g.sosa: una sesión con dos IPs'
+- report_terms: [g.sosa, g.sosa@acme.example]
+  what: 'g.sosa: una sesión con dos IPs'
   why_benign: 'Oficina -> datos móviles del mismo país, mismo ASN de operador local. dcount(IPAddress) by SessionId > 1 no alcanza: hay que mirar país/ASN/UA.'
 - what: a.godoy vuelve a iniciar sesión desde la oficina a los minutos del login vía proxy
   why_benign: 'Es ella, sesión NUEVA y propia (la landing la mandó a otra URL). Prueba de que la sesión robada es otra: cambiar la contraseña sin revocar no corta al atacante.'
-- what: Fallos de inicio de sesión (50126, 500121) de m.quiroga, j.navarro, s.lucero
+- report_terms: [m.quiroga, m.quiroga@acme.example, j.navarro, j.navarro@acme.example, s.lucero, s.lucero@acme.example]
+  what: Fallos de inicio de sesión (50126, 500121) de m.quiroga, j.navarro, s.lucero
   why_benign: Tipeos y MFA no completado, desde sus IPs habituales.
-- what: Conexiones al portal de proveedores en 203.0.113.0/24
+- report_terms: [203.0.113.0/24, supplier portal, vendor portal, portal de proveedores]
+  what: Conexiones al portal de proveedores en 203.0.113.0/24
   why_benign: 'Destino legítimo en el mismo /24 que la infraestructura AiTM: el rango no es la respuesta.'
 expected_decisions:
   verdict: Verdadero positivo — compromiso de cuenta cloud con sesión robada (AiTM) y actividad de BEC.

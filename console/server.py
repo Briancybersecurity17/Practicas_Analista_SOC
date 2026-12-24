@@ -85,7 +85,7 @@ import yaml_load  # noqa: E402
 import ai_credentials  # noqa: E402
 import progress_bundle  # noqa: E402  (console/: exportar/importar el progreso)
 import app_update  # noqa: E402  (console/: ¿hay versión nueva? ¿se puede bajar?)
-from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
+from content_lang import content_path, load_content_yaml  # noqa: E402  (contenido por idioma)
 import i18n_msg  # noqa: E402  (engine/: tr() de los mensajes, spec i18n Fase 3)
 import learning_profile  # noqa: E402
 import teacher_seed  # noqa: E402
@@ -739,10 +739,11 @@ def api_report_load(_payload):
     template = ROOT / "templates" / "soc-report.md"
     if out.exists():
         return {"ok": True, "text": out.read_text(encoding="utf-8"),
-                "source": "tu informe en progreso"}
+                "source": i18n_msg.tr("srv.report.source.draft")}
+    template = content_path(template)
     if template.exists():
         return {"ok": True, "text": template.read_text(encoding="utf-8"),
-                "source": "plantilla §12.2"}
+                "source": i18n_msg.tr("srv.report.source.template")}
     return {"ok": False, "error": i18n_msg.tr("srv.report.load.hay.plantilla.informe")}
 
 
@@ -848,8 +849,7 @@ def _score_current_report():
         return None
     answer_key = yaml.safe_load(
         (LAB.scenario_dir() / "answer-key.yaml").read_text(encoding="utf-8"))
-    rubric = yaml.safe_load(
-        (ROOT / "rubrics" / "L2.yaml").read_text(encoding="utf-8"))
+    rubric = load_content_yaml(ROOT / "rubrics" / "L2.yaml")  # bandas por idioma
     report_text = report.read_text(encoding="utf-8")
     return evaluator_scoring.score_report(
         answer_key, rubric, report_text, LAB.load_session())

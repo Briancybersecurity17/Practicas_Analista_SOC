@@ -218,7 +218,8 @@ scope:
     query_that_finds_it: 'n/a, es criterio (SensePost, textual: actualizar no elimina los archivos)'
     consequence: los archivos maliciosos y el cron quedan
 decoys:
-- id: D1
+- report_terms: [sendmail]
+  id: D1
   events:
   - evt-0378
   - evt-0538
@@ -233,7 +234,8 @@ decoys:
   count: 41
   what: php-fpm8.2 -> sh -c "/usr/sbin/sendmail -t -i" -> sendmail
   lesson: 'Padre web e hijo shell no alcanzan como veredicto: mail() de PHP usa popen (R-22). Cada uno sigue a un POST de licencia desde la red interna. Hay que leer el cmdline.'
-- id: D2
+- report_terms: [queue/run]
+  id: D2
   events:
   - evt-0001
   - evt-0008
@@ -248,7 +250,8 @@ decoys:
   count: 432
   what: cron -> sh -c "php /var/www/craft/craft queue/run" cada 10 min (www-data)
   lesson: 'La frecuencia no distingue: la persistencia también es periódica. Distingue el contenido (base64, .php en el docroot).'
-- id: D3
+- report_terms: [vendor/composer*]
+  id: D3
   events:
   - evt-1160
   - evt-1162
@@ -260,7 +263,8 @@ decoys:
   - evt-1161
   what: vendor/composer/autoload_classmap.php escrito por composer (deploy, martes)
   lesson: 'Mismo nombre no es lo mismo: ruta, proceso, usuario y hash distintos. Se pivotea por hash, no por nombre.'
-- id: D4
+- report_terms: [certbot, acme-v02.api.letsencrypt.org, deb.debian.org]
+  id: D4
   events:
   - evt-0557
   - evt-0558
@@ -275,7 +279,8 @@ decoys:
   count: 15
   what: certbot -> acme-v02.api.letsencrypt.org, apt -> deb.debian.org
   lesson: 'Saliente no es C2. Y al revés: GitHub es reputado y aun así fue el vector de descarga.'
-- id: D5
+- report_terms: [172.16.20.14]
+  id: D5
   events:
   - evt-0459
   - evt-0460
@@ -290,7 +295,8 @@ decoys:
   count: 29
   what: 'sesiones SSH de IT (deploy desde 172.16.20.14): tail, systemctl, journalctl, git, composer'
   lesson: 'El linaje importa: bash de una sesión SSH interna en horario laboral no es php-fpm lanzando sh.'
-- id: D6
+- report_terms: [wp-login.php, /wp-login.php]
+  id: D6
   events:
   - evt-0603
   - evt-0807

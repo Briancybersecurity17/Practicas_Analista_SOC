@@ -52,6 +52,7 @@ for _p in (HERE, ROOT / "engine", ROOT / "engine" / "progress"):
 import yaml  # noqa: E402
 
 import scoring  # noqa: E402  (engine/evaluator/scoring.py, sibling)
+import i18n_msg  # noqa: E402  (la prosa va en el idioma de la interfaz)
 import tracker  # noqa: E402  (engine/progress/tracker.py)
 import teacher_rag  # noqa: E402  (engine/teacher_rag.py)
 from teacher_client import chat_with_fallback  # noqa: E402
@@ -60,6 +61,18 @@ KNOWLEDGE_FILE = ROOT / "training" / "evaluator-knowledge.yaml"
 
 DIMENSION_IDS = scoring.DIMENSION_IDS
 DIMENSION_LABELS = {v[0]: v[1] for v in tracker.DIMENSIONS.values()}
+# Nombres visibles en el informe, según el idioma (DIMENSION_LABELS queda
+# en español para el ranking del RAG).
+_DIMENSION_KEYS = {
+    "chain_completeness": "srv.evaluator.dim.chain",
+    "real_scope": "srv.evaluator.dim.scope",
+    "investigation_quality": "srv.evaluator.dim.investigation",
+    "decision_escalation": "srv.evaluator.dim.escalation",
+    "false_negatives": "srv.evaluator.dim.negatives",
+    "documentation": "srv.evaluator.dim.documentation",
+    "epistemic_rigor": "srv.evaluator.dim.rigor",
+    "process_fidelity": "srv.evaluator.dim.process",
+}
 
 
 # ── RAG del evaluador: delega en `engine/teacher_rag.py` (B2) ──────────
@@ -119,86 +132,91 @@ def _fallback_prose(dim_id: str, f: dict) -> str:
         total, hit = f.get("total_steps"), f.get("hit_steps")
         missing = f.get("missing_steps") or []
         if total:
-            txt = f"Cubrió {hit}/{total} pasos de la cadena de ataque."
+            txt = i18n_msg.tr("srv.evaluator.chain.covered",
+                              hit=hit, total=total)
             if missing:
-                txt += (" Pasos sin evidencia citada: "
-                        + ", ".join(str(m) for m in missing) + ".")
+                txt += " " + i18n_msg.tr(
+                    "srv.evaluator.chain.missing",
+                    steps=", ".join(str(m) for m in missing))
             return txt
-        return "No se pudo medir la cobertura de la cadena contra la clave."
+        return i18n_msg.tr("srv.evaluator.chain.unmeasured")
 
     if dim_id == "real_scope":
         ht, hf = f.get("hosts_total", 0), f.get("hosts_found", 0)
         at, af = f.get("accounts_total", 0), f.get("accounts_found", 0)
         if ht or at:
-            return (f"Identificó {hf}/{ht} hosts y {af}/{at} cuentas del "
-                     "alcance real comprometido.")
-        return "El caso no define un alcance (hosts/cuentas) para medir."
+            return i18n_msg.tr("srv.evaluator.scope.found",
+                               hf=hf, ht=ht, af=af, at=at)
+        return i18n_msg.tr("srv.evaluator.scope.none")
 
     if dim_id == "investigation_quality":
         if not f.get("queries"):
-            return "No quedaron queries registradas en la sesión."
+            return i18n_msg.tr("srv.evaluator.queries.none")
         ops = f.get("operators_used") or []
-        txt = f"Usó {len(ops)}/8 operadores de consulta reconocidos."
+        txt = i18n_msg.tr("srv.evaluator.queries.operators", count=len(ops))
         if f.get("pivots_unaided"):
-            txt += " Pivoteó sin ayuda del andamiaje (join/bin/dcount)."
+            txt += " " + i18n_msg.tr("srv.evaluator.queries.pivots")
         return txt
 
     if dim_id == "decision_escalation":
         match = f.get("escalation_match")
         if match is True:
-            txt = "La decisión de escalar coincide con lo esperado."
+            txt = i18n_msg.tr("srv.evaluator.escalation.match")
         elif match is False:
-            txt = (f"La decisión de escalar ({f.get('detected_escalation')}) "
-                   f"no coincide con lo esperado ({f.get('expected_escalation')}).")
+            txt = i18n_msg.tr("srv.evaluator.escalation.mismatch",
+                              detected=f.get("detected_escalation"),
+                              expected=f.get("expected_escalation"))
         else:
-            txt = "No se pudo determinar del informe si decidió escalar o no."
+            txt = i18n_msg.tr("srv.evaluator.escalation.unknown")
         hosts_total = f.get("hosts_total", 0)
         if hosts_total:
-            txt += (f" Mencionó {f.get('hosts_mentioned_in_report', 0)}/"
-                    f"{hosts_total} hosts del alcance al contener.")
+            txt += " " + i18n_msg.tr(
+                "srv.evaluator.escalation.hosts",
+                mentioned=f.get("hosts_mentioned_in_report", 0),
+                total=hosts_total)
         return txt
 
     if dim_id == "false_negatives":
         if f.get("closed_as_fp"):
-            return ("Cerró como falso positivo un caso que la clave marca "
-                     "como verdadero positivo -- el error más grave posible.")
+            return i18n_msg.tr("srv.evaluator.fn.closed.fp")
         benign = f.get("chain_declared_benign") or []
         if benign:
-            return ("Declaró benigna evidencia real de la cadena ("
-                     + ", ".join(benign) + ") -- falso negativo.")
+            return i18n_msg.tr("srv.evaluator.fn.benign",
+                               events=", ".join(benign))
         flagged = f.get("decoys_flagged_malicious", 0)
         if flagged:
-            return (f"Marcó {flagged} señuelo(s) como maliciosos -- falso "
-                     "positivo menor.")
-        return "No declaró benigna evidencia real ni marcó señuelos como maliciosos."
+            return i18n_msg.tr("srv.evaluator.fn.decoys", count=flagged)
+        return i18n_msg.tr("srv.evaluator.fn.clean")
 
     if dim_id == "documentation":
         if not f:
-            return "No se pudieron medir señales de documentación."
+            return i18n_msg.tr("srv.evaluator.doc.unmeasured")
         present = [k for k, v in f.items() if v]
         missing = [k for k, v in f.items() if not v]
-        txt = f"Cumplió {len(present)}/{len(f)} señales de documentación esperadas."
+        txt = i18n_msg.tr("srv.evaluator.doc.met",
+                          count=len(present), total=len(f))
         if missing:
-            txt += " Faltaron: " + ", ".join(missing) + "."
+            txt += " " + i18n_msg.tr("srv.evaluator.doc.missing",
+                                     items=", ".join(missing))
         return txt
 
     if dim_id == "epistemic_rigor":
         without = f.get("cited_as_fact_without_hedge") or []
         if without:
-            txt = (f"Afirmó como hecho confirmado {len(without)} técnica(s) "
-                    "sin respaldo de evidencia (" + ", ".join(without) + ").")
+            txt = i18n_msg.tr("srv.evaluator.rigor.unsupported",
+                              count=len(without), techs=", ".join(without))
         else:
-            txt = "No afirmó técnicas sin evidencia como si fueran hechos confirmados."
+            txt = i18n_msg.tr("srv.evaluator.rigor.clean")
         if f.get("has_limitation_note"):
-            txt += " Reconoció explícitamente al menos una limitación o gap."
+            txt += " " + i18n_msg.tr("srv.evaluator.rigor.limitation")
         return txt
 
     if dim_id == "process_fidelity":
         if f.get("playbook_completed_before_investigating"):
-            return "Completó el playbook antes de empezar a investigar."
-        return "No completó el playbook antes de empezar a investigar."
+            return i18n_msg.tr("srv.evaluator.process.done")
+        return i18n_msg.tr("srv.evaluator.process.skipped")
 
-    return "Sin información suficiente para redactar esta dimensión."
+    return i18n_msg.tr("srv.evaluator.insufficient")
 
 
 def _fallback_fields(scored: dict) -> dict:
@@ -207,32 +225,34 @@ def _fallback_fields(scored: dict) -> dict:
             for dim_id in DIMENSION_IDS}
 
 
+def _dimension_name(dim_id: str) -> str:
+    key = _DIMENSION_KEYS.get(dim_id)
+    return i18n_msg.tr(key) if key else dim_id
+
+
 def _render_markdown(scored: dict, fields: dict) -> str:
     scores = scored.get("scores") or {}
     lines = [
-        "# Evaluación automática",
+        i18n_msg.tr("srv.evaluator.md.title"),
         "",
-        "Generada sin intervención humana por el evaluador L2 automático "
-        "(reglas determinísticas + redacción opcional por LLM, validada "
-        "campo a campo). Nunca sustituye una evaluación manual ya "
-        "guardada -- si existe una, hay que pedirla explícitamente.",
+        i18n_msg.tr("srv.evaluator.md.intro"),
         "",
-        "| # | Dimensión | Peso | Nota |",
+        i18n_msg.tr("srv.evaluator.md.header"),
         "|---|---|---|---|",
     ]
     total_weight = 0
     for i, dim_id in enumerate(DIMENSION_IDS, start=1):
         score, weight = scores.get(dim_id, [0, 0])
         total_weight += weight
-        name = DIMENSION_LABELS.get(dim_id, dim_id)
+        name = _dimension_name(dim_id)
         lines.append(f"| {i}. {name} | {weight} | {score} |")
     total = scored.get("total", 0)
     lines.append(f"| **Total** | **{total_weight}** | **{total}** |")
     lines.append("")
-    lines.append(f"**Banda: {scored.get('band')}**")
+    lines.append(i18n_msg.tr("srv.evaluator.md.band", band=scored.get("band")))
     lines.append("")
     for dim_id in DIMENSION_IDS:
-        lines.append(f"### {DIMENSION_LABELS.get(dim_id, dim_id)}")
+        lines.append(f"### {_dimension_name(dim_id)}")
         lines.append(fields.get(dim_id, ""))
         lines.append("")
     return "\n".join(lines)
@@ -310,12 +330,16 @@ def _check_atribucion(dim_id: str, text: str, facts: dict) -> list:
 
 _POSITIVE_RE = re.compile(
     r"excelente|impecable|perfect[oa]|sin errores|sin fallas?|"
-    r"investigaci[oó]n s[oó]lida|cumpli[oó] con todo",
+    r"investigaci[oó]n s[oó]lida|cumpli[oó] con todo|"
+    r"excellent|flawless|perfect(ly)?|no (errors|mistakes|flaws)|"
+    r"solid investigation|did everything",
     re.IGNORECASE)
 _NEGATIVE_RE = re.compile(
     r"grave falla|deficiente|insuficiente|no investig[oó]|"
     r"omiti[oó] por completo|pas[oó] por alto (todo|completamente)|"
-    r"muy mal|p[eé]sim[oa]",
+    r"muy mal|p[eé]sim[oa]|"
+    r"serious failure|insufficient|deficient|did not investigate|"
+    r"completely (missed|omitted)|terrible|awful",
     re.IGNORECASE)
 
 
@@ -443,9 +467,13 @@ def _build_prompt(scored: dict, knowledge: list) -> list:
         f"### {doc.get('title', '')}\n{(doc.get('body') or '').strip()}"
         for doc in docs)
 
-    schema = json.dumps({d: "<prosa en español>" for d in DIMENSION_IDS},
-                         ensure_ascii=False)
-    system_content = _PROSE_PROMPT_INSTRUCTIONS + schema
+    en = i18n_msg.get_lang() == "en"
+    schema = json.dumps({d: "<prose in English>" if en else "<prosa en español>"
+                         for d in DIMENSION_IDS}, ensure_ascii=False)
+    instrucciones = _PROSE_PROMPT_INSTRUCTIONS
+    if en:
+        instrucciones = instrucciones.replace("en español", "en inglés")
+    system_content = instrucciones + schema + i18n_msg.reply_language_note()
     if context:
         system_content += ("\n\n--- Material de referencia (usalo solo si "
                             "aplica) ---\n\n" + context)
@@ -479,11 +507,13 @@ def _parse_llm_response(text: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-_SAFE_FALLBACK = {
-    "markdown": "# Evaluación automática\n\n(No se pudo generar el detalle.)",
-    "json": {"scores": {}, "total": 0, "band": None,
-              "unsupported_techniques": [], "source": "automatico"},
-}
+def _safe_fallback() -> dict:
+    return {
+        "markdown": (i18n_msg.tr("srv.evaluator.md.title") + "\n\n"
+                     + i18n_msg.tr("srv.evaluator.md.unavailable")),
+        "json": {"scores": {}, "total": 0, "band": None,
+                 "unsupported_techniques": [], "source": "automatico"},
+    }
 
 
 def refine_with_llm(scored: dict, knowledge: list, credentials: dict,
@@ -505,7 +535,7 @@ def refine_with_llm(scored: dict, knowledge: list, credentials: dict,
     try:
         fallback = fallback_narrative(scored)
     except Exception:  # noqa: BLE001 -- nunca romper, ver docstring.
-        fallback = dict(_SAFE_FALLBACK)
+        fallback = _safe_fallback()
 
     try:
         scored = scored or {}

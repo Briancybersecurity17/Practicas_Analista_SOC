@@ -19,13 +19,34 @@ import yaml
 
 from ticket import ensure_ticket, now
 import i18n_msg  # noqa: E402  (engine/: tr() de los mensajes, spec i18n Fase 3)
+from content_lang import load_content_yaml  # noqa: E402  (contenido por idioma)
 
 ROOT = Path(__file__).resolve().parent
 PLAYBOOK_FILE = ROOT / "training" / "playbook-generic.yaml"
 
 
 def load_playbook():
-    return yaml.safe_load(PLAYBOOK_FILE.read_text(encoding="utf-8"))
+    return load_content_yaml(PLAYBOOK_FILE)
+
+
+def _labels_por_idioma(node_id):
+    """Por cada opción del nodo (en orden), sus etiquetas en castellano y en
+    inglés: el paso se acepta en cualquiera de los dos idiomas."""
+    docs = [yaml.safe_load(PLAYBOOK_FILE.read_text(encoding="utf-8"))]
+    en = PLAYBOOK_FILE.with_name(f"{PLAYBOOK_FILE.stem}.en{PLAYBOOK_FILE.suffix}")
+    try:
+        docs.append(yaml.safe_load(en.read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
+        pass
+    por_opcion = []
+    for doc in docs:
+        opts = (((doc or {}).get("nodes") or {}).get(node_id) or {}).get("options") or []
+        for i, o in enumerate(opts):
+            if i == len(por_opcion):
+                por_opcion.append(set())
+            if i < len(por_opcion) and isinstance(o, dict):
+                por_opcion[i].add(o.get("label"))
+    return por_opcion
 
 
 def node(playbook, node_id):
@@ -57,8 +78,10 @@ def advance(session, node_id, choice_label):
                 "error": i18n_msg.tr("srv.playbook.node.terminal",
                                      node_id=node_id)}
 
-    match = next((o for o in current["options"]
-                  if o["label"] == choice_label), None)
+    labels = _labels_por_idioma(node_id)
+    match = next((o for i, o in enumerate(current["options"])
+                  if o["label"] == choice_label
+                  or (i < len(labels) and choice_label in labels[i])), None)
     if match is None:
         valid = ", ".join(o["label"] for o in current["options"])
         return {"ok": False,

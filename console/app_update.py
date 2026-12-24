@@ -117,12 +117,29 @@ def _parse_novedades(text):
         return []
 
 
+NOVEDADES_EN = "novedades.en.yaml"
+
+
+def _con_ingles(entries, texto_en):
+    """En inglés, las notas de cada versión traducida reemplazan a las de
+    castellano; la versión que no está traducida queda en castellano. Las
+    versiones (y el orden) siempre salen del castellano."""
+    if i18n_msg.get_lang() != "en" or not texto_en:
+        return entries
+    en = {e["version"]: e["notas"] for e in _parse_novedades(texto_en)}
+    return [dict(e, notas=en.get(e["version"]) or e["notas"]) for e in entries]
+
+
 def _local_entries(repo):
     try:
         text = (Path(repo) / NOVEDADES).read_text(encoding="utf-8")
     except Exception:
         return []
-    return _parse_novedades(text)
+    try:
+        text_en = (Path(repo) / NOVEDADES_EN).read_text(encoding="utf-8")
+    except Exception:
+        text_en = ""
+    return _con_ingles(_parse_novedades(text), text_en)
 
 
 def local_version(repo):
@@ -207,7 +224,9 @@ def status(repo, fetch=True, timeout=8.0):
         remote = []
         rc, text = _git(repo, ["show", "@{u}:" + NOVEDADES], 10)
         if rc == 0:
-            remote = _parse_novedades(text)
+            rc_en, text_en = _git(repo, ["show", "@{u}:" + NOVEDADES_EN], 10)
+            remote = _con_ingles(_parse_novedades(text),
+                                 text_en if rc_en == 0 else "")
         remote_version = remote[-1]["version"] if remote else None
         notes = [e for e in remote if e["version"] > version]
 

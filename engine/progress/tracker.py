@@ -88,7 +88,7 @@ def parse_evaluation(text):
     if m:
         total = int(m.group(1))
 
-    m = re.search(r"\*\*Banda:\s*([^*\n]+?)\*\*", text)
+    m = re.search(r"\*\*(?:Banda|Band):\s*([^*\n]+?)\*\*", text)
     if m:
         band = m.group(1).strip()
 
@@ -102,7 +102,12 @@ def parse_evaluation(text):
         if any(k in window for k in ("sin evidencia", "ningún evento",
                                      "ningun evento", "no sostiene",
                                      "sin respaldo", "no está sostenida",
-                                     "inferencia disfrazada")):
+                                     "inferencia disfrazada",
+                                     "without evidence",
+                                     "without supporting evidence",
+                                     "no event", "unsupported",
+                                     "does not support",
+                                     "inference disguised")):
             unsupported.add(tech)
 
     return {"scores": scores, "total": total, "band": band,

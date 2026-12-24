@@ -1555,8 +1555,12 @@ async function boot() {
 /* Repinta todo lo que se pinta desde JS con los datos ya cargados. Lo
  * llama shell.js al cambiar el idioma (spec 2026-12-21): el markup lo
  * hace applyI18n, esto cubre los textos que salen de acá. */
-function repaint() {
+async function repaint() {
   if (!S.state) return;
+  // El escenario (título, descripción, pistas) viene en el idioma del
+  // pedido: se vuelve a pedir antes de repintar.
+  const st = await api("/api/state");
+  if (st && !st.error && st.session) S.state = st;
   renderChips();
   renderQueue();
   renderAssets();

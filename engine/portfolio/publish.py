@@ -269,15 +269,18 @@ def missing_sections(sections):
     writeup sin gaps declarados no se publica.
     """
     required = [
-        "Resumen ejecutivo",
-        "Assessment técnico",
-        "Alcance / impacto conocido",
-        "Timeline",
-        "IOCs, IOAs y TTPs",
-        "Gaps y siguientes pasos",
+        ("Resumen ejecutivo", "Executive summary"),
+        ("Assessment técnico", "Technical assessment"),
+        ("Alcance / impacto conocido", "Known scope / impact"),
+        ("Timeline", "Timeline"),
+        ("IOCs, IOAs y TTPs", "IOCs, IOAs and TTPs"),
+        ("Gaps y siguientes pasos", "Gaps and next steps"),
     ]
-    return [name for name in required
-            if not is_filled(sections.get(name, ""))]
+    # Vale el encabezado de cualquiera de las dos plantillas; lo que falta se
+    # nombra en el idioma en que está escrito el informe.
+    english = any(en in sections for es, en in required if es != en)
+    return [en if english else es for es, en in required
+            if not is_filled(sections.get(es) or sections.get(en, ""))]
 
 
 # ── Notebook de hunting ────────────────────────────────────────────────

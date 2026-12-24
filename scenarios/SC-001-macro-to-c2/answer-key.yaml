@@ -158,7 +158,8 @@ scope:
 # ── Trampas del ruido ─────────────────────────────────────────────────
 # Marcar cualquiera de estos como malicioso es un falso positivo.
 decoys:
-  - what: "Excel → PowerShell corriendo Get-InventoryReport.ps1"
+  - report_terms: [Get-InventoryReport.ps1]
+    what: "Excel → PowerShell corriendo Get-InventoryReport.ps1"
     count: 18
     why_benign: Script firmado de IT, corre todas las mañanas desde \\fs01
     lesson: >
@@ -166,33 +167,38 @@ decoys:
       línea de comandos: un script con nombre y ruta conocidos vs. una DLL
       en Temp. La relación padre-hijo sola no alcanza.
 
-  - what: "rundll32.exe shell32.dll,Control_RunDLL"
+  - report_terms: [Control_RunDLL]
+    what: "rundll32.exe shell32.dll,Control_RunDLL"
     count: 60
     why_benign: Panel de control de Windows. Uso completamente normal.
     lesson: >
       El nombre del proceso no es el indicador. rundll32 es un binario
       legítimo de Windows; lo sospechoso es QUÉ DLL carga y desde dónde.
 
-  - what: "Run key GoogleChromeAutoLaunch"
+  - report_terms: [GoogleChromeAutoLaunch]
+    what: "Run key GoogleChromeAutoLaunch"
     count: 12
     why_benign: Autoarranque de Chrome, software legítimo instalado.
     lesson: >
       La misma clave de registro para persistencia legítima y maliciosa.
       Hay que mirar el valor y el dato, no la clave.
 
-  - what: "robocopy a SRV-BACKUP-01 con ~500MB por transferencia"
+  - report_terms: [robocopy, SRV-BACKUP-01, 10.0.5.20]
+    what: "robocopy a SRV-BACKUP-01 con ~500MB por transferencia"
     count: 7
     why_benign: Backup nocturno programado, destino interno (10.0.5.20).
     lesson: Volumen alto ≠ exfiltración. Mirá el destino y el horario.
 
-  - what: "Nessus escaneando 260 destinos"
+  - report_terms: [Nessus]
+    what: "Nessus escaneando 260 destinos"
     count: 260
     why_benign: Escáner de vulnerabilidades corporativo, martes.
     lesson: >
       Un host hablando con cientos de destinos parece escaneo — y lo es,
       pero autorizado. Verificá contra la ventana de escaneo aprobada.
 
-  - what: "static.cdn-prov.io"
+  - report_terms: [cdn-prov.io, static.cdn-prov.io]
+    what: "static.cdn-prov.io"
     count: 70
     why_benign: CDN de terceros usado por una app web interna.
     lesson: >

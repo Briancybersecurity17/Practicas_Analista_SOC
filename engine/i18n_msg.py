@@ -28,6 +28,17 @@ def get_lang():
     return _LANG
 
 
+def reply_language_note():
+    """Aviso para el system prompt de la IA que le habla al alumno: en
+    inglés, que responda en inglés; en castellano, nada (los prompts ya
+    están en castellano). Los datos del caso siguen en castellano."""
+    if _LANG != "en":
+        return ""
+    return ("\n\nIMPORTANT: the student is using the app in English. Write your "
+            "whole answer in English. Keep log lines, commands, hostnames, "
+            "account names and quoted evidence exactly as they appear.")
+
+
 def _load():
     global _TABLE
     if _TABLE is None:
