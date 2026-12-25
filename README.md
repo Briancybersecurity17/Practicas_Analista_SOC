@@ -39,7 +39,7 @@ usarlas para jugar.)
 ### Instalar en la PC (una vez)
 
 Pensado para Windows; en Linux o Mac los pasos son los mismos con la
-terminal de tu sistema.
+terminal de tu sistema, escribiendo `python3` donde dice `python`.
 
 1. **Instalá Python 3** desde [python.org/downloads](https://www.python.org/downloads/).
    En el instalador de Windows marcá **«Add python.exe to PATH»** antes de
@@ -65,7 +65,7 @@ terminal de tu sistema.
 5. **Instalá la única dependencia:**
 
    ```bash
-   pip install pyyaml
+   python -m pip install pyyaml
    ```
 
 6. **Arrancá la app:**
@@ -146,9 +146,9 @@ El menú principal tiene esto:
 | **02 · Analizar alertas** | Los casos: un incidente real (ficticio) con telemetría, para investigar y cerrar con informe. |
 | **03 · Aprende a detectar ataques** | Fichas de ataques reales con práctica guiada, para armar criterio de detección. |
 | **04 · Organización ACME** | La empresa entera sin caso puntual: dispositivos, logs, intel y correo, para jugar con las herramientas. |
-| **06 · Entrevista técnica** | Un simulacro: alerta en pantalla, contestás sin editar y se evalúa cómo la comunicaste. |
 | **05 · Opciones** | Tu progreso, transferirlo entre PC y celular, y las API keys del profesor. |
-| **Profesor** (arriba a la derecha) | Un chat con un profesor IA que conoce el material y no pone nota. |
+| **06 · Entrevista técnica** | Un simulacro: alerta en pantalla, contestás sin editar y se evalúa cómo la comunicaste. |
+| **Profesor** (adentro de un caso, arriba a la derecha) | Un chat con un profesor IA que conoce el material y no pone nota. |
 
 Y adentro de cada caso tenés las pestañas **Caso · Investigar · Matriz
 acción · Regla · Informe**.
@@ -173,7 +173,7 @@ Y en criollo, qué es cada uno:
 | **SC-001 — Macro de Office a C2** | Alguien abre un archivo de Word y desde ahí el atacante toma control de la máquina (C2 = el servidor desde donde manda órdenes). |
 | **SC-002 — Web shell en Linux** | Un servidor web queda con una puerta trasera escondida en un archivo. |
 | **SC-003 — Kerberoasting** | Un atacante le saca contraseñas a Kerberos (el sistema de credenciales de Windows) pidiendo tickets de a montón. |
-| **SC-004 — AiTM → BEC en Microsoft 365** | Te roban la sesión de correo (AiTM = el atacante se mete en medio del login) y después usan tu cuenta para timpear a la empresa. |
+| **SC-004 — AiTM → BEC en Microsoft 365** | Te roban la sesión de correo (AiTM = el atacante se mete en medio del login) y después usan tu cuenta para estafar a la empresa. |
 | **SC-005 — Spyware dirigido** | Malware espía apuntado a una persona o empresa en particular. |
 | **SC-006 — SSRF → ransomware** | Un hueco en una web deja al atacante adentro de la red interna, y eso termina en cifrado de ransomware. |
 
@@ -464,18 +464,14 @@ máquina y cargás en la otra.
 
 ## Cómo te evalúa
 
-Hay **tres caminos de evaluación** que conviven sin pisarse:
+Hay **dos caminos de evaluación** que conviven sin pisarse:
 
 1. **El botón *Finalizar y evaluar*** de la consola: la nota sale de
    calcular las 8 dimensiones contra la clave de respuesta (calibrada
    contra un caso evaluado también a mano por un humano), y un modelo de
    IA (gratis) redacta solo la prosa, validada campo a campo — con
    fallback 100% funcional sin red.
-2. **Pedirle a Claude "cerrá SC-001 y evaluame":** se lanza un subagente
-   evaluador con contexto limpio, el único que puede leer la clave de
-   respuesta — si la leyera él en medio de la conversación, el resto
-   quedaría contaminado y el ejercicio perdería sentido.
-3. **El botón *Exportar para evaluación*** arma un paquete (informe +
+2. **El botón *Exportar para evaluación*** arma un paquete (informe +
    clave + rúbrica + instrucciones) para pegar en claude.ai gratis, sin
    Claude Code ni API. Es el único lugar donde la clave sale a propósito,
    y está gateado por el informe ya finalizado.
@@ -527,7 +523,7 @@ pensado para darte una mano mientras trabajás en un caso. Abre un chat
 con un profesor que conoce el material del lab:
 
 - **El material a mano para responder**: 63 documentos en 6 categorías —
-  MITRE ATTCK, patrones KQL/SPL, errores típicos de analistas, ingeniería
+  MITRE ATT&CK, patrones KQL/SPL, errores típicos de analistas, ingeniería
   de detección, escalado y referencia de telemetría
   (`training/teacher-knowledge.yaml`). Antes de contestar, busca en ese
   material y responde de ahí (eso es RAG), no de memoria.
@@ -588,7 +584,7 @@ viste**. Qué hosts y qué cuentas estuvieron comprometidos sin que los
 detectaras nunca.
 
 También quedan para la app el **modo tiempo real** (donde el reloj es el
-recurso: pensar no cuesta, actuar sí — contenir en el minuto 7 es un caso,
+recurso: pensar no cuesta, actuar sí — contener en el minuto 7 es un caso,
 en el minuto 60 es un adorno) y el ejercicio **de un reporte de amenaza a
 un control medible** (de CTI a control). Hoy existen en su versión de
 terminal y el camino es llevarlos a la app como el resto.
@@ -606,7 +602,7 @@ terminal y el camino es llevarlos a la app como el resto.
   monitoreo de alertas, examen final, profesor de IA y progreso.
 - ✅ La app funciona en PC y en celular, sin internet.
 
-Cada cambio se verifica con **más de 9700 comprobaciones automáticas**
+Cada cambio se verifica con **más de 10.000 comprobaciones automáticas**
 (tests), y el examen final se calibra contra respuestas reales de quien
 usa el proyecto.
 
@@ -625,7 +621,7 @@ o por **[LinkedIn](https://www.linkedin.com/in/brian-almada)**.
 
 - **Python 3** (probado con 3.11): el servidor es stdlib pura
   (`http.server`), sin frameworks web. **Única dependencia: PyYAML**
-  (`pip install pyyaml`).
+  (`python -m pip install pyyaml`).
 - **Motor de queries propio** — lexer y parsers KQL y SPL hechos para
   este proyecto (`engine/query/`): no necesita ningún SIEM real.
 - **Consola web en HTML/CSS/JS vanilla** — sin frameworks ni build step;
@@ -721,7 +717,7 @@ training/        KQL/SPL desde cero, drills, escalado, entrevista
 detection/       ejercicios Sigma y de CTI→control
 benign-corpus/   actividad normal, para medir falsos positivos
 rubrics/         criterios de evaluación versionados
-templates/       plantillas de informe e handoff
+templates/       plantillas de informe y handoff
 portfolio/       artefactos publicables (se llenan al cerrar casos; local)
 progress/        tracking privado (local)
 ```

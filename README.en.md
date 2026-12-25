@@ -1,6 +1,6 @@
 # SOC Training Simulator (L1 → L2)
 
-**Español** · **English**
+[Español](README.md) · **English**
 
 This is a simulator for practicing the job of a security analyst
 (SOC): you receive alerts, investigate by writing real SIEM queries (KQL
@@ -40,7 +40,7 @@ play.)
 ### Install on PC (once)
 
 Designed for Windows; on Linux or Mac the steps are the same with your
-system's terminal.
+system's terminal, typing `python3` wherever it says `python`.
 
 1. **Install Python 3** from [python.org/downloads](https://www.python.org/downloads/).
    In the Windows installer check **«Add python.exe to PATH»** before
@@ -66,7 +66,7 @@ system's terminal.
 5. **Install the only dependency:**
 
    ```bash
-   pip install pyyaml
+   python -m pip install pyyaml
    ```
 
 6. **Start the app:**
@@ -81,7 +81,7 @@ system's terminal.
    it is the engine of the app, if you close it the app shuts down. To
    shut it down, `Ctrl+C` in that window.
 
-**Next times:** open a terminal inside the
+**After that:** open a terminal inside the
 `Practicas_Analista_SOC` folder (step 3), repeat only step 6 and done.
 
 > Did you download the project with the green **Code → Download ZIP**
@@ -149,9 +149,9 @@ The main menu has this:
 | **02 · Analyze alerts** | The cases: a real (fictional) incident with telemetry, to investigate and close with a report. |
 | **03 · Learn to detect attacks** | Cards of real attacks with guided practice, to build detection judgment. |
 | **04 · ACME Organization** | The whole company with no particular case: devices, logs, intel and mail, to play with the tools. |
-| **06 · Technical interview** | A mock run: alert on screen, you answer without editing and it grades how you communicated it. |
 | **05 · Options** | Your progress, transferring it between PC and phone, and the teacher's API keys. |
-| **Teacher** (top right) | A chat with an AI teacher who knows the material and does not give grades. |
+| **06 · Technical interview** | A mock run: alert on screen, you answer without editing and it grades how you communicated it. |
+| **Teacher** (inside a case, top right) | A chat with an AI teacher who knows the material and does not give grades. |
 
 And inside each case you have the tabs **Case · Investigate · Action
 matrix · Rule · Report**.
@@ -472,7 +472,7 @@ on one machine and load on the other.
 
 ## How it grades you
 
-There are **three grading paths** that coexist without stepping on each
+There are **two grading paths** that coexist without stepping on each
 other:
 
 1. **The *Finish and grade* button of the console:** the score comes
@@ -480,11 +480,7 @@ other:
    against a case also graded by hand by a human), and an AI model
    (free) writes only the prose, validated field by field — with a
    100% functional fallback with no network.
-2. **Asking Claude "close SC-001 and grade me":** an evaluator
-   subagent is launched with a clean context, the only one that can read
-   the answer key — if it read it in the middle of the conversation, the
-   rest would be contaminated and the exercise would lose its meaning.
-3. **The *Export for grading* button** builds a package (report + key +
+2. **The *Export for grading* button** builds a package (report + key +
    rubric + instructions) to paste into claude.ai for free, without
    Claude Code or an API. It is the only place where the key leaves on
    purpose, and it is gated by the report already finished.
@@ -538,7 +534,7 @@ a hand while you work on a case. It opens a chat with a teacher who
 knows the lab's material:
 
 - **The material at hand to answer:** 63 documents in 6 categories —
-  MITRE ATTCK, KQL/SPL patterns, typical analyst mistakes, detection
+  MITRE ATT&CK, KQL/SPL patterns, typical analyst mistakes, detection
   engineering, escalation and telemetry reference
   (`training/teacher-knowledge.yaml`). Before answering, it searches
   that material and answers from there (that is RAG), not from memory.
@@ -620,7 +616,7 @@ everything else.
   alert monitoring, final exam, AI teacher and progress.
 - ✅ The app works on PC and on phone, without internet.
 
-Every change is verified with **more than 9700 automated checks**
+Every change is verified with **more than 10,000 automated checks**
 (tests), and the final exam is calibrated against real answers from
 people who use the project.
 
@@ -639,7 +635,7 @@ enrich the material for everyone. You can reach me on Instagram:
 
 - **Python 3** (tested with 3.11): the server is pure stdlib
   (`http.server`), no web frameworks. **Only dependency: PyYAML**
-  (`pip install pyyaml`).
+  (`python -m pip install pyyaml`).
 - **Own query engine** — lexer and KQL and SPL parsers built for
   this project (`engine/query/`): it needs no real SIEM.
 - **Web console in vanilla HTML/CSS/JS** — no frameworks or build step;
