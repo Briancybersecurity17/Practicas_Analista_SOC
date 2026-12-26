@@ -3307,7 +3307,8 @@ def api_academy_judge(payload):
     progress = academy.record(PROGRESS, aid, mode, unit, res["correct"],
                               len(attack["practice"]))
     return {"ok": True, "correct": res["correct"], "teach": res["teach"],
-            "suspicious": sus, "progress": progress}
+            "more": res.get("more", ""), "suspicious": sus,
+            "progress": progress}
 
 
 def api_academy_mixed(_payload):

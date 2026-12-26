@@ -233,3 +233,7 @@ entradas:
       - "Varios enunciados de simulaciones, señales y casos de escalado son nuevos, para que cada uno se razone de cero."
       - "Una señal y un caso de escalado explican mejor qué verificar, qué contener y por qué."
       - "El bloque Criterio suma dos casos de escalado."
+  - version: 48
+    fecha: "2026-12-26"
+    notas:
+      - "Academia: en Avanzado vale cualquier línea del ataque, «Concepto nuevo» va plegado y se corrigieron errores técnicos en varias fichas."

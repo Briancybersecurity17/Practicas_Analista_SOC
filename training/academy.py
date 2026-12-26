@@ -191,6 +191,11 @@ def validate(doc):
                                     "avanzado debe sumar un concepto "
                                     "nuevo).")
 
+            # Opcionales del avanzado: consigna puntual y plegable.
+            for key in ("adv_question", "adv_more"):
+                if key in u and not _text(u[key]):
+                    errs.append(f"{uwhere}: '{key}' vacío.")
+
             junior = u.get("junior")
             opts = junior.get("options") if isinstance(junior, dict) else None
             ans = junior.get("answer") if isinstance(junior, dict) else None
@@ -236,12 +241,16 @@ def grade_lines(unit, line):
     """
     Corrige una respuesta Avanzada (índice de la línea sospechosa),
     SIEMPRE contra el snippet de avanzado (ver adv_pair).
+    `suspicious` lista TODAS las líneas que cuentan: cualquiera del
+    ataque, salvo que la unidad pida una puntual con `adv_question`.
+    `more` es el plegable «Para saber más» (sólo post-respuesta).
     ValueError con payload mal tipado.
     """
     snip, sus, teach = adv_pair(unit)
     if type(line) is not int or not (0 <= line < len(snip)):
         raise ValueError("line debe ser un índice del snippet (int).")
-    return {"correct": line in sus, "teach": teach}
+    return {"correct": line in sus, "teach": teach,
+            "more": unit.get("adv_more") or ""}
 
 
 def _load_dir(profile_dir):
@@ -348,6 +357,9 @@ def public_view(doc):
             # Contexto de situación (árbol de procesos): el alumno lo
             # ve ANTES de responder en ambos modos — sitúa sin regalar
             # (sin procesos ni números de línea), no es respuesta.
+            # La consigna puntual del avanzado se lee antes de marcar.
+            if _text(u.get("adv_question")):
+                out_u["adv_question"] = u["adv_question"]
             if _text(u.get("context")):
                 out_u["context"] = u["context"]
             if _text(u.get("adv_context")):

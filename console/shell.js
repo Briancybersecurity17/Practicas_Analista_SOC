@@ -6929,16 +6929,25 @@ function renderPractice() {
     parts.push('<div class="ac-actions">'
       + '<button class="small" data-ac-judge>' + i18nT("btn.respond") + '</button></div>');
   } else if (!judged) {
-    parts.push('<p class="ac-jun-invite">' + i18nT("ac.invite.judge") + '</p>');
+    if (unit.adv_question) {
+      parts.push(`<p class="ac-sec">${i18nT("ac.sec.question")}</p>`);
+      parts.push(`<div class="ac-teach">${mdBlock(unit.adv_question)}</div>`);
+    }
+    parts.push('<p class="ac-jun-invite">' + i18nT(unit.adv_question
+      ? "ac.invite.line" : "ac.invite.judge") + '</p>');
     parts.push(`<div class="ac-actions"><button class="small" data-ac-judge`
       + (ACADEMIA.sel === null ? " disabled" : "") + `>${i18nT("btn.verify")}</button>`);
     parts.push("</div>");
   } else {
     parts.push(`<div class="ac-verdict ${judged.correct ? "ok" : "bad"}">`
-      + `${judged.correct
-        ? i18nT("ac.jun.ok")
-        : i18nT("ac.jun.close")}</div>`);
+      + `${mode === "advanced"
+        ? i18nT(judged.correct ? "ac.adv.ok" : "ac.adv.close")
+        : i18nT(judged.correct ? "ac.jun.ok" : "ac.jun.close")}</div>`);
     parts.push(`<div class="ac-teach">${mdBlock(judged.teach)}</div>`);
+    if (judged.more) {
+      parts.push('<details class="md-more"><summary>' + i18nT("tr.md.more")
+        + "</summary>" + mdBlock(judged.more) + "</details>");
+    }
     if (mode === "junior") {
       // El avanzado trae SU snippet (enmienda 2026-11-19): "marcarla"
       // (esa misma línea) ya no aplica — la invitación no promete
@@ -6974,7 +6983,7 @@ async function judgeAcademia() {
     return;
   }
   ACADEMIA.judged = { correct: !!r.correct, teach: r.teach || "",
-                      suspicious: r.suspicious || [] };
+                      more: r.more || "", suspicious: r.suspicious || [] };
   if (SH.academia) SH.academia.progress = r.progress;
   renderPractice();
 }
