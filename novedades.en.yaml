@@ -1,4 +1,4 @@
-# source-sha256: 8cea77c149b1473bdd4fafcf347530b222386a439d7fbb39c63e814da17aa2b8
+# source-sha256: c30ab76eed442352e28807c00622dc79e1e662e26d3ef60b86d543b8594ba2e4
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -346,3 +346,7 @@ entradas:
   fecha: '2026-12-26'
   notas:
   - 'Written answers: using the right words with the concept backwards no longer passes, and after grading you see how an L2 would put it.'
+- version: 50
+  fecha: '2026-12-26'
+  notas:
+  - 'Rule tab: “See reference” unlocks after you measure your rule once in that case, so you try first.'

@@ -241,3 +241,7 @@ entradas:
     fecha: "2026-12-26"
     notas:
       - "Respuestas escritas: tener las palabras correctas con el concepto al revés ya no aprueba, y al corregir ves cómo lo diría un L2."
+  - version: 50
+    fecha: "2026-12-26"
+    notas:
+      - "Pestaña Regla: «Ver referencia» se habilita después de medir tu regla una vez en ese caso, así primero intentás vos."

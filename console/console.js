@@ -1095,6 +1095,7 @@ async function measureRule() {
     return;
   }
 
+  setRuleRefLocked(false);
   const block = el("div", "block");
   const h = el("div", "block-h");
   h.textContent = i18nC("console.rule.medicion");
@@ -1199,7 +1200,19 @@ async function loadRuleTask() {
   }
   $("#rule-task").textContent = r.task;
   renderRuleHintButton();
+  setRuleRefLocked(!r.reference_unlocked);
   block.hidden = false;
+}
+
+/* "Ver referencia" se destraba con la primera medición de una regla que
+ * compila (el server lo exige igual: esto solo lo dice antes del clic). */
+function setRuleRefLocked(locked) {
+  const btn = $("#btn-rule-ref");
+  if (!btn) return;
+  btn.disabled = !!locked;
+  btn.title = locked ? i18nC("console.rule.ref.locked") : "";
+  const note = $("#rule-ref-lock");
+  if (note) note.hidden = !locked;
 }
 
 async function askRuleTaskHint() {

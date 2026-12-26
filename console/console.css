@@ -813,3 +813,7 @@ label.field { display: block; font-size: 11px; color: var(--fg-dim); margin-bott
   .side { border-right: none; border-bottom: 1px solid var(--line); max-height: 180px; }
   body { overflow: auto; }
 }
+
+/* Aviso de "Ver referencia" trabada: visible también en táctil, donde
+ * el title de un botón apagado no se ve. */
+.rule-ref-lock { margin-top: 0; font-size: .85em; opacity: .75; }

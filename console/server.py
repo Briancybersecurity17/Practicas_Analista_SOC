@@ -1168,6 +1168,14 @@ def api_rule_measure(payload):
     except SigmaError:
         compiled = None
 
+    # Una regla que compila y se midió destraba "Ver referencia" en este
+    # caso (revisión didáctica, ola 3: antes la solución estaba a un clic,
+    # sin intento). Se guarda en la sesión del escenario, que ya es por caso.
+    session = LAB.load_session()
+    if not session.get("rule_measured"):
+        session["rule_measured"] = True
+        LAB.save_session(session)
+
     return {
         "ok": True,
         "tp": m.tp,
@@ -1186,15 +1194,20 @@ def api_rule_reference(_payload):
     """
     La regla de referencia del ejercicio, y sus lecciones.
 
-    Se entrega siempre: no es la clave del escenario, es material didáctico
-    del ejercicio de detección (§10.4). No hay gate por ticket/informe —
-    pedirla antes de cerrar el caso puede adelantar alguna pista (la lección
-    de cada ejercicio documenta explícitamente cuándo eso pasa, p. ej. una
-    excepción por cuenta en la regla).
+    No es la clave del escenario, es material didáctico del ejercicio de
+    detección (§10.4). No hay gate por ticket/informe — pedirla antes de
+    cerrar el caso puede adelantar alguna pista (la lección de cada
+    ejercicio documenta explícitamente cuándo eso pasa, p. ej. una
+    excepción por cuenta en la regla). Sí exige un intento: una medición
+    de una regla propia en este caso (`rule_measured`, lo marca
+    `api_rule_measure`). Sin eso la solución saltearía las pistas.
     """
     path = LAB.exercise_path()
     if not path.exists():
         return {"ok": False, "error": i18n_msg.tr("srv.rule.reference.falta.ejercicio.deteccion")}
+    if not LAB.load_session().get("rule_measured"):
+        return {"ok": False, "locked": True,
+                "error": i18n_msg.tr("srv.rule.reference.locked")}
     ex = load_content_yaml(path)
     return {
         "ok": True,
@@ -1228,7 +1241,8 @@ def api_rule_task(_payload):
     if ex is None or not str(ex.get("task") or "").strip():
         return {"ok": False, "error": i18n_msg.tr("srv.rule.reference.falta.ejercicio.deteccion")}
     return {"ok": True, "task": ex["task"].strip(),
-            "hints_total": len(ex.get("hints") or [])}
+            "hints_total": len(ex.get("hints") or []),
+            "reference_unlocked": bool(LAB.load_session().get("rule_measured"))}
 
 
 def api_rule_hint(payload):

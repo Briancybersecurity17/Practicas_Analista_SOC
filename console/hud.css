@@ -981,3 +981,7 @@ label.field {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Aviso de "Ver referencia" trabada: visible también en táctil, donde
+ * el title de un botón apagado no se ve. */
+.rule-ref-lock { margin-top: 0; font-size: .85em; opacity: .75; }
