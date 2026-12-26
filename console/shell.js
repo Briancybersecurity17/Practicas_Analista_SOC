@@ -3203,12 +3203,15 @@ async function answerSimulation() {
   });
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
 
-  // Lo de cada paso elegido se muestra en su propio bloque (simPicksBox):
-  // acá quedan las notas de orden, cobertura y tope.
-  const notes = (r.notes || []).filter((n) => n.verdict !== "distractor"
-    && n.verdict !== "valid" && n.area !== "tope");
-  renderJudgeResult(q("#tr-sim-feedback"), { ...r, notes }, simKeyBox);
-  q("#tr-sim-feedback").firstChild.after(simPicksBox(r));
+  // Lo de cada paso elegido va en simPicksBox; lo que faltó o falló, en
+  // simImproveBox (una línea por paso, sin repetir "faltó" y "orden"). El
+  // resto de la clave queda plegado en simKeyBox. Las notas sueltas no se
+  // pintan: todas están dichas en uno de esos tres bloques.
+  renderJudgeResult(q("#tr-sim-feedback"), { ...r, notes: [] }, simKeyBox);
+  const picks = simPicksBox(r);
+  q("#tr-sim-feedback").firstChild.after(picks);
+  const improve = simImproveBox(r);
+  if (improve) picks.after(improve);
   updateJudgeBadge(q("#tr-sim-badge"), r);
   labelNext(q("#btn-tr-sim-next"));
   loadPath(true);
@@ -3223,7 +3226,12 @@ function simLabel(id) {
 function simPicksBox(r) {
   const box = node("div", "tr-reveal");
   if (r.breakdown) {
-    box.append(node("p", "tr-note", i18nT("tr.fb.breakdown", r.breakdown)));
+    const groups = ((r.key && r.key.relevant) || []).map((g) => [].concat(g));
+    const chosen = new Set(SIM_BOARD.slots.filter(Boolean));
+    const got = groups.filter((g) => g.some((id) => chosen.has(id))).length;
+    const covn = groups.length
+      ? i18nT("tr.fb.coverage.n", { got, n: groups.length }) : "";
+    box.append(node("p", "tr-note", i18nT("tr.fb.breakdown", { ...r.breakdown, covn })));
     if (r.breakdown.capped) box.append(node("p", "tr-note", i18nT("tr.fb.cap")));
   }
   const PICK = { counts: i18nT("tr.fb.pick.counts"), valid: i18nT("tr.fb.pick.valid"),
@@ -3242,8 +3250,66 @@ function simPicksBox(r) {
   return box;
 }
 
+/* Para mejorar: los pasos pedidos que no elegiste, cada uno con el orden
+ * en que iba, y los pares que pusiste al revés. Una línea por paso: antes
+ * "te faltó X" salía dos veces, una como nota de orden y otra de cobertura. */
+function simImproveBox(r) {
+  const key = r.key || {};
+  const chosen = new Set(SIM_BOARD.slots.filter(Boolean));
+  const groups = (key.relevant || []).map((g) => [].concat(g));
+  const shown = new Set([...groups.flat(), ...chosen]);
+  const pairs = key.required_before || [];
+  const lines = [];
+  for (const g of groups) {
+    if (g.some((id) => chosen.has(id))) continue;
+    let text = i18nT("tr.fb.missed.item",
+      { item: g.map(simLabel).join(i18nT("tr.fb.either")) });
+    for (const [a, b] of pairs) {
+      if (g.includes(b) && shown.has(a)) text += i18nT("tr.fb.missed.after", { other: simLabel(a) });
+      else if (g.includes(a) && shown.has(b)) text += i18nT("tr.fb.missed.before", { other: simLabel(b) });
+    }
+    lines.push(text);
+  }
+  for (const n of r.notes || []) {
+    if (n.area === "orden" && n.verdict === "violated") lines.push(n.text);
+  }
+  if (!lines.length) return null;
+  const box = node("div", "tr-reveal");
+  box.append(node("p", "tr-reveal-h", i18nT("tr.fb.improve")));
+  const ul = node("ul", "md-list");
+  for (const t of lines) ul.append(node("li", null, t));
+  box.append(ul);
+  return box;
+}
+
 function simKeyBox(key) {
   const box = node("div", "tr-reveal");
+  // Abierto, el razonamiento: es la lección. La clave entera y el costo del
+  // error, plegados: lo que es de tu intento ya está arriba.
+  box.append(node("p", "tr-reveal-h", i18nT("tr.fb.reasoning")));
+  const why = node("div", "tr-reveal-why");
+  why.innerHTML = mdBlock(key.reasoning || "");
+  box.append(why);
+
+  const full = node("details", "mx-hint tr-help");
+  full.append(node("summary", null, i18nT("tr.fb.fullkey")));
+  full.append(simKeyDetail(key));
+  box.append(full);
+
+  if (key.error_cost) {
+    const cost = node("details", "mx-hint tr-help");
+    cost.append(node("summary", null, i18nT("tr.fb.costshort")));
+    const ec = node("div", "tr-reveal-why");
+    ec.innerHTML = mdBlock(key.error_cost);
+    cost.append(ec);
+    box.append(cost);
+  }
+  return box;
+}
+
+/* Lo que va plegado: pasos pedidos, pares y el porqué de las no elegidas. */
+function simKeyDetail(key) {
+  const box = node("div");
   const labelOf = simLabel;
   const opts = (SH.judge && SH.judge.options) || [];
   const chosen = new Set(SIM_BOARD.slots.filter(Boolean));
@@ -3290,18 +3356,6 @@ function simKeyBox(key) {
       wl.append(li);
     }
     box.append(wl);
-  }
-
-  box.append(node("p", "tr-reveal-h", i18nT("tr.fb.reasoning")));
-  const why = node("div", "tr-reveal-why");
-  why.innerHTML = mdBlock(key.reasoning || "");
-  box.append(why);
-
-  if (key.error_cost) {
-    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.costshort")));
-    const ec = node("div", "tr-reveal-why");
-    ec.innerHTML = mdBlock(key.error_cost);
-    box.append(ec);
   }
   return box;
 }
