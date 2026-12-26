@@ -3203,57 +3203,90 @@ async function answerSimulation() {
   });
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
 
-  renderJudgeResult(q("#tr-sim-feedback"), r, simKeyBox);
+  // Lo de cada paso elegido se muestra en su propio bloque (simPicksBox):
+  // acá quedan las notas de orden, cobertura y tope.
+  const notes = (r.notes || []).filter((n) => n.verdict !== "distractor"
+    && n.verdict !== "valid" && n.area !== "tope");
+  renderJudgeResult(q("#tr-sim-feedback"), { ...r, notes }, simKeyBox);
+  q("#tr-sim-feedback").firstChild.after(simPicksBox(r));
   updateJudgeBadge(q("#tr-sim-badge"), r);
   labelNext(q("#btn-tr-sim-next"));
   loadPath(true);
 }
 
+function simLabel(id) {
+  const found = ((SH.judge && SH.judge.options) || []).find((o) => o.id === id);
+  return found ? found.label : id;
+}
+
+/* El desglose de la nota y, paso por paso, qué hizo cada uno de los elegidos. */
+function simPicksBox(r) {
+  const box = node("div", "tr-reveal");
+  if (r.breakdown) {
+    box.append(node("p", "tr-note", i18nT("tr.fb.breakdown", r.breakdown)));
+    if (r.breakdown.capped) box.append(node("p", "tr-note", i18nT("tr.fb.cap")));
+  }
+  const PICK = { counts: i18nT("tr.fb.pick.counts"), valid: i18nT("tr.fb.pick.valid"),
+                 late: i18nT("tr.fb.pick.late"), irrelevant: i18nT("tr.fb.pick.irrelevant"),
+                 bad: i18nT("tr.fb.pick.bad"), extra: i18nT("tr.fb.pick.extra") };
+  box.append(node("p", "tr-reveal-h", i18nT("tr.fb.picks")));
+  const ul = node("ul", "md-list");
+  for (const p of r.picks || []) {
+    const li = node("li");
+    li.append(node("strong", null, simLabel(p.id)),
+              document.createTextNode(` — ${PICK[p.status] || p.status}.`
+                + (p.why ? ` ${String(p.why).replace(/^\([^)]*\)\s*/, "")}` : "")));
+    ul.append(li);
+  }
+  box.append(ul);
+  return box;
+}
+
 function simKeyBox(key) {
   const box = node("div", "tr-reveal");
+  const labelOf = simLabel;
+  const opts = (SH.judge && SH.judge.options) || [];
+  const chosen = new Set(SIM_BOARD.slots.filter(Boolean));
 
-  // Los pasos relevantes, con su label — no solo el id. Sin esto, el
-  // alumno lee el razonamiento en prosa pero nunca ve una lista
-  // explícita de cuáles eran los 4 pasos que de verdad importaban.
-  if (key.relevant && key.relevant.length) {
-    const opts = (SH.judge && SH.judge.options) || [];
-    const labelOf = (id) => {
-      const found = opts.find((o) => o.id === id);
-      return found ? found.label : id;
-    };
+  // Los pasos que se pedían, con su label. Una entrada puede ser una lista
+  // de equivalentes: vale cualquiera.
+  const slots = (key.relevant || []).map((r) => [].concat(r));
+  if (slots.length) {
     box.append(node("p", "tr-reveal-h", i18nT("tr.fb.steps")));
     const ul = node("ul", "md-list");
-    for (const id of key.relevant) ul.append(node("li", null, labelOf(id)));
-    box.append(ul);
-
-    // S1: qué pares del orden contaban (el resto de las posiciones no).
-    if (key.required_before && key.required_before.length) {
-      box.append(node("p", "tr-reveal-h", i18nT("tr.fb.pairs")));
-      const pairs = node("ul", "md-list");
-      for (const [a, b] of key.required_before) {
-        pairs.append(node("li", null, `${labelOf(a)}  →  ${labelOf(b)}`));
-      }
-      box.append(pairs);
+    for (const group of slots) {
+      ul.append(node("li", null, group.map(labelOf).join(i18nT("tr.fb.either"))
+        + (group.length > 1 ? i18nT("tr.fb.either.note") : "")));
     }
+    box.append(ul);
   }
 
-  // S2 (ola 3): un "por qué no" por cada opción descartada, con su clase.
-  // El mismo texto sale también en la nota de las que elegiste; acá están
-  // todas, para que el descarte se entienda aunque no lo hayas pisado.
-  if (key.why_not) {
-    const opts = (SH.judge && SH.judge.options) || [];
-    const chosen = new Set(SIM_BOARD.slots.filter(Boolean));
-    const KIND = { irrelevant: i18nT("tr.fb.irrelevant"), late: i18nT("tr.fb.late"), bad: i18nT("tr.fb.bad") };
-    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.whynot")));
+  // S1: qué pares del orden contaban. Solo los de pasos pedidos o elegidos:
+  // un par con un descarte que no se tocó se leería como contradicción.
+  const shown = new Set([...slots.flat(), ...chosen]);
+  const pairs = (key.required_before || []).filter(([a, b]) => shown.has(a) && shown.has(b));
+  if (pairs.length) {
+    box.append(node("p", "tr-reveal-h", i18nT("tr.fb.pairs")));
+    const list = node("ul", "md-list");
+    for (const [a, b] of pairs) list.append(node("li", null, `${labelOf(a)}  →  ${labelOf(b)}`));
+    box.append(list);
+  }
+
+  // S2: las que no elegiste, con su "por qué". Las aceptables van aparte.
+  const KIND = { irrelevant: i18nT("tr.fb.irrelevant"), late: i18nT("tr.fb.late"),
+                 bad: i18nT("tr.fb.bad"), valid: i18nT("tr.fb.valid") };
+  const rest = opts.filter((o) => key.why_not && key.why_not[o.id] && !chosen.has(o.id));
+  const groups = [["tr.fb.also", rest.filter((o) => key.why_not[o.id].kind === "valid")],
+                  ["tr.fb.whynot", rest.filter((o) => key.why_not[o.id].kind !== "valid")]];
+  for (const [title, items] of groups) {
+    if (!items.length) continue;
+    box.append(node("p", "tr-reveal-h", i18nT(title)));
     const wl = node("ul", "md-list");
-    for (const o of opts) {
+    for (const o of items) {
       const w = key.why_not[o.id];
-      if (!w) continue;
       const li = node("li");
       li.append(node("strong", null, o.label),
-                document.createTextNode(
-                  ` — ${KIND[w.kind] || w.kind}${chosen.has(o.id) ? i18nT("tr.fb.chosen") : ""}. `
-                  + String(w.text || "").trim()));
+                document.createTextNode(` — ${KIND[w.kind] || w.kind}. ${String(w.text || "").trim()}`));
       wl.append(li);
     }
     box.append(wl);

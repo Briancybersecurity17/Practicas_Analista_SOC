@@ -205,9 +205,9 @@ blocks:
     note: |
       No hay una secuencia única correcta. La clave define restricciones
       ("esto antes que aquello"), no una lista: cualquier orden que las
-      respete puntúa completo. Lo que también se evalúa es qué 4 pasos
-      elegiste de la lista más larga — incluir algo irrelevante cuesta
-      tanto como el orden equivocado.
+      respete puntúa completo. También se evalúa qué 4 pasos elegiste como
+      primeros: uno aceptable no resta, uno de más sí, y uno dañino deja la
+      nota bajo el aprobado.
     items:
       - { kind: card,       id: C-sim }
       - { kind: card,       id: C-prioridad }
@@ -1065,12 +1065,17 @@ cards:
       (una tarjeta que movés a un casillero); a la derecha, cuatro
       casilleros.
 
-      - **Elegís 4 de 8.** Descartar es parte del criterio: la lista
-        trae pasos de más — tardíos, irrelevantes, o directamente
-        malos. Meter un paso que no va cuesta tanto como ordenar mal.
+      - **Elegís los primeros 4 pasos**, de una lista más larga. Lo que
+        harías después no entra. Hay pasos que sobran: tardíos,
+        irrelevantes o **dañinos** (ej.: apagar el equipo y perder la
+        memoria).
+      - **Cada paso cuenta distinto.** Uno **aceptable** (razonable, pero
+        no de los primeros cuatro) no suma ni resta. Uno tardío o
+        irrelevante resta. Con uno dañino la nota queda en 55 como máximo,
+        o sea sin aprobar.
       - **El orden son restricciones, no una lista fija.** "Esto antes
-        que aquello": cualquier secuencia de 4 que respete los pares
-        puntúa completo, sin importar en qué casillero caiga cada uno.
+        que aquello": cualquier secuencia que respete los pares puntúa
+        completo, sin importar en qué casillero caiga cada uno.
       - **Leé la situación entera antes de agarrar un chip**: cuántas
         alertas, qué impacto, dónde está el daño. El orden sale de
         ahí, no del primer chip que ves.
@@ -1081,7 +1086,7 @@ cards:
 
       Los pasos se mueven con click o arrastrándolos; el botón
       "Evaluar" se habilita cuando los cuatro casilleros están llenos.
-    takeaway: Elegir 4 de 8 es parte del criterio — descartá antes de ordenar. El orden son pares «esto antes que aquello», no una lista fija.
+    takeaway: Elegir los primeros 4 es parte del criterio — descartá antes de ordenar. El orden son pares «esto antes que aquello», no una lista fija.
 
   - id: C-prioridad
     title: Cómo se ordena

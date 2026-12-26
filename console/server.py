@@ -118,7 +118,7 @@ from bridge import diagnose  # noqa: E402
 from compiler import SigmaError  # noqa: E402
 from drill import grade as grade_drill  # noqa: E402
 from escalate import grade as grade_escalation  # noqa: E402
-from simulations import grade as grade_simulation  # noqa: E402
+from simulations import grade_detail as grade_simulation  # noqa: E402
 from simulations import shuffled_options  # noqa: E402
 from engine import QueryEngine  # noqa: E402
 from errors import QueryError  # noqa: E402
@@ -1797,13 +1797,15 @@ def api_training_judge(payload):
                     "error": i18n_msg.tr("srv.training.judge.una.opcion.esta", p1=bad[0])}
 
         labels = {o["id"]: o["label"] for o in found["options"]}
-        score, notes = grade_simulation(order, found["key"], labels)
+        result = grade_simulation(order, found["key"], labels)
+        score, notes = result["score"], result["notes"]
         state = prog.record_judgment(step_id, score, 100,
                                       {"answer": {"order": order}})
         return {"ok": True, "kind": "simulation", "id": step_id,
                 "score": score, "max": 100,
                 "notes": [{"area": a, "verdict": v, "text": t}
                           for a, v, t in notes],
+                "breakdown": result["breakdown"], "picks": result["picks"],
                 "key": found["key"], "state": state}
 
     return {"ok": False,

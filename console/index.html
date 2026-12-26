@@ -1018,9 +1018,9 @@
                renderSimulation (hay situaciones de 8 y podría haber de 10). -->
           <div class="tr-signal" data-sub="1" id="tr-sim-ask">
             <span data-i18n="tr.ui.sig.asked" class="tr-signal-k">qué se pide</span>
-            <p data-i18n-html="tr.ui.sim.asks" class="tr-asks">Ordená los 4 pasos que harías, en el orden en
-              que los harías. Hay <span id="tr-sim-n">8</span> opciones:
-              elegí 4 y descartá el resto — no hace falta usarlas todas.</p>
+            <p data-i18n-html="tr.ui.sim.asks" class="tr-asks">Ordená los <strong>primeros</strong> 4 pasos que harías, en el orden en
+              que los harías. Hay <span id="tr-sim-n">8</span> opciones: elegí los primeros 4 pasos y dejá el
+              resto — no hace falta usarlas todas: algo que harías después no entra.</p>
             <p data-i18n="tr.ui.sim.order" class="tr-asks">El orden no cuenta entre todos los pasos, solo
               entre algunos pares («este antes que aquel»). Como en una
               receta: pelar antes de freír importa; poner la mesa antes o
@@ -1030,9 +1030,10 @@
               <summary data-i18n="tr.ui.sim.score">Cómo se puntúa</summary>
               <div>
                 <p data-i18n-html="tr.ui.sim.score.html" class="tr-asks"><strong>40 puntos</strong>: el orden de los
-                  pares que contaban. <strong>30</strong>: haber elegido los
-                  pasos que importaban. <strong>30</strong>: no haber elegido
-                  pasos de más (cada uno resta). Con 60 aprobás.</p>
+                  pares que contaban. <strong>30</strong>: haber elegido los pasos que se pedían.
+                  <strong>30</strong>: no haber elegido pasos de más (cada uno resta, salvo los aceptables,
+                  que no suman ni restan). Con un paso dañino la nota queda en 55 como máximo. Con 60
+                  aprobás.</p>
               </div>
             </details>
           </div>

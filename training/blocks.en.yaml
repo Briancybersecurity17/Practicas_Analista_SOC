@@ -1,4 +1,4 @@
-# source-sha256: 4b1fc9b03d9cf35d243398c369535695f1883bdfde98d9c9d711cdb091767a59
+# source-sha256: 9efd23e9998f20d63d508357c6b67b848bdc75bc9f71bc4f69ef0cf526207685
 # Los seis bloques del camino de entrenamiento (SPEC-v2 §3.2)
 #
 # QUÉ ES UN BLOQUE, Y POR QUÉ NO ES UN NIVEL
@@ -269,9 +269,9 @@ blocks:
   note: |
     There is no single correct sequence. The answer key defines constraints
     ("this before that"), not a list: any order that respects
-    them gets full points. What is also evaluated is which 4 steps
-    you chose from the longer list — including something irrelevant costs
-    as much as the wrong order.
+    them gets full points. It also evaluates which 4 steps you chose as the
+    first ones: an acceptable one doesn't subtract, an extra one does, and a
+    harmful one leaves the score below passing.
   items:
   - kind: card
     id: C-sim
@@ -1085,12 +1085,16 @@ cards:
     (a card you move to a slot); on the right, four
     slots.
 
-    - **You choose 4 out of 8.** Discarding is part of your judgment: the list
-      brings extra steps — delayed, irrelevant, or outright
-      bad ones. Including a wrong step costs as much as ordering badly.
+    - **You choose the first 4 steps**, from a longer list. What you would
+      do later doesn't go in. Some steps are extra: late, irrelevant or
+      **harmful** (e.g., shutting the machine down and losing its memory).
+    - **Each step counts differently.** An **acceptable** one (reasonable,
+      but not among the first four) neither adds nor subtracts. A late or
+      irrelevant one subtracts. With a harmful one the score is capped at
+      55, which does not pass.
     - **Order represents constraints, not a fixed list.** "This before
-      that": any sequence of 4 that respects the pairs
-      scores full points, no matter which slot each one lands in.
+      that": any sequence that respects the pairs scores full points, no
+      matter which slot each one lands in.
     - **Read the entire situation before grabbing a chip**: how many
       alerts, what impact, where the damage is. The order comes from
       there, not from the first chip you see.
@@ -1101,7 +1105,7 @@ cards:
 
     Steps are moved by clicking or dragging; the
     "Evaluate" button becomes enabled when all four slots are full.
-  takeaway: Choosing 4 out of 8 is part of your judgment — discard before ordering. The order is pairs
+  takeaway: Choosing the first 4 is part of your judgment — discard before ordering. The order is pairs
     of "this before that", not a fixed list.
 - id: C-prioridad
   title: How to order

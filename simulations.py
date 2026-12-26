@@ -14,12 +14,21 @@ completo en esa parte, sin importar la posición exacta de cada paso. Es
 el mismo principio que resolvió §11.3 ("coherencia sobre coincidencia")
 para la matriz de acción.
 
+QUÉ PASOS SE PIDEN
+──────────────────
+`relevant` son los primeros pasos, uno por casillero. Una entrada puede
+ser una lista de equivalentes (vale cualquiera; el par de orden se escribe
+con el primero). Fuera de ellos, `why_not` dice de qué clase es cada paso:
+`valid` (aceptable: no resta ni suma), `late` e `irrelevant` (restan) y
+`bad` (resta y además pone tope a la nota).
+
 QUÉ PESA CADA COSA (100 puntos)
 ─────────────────────────────────
   40  required_before — repartidos entre los pares de la clave
   30  relevant incluidos — repartidos entre los ids de `relevant`
-  30  distractores evitados — se resta por cada paso elegido que NO
-      está en `relevant`
+  30  distractores evitados — se resta por cada paso elegido que no
+      está en `relevant` ni es aceptable
+  55  tope si se eligió algún paso `bad` (por debajo del aprobado)
 
 AISLAMIENTO: esta función recibe `key` ya resuelta por quien la llama.
 No lee YAML ni decide qué se manda al navegador — eso es
@@ -90,13 +99,23 @@ def shuffled_options(sim_id, options, key=None):
         shuffled = shuffle_with(f"{sim_id}::{attempt}")
 
 
-# Las tres clases de opción descartada (S2). El id viaja en la clave; el
-# nombre, en el idioma del usuario, es lo que ve el alumno.
+# Las clases de opción que no está en `relevant` (S2). El id viaja en la
+# clave; el nombre, en el idioma del usuario, es lo que ve el alumno.
 WHY_NOT_KINDS = (
     "irrelevant",   # no aporta a esta situación
     "late",         # sirve, pero después o no entre estos 4
     "bad",          # daña o salta la investigación
+    "valid",        # aceptable: un líder de turno no lo corregiría
 )
+
+# Nota máxima con un paso dañino en la secuencia: queda bajo el aprobado (60).
+BAD_CAP = 55
+
+
+def relevant_slots(key):
+    """`relevant` como lista de grupos: cada uno son pasos equivalentes."""
+    return [list(r) if isinstance(r, list) else [r]
+            for r in key.get("relevant", [])]
 
 
 def why_not_text(key, option_id):
@@ -121,128 +140,161 @@ def why_not_text(key, option_id):
 def grade(answer, key, labels=None):
     """
     answer: lista ordenada de ids elegidos por el alumno (hasta 4).
-    key: {"required_before": [[a,b],...], "relevant": [id,...]}.
+    key: {"required_before": [[a,b],...], "relevant": [id | [id,...]],
+          "why_not": {id: {kind, text}}}.
     labels: {id: texto legible}, opcional — las notas nombran el label
-        en vez del id interno (hallazgo de la revisión final: el
-        alumno nunca ve `dc_origin` en la UI, solo "Revisar de qué
-        origen vienen los 847 fallos"; una nota con el id crudo es
-        indescifrable para quien respondió). Sin `labels`, se mantiene
-        el comportamiento anterior (el id crudo entre comillas), para
-        no romper a quien llame a `grade()` sin pasarlo.
+        en vez del id interno. Sin `labels`, va el id entre comillas.
 
     Devuelve (score 0-100, notes: list[(area, verdict, text)]).
+    """
+    out = grade_detail(answer, key, labels)
+    return out["score"], out["notes"]
+
+
+def grade_detail(answer, key, labels=None):
+    """
+    Lo mismo que `grade`, con lo que muestra la pantalla de resultado:
+    {"score", "notes",
+     "breakdown": {"order", "coverage", "discards", "capped"},
+     "picks": [{"id", "status", "why"}]}  — un elemento por paso elegido.
+
+    `status`: counts (suma), valid (no resta), late, irrelevant, bad, o
+    extra (descartado sin `why_not` en la clave).
     """
     labels = labels or {}
 
     def fmt(item_id):
         return f"'{labels.get(item_id, item_id)}'"
 
+    slots = relevant_slots(key)
+    # Cada equivalente se lee como el primero de su grupo.
+    canon = {member: group[0] for group in slots for member in group}
+    relevant = [group[0] for group in slots]
+    why_not = key.get("why_not") or {}
+
+    # Ids duplicados no se cuentan dos veces como paso elegido.
+    distinct = list(dict.fromkeys(answer))
+
+    positions = {}  # id canónico -> posición en la secuencia
+    used = {}       # id canónico -> id que el alumno puso
+    for i, item in enumerate(answer):
+        c = canon.get(item, item)
+        positions.setdefault(c, i)
+        used.setdefault(c, item)
+
+    def name(c):
+        return fmt(used.get(c, c))
+
     notes = []
-    score = 0.0
-
-    # Ids duplicados no se cuentan dos veces como "relevante incluido":
-    # un alumno que repite el mismo id 4 veces no demuestra haber
-    # elegido 4 pasos distintos.
-    seen = set()
-    distinct = []
-    for item in answer:
-        if item not in seen:
-            distinct.append(item)
-            seen.add(item)
-
-    positions = {item: i for i, item in enumerate(answer)}
-    relevant = key.get("relevant", [])
+    order = coverage = discards = 0.0
 
     # ── required_before: 40 puntos repartidos entre los pares ─────────
     #
     # La restricción es CONDICIONAL ("si elegís los dos, este va antes
-    # que aquel" — SPEC-v2-APP.md §3.4), no una exigencia de elegir
-    # ambos ids. Si el id que falta no es uno de los `relevant`, no
-    # tiene sentido pedirle al alumno que lo elija solo para satisfacer
-    # el orden: esa omisión ya se cobra, una sola vez, en la categoría
-    # `relevant` de abajo. Cobrarla también acá le niega el 100 a quien
-    # responde exactamente las 4 opciones relevantes en un orden válido
-    # (hallazgo de la revisión final, 2026-10-13: pasaba en 5 de las 8
-    # situaciones reales).
+    # que aquel" — SPEC-v2-APP.md §3.4). Si el id que falta no es de los
+    # pedidos, la restricción se da por cumplida y no genera nota: la
+    # pantalla solo habla de pasos pedidos o elegidos.
     pairs = key.get("required_before", [])
     if pairs:
         per_pair = 40 / len(pairs)
         for a, b in pairs:
+            a, b = canon.get(a, a), canon.get(b, b)
             has_a, has_b = a in positions, b in positions
             if has_a and has_b:
                 if positions[a] < positions[b]:
-                    score += per_pair
+                    order += per_pair
                     notes.append(("orden", "ok",
                                   i18n_msg.tr("srv.simulations.order.ok",
-                                              first=fmt(a), second=fmt(b))))
+                                              first=name(a), second=name(b))))
                 else:
                     notes.append(("orden", "violated",
                                   i18n_msg.tr("srv.simulations.order.violated",
-                                              first=fmt(a), second=fmt(b))))
+                                              first=name(a), second=name(b))))
             elif has_a or has_b:
                 faltante = a if not has_a else b
                 if faltante not in relevant:
-                    # El id que falta ni siquiera era relevante elegirlo:
-                    # la restricción queda satisfecha por defecto.
-                    score += per_pair
-                    notes.append(("orden", "ok",
-                                  i18n_msg.tr("srv.simulations.order.na",
-                                              first=fmt(a), second=fmt(b),
-                                              missing=fmt(faltante))))
+                    order += per_pair
                 else:
-                    # Falta SOLO uno, y SÍ era relevante elegirlo: no se
-                    # violó activamente el orden, pero tampoco se
-                    # demostró el criterio. Pesa menos que una violación
-                    # activa.
-                    score += per_pair * 0.5
+                    # Falta SOLO uno, y sí se pedía: no se violó el orden,
+                    # pero tampoco se demostró el criterio.
+                    order += per_pair * 0.5
                     notes.append(("orden", "missing",
                                   i18n_msg.tr("srv.simulations.order.one",
-                                              first=fmt(a), second=fmt(b),
-                                              missing=fmt(faltante))))
-            else:
-                # Faltan los DOS: ni se violó ni se aplicó el criterio.
-                # Sin crédito — a diferencia de "falta uno", acá no hubo
-                # ningún intento de aplicarlo.
+                                              first=name(a), second=name(b),
+                                              missing=name(faltante))))
+            elif a in relevant and b in relevant:
                 notes.append(("orden", "missing",
                               i18n_msg.tr("srv.simulations.order.both",
-                                          first=fmt(a), second=fmt(b))))
+                                          first=name(a), second=name(b))))
+            elif a in relevant or b in relevant:
+                notes.append(("orden", "missing",
+                              i18n_msg.tr("srv.simulations.order.skipped",
+                                          first=name(a if a in relevant else b))))
 
     # ── relevant incluidos: 30 puntos repartidos ───────────────────────
     if relevant:
         per_item = 30 / len(relevant)
-        for r in relevant:
-            if r in positions:
-                score += per_item
+        for group in slots:
+            if group[0] in positions:
+                coverage += per_item
             else:
+                item = i18n_msg.tr("srv.simulations.or").join(
+                    fmt(m) for m in group)
                 notes.append(("relevante", "missing",
                               i18n_msg.tr("srv.simulations.relevant.missing",
-                                          item=fmt(r))))
+                                          item=item)))
 
-    # ── distractores evitados: 30 puntos de base, se resta por cada uno
-    # elegido ────────────────────────────────────────────────────────
-    # "Evitar distractores" es una categoría con puntaje propio, igual
-    # que `required_before` y `relevant` — no elegir ninguno vale los
-    # 30 puntos completos; el descuento es lo que pasa cuando SÍ se
-    # elige alguno. La base solo se otorga si se eligió algo: una
-    # secuencia vacía no "evitó distractores con mérito", simplemente
-    # no eligió nada.
+    # ── descartes: 30 puntos de base, se resta por cada paso que sobra ─
+    # La base solo se otorga si se eligió algo.
+    picks = []
+    counted = set()
+    for item in distinct:
+        c = canon.get(item)
+        if c is not None and c not in counted:
+            counted.add(c)
+            status = "counts"
+        elif c is not None:
+            status = "valid"   # el segundo de dos equivalentes
+        else:
+            kind = (why_not.get(item) or {}).get("kind")
+            status = kind if kind in WHY_NOT_KINDS else "extra"
+        why = "" if status == "counts" else why_not_text(key, item)
+        if status == "valid" and c is not None:
+            why = i18n_msg.tr("srv.simulations.alt")
+        picks.append({"id": item, "status": status, "why": why})
+
     if distinct:
-        score += 30
-    distractors = [item for item in distinct if item not in relevant]
-    if distractors:
-        # Repartido sobre los slots ocupados (hasta 4), no sobre el total
-        # de distractores posibles: cada slot gastado en un distractor
-        # cuesta lo mismo, elegir 1 o elegir 4 escala igual.
-        per_slot = 30 / max(len(distinct), 1)
-        for d in distractors:
-            score -= per_slot
-            text = i18n_msg.tr("srv.simulations.distractor", item=fmt(d))
-            # S2 (ola 3): si la clave trae el "por qué no" de esta opción,
-            # la nota dice de qué clase de descarte se trataba y por qué.
-            # Sin esa entrada, la nota queda genérica como antes.
-            why = why_not_text(key, d)
+        discards = 30.0
+        # Repartido sobre los slots ocupados: cada uno gastado de más
+        # cuesta lo mismo.
+        per_slot = 30 / len(distinct)
+        for pick in picks:
+            status, why = pick["status"], pick["why"]
+            if status == "counts":
+                continue
+            if status == "valid":
+                text = i18n_msg.tr("srv.simulations.valid",
+                                   item=fmt(pick["id"]))
+                area = verdict = "valid"
+            else:
+                discards -= per_slot
+                text = i18n_msg.tr("srv.simulations.distractor",
+                                   item=fmt(pick["id"]))
+                area = verdict = "distractor"
             if why:
-                text += " " + i18n_msg.tr("srv.simulations.why.not", why=why)
-            notes.append(("distractor", "distractor", text))
+                key_id = ("srv.simulations.why.yes" if status == "valid"
+                          else "srv.simulations.why.not")
+                text += " " + i18n_msg.tr(key_id, why=why)
+            notes.append((area, verdict, text))
 
-    return max(0, min(100, round(score))), notes
+    score = max(0, min(100, round(order + coverage + discards)))
+    capped = score > BAD_CAP and any(p["status"] == "bad" for p in picks)
+    if capped:
+        score = BAD_CAP
+        notes.append(("tope", "violated",
+                      i18n_msg.tr("srv.simulations.cap", cap=BAD_CAP)))
+
+    breakdown = {"order": round(order, 1), "coverage": round(coverage, 1),
+                 "discards": round(max(0.0, discards), 1), "capped": capped}
+    return {"score": score, "notes": notes, "breakdown": breakdown,
+            "picks": picks}
