@@ -1,4 +1,4 @@
-# source-sha256: 2964c5c678128085ff17160eb56c042dcc2c4658be0a294fe2939a5cc80fde92
+# source-sha256: 71e628b3577e6cc517de18b0ffac6485deb9842f8a517c99e85802d07a0a3074
 # Drill de matriz de acción (SPEC §11.4, modo drill)
 #
 # 10 señales crudas con contexto de entorno. El alumno estima confidence y
@@ -120,14 +120,14 @@ signals:
   signal: |
     Service account (an account used by a program and not a person; e.g., the one that syncs inventory) svc_erp initiated an interactive login (someone sitting in front of the machine or connected via remote desktop, not a background program) on a Purchasing workstation at 16:12.
   context: |
-    svc_erp normally only does type 5 logons (which Windows logs when a service starts up, with no one in front) on servers, at 02:30. It has never logged in on a workstation before. The account has read access to all shared resources.
+    svc_erp normally only does type 5 logons (which Windows logs when a service starts up, with no one in front) on servers, at 02:30. It has never logged in on a workstation before. The account has read access to all shared resources. The session is still open and in the last 5 minutes it read hundreds of files in shared folders that this account had never opened.
   key:
     confidence: alta
     precision: alta
     action: CONTAIN + ESCALATE
     modifier: beyond_authority
     reasoning: |
-      A service account doing something it never did, in a place it's never been, at a time that isn't its own. The most common benign explanation is an admin using it as a quick workaround: that's why the first step is to verify — I ask the account owner (prior verification criterion). Only without a response do the three anomalies together sustain the decision. What you contain is what is yours: you isolate that workstation and cut that session. You don't turn off the account: you escalate it.
+      A service account doing something it never did, in a place it has never been, and reading files right now. That is damage in progress: by the prior verification criterion you don't wait, you contain and escalate in parallel. The most common benign explanation is an admin using it as a quick workaround, so you ask the account owner to verify, but without holding back containment while they answer. What you contain is what is yours: you isolate that workstation and cut that session. You don't turn off the account: you escalate it.
     error_cost: |
       Disabling svc_erp breaks inventory synchronization — which is why it's CONTAIN + ESCALATE and not BLOCK: the decision to break that integration belongs to IR (Incident Response team), not an L2 (Tier 2 analyst: investigates and decides within their authority).
     teaches: |

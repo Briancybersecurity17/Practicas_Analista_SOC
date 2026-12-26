@@ -231,3 +231,4 @@ entradas:
       - "Simulaciones: un paso razonable que no está entre los primeros cuatro ya no resta, y uno dañino deja la nota en 55 como máximo."
       - "Al corregir ves el desglose de la nota, qué hizo cada paso que elegiste y cuáles también servían."
       - "Varios enunciados de simulaciones, señales y casos de escalado son nuevos, para que cada uno se razone de cero."
+      - "Una señal y un caso de escalado explican mejor qué verificar, qué contener y por qué."

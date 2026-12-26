@@ -231,17 +231,23 @@ cases:
       escalate: false
       triggers: []
       reasoning: >
-        Los datos están mezclados y ninguno está confirmado: una descarga
-        por un canal interno, antivirus limpio, archivo ya borrado, un
-        síntoma vago (la lentitud) que también explica la herramienta que
-        IT instaló ayer, y una hora que no se puede ubicar. Con esto no
-        hay evidencia de un incidente ni daño en curso: escalar ahora le
-        pasaría a IR una sospecha sin nada que perseguir. Primero
-        identifico qué era ese archivo (hash: la firma del archivo, y quién
-        lanzó el proceso) y pregunto a IT si su herramienta explica la
-        lentitud; con eso, recién ahí, se decide.
+        Los datos están mezclados y ninguno está confirmado: antivirus
+        limpio, archivo ya borrado, una lentitud que también explica la
+        herramienta que IT instaló ayer, y una hora que no se puede ubicar.
+        Todavía no hay evidencia de un incidente, así que no se escala: se
+        investiga, y en minutos. En el EDR (el agente de seguridad del
+        equipo) buscás el hash (la huella digital del archivo, que queda
+        registrada aunque el archivo se borre), qué procesos lanzó al
+        abrirlo, si dejó algo que arranque solo y si hizo conexiones.
+        Preguntás a quién pertenece la cuenta del chat que mandó el enlace y
+        quién más lo recibió: puede ser una cuenta robada. Y si en el EDR ves
+        que algo quedó corriendo o conectándose, aislás esa PC: es el equipo
+        de un usuario común, así que es tuyo (criterio de autoridad). A IT le
+        preguntás si su herramienta explica la lentitud.
       teaches: >
         El "no" también se justifica con datos: falta la evidencia que
-        convierte una sospecha en incidente. Nombrar qué falta y cómo se
-        consigue es la respuesta; escalar la duda le pasa tu trabajo a IR y
-        quema credibilidad ante el próximo caso real.
+        convierte una sospecha en incidente. Nombrar qué falta, dónde se
+        consigue y qué harías según lo que aparezca es la respuesta. Si el
+        hash es malicioso y otros lo abrieron, el caso cambia; escalar la
+        duda antes le pasa tu trabajo a IR (el equipo de respuesta a
+        incidentes) y quema credibilidad ante el próximo caso real.

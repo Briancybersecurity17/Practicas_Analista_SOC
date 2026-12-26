@@ -1,4 +1,4 @@
-# source-sha256: 3b0a705efc40ce03e99bc13ef75d71be35395b92c04d89639e2f864c75a58aa5
+# source-sha256: ad23b735358d7e1506087ddd118a33c6970f670bf1d5a6e2f0c5a8a868bda0ef
 # Casos de decisión de escalado (SPEC §12.4, parte A)
 #
 # 🔒 Contiene las claves. Lo lee el evaluador, no el orquestador.
@@ -138,6 +138,6 @@ cases:
     escalate: false
     triggers: []
     reasoning: |
-      The data is mixed and nothing is confirmed: a download via an internal channel, clean antivirus, file already deleted, a vague symptom (slowness) that is also explained by the tool IT installed yesterday, and an unconfirmable timestamp. This lacks evidence of an incident or ongoing damage: escalating now would hand IR a suspicion with nothing to pursue. First, identify what that file was (hash: the file signature, and who launched the process) and ask IT if their tool explains the slowness; only then do you make a decision.
+      The data is mixed and nothing is confirmed: clean antivirus, file already deleted, a slowness that the tool IT installed yesterday also explains, and a time that can't be pinned down. There is no evidence of an incident yet, so you don't escalate: you investigate, and in minutes. In the EDR (the security agent on the machine) you look for the hash (the file's digital fingerprint, which stays recorded even if the file is deleted), which processes it launched when opened, whether it left anything that starts by itself and whether it made connections. You find out who owns the chat account that sent the link and who else received it: it may be a stolen account. And if the EDR shows something left running or connecting, you isolate that PC: it is a regular user's machine, so it is yours (authority criterion). You ask IT whether their tool explains the slowness.
     teaches: |
-      A "no" must also be justified with data: it lacks the evidence that turns a suspicion into an incident. Naming what is missing and how to get it is the answer; escalating doubt passes your work to IR and burns your credibility for the next real case.
+      A "no" must also be justified with data: the evidence that turns a suspicion into an incident is missing. Naming what is missing, where to get it and what you would do depending on what shows up is the answer. If the hash is malicious and others opened it, the case changes; escalating the doubt before that passes your work to IR (the incident response team) and burns your credibility for the next real case.
