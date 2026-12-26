@@ -1,4 +1,4 @@
-# source-sha256: 3603bf9990b6565c37aaded1432d521511e74c21c37fa8e270f997c115cde63c
+# source-sha256: 23ed78e80fe084b0a0b9f5cb142b196c93d3b46c118f1eec482345b75a1abb6b
 # ◆ Ejercicios mixtos — contenido de la tarjeta 11 del overlay de la
 # Academia (spec 2026-11-28 §3.1). Un archivo por sección, como
 # blocks/drills/simulations.
@@ -79,6 +79,20 @@ mixed_exercises:
         - management
         - boss
         - executive
+      confusions:
+      - when:
+        - - es un malware
+          - es malware
+          - es un ransomware
+          - es ransomware
+          - it is malware
+          - it is ransomware
+          - this is malware
+          - this is ransomware
+        says: 'There is no malware: it is email fraud (BEC) relying on pressure and authority.'
+      model: |-
+        They want accounting to transfer money now, skipping the controls.
+        It is convincing because it impersonates the CEO and adds urgency late on a Friday.
     teach: 'You looked at the context: an off-hours request, rushed, and bypassing the intermediate step.
       Artificial urgency is the core technique—it takes the employee out of the normal approval workflow.
       The new account and the "we''ll review it on Monday" are the indicators: no real payment is closed
@@ -141,6 +155,23 @@ mixed_exercises:
         - level up
         - upper level
         - parent
+      confusions:
+      - when:
+        - - es una inyeccion sql
+          - es sql injection
+          - es un sqli
+          - es sqli
+          - es un xss
+          - es xss
+          - it is sql injection
+          - it is sqli
+          - it is xss
+          - this is sql injection
+          - this is xss
+        says: 'No SQL or script is injected here: a file path is being manipulated (path traversal / LFI).'
+      model: |-
+        It is path traversal / LFI: the server builds the path from user input without validating it.
+        The giveaway is a parameter that climbs directories and returns 200 with an unpublished file.
     teach: 'The key symptom: a URL nobody requested returns a file nobody published. The site trusts what
       the user types in the request and ends up opening paths it should have kept closed. It is always
       a good idea to check which side of the validation the request falls on: if the server builds the
@@ -190,6 +221,21 @@ mixed_exercises:
         - raw error
         - database error
         - sql error
+      confusions:
+      - when:
+        - - es xss
+          - es un xss
+          - es cross site scripting
+          - es un cross site scripting
+          - es un ataque xss
+          - it is xss
+          - this is xss
+          - it is cross site scripting
+          - it is a cross site scripting
+        says: XSS runs script in someone else's browser; here it is the database that misbehaves (SQLi).
+      model: |-
+        It is SQL injection: what you type goes straight into the query.
+        It is confirmed by quotes returning database errors and other customers' data.
     teach: |
       The telltale sign: the symbols you type into the form come back in the error. That means the text is being assembled directly into the query, and what should be just a value becomes part of the instruction. In day-to-day operations, the signal is always the same — a database error exposed to the user and data that doesn't belong to you appearing in your session.
   - id: mx-s4
@@ -238,6 +284,24 @@ mixed_exercises:
         - imitat
         - spoof
         - lookalike
+      confusions:
+      - when:
+        - - rompen el mfa
+          - rompen el segundo factor
+          - adivinan el codigo
+          - adivinan la contrasena
+          - es fuerza bruta
+          - por fuerza bruta
+          - they break mfa
+          - they break the second factor
+          - they guess the code
+          - they guess the password
+          - it is brute force
+          - by brute force
+        says: 'Nothing is broken or guessed: they sit in the middle and steal the authenticated session.'
+      model: |-
+        With a fake page in the middle (AiTM) the attacker relays her login to the real site.
+        She completes MFA and he keeps the already authenticated session cookie.
     teach: |
       She did everything right: correct password and code. The trick doesn't attack the credential; it positions itself in the middle of the login: the employee sees an identical page, submits both factors, and the attacker uses them in real-time against the real site. That's why a second factor via app doesn't save you: the theft is of the already authenticated session, not the code. The sign in the logs: a new session from a foreign country immediately after a legitimate login.
   - id: mx-s5
@@ -284,6 +348,28 @@ mixed_exercises:
         - mass
         - many sources
         - speed
+      confusions:
+      - when:
+        - - es password spraying
+          - es un password spraying
+          - es spraying
+          - es un ataque de spraying
+          - it is password spraying
+          - this is password spraying
+          - it is spraying
+        says: 'Spraying is a few passwords against many accounts; this is a single account: brute force.'
+      - when:
+        - - es un ddos
+          - es ddos
+          - es una denegacion de servicio
+          - es un ataque de denegacion
+          - it is a ddos
+          - this is a ddos
+          - it is a denial of service
+        says: 'They are not trying to take the service down: they are trying to get into an account.'
+      model: |-
+        It is distributed brute force: many sources against a single account in a burst.
+        A fault does not pick one user; that volume comes from automated tools, not a person.
     teach: |
       Volume and dispersion tell the whole story: 900 attempts in three minutes from dozens of sources against ONE account. A system glitch doesn't target a single account or fire off in a burst. It's the classic dictionary pattern — and in the SOC, the first thing done is implementing a rate limit per source and locking the target account while reviewing whether the attacker succeeded on any line.
   - id: mx-s6
@@ -341,6 +427,23 @@ mixed_exercises:
         - give in
         - gave in
         - approv
+      confusions:
+      - when:
+        - - rompen el mfa
+          - rompen el segundo factor
+          - hackean el mfa
+          - hackean el segundo factor
+          - interceptan el codigo
+          - interceptan el sms
+          - they break mfa
+          - they break the second factor
+          - they hack mfa
+          - they intercept the code
+          - they intercept the sms
+        says: 'MFA is not broken or intercepted: the user approved the prompt after being worn down.'
+      model: |-
+        They already had the password and bombarded her with push prompts until she gave in (MFA fatigue).
+        The second factor did not technically fail: the victim approved.
     teach: |
       The attack doesn't break anything: it uses patience. While the attacker keeps the login open with the password, the employee receives bursts of prompts; at the umpteenth one, they approve just to make them stop. The second factor is still working "fine" — the victim approved it. The countermeasure is both cultural and technical: upon an unrequested prompt, change the password and report it, and on the system side, limit push retries within a short window.
   - id: mx-s7
@@ -386,6 +489,23 @@ mixed_exercises:
         - recycl
         - another service
         - another site
+      confusions:
+      - when:
+        - - nos hackearon
+          - hackearon nuestro portal
+          - hackearon nuestra base
+          - vulneraron nuestro portal
+          - es fuerza bruta
+          - adivinaron la contrasena
+          - we were hacked
+          - they hacked our portal
+          - they hacked our database
+          - it is brute force
+          - they guessed the password
+        says: 'The portal was not hacked and nothing was guessed: a leaked, reused password was used.'
+      model: |-
+        The password leaked and was published; mlopez reused it on the portal.
+        Someone tried it there and got in from another country.
     teach: |
       You looked at two pieces: the list on the forum and the access with those same credentials. Nothing was hacked here — the password was leaked on another service and the attacker tested it against us. That's why reuse matters more than length: that's why multi-factor is enforced on all systems that support it and stolen credential lists (dumps) are checked against our accounts.
   - id: mx-s8
@@ -436,6 +556,20 @@ mixed_exercises:
         - wipe
         - recover
         - roll back
+      confusions:
+      - when:
+        - - para borrar evidencia
+          - para no dejar rastro
+          - para ocultar sus huellas
+          - para borrar sus huellas
+          - to erase evidence
+          - to leave no trace
+          - to hide their tracks
+          - to cover their tracks
+        says: Backups are deleted so you cannot restore and must pay, not to hide tracks.
+      model: |-
+        It is ransomware: they encrypt to extort a ransom.
+        It is confirmed by the mass renaming with the note and the deletion of shadow copies to block restores.
     teach: |
       You looked at the double pattern: mass-renominated files AND destroyed copies. Encryption is only good for business if you cannot roll back, which is why the second move is deleting shadow copies and backups before demanding payment. In response to this: isolate the workstation, do not pay, and restore from a pre-incident, verified backup.
   - id: mx-s9
@@ -482,6 +616,18 @@ mixed_exercises:
         - no user
         - nobody types
         - does not type
+      confusions:
+      - when:
+        - - es un ddos
+          - es ddos
+          - es una denegacion de servicio
+          - it is a ddos
+          - this is a ddos
+          - it is a denial of service
+        says: 'Nothing is being taken down: DNS is used as a covert channel (tunnel).'
+      model: |-
+        They use DNS as a tunnel for C2 or exfiltration, because it is rarely filtered.
+        Machine generated subdomains at a steady pace with no user present give it away.
     teach: |
       You looked at two things: no person types the names (they are generated) and no user produces the rhythm (it's a machine talking to itself). DNS is rarely filtered, so the attacker uses it as a pipe. The signal is not a weird query but the pattern: random subdomain + constant frequency + round-trip bytes.
   - id: mx-s10
@@ -542,6 +688,19 @@ mixed_exercises:
         - quit
         - departure
         - steal
+      confusions:
+      - when:
+        - - es un atacante externo
+          - es un ataque externo
+          - es un hacker externo
+          - riesgo es externo
+          - it is an external attacker
+          - it is an external attack
+          - the risk is external
+        says: 'The data points to someone inside, with access and motive: insider risk.'
+      model: |-
+        Unusual access to other areas' files, at night, with departure this week.
+        It is insider threat risk: taking information before leaving.
     teach: |
       You looked at the intersection of three signals: access to things outside their area, at hours they don't normally work, and an upcoming departure date. None alone is enough — the permission existed and working late is not a crime — but together they describe opportunity and intent. The material told you that internal risk is measured against the user's own pattern, not against a list of prohibitions.
   - id: mx-s11
@@ -602,6 +761,22 @@ mixed_exercises:
         - remote control
         - legit
         - back door
+      confusions:
+      - when:
+        - - es phishing
+          - es un phishing
+          - it is phishing
+          - this is phishing
+        says: 'Nobody was tricked by an email: the installer was tampered with (supply chain).'
+      - when:
+        - - es normal que
+          - it is normal for
+          - it is normal that
+        - - hash
+        says: 'A hash different from the published one is not normal: it is not the file the vendor published.'
+      model: |-
+        It is a supply chain attack: the vendor's installer was tampered with and we trusted it.
+        The hash that differs from the published one, plus traffic to an undocumented destination, gives it away.
     teach: |
       You looked at the chain of trust: the file arrived through the official channel, yet it ended up different from what was published. That hash mismatch is material proof that someone touched it along the way — the vendor didn't do it on purpose, their distribution was tampered with. The lesson: trust is verified with hashes and signatures, not with the vendor's name.
   - id: mx-s12
@@ -651,6 +826,19 @@ mixed_exercises:
         - credential
         - memory dump
         - inject
+      confusions:
+      - when:
+        - - es normal que
+          - it is normal for
+          - it is normal that
+        - - privilegio
+          - debug
+          - depuracion
+          - privilege
+        says: 'A browsing-only account should not hold the debug privilege: it is not normal.'
+      model: |-
+        It is privilege escalation: a standard account runs as admin with SeDebugPrivilege.
+        With it they can read LSASS, steal credentials and install persistence.
     teach: |
       You looked at the distance between the role and the privilege: a standard user account with debug privilege enabled is an already accomplished escalation, not a weird configuration. The material told you that the attacker doesn't need to break anything if they can escalate: they consolidate control by elevating permissions, and from up there they read, install, and persist.
   - id: mx-s13
@@ -702,6 +890,18 @@ mixed_exercises:
         - pretend
         - fake vendor
         - fake provider
+      confusions:
+      - when:
+        - - sin que el usuario haga nada
+          - se ejecuta solo al abrir
+          - sin interaccion del usuario
+          - without the user doing anything
+          - runs on its own when opened
+          - without user interaction
+        says: 'The macro needs the user to enable content: that click is part of the chain.'
+      model: |-
+        The victim enables the macro, which downloads and runs the second stage.
+        The prior lure is phishing that poses as a supplier with an order.
     teach: |
       You looked at the complete staircase: the email gives the context (the order), the document asks to enable content, and right after that the download starts. Each step is voluntary by the user, which is why the deception works. The material told you that the macro isn't the problem — it's the door: what matters is what it downloads and executes next.
   - id: mx-s14
@@ -754,6 +954,18 @@ mixed_exercises:
         - respawn
         - reinstall
         - autostart
+      confusions:
+      - when:
+        - - es un ransomware
+          - es ransomware
+          - it is ransomware
+          - this is ransomware
+          - it's a ransomware
+        says: 'It is not ransomware: nothing is encrypted and no ransom is asked; the machine''s resources
+          are being used.'
+      model: |-
+        It is a cryptominer: CPU maxed overnight and a connection to a pool.
+        Coming back after being killed points to persistence.
     teach: |
       You looked at three signs together: maxed-out resources with no known task, an unusual external port, and a process that comes back to life. The material told you that the miner does not hide its CPU hunger or its conversation with the pool — what it does try to do is return after every shutdown. The signal is the cycle, not the isolated spike.
   - id: mx-s15
@@ -799,6 +1011,19 @@ mixed_exercises:
         - unknown
         - reputation
         - weeks
+      confusions:
+      - when:
+        - - es un ddos
+          - es ddos
+          - es un escaneo
+          - it is a ddos
+          - it is a scan
+          - this is a ddos
+          - this is a scan
+        says: A regular heartbeat to a single destination is beaconing (C2), not a scan or a DDoS.
+      model: |-
+        The exact 60 second interval with the same size, day and night, gives it away.
+        And the destination is a recent, unknown domain: it looks like beaconing.
     teach: |
       You looked at the pulse: every 60 seconds, same size, regardless of what the person does. Nothing legitimate has such a regular clock — it's the heartbeat of a small program asking if there are orders. The material told you that beaconing is hunted by temporal regularity and fresh domain, not by the content of the packets.
   records:
@@ -1270,6 +1495,9 @@ mixed_exercises:
         - not match
         - doesn't match
         - address
+      model: |-
+        It adds urgency by threatening to close the account within 24 hours.
+        The sender is a foreign domain and everything goes through a link.
     teach: |
       You looked at three things: the sender is not our domain, the deadline is artificial ("24 hours" or "permanent suspension") and everything is resolved through a link. The urgency exists so you don't think: the attacker competes with your time, not your judgment. Verification is never done by clicking the link they sent you — it's done through the channel you already know.
   - id: mx-p2
@@ -1350,6 +1578,18 @@ mixed_exercises:
         - secre
         - confidential
         - no committee
+      confusions:
+      - when:
+        - - remitente es externo
+          - dominio del remitente es externo
+          - dominio del remitente es falso
+          - sender is external
+          - sender domain is external
+          - sender domain is fake
+        says: 'The sender shows the company domain: that is not the clue.'
+      model: |-
+        It uses authority: a boss orders a payment and bypasses the normal process.
+        The giveaway is asking for secrecy and to skip verification.
     teach: |
       The email appeals to rank: "I approved this" and "don't consult anyone." That's not management, it's the authority technique trying to make you bypass controls. No real payment request relies on secrecy — payments are validated through the proper channel, with dual confirmation, regardless of who signs off. The detail that gives it away is precisely the one asking to bypass the process.
   - id: mx-p3
@@ -1413,6 +1653,22 @@ mixed_exercises:
         - suspicious
         - third-party
         - spoof
+      confusions:
+      - when:
+        - - tecnica es escasez
+          - tecnica es la escasez
+          - tecnica de escasez
+          - tecnica es autoridad
+          - tecnica es la autoridad
+          - tecnica de autoridad
+          - technique is scarcity
+          - scarcity technique
+          - technique is authority
+          - authority technique
+        says: 'The main lever is social proof: it leans on what ''everyone else does''.'
+      model: |-
+        It is social proof: it pushes you to do what most people supposedly do.
+        The sender is a third party domain, not the internal channel.
     teach: |
       The phrase "10 out of 100" is the social proof technique: the decision relies on what supposedly everyone else is doing, and it also places you in the losing group ("one of the few who didn't change it"). No security team measures your password with percentages like that or writes to rush you — and if they did, the campaign would go through the internal channel, not from a third-party domain.
   - id: mx-p4
@@ -1481,6 +1737,9 @@ mixed_exercises:
         - participat
         - signed up
         - collect
+      model: |-
+        A reward lure with scarcity: a prize you never asked for and few are left.
+        You never entered any draw and the link collects your data.
     teach: |
       Two levers on the same body: the unearned prize (no one asked you to participate) and manufactured scarcity ("only 3 left"). The final request — entering details in a link — is the tip of the spear: the prize is the bait, your data is the objective. No real sweepstakes asks you to identify yourself in a link sent by email without prior registration.
   - id: mx-p5
@@ -1540,6 +1799,19 @@ mixed_exercises:
         - install
         - exe
         - download
+      confusions:
+      - when:
+        - - hay que descargar la herramienta
+          - conviene descargar la herramienta
+          - hay que descargar el parche
+          - you should download the tool
+          - i should download the tool
+          - you should download the patch
+        says: 'Downloading what the email offers is exactly what the attacker wants: report it to support
+          through their channel.'
+      model: |-
+        It plays on fear: ransomware and a one hour deadline.
+        It asks you to install an executable from a foreign domain, outside the support channel.
     teach: |
       The email doesn't ask for interest, it asks for panic: ransomware on your machine and a one-hour window to "avoid irreversible encryption." Fear turns off checking — and the request is exactly what someone who wants an executable from you would do: download and run. The detail that gives it away is the logistics: IT never sends remediation tools by email to end users with threats and deadlines, intervention happens through the support channel.
   - id: mx-p6
@@ -1610,6 +1882,23 @@ mixed_exercises:
         - verify
         - spoof
         - verif
+      confusions:
+      - when:
+        - - por eso es legitimo
+          - entonces es legitimo
+          - asi que es legitimo
+          - por lo tanto es legitimo
+          - entonces es confiable
+          - asi que es confiable
+          - so it is legitimate
+          - so it is legit
+          - therefore it is legitimate
+          - therefore it is legit
+          - so it is trustworthy
+        says: 'Having your data does not make it legitimate: data gets leaked and bought.'
+      model: |-
+        It is spear phishing: it uses real, personalised data so you trust it.
+        I verify the sender domain and the link before touching anything.
     teach: |
       The email contains your data: full name, invoice, warehouse address — it seems impossible to invent, and that's precisely why it works. That data comes from leaks or purchased databases; personalization only exists to lower your defenses before the final request, which is logging into a "portal." Notice the order: first they convince you with your own stuff, then they pass you the link. What you always verify is the link's domain, not the truthfulness of your own data.
   - id: mx-p7
@@ -1683,6 +1972,9 @@ mixed_exercises:
         - penalt
         - surcharge
         - verif
+      model: |-
+        Urgency: due today, threatening a surcharge and suspension.
+        That deadline and the suspicious sender domain aim to make you pay without verifying.
     teach: |
       You looked at the clock and the attached threat: a date closing today and an automatic penalty if you don't pay now. The material told you that urgency works because it takes away your time to verify — no one calls the supposed collector with the deadline breathing down their neck. The clue isn't the amount (it could be real) but the deadline designed so you won't check.
   - id: mx-p8
@@ -1751,6 +2043,9 @@ mixed_exercises:
         - suspicious
         - verify
         - fake
+      model: |-
+        It uses fear: the parcel is destroyed unless you pay within 24 hours.
+        Customs does not charge through an email link; the domain is not official.
     teach: |
       You looked at the promised punishment: destruction in 24 hours with no possibility of appeal. The material told you that fear rushes the decision, but here the hard clue is different: customs never charges via an email link — tax payment is done through the official channel. The threat only serves to make you skip verifying the domain.
   - id: mx-p9
@@ -1822,6 +2117,30 @@ mixed_exercises:
         - not belong
         - doesn't belong
         - another domain
+      confusions:
+      - when:
+        - - remitente es externo
+          - dominio del remitente es externo
+          - dominio del remitente es falso
+          - sender is external
+          - sender domain is external
+          - sender domain is fake
+        says: 'The sender shows the company domain: that is not the clue.'
+      - when:
+        - - tecnica es escasez
+          - tecnica es la escasez
+          - tecnica de escasez
+          - tecnica es autoridad
+          - tecnica es la autoridad
+          - tecnica de autoridad
+          - technique is scarcity
+          - scarcity technique
+          - technique is authority
+          - authority technique
+        says: 'The main lever is social proof: it leans on what ''everyone else does''.'
+      model: |-
+        It is social proof: 300 already answered and only you are missing.
+        The email looks internal but the link goes to another domain.
     teach: |
       You looked at the herd pressure: 300 responses and 87% who have already made up your mind for you. The material told you that social proof lowers your guard with the approval of others, and it works better the more rushed the deadline makes you feel. The contradiction lies in the origin: an "internal" email that points to a domain that doesn't belong to the company.
   - id: mx-p10
@@ -1888,6 +2207,18 @@ mixed_exercises:
         - executable
         - management tool
         - deployment
+      confusions:
+      - when:
+        - - hay que instalar la actualizacion
+          - conviene instalar la actualizacion
+          - hay que descargar el parche
+          - you should install the update
+          - i should install the update
+          - you should download the patch
+        says: 'Nothing is installed from the email: IT distributes patches through its own tool.'
+      model: |-
+        Urgency with a threat of being locked out in 2 hours.
+        Patches arrive through the company's management tool, not a link from a foreign domain.
     teach: |
       You looked at the impossible deadline: two hours to install something no one warned you existed. The material told you that real patches arrive through the company's deployment manager, with a maintenance window, not through an email threatening to lock you out. The rush is the mechanism: it leaves you with no time to ask if the update actually exists.
   - id: mx-p11
@@ -1957,6 +2288,9 @@ mixed_exercises:
         - spoof
         - steal
         - identity
+      model: |-
+        Fear of losing your money unless you act today.
+        A bank does not ask you to verify identity through a link and the sender domain is not theirs.
     teach: |
       You looked at the threat to your money: you lose your account and your funds are withheld if you don't act today. The material told you that financial fear is the most efficient because no one lets a threat to their money slide. The verification clue is not the tone: no bank asks to "verify identity" through an email link — it is always their own website that asks for it.
   - id: mx-p12
@@ -2033,6 +2367,9 @@ mixed_exercises:
         - scam
         - bank detail
         - bank data
+      model: |-
+        The prize is the lure and the deadline rushes you.
+        You never signed up and they ask for bank details to pay out: it is a scam.
     teach: |
       You looked at the gain and the price: a huge prize, but you have to "confirm" your bank details to collect it. The material told you that the prize is the classic hook — no one wins something they didn't sign up for — but the hard giveaway is the request: a legitimate sweepstakes never needs your password or data by email.
   - id: mx-p13
@@ -2106,6 +2443,9 @@ mixed_exercises:
         - fee
         - fraud
         - scam
+      model: |-
+        A prize lure with scarcity and a deadline.
+        It asks for an advance payment to claim the scholarship: fraud.
     teach: |
       You looked at the prize wrapped in paperwork: a valuable grant that you only get if you pay "the registration fee" right now. The material told you that the lure combines gain and urgency — here the two techniques reinforce each other, but the dominant one is the promise of something free that demands upfront payment. That is the rule: no prize ever asks you for money to collect it.
   - id: mx-p14
@@ -2170,6 +2510,9 @@ mixed_exercises:
         - official channel
         - username
         - login
+      model: |-
+        An authority pretext: it poses as support.
+        The giveaway is asking for your credentials by email; support never does that.
     teach: |
       You looked at the role disguise: a "support" agent writing to ask for your username and temporary password. The material told you that authority works because questioning the person claiming to fix your equipment feels like bad faith. But no real support team — internal or external — accepts credentials by email: that request is the entire technique, stripped down.
   - id: mx-p15
@@ -2243,6 +2586,23 @@ mixed_exercises:
         - verify
         - spoof
         - verif
+      confusions:
+      - when:
+        - - por eso es legitimo
+          - entonces es legitimo
+          - asi que es legitimo
+          - por lo tanto es legitimo
+          - entonces es confiable
+          - asi que es confiable
+          - so it is legitimate
+          - so it is legit
+          - therefore it is legitimate
+          - therefore it is legit
+          - so it is trustworthy
+        says: 'Having your data does not make it legitimate: data gets leaked and bought.'
+      model: |-
+        Personalisation with real data, probably leaked, to lower your guard.
+        What you need to check is the link domain.
     teach: |
       You looked at your data in the body: name, order number, date, and address. The material told you that such accuracy doesn't prove authenticity — your data circulates in leaks and purchased databases, and the personalization exists precisely to lower your guard before the link. What you always verify is the link's domain, not how well they seem to know you.
   terminal:
@@ -3582,6 +3942,28 @@ mixed_exercises:
         - network drive
         - other hosts
         - other workstations
+      confusions:
+      - when:
+        - - hay que pagar
+          - conviene pagar
+          - pagamos el rescate
+          - pago el rescate
+          - we should pay
+          - pay the ransom first
+          - we pay the ransom
+          - i pay the ransom
+        says: 'Paying is not the control: it does not stop the encryption or guarantee recovery.'
+      - when:
+        - - primero escribo una regla
+          - primero armo una regla
+          - primero la regla
+          - first i write a rule
+          - first write a rule
+          - the rule comes first
+        says: With encryption under way you contain first; the rule comes later.
+      model: |-
+        Contain now: isolate the host and unmount the shared drive.
+        Every minute the encryption spreads to more files; the rule and the investigation come later.
     scaffold:
       S1: |
         Think about the order: while the encryption continues,
@@ -3663,6 +4045,19 @@ mixed_exercises:
         - historic
         - log
         - records
+      confusions:
+      - when:
+        - - regla detecta lo que ya paso
+          - regla para detectar lo que ya paso
+          - monitorear para saber si ya
+          - vigilar para saber si ya
+          - rule detects what already happened
+          - monitor to know if it already
+          - watch to know if it already
+        says: 'A rule or monitoring looks forward: what already happened is searched in the history.'
+      model: |-
+        I hunt backwards: I search for those IOCs in the DNS, proxy and log history.
+        With no alerts of our own, it is how to know whether it already got here.
     scaffold:
       S1: |
         There is no alert to chase, but there is a list of things
@@ -3748,6 +4143,19 @@ mixed_exercises:
         - no one monitors
         - visibility
         - uncovered
+      confusions:
+      - when:
+        - - hay que bloquear la creacion
+          - conviene bloquear la creacion
+          - lo mejor es bloquear la creacion
+          - bloqueo la creacion
+          - we should block user creation
+          - block all user creation
+          - i block the creation
+        says: Blocking all user creation breaks administration; what is missing is seeing it.
+      model: |-
+        It is a blind spot: I build a detection rule for the creation of privileged local users.
+        That way the next one is seen from day one.
     scaffold:
       S1: |
         Nothing has happened yet: there is no incident to hunt nor

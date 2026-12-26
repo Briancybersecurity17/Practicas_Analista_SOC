@@ -1,4 +1,4 @@
-# source-sha256: 0b25c9e46a0e6602d5e968d48677ae4ee2c9bde271fb7873cc061e3886911db5
+# source-sha256: 9d62c2d8d439d5bc4a18a7debca6d209185f07eac849cbe60556417be3204185
 # Ejercicios de la pista Sigma del bloque B6 (spec B6 §4)
 #
 # 🔒 Contiene las claves (key), los scaffold y las reglas de
@@ -1063,6 +1063,19 @@ exercises:
       - no rule
       - patch instead
       - rule won't help
+    confusions:
+    - when:
+      - - la solucion es una regla
+        - el control es una regla
+        - alcanza con una regla
+        - una regla alcanza
+        - the solution is a rule
+        - the control is a rule
+        - a rule is enough
+      says: 'With no agent there is no telemetry: no rule would see anything on those servers.'
+    model: |-
+      A rule is useless with no sensor: update the servers and add telemetry to them.
+      Meanwhile I inventory and monitor them to learn whether they were already exploited.
   teach: |
     There is no rule to write here. The CVE has had a patch since 2017:
     it needs to be patched (vulnerability management, not detection).
@@ -1136,6 +1149,17 @@ exercises:
       - low-cost
       - cheapest
       - least effort
+    confusions:
+    - when:
+      - - mejor detectar que bloquear
+        - conviene detectar en vez de bloquear
+        - better to detect than block
+        - better to detect than to block
+      says: If nobody uses that attachment, blocking it is cheaper and safer than detecting every later
+        step.
+    model: |-
+      I block .iso files at the mail gateway: it cuts initial access before the chain starts.
+      It is cheap because nobody in the business uses them.
   teach: |
     Blocking wins because it's the entry point of the intrusion: if the attachment doesn't
     arrive, there is nothing afterwards to detect. A policy on the email
@@ -1214,6 +1238,27 @@ exercises:
       - clear text
       - hard-coded
       - creds
+    confusions:
+    - when:
+      - - alcanza con bloquear
+        - con bloquear el share alcanza
+        - bloquear el share soluciona
+        - blocking is enough
+        - blocking the share is enough
+        - blocking the share fixes
+      says: 'Blocking does not fix a password already written down: find it and rotate it.'
+    - when:
+      - - regla lo encuentra
+        - regla la encuentra
+        - regla detecta la contrasena
+        - regla detecta la clave
+        - a rule will find it
+        - a rule finds it
+        - a rule detects the password
+      says: A rule watches events; it does not find something already stored in a file.
+    model: |-
+      I hunt in our own environment: I search shares and scripts for plain text passwords.
+      Whatever shows up gets rotated and fixed.
   teach: |
     There is no alert or indicator of an attack: it is a bad practice that could
     have been left in any past installation. A rule cannot see something that is already
@@ -1281,6 +1326,22 @@ exercises:
       - other hosts
       - other endpoints
       - dig
+    confusions:
+    - when:
+      - - hay que bloquear powershell
+        - conviene bloquear powershell
+        - lo mejor es bloquear powershell
+        - bloqueamos powershell
+        - hay que deshabilitar powershell
+        - conviene deshabilitar powershell
+        - we should block powershell
+        - block powershell entirely
+        - we should disable powershell
+        - disable powershell entirely
+      says: 'Blocking PowerShell altogether breaks IT''s daily work: detect the specific pattern.'
+    model: |-
+      I leave a detection rule: Word launching powershell -enc.
+      Blocking PowerShell would break production; I also hunt for scope on other hosts.
   teach: |
     It is a raw alert in an environment where IT uses PowerShell every
     day: blocking PowerShell would break production, and that's why it is not the
@@ -1350,6 +1411,21 @@ exercises:
       - too soon
       - no proof
       - not enough evidence
+    confusions:
+    - when:
+      - - confirma que es c2
+        - es un c2 confirmado
+        - esta confirmado que es c2
+        - es claramente c2
+        - esto es beaconing
+        - confirms it is c2
+        - it is confirmed c2
+        - it is clearly c2
+        - this is beaconing
+      says: 'Three connections to a new domain do not confirm C2: it is a weak signal to enrich.'
+    model: |-
+      I monitor and enrich: who registered the domain and which process connected.
+      With so little information it is not enough to block or escalate yet.
   teach: |
     Three connections to a new domain, without payload, without associated process
     and without anything in intelligence: confidence and precision are low.
@@ -1409,5 +1485,19 @@ exercises:
       - command-and-control
       - cadence
       - beacon
+    confusions:
+    - when:
+      - - alcanza con bloquear la ip
+        - bloquear la ip alcanza
+        - bloquear la ip es suficiente
+        - con bloquear la ip es suficiente
+        - bloquear la ip soluciona
+        - blocking the ip is enough
+        - blocking the ip solves
+        - blocking the ip fixes
+      says: 'Blocking the IP covers only that IP: the attacker changes it and the behaviour remains.'
+    model: |-
+      I build a detection rule on periodicity and the renamed service: with this precision there are few false positives.
+      It keeps working even if the C2 changes IP.
   teach: |
     High confidence and high precision: that host never communicated with that IP, and exact regularity is the fingerprint of beaconing. With such precision, a rule generates almost no false positives, and sets up the control so the next host with the same pattern triggers an alert. Blocking just the IP also works, but it only covers that IP: a behavioral rule (periodicity, service under a different name) survives infrastructure changes. The host is contained and escalated separately: that is triage.

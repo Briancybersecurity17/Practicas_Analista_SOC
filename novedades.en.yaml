@@ -1,4 +1,4 @@
-# source-sha256: c0b9a927648d13ff0a88c63da2eb9312579a478dea981a0242ac60e3531a959a
+# source-sha256: 8cea77c149b1473bdd4fafcf347530b222386a439d7fbb39c63e814da17aa2b8
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -342,3 +342,7 @@ entradas:
   fecha: '2026-12-26'
   notas:
   - 'Academy: in Advanced any line of the attack counts, the new concept is folded away and technical errors in several cards are fixed.'
+- version: 49
+  fecha: '2026-12-26'
+  notas:
+  - 'Written answers: using the right words with the concept backwards no longer passes, and after grading you see how an L2 would put it.'

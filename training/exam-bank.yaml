@@ -238,6 +238,16 @@ exams:
         - "¿En qué tabla se guardan las conexiones de red?"
         - "¿Qué prueba, en concreto, un resultado vacío?"
       min_hits: 2
+      confusions:
+        - when:
+            - ["entonces esta limpio", "entonces el equipo esta limpio", "por lo tanto esta limpio", "por lo tanto el equipo esta limpio", "asi que esta limpio", "asi que el equipo esta limpio", "confirma que esta limpio", "confirma que el equipo esta limpio"]
+          says: "Un resultado vacío en la tabla equivocada no prueba que el equipo esté limpio."
+        - when:
+            - ["conexiones se registran en la tabla de procesos", "conexiones estan en la tabla de procesos", "conexiones se guardan en la tabla de procesos"]
+          says: "Las conexiones no van en la tabla de procesos: se buscan en los eventos de red (DeviceNetworkEvents)."
+      model: |-
+        Busqué en la tabla equivocada: las conexiones viven en DeviceNetworkEvents, no en la de procesos.
+        Ese vacío no prueba nada; repito la búsqueda en los eventos de red antes de opinar.
       ficha: [C-siem, C-tablas]
       why: >-
         Si buscás una conexión de red en la tabla de procesos, no es que no
@@ -246,6 +256,9 @@ exams:
         ese dato existiría.
       variant:
         task: "Un compañero dice: busqué y no había nada, así que el equipo está limpio. ¿Qué le respondés?"
+        model: |-
+          Que el vacío todavía no prueba que esté limpio: puede haber buscado en la tabla equivocada.
+          Le pido la query y la repito donde el dato existiría, por ejemplo en DeviceNetworkEvents.
 
     - id: E0-10
       type: text
@@ -263,6 +276,13 @@ exams:
         - "Falta la que cambia según el tipo de evento: el proceso, la IP o el archivo concretos."
         - "Falta el campo extra de los eventos de proceso: ¿qué dato dice cómo empezó ese proceso?"
       min_hits: 4
+      confusions:
+        - when:
+            - ["initiatingprocessfilename es el proceso hijo", "initiatingprocess es el hijo", "parentimage es el proceso hijo", "parentimage es el hijo", "el padre es el proceso lanzado", "el padre es el que fue lanzado"]
+          says: "El padre es el que lanza, no el lanzado: InitiatingProcessFileName / ParentImage nombran a quien ejecutó al proceso."
+      model: |-
+        Cuándo (hora), dónde (equipo), quién (usuario) y qué pasó (proceso, IP o archivo).
+        En los de proceso se suma el padre: quién lo lanzó (InitiatingProcessFileName / ParentImage).
       ficha: [C-evento]
       why: >-
         Cuándo (Timestamp en KQL, _time en SPL), dónde (DeviceName / host),
@@ -428,6 +448,16 @@ exams:
         - "Si el primer paso descarta algo que el segundo necesita, ¿qué pasa?"
         - "¿Qué orden evita el problema?"
       min_hits: 3
+      confusions:
+        - when:
+            - ["where filtra columna", "where filtra una columna", "where filtra las columnas", "where elige columna", "where elige una columna", "where elige las columnas", "where selecciona columna", "where selecciona una columna", "where selecciona las columnas", "where sirve para filtrar columnas", "where sirve para elegir columna", "where sirve para elegir las columnas", "where quita columnas", "where recorta columnas"]
+          says: "Está al revés: where filtra filas según una condición; las columnas las elige project."
+        - when:
+            - ["project filtra filas", "project filtra las filas", "project elige filas", "project elige las filas", "project selecciona filas", "project selecciona las filas", "project quita filas", "project descarta filas", "project elimina filas", "project filtra segun la condicion", "project filtra con una condicion"]
+          says: "project no toca las filas: elige qué columnas quedan. Las filas las filtra where."
+      model: |-
+        where filtra filas por una condición; project elige qué columnas quedan.
+        Si proyecto primero puedo descartar el campo que iba a filtrar y la query falla: filtro primero.
       ficha: [C-where, C-project]
       why: >-
         where filtra FILAS, project elige COLUMNAS. Si proyectás antes de
@@ -435,6 +465,9 @@ exams:
         filtro falla: por eso se filtra primero.
       variant:
         task: "Un compañero escribe `project` antes que `where` y después el filtro le falla. ¿Qué le explicás?"
+        model: |-
+          Que project dejó solo las columnas que eligió, y la que usa el where ya no existe.
+          where filtra filas y va primero; recién después project recorta columnas.
 
     - id: E1-10
       type: text
@@ -450,6 +483,16 @@ exams:
         - "¿Qué se pierde en ese ejemplo?"
         - "¿Cómo se evita?"
       min_hits: 3
+      confusions:
+        - when:
+            - ["de abajo hacia arriba", "de abajo para arriba"]
+          says: "El pipeline corre de arriba hacia abajo: cada paso recibe lo que dejó el anterior."
+        - when:
+            - ["el orden da igual", "da igual el orden", "da lo mismo el orden", "el orden es indistinto"]
+          says: "El orden sí importa: un paso solo puede usar lo que el anterior dejó pasar."
+      model: |-
+        Cada paso recibe el resultado del anterior, de arriba hacia abajo.
+        Si hago project antes y saco CommandLine, el where siguiente falla porque ya no existe: primero filtro.
       ficha: [C-query]
       why: >-
         La fila entra por arriba, el paso la transforma y la deja pasar
@@ -622,6 +665,13 @@ exams:
         - "Antes cada fila era un evento. ¿Qué es ahora?"
         - "¿Qué te deja ver un conteo por grupo que no veías leyendo eventos uno por uno?"
       min_hits: 3
+      confusions:
+        - when:
+            - ["cada fila del resultado es un evento", "cada fila del resultado representa un evento", "cada fila sigue siendo un evento", "siguen siendo eventos sueltos"]
+          says: "Después de agregar, una fila ya no es un evento: es un grupo con su conteo."
+      model: |-
+        Cada fila es un grupo (un host, un usuario) con su conteo, ya no un evento suelto.
+        Leo dónde hay más o menos que el resto y abro primero eso.
       ficha: [C-agregar]
       why: >-
         Cada fila ya no es un evento: es un grupo con su conteo. Un host con
@@ -629,6 +679,9 @@ exams:
         dejás de mirar eventos sueltos y empezás a mirar formas.
       variant:
         task: "Después de un summarize, ¿qué es cada fila del resultado?"
+        model: |-
+          Cada fila es un grupo con su conteo, no un evento: muestra cuántos hay por cada valor.
+          Sirve para ver el patrón y decidir qué abrir primero.
 
     - id: E2-10
       type: text
@@ -642,6 +695,16 @@ exams:
         - "La otra sirve para contar cómo se desarrolló algo, paso a paso."
         - "Pensá qué recibe el paso de ordenar: ¿todo lo que había, o lo que dejó pasar el filtro?"
       min_hits: 3
+      confusions:
+        - when:
+            - ["desc pone lo mas viejo", "desc muestra lo mas viejo", "desc pone lo mas antiguo", "desc muestra lo mas antiguo", "desc para lo mas viejo", "desc lo mas viejo", "desc ordena de menor a mayor", "desc de menor a mayor"]
+          says: "desc es de mayor a menor: con fechas, lo más nuevo queda arriba."
+        - when:
+            - ["asc pone lo mas nuevo", "asc pone lo mas reciente", "asc muestra lo mas nuevo", "asc muestra lo mas reciente", "asc para lo mas nuevo", "asc para lo mas reciente", "asc lo mas reciente", "asc lo mas nuevo", "asc ordena de mayor a menor", "asc de mayor a menor"]
+          says: "asc es de menor a mayor: con fechas, lo más viejo queda arriba."
+      model: |-
+        desc cuando quiero lo más reciente arriba; asc para reconstruir la cronología de un ataque.
+        Ordeno al final porque el pipeline ordena lo que llega: menos filas y ya filtradas.
       ficha: [C-orden]
       why: >-
         desc pone lo más nuevo primero ("¿qué pasó recién?"), asc pone lo
@@ -809,6 +872,13 @@ exams:
         - "Pensá en la pregunta que se hace un L2 al terminar de leer la alerta que le llegó."
         - "Otra forma de pivotar es mirar el tiempo en tramos: ¿qué ves así?"
         - "Y otra, contar sin inflar: ¿qué cuenta bien lo que se repite?"
+      confusions:
+        - when:
+            - ["join apila", "join pone una tabla debajo de la otra", "join suma las filas"]
+          says: "join no apila tablas (eso es union): empareja filas de dos fuentes por una clave común."
+      model: |-
+        Cruzar dos fuentes con join, ver el ritmo en ventanas de tiempo o contar valores distintos.
+        Responde qué más pasó alrededor de la alerta, algo que un filtro sobre una tabla no muestra.
       ficha: [C-join, C-bin, C-distintos]
       why: >-
         Un L1 responde la alerta que le llegó; un L2 pregunta "¿qué más
@@ -817,6 +887,9 @@ exams:
         sólo te acota dentro de una tabla.
       variant:
         task: "Un L2 pregunta «¿qué más pasó alrededor?». ¿Con qué tipo de operación se responde esa pregunta?"
+        model: |-
+          Con un pivote: join para cruzar otra tabla por host o usuario y mirar antes y después.
+          Si la duda es de ritmo, agrupo por ventana de tiempo.
 
     - id: E3-10
       type: text
@@ -832,6 +905,13 @@ exams:
         - "¿Qué ves con tramos cortos?"
         - "¿Y qué pasa cuando el tramo es muy largo?"
       min_hits: 3
+      confusions:
+        - when:
+            - ["span grande ve la rafaga", "span grande muestra la rafaga", "span grande muestra mas detalle", "span grande da mas detalle", "span mas grande muestra mas detalle", "span mas grande da mas detalle", "span chico aplana", "span chico pierde detalle", "span chico muestra la tendencia"]
+          says: "Está al revés: el span chico muestra la ráfaga y el detalle; el grande aplana y muestra la tendencia."
+      model: |-
+        Cada fila es una ventana de tiempo con su conteo, ya no un evento.
+        Un span chico muestra la ráfaga; uno grande la aplana y deja ver la tendencia.
       ficha: [C-bin]
       why: >-
         Cada fila es una ventana con su conteo, una barra. Un span chico ve
@@ -999,6 +1079,16 @@ exams:
         - "¿Cómo la encuentra otra persona? ¿Qué le tendrías que dar?"
         - "Lo que no tiene eso tiene otro nombre: ¿cuáles son?"
         - "Si igual querés escribirlo, ¿cómo lo presentás?"
+      confusions:
+        - when:
+            - ["la inferencia es evidencia", "una inferencia es evidencia", "evidencia es lo que deduzco", "evidencia es mi conclusion", "evidencia es lo que interpreto"]
+          says: "Lo que deducís no es evidencia: evidencia es lo que podés señalar en una fila."
+        - when:
+            - ["lo inferido se omite", "lo inferido lo omito", "la inferencia se omite", "lo inferido se descarta", "lo inferido lo descarto"]
+          says: "Lo inferido no se borra: se escribe, pero rotulado como hipótesis."
+      model: |-
+        Evidencia es lo que puedo señalar en una fila, con la query que la reproduce.
+        Lo que deduzco lo escribo aparte y lo marco como hipótesis, diciendo qué faltaría para confirmarlo.
       ficha: [C-evidencia]
       why: >-
         La regla práctica al escribir: si no podés señalar la fila, no es
@@ -1007,6 +1097,9 @@ exams:
         distinto.
       variant:
         task: "Contá cómo separarías evidencia de inferencia cuando escribís un informe."
+        model: |-
+          Con cada afirmación señalo la fila y la query; eso es evidencia.
+          Lo demás va etiquetado como hipótesis, separado de los hechos.
 
     - id: E4-10
       type: text
@@ -1022,6 +1115,13 @@ exams:
         - "Distinguí lo que comprobaste de lo que todavía no."
         - "El cuarto punto es el que convierte un caso difícil en un escalado: ¿qué esperás de IR?"
       min_hits: 3
+      confusions:
+        - when:
+            - ["solo llevo la alerta", "llevo solo la alerta", "paso solo la alerta", "solo paso la alerta"]
+          says: "La alerta sola no es un escalado: IR necesita el hallazgo, lo contenido, lo verificado y el pedido."
+      model: |-
+        Llevo qué pasó con su evidencia y timeline, y qué contuve.
+        Antes verifico los datos, aclaro lo que falta confirmar y digo qué le pido a IR.
       ficha: [C-escalar]
       why: >-
         Si escalás, llevá cuatro cosas: qué pasó (evidencia), qué contuviste
@@ -1187,6 +1287,13 @@ exams:
         - "Pensá en la magnitud: ¿cuántas cosas están pasando y dónde?"
         - "¿Qué te importa saber sobre lo que ya se rompió o se está rompiendo?"
         - "Con eso, ¿qué decidís después?"
+      confusions:
+        - when:
+            - ["agarro la primera", "atiendo la primera que llego", "empiezo por la primera que llego", "atiendo por orden de llegada", "priorizo por orden de llegada", "las atiendo en orden de llegada"]
+          says: "El orden de llegada no es prioridad: se prioriza por impacto, alcance y si el daño está en curso."
+      model: |-
+        Leo la situación entera: cuántas alertas hay, qué equipos toca y el impacto en curso.
+        De ahí sale qué va primero.
       ficha: [C-sim]
       why: >-
         Leé la situación entera antes de agarrar un chip: cuántas alertas,
@@ -1194,6 +1301,9 @@ exams:
         chip que ves.
       variant:
         task: "Te llegan tres alertas al mismo tiempo. ¿Qué hacés antes de elegir los cuatro pasos?"
+        model: |-
+          Leo las tres completas y comparo alcance e impacto: cuál está haciendo daño ahora.
+          Priorizo eso y recién ahí elijo los pasos.
 
     - id: E5-10
       type: text
@@ -1209,6 +1319,13 @@ exams:
         - "La parte que más pesa: el motivo de cada decisión."
         - "Falta decir en qué secuencia y bajo qué relaciones los ordenaste."
       min_hits: 3
+      confusions:
+        - when:
+            - ["solo anoto lo que elegi", "solo pongo lo que elegi", "solo documento lo que elegi", "solo registro los pasos elegidos", "solo documento los pasos elegidos"]
+          says: "Documentar solo lo elegido pierde el criterio: también va lo descartado y por qué."
+      model: |-
+        Anoto los pasos que tomé y los que descarté (tardíos o irrelevantes), con el motivo de cada uno.
+        Después el orden: qué va antes que qué y por qué.
       ficha: [C-sim, C-prioridad]
       why: >-
         Elegir 4 de 8 es parte del criterio, así que el registro tiene que
@@ -1432,6 +1549,13 @@ exams:
         - "Con el tiempo, ¿qué hace una persona con una alerta que casi siempre es falsa?"
         - "¿Y qué pasa el día que llega el ataque de verdad?"
       min_hits: 3
+      confusions:
+        - when:
+            - ["genera muchos falsos negativos", "genera falsos negativos", "llena la cola de falsos negativos", "muchas alertas de falsos negativos"]
+          says: "Alertar de más son falsos positivos; un falso negativo es el ataque que la regla no marca."
+      model: |-
+        Llena la cola de falsos positivos: el analista se satura y termina silenciando la regla.
+        Cuando llega el ataque real, se le pasa entre el ruido.
       ficha: [C-sigma-ciclo, C-sigma-fp]
       why: >-
         Una regla con FP alto no la mira nadie: el analista la silencia al
@@ -1453,6 +1577,13 @@ exams:
         - "Y contra el corpus benigno, ¿qué te dice que el número haya subido?"
         - "Recién al final: ¿qué cosa externa a la regla pudo haber cambiado?"
       min_hits: 3
+      confusions:
+        - when:
+            - ["primero reescribo", "primero la reescribo", "lo primero es reescribir", "primero subo el umbral", "primero la desactivo", "primero desactivo la regla"]
+          says: "Antes de tocar la regla se vuelve a medir: sin TP y FP no sabés qué se rompió."
+      model: |-
+        Primero vuelvo a medir: si cayó el TP perdí cobertura, si subió el FP hay ruido nuevo.
+        Después miro qué cambió en el entorno: versión, proceso o hábito.
       ficha: [C-sigma-ciclo]
       why: >-
         Primero se vuelve a MEDIR contra los datasets: TP caído es cobertura

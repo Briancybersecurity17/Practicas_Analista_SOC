@@ -183,6 +183,8 @@ def validate(doc=None):
                     if not isinstance(g, list) or not g:
                         errs.append(f"{iid}: grupo de keywords vacío.")
                         break
+            errs += text_match.problemas_confusiones(
+                iid, key.get("confusions"), key.get("model"))
         else:
             for k in ("min_tp", "max_fp"):
                 if not isinstance(key.get(k), int):
@@ -218,12 +220,24 @@ def grade_rule(item, rule_text, stack):
     }
 
 
+def decision_feedback(item, justification, otro=None):
+    """`{"confusion": [...], "model": "..."}` de una decisión ya corregida."""
+    key = item.get("key") or {}
+    return {"confusion": text_match.confusiones(
+                justification, key.get("confusions"),
+                ((otro or {}).get("key") or {}).get("confusions")),
+            "model": str(key.get("model") or "").strip()}
+
+
 def grade_decision(item, action, justification, otro=None):
     """
     ¿Regla o no? Puntaje fijo sobre 100: la acción correcta vale 60 y
     la justificación que alcanza al menos ceil(grupos/2) grupos de
     sinónimos vale 40. Devuelve (score, notes) con notes =
     [(area, verdict, text), ...] en el orden accion, justificacion.
+
+    Una confusión de concepto afirmada en la justificación no aprueba:
+    la justificación no suma y el total queda debajo de 60.
 
     ValueError si la justificación tiene menos de 20 caracteres (el
     endpoint la traduce en 400, igual que error_cost en los drills):
@@ -261,7 +275,11 @@ def grade_decision(item, action, justification, otro=None):
         otros=(otro.get("key") or {}).get("keywords"),
         otro_visible=f"{otro.get('title') or ''}\n{otro.get('brief') or ''}")
     need = ceil(len(keywords) / 2) or 1
-    if hits >= need:
+    if decision_feedback(item, text, otro)["confusion"]:
+        score = min(score, 50)
+        notes.append(("justificacion", "mal",
+                      i18n_msg.tr("srv.sigma.steps.why.confused")))
+    elif hits >= need:
         score += 40
         notes.append(("justificacion", "ok",
                       i18n_msg.tr("srv.sigma.steps.why.ok", hits=hits,

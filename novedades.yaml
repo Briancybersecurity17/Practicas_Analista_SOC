@@ -237,3 +237,7 @@ entradas:
     fecha: "2026-12-26"
     notas:
       - "Academia: en Avanzado vale cualquier línea del ataque, «Concepto nuevo» va plegado y se corrigieron errores técnicos en varias fichas."
+  - version: 49
+    fecha: "2026-12-26"
+    notas:
+      - "Respuestas escritas: tener las palabras correctas con el concepto al revés ya no aprueba, y al corregir ves cómo lo diría un L2."

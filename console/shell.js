@@ -2245,6 +2245,7 @@ function examResultado(st) {
           fila.append(node("p", "exam-item-prob", `· ${m}`));
         }
       }
+      fila.append(...referenceNodes(q.confusion, q.model));
     }
     if (q.why) fila.append(node("p", "exam-item-why", q.why));
     // A-38: qué fichas repasar, por TÍTULO (el id interno no dice nada).
@@ -3682,6 +3683,22 @@ function decisionKeyBox(key) {
   return box;
 }
 
+/* Después de corregir texto libre: la confusión de concepto (si hubo)
+ * como motivo, y debajo la respuesta de referencia. */
+function referenceNodes(confusion, model) {
+  const out = [];
+  for (const c of confusion || []) {
+    out.push(node("p", "ref-confusion", i18nT("tr.ref.confusion", { v: c })));
+  }
+  if (typeof model === "string" && model) {
+    const box = node("div", "ref-answer");
+    box.append(node("p", "ref-answer-h", i18nT("tr.ref.label")),
+               node("p", "ref-answer-t", model));
+    out.push(box);
+  }
+  return out;
+}
+
 function renderJudgeResult(host, r, keyBox) {
   host.replaceChildren();
   const st = r.state || {};
@@ -3711,6 +3728,7 @@ function renderJudgeResult(host, r, keyBox) {
     host.append(list);
   }
 
+  host.append(...referenceNodes(r.confusion, r.model));
   if (r.key) host.append(keyBox(r.key));
 }
 
@@ -6431,6 +6449,8 @@ function renderMixedExercise(kind, item) {
       : i18nT("ac.judge.close");
     parts.push(`<div class="ac-verdict ${judged.correct ? "ok" : "bad"}">`
       + `${txt}</div>`);
+    parts.push(referenceNodes(judged.confusion, judged.model)
+      .map((n) => n.outerHTML).join(""));
     parts.push(`<div class="ac-teach">${mdBlock(judged.teach)}</div>`);
   } else if (mode === "junior") {
     const junior = item.junior || {};
@@ -6635,6 +6655,7 @@ function mxRuleFeedback(host, item, j) {
       }
       host.append(list);
     }
+    host.append(...referenceNodes(j.confusion, j.model));
   } else {
     host.append(verdict(j.correct, j.correct
       ? i18nT("tr.verdict.ok", { tp: j.tp, fp: j.fp, limit: j.fp_limit })
@@ -6741,6 +6762,7 @@ async function judgeMixed() {
     // queda en el textarea para corregir y volver a medir.
     MIXED.judged = { correct: !!r.correct, teach: r.teach || "",
                      score: r.score, notes: r.notes || [],
+                     confusion: r.confusion, model: r.model,
                      tp: r.tp, fp: r.fp, fp_limit: r.fp_limit,
                      fp_sources: r.fp_sources || [] };
     if (SH.mixed) {
@@ -6751,7 +6773,8 @@ async function judgeMixed() {
     return;
   }
 
-  MIXED.judged = { correct: !!r.correct, teach: r.teach || "" };
+  MIXED.judged = { correct: !!r.correct, teach: r.teach || "",
+                   confusion: r.confusion, model: r.model };
   if (SH.mixed) {
     SH.mixed.progress = r.progress;
     SH.mixed.chain = r.chain;

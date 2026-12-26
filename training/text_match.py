@@ -91,3 +91,72 @@ def grupo_alcanzable(grupo, visible=""):
     """¿Queda al menos una clave del grupo que NO está en el texto visible?"""
     visto = normaliza(visible)
     return any(not contiene(visto, k) for k in grupo)
+
+
+# ── Confusiones ──────────────────────────────────────────────────────
+# Contar grupos premia vocabulario: «where filtra una columna» tiene las
+# palabras y el concepto al revés. Una confusión declarada en el ítem
+# (`confusions: [{when: [grupo, ...], says: "..."}]`) matchea si TODOS sus
+# grupos aparecen en la MISMA oración, y esa oración no está negada. Acá no
+# corre la exclusión por texto visible: se mira qué se afirmó.
+
+# El punto corta sólo si no sigue una letra o un dígito (`.iso`, `cmd.exe`).
+_ORACION = re.compile(r"[;:?!\n]+|\.(?![A-Za-z0-9])")
+_NEGACION = re.compile(
+    r"(?<![a-z0-9])(?:no|nunca|ni|jamas|tampoco|not|never|cannot)(?![a-z0-9])"
+    r"|n['\u2019]t(?![a-z0-9])")
+_ADORNOS = re.compile("[`*\"'«»“”‘’]")
+
+
+def _oraciones_afirmadas(respuesta):
+    for trozo in _ORACION.split("" if respuesta is None else str(respuesta)):
+        frase = normaliza(trozo)
+        if frase and not _NEGACION.search(frase):
+            yield normaliza(_ADORNOS.sub("", frase))
+
+
+def confusiones(respuesta, declaradas, otras=None):
+    """
+    Los `says` de las confusiones declaradas que la respuesta afirma.
+
+    `otras` son las mismas confusiones en el otro idioma, por posición: sus
+    claves se suman a las del grupo (como en `grupos_alcanzados`).
+    """
+    declaradas = declaradas or []
+    if not otras or len(otras) != len(declaradas):
+        otras = [{}] * len(declaradas)
+    frases = list(_oraciones_afirmadas(respuesta))
+    salida = []
+    for conf, otra in zip(declaradas, otras):
+        grupos = [list(g) for g in conf.get("when") or []]
+        extra = (otra or {}).get("when") or []
+        if len(extra) == len(grupos):
+            grupos = [g + list(x) for g, x in zip(grupos, extra)]
+        if grupos and any(all(any(contiene(f, _ADORNOS.sub("", k)) for k in g)
+                              for g in grupos)
+                          for f in frases):
+            salida.append(str(conf.get("says") or "").strip())
+    return salida
+
+
+def problemas_confusiones(iid, declaradas, model=""):
+    """
+    Lo que está mal escrito en las confusiones de un ítem. Si la propia
+    respuesta de referencia cae en una, la confusión castiga lo correcto.
+    """
+    if declaradas is None:
+        return []
+    if not isinstance(declaradas, list):
+        return [f"{iid}: confusions tiene que ser una lista"]
+    for conf in declaradas:
+        grupos = conf.get("when") if isinstance(conf, dict) else None
+        if (not isinstance(grupos, list) or not grupos
+                or not all(isinstance(g, list) and g
+                           and all(isinstance(k, str) and k.strip() for k in g)
+                           for g in grupos)
+                or not str(conf.get("says") or "").strip()):
+            return [f"{iid}: cada confusion necesita when (grupos de claves) "
+                    f"y says"]
+    if confusiones(model, declaradas):
+        return [f"{iid}: el model cae en una confusion declarada"]
+    return []

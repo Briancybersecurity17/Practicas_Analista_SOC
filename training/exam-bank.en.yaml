@@ -1,4 +1,4 @@
-# source-sha256: 45e0da03f2a7dd8849e7abdda2d60079af3850fd324e1d20256b9ebe2df6ea79
+# source-sha256: 000d88b3c61fe71e39677e4867d76565a09e43c6d300f433e86deeb7099b68ae
 # Banco de exámenes de Entrenamiento (spec 2026-12-10 §4 y §10.1)
 #
 # Siete exámenes de cierre (B0..B6) de 10 preguntas cada uno, más el
@@ -195,9 +195,9 @@ exams:
     answer: 3
     ficha:
     - C-eventids
-    why: '1102 is the audit log cleared: whoever covers their tracks usually has something to hide, so it always
-      deserves a question (who and why: an authorized rotation also triggers it). 4672 is noisy (every
-      SYSTEM logon triggers it), 4688 and 4624 are everyday activity.'
+    why: '1102 is the audit log cleared: whoever covers their tracks usually has something to hide, so
+      it always deserves a question (who and why: an authorized rotation also triggers it). 4672 is noisy
+      (every SYSTEM logon triggers it), 4688 and 4624 are everyday activity.'
     variant:
       question: Someone cleared the audit log on a server. Which Event ID records this?
       options:
@@ -278,6 +278,34 @@ exams:
     - Which table stores network connections?
     - What does an empty result actually prove?
     min_hits: 2
+    confusions:
+    - when:
+      - - entonces esta limpio
+        - entonces el equipo esta limpio
+        - por lo tanto esta limpio
+        - por lo tanto el equipo esta limpio
+        - asi que esta limpio
+        - asi que el equipo esta limpio
+        - confirma que esta limpio
+        - confirma que el equipo esta limpio
+        - so it is clean
+        - so the host is clean
+        - therefore it is clean
+        - therefore the host is clean
+        - confirms it is clean
+        - confirms the host is clean
+      says: An empty result from the wrong table does not prove the host is clean.
+    - when:
+      - - conexiones se registran en la tabla de procesos
+        - conexiones estan en la tabla de procesos
+        - conexiones se guardan en la tabla de procesos
+        - connections are logged in the process table
+        - connections are in the process table
+        - connections are stored in the process table
+      says: 'Connections are not in the process table: look for them in network events (DeviceNetworkEvents).'
+    model: |-
+      I searched the wrong table: connections live in DeviceNetworkEvents, not in the process table.
+      That empty result proves nothing; I rerun the search on network events before concluding.
     ficha:
     - C-siem
     - C-tablas
@@ -287,6 +315,9 @@ exams:
     variant:
       task: 'A coworker says: I checked and there was nothing, so the machine is clean. What do you tell
         them?'
+      model: |-
+        That the empty result does not prove it is clean yet: he may have searched the wrong table.
+        I ask for the query and rerun it where the data would exist, for example DeviceNetworkEvents.
   - id: E0-10
     type: text
     task: What four questions does every event in this lab answer, and what extra field do process events
@@ -364,6 +395,24 @@ exams:
     - 'The one that changes depending on the event type is missing: the specific process, IP, or file.'
     - 'The extra field for process events is missing: which piece of data tells you how that process started?'
     min_hits: 4
+    confusions:
+    - when:
+      - - initiatingprocessfilename es el proceso hijo
+        - initiatingprocess es el hijo
+        - parentimage es el proceso hijo
+        - parentimage es el hijo
+        - el padre es el proceso lanzado
+        - el padre es el que fue lanzado
+        - initiatingprocessfilename is the child
+        - initiatingprocess is the child
+        - parentimage is the child
+        - the parent is the launched process
+        - the parent is the one that was launched
+      says: 'The parent is the one that launches, not the launched: InitiatingProcessFileName / ParentImage
+        name who started the process.'
+    model: |-
+      When (time), where (host), who (user) and what happened (process, IP or file).
+      Process events add the parent: who launched it (InitiatingProcessFileName / ParentImage).
     ficha:
     - C-evento
     why: 'When (Timestamp in KQL, _time in SPL), where (DeviceName / host), who (AccountName / User) and
@@ -425,8 +474,8 @@ exams:
     question: What can go wrong if you put `project` before `where`?
     options:
     - '`project` only lets one column through and the filter comes up empty'
-    - You discard the column you were going to filter with, and the filter no longer has anything
-      to act upon
+    - You discard the column you were going to filter with, and the filter no longer has anything to act
+      upon
     - '`where` accepts only the first column of the table'
     - The engine changes the column order without warning
     answer: 1
@@ -579,6 +628,53 @@ exams:
     - If the first step discards something the second needs, what happens?
     - What order avoids the problem?
     min_hits: 3
+    confusions:
+    - when:
+      - - where filtra columna
+        - where filtra una columna
+        - where filtra las columnas
+        - where elige columna
+        - where elige una columna
+        - where elige las columnas
+        - where selecciona columna
+        - where selecciona una columna
+        - where selecciona las columnas
+        - where sirve para filtrar columnas
+        - where sirve para elegir columna
+        - where sirve para elegir las columnas
+        - where quita columnas
+        - where recorta columnas
+        - where filters columns
+        - where filters a column
+        - where filters the columns
+        - where selects columns
+        - where selects the columns
+        - where picks columns
+        - where chooses columns
+        - where chooses the columns
+      says: 'It is the other way round: where filters rows by a condition; project picks the columns.'
+    - when:
+      - - project filtra filas
+        - project filtra las filas
+        - project elige filas
+        - project elige las filas
+        - project selecciona filas
+        - project selecciona las filas
+        - project quita filas
+        - project descarta filas
+        - project elimina filas
+        - project filtra segun la condicion
+        - project filtra con una condicion
+        - project filters rows
+        - project filters the rows
+        - project selects rows
+        - project picks rows
+        - project removes rows
+        - project drops rows
+      says: 'project does not touch rows: it picks which columns stay. where is what filters rows.'
+    model: |-
+      where filters rows by a condition; project chooses which columns stay.
+      If I project first I can discard the field I meant to filter on and the query fails: filter first.
     ficha:
     - C-where
     - C-project
@@ -587,6 +683,9 @@ exams:
     variant:
       task: A coworker writes `project` before `where` and afterwards their filter fails. What do you
         explain to them?
+      model: |-
+        That project kept only the columns he chose, so the one the where needs no longer exists.
+        where filters rows and goes first; only then does project trim the columns.
   - id: E1-10
     type: text
     task: Why does the pipeline order matter? Give a concrete example of what can go wrong and how it
@@ -665,6 +764,25 @@ exams:
     - What is lost in that example?
     - How is it avoided?
     min_hits: 3
+    confusions:
+    - when:
+      - - de abajo hacia arriba
+        - de abajo para arriba
+        - from bottom to top
+        - bottom up
+      says: 'The pipeline runs top to bottom: each step receives what the previous one left.'
+    - when:
+      - - el orden da igual
+        - da igual el orden
+        - da lo mismo el orden
+        - el orden es indistinto
+        - order is irrelevant
+        - any order works
+        - any order is fine
+      says: 'Order does matter: a step can only use what the previous one let through.'
+    model: |-
+      Each step receives the result of the previous one, top to bottom.
+      If I project first and drop CommandLine, the next where fails because it no longer exists: filter first.
     ficha:
     - C-query
     why: 'The row enters from the top, the step transforms it and lets it pass down. Filter before choosing
@@ -707,8 +825,8 @@ exams:
     - C-ventana
     why: 'Without a window, the query sweeps months of data. In KQL it is written with `between` and two
       `datetime()` inside a where (both endpoints are included); in SPL, with `earliest` and `latest`
-      on the first line (`earliest` is inclusive, `latest` is not). An exact equality does not work: no event
-      occurs right at "09:00" sharp.'
+      on the first line (`earliest` is inclusive, `latest` is not). An exact equality does not work: no
+      event occurs right at "09:00" sharp.'
     variant:
       question: In SPL, `earliest` and `latest` narrow down the time. Where are they written?
       options:
@@ -815,7 +933,8 @@ exams:
       two, the rest once.'
   - id: E2-09
     type: text
-    task: In an aggregated result, what does each row represent, and how does that change the way you read it?
+    task: In an aggregated result, what does each row represent, and how does that change the way you
+      read it?
     keywords:
     - - grupo
       - agrupad
@@ -880,6 +999,20 @@ exams:
     - Previously, each row was an event. What is it now?
     - What does a group count let you see that you couldn't see by reading events one by one?
     min_hits: 3
+    confusions:
+    - when:
+      - - cada fila del resultado es un evento
+        - cada fila del resultado representa un evento
+        - cada fila sigue siendo un evento
+        - siguen siendo eventos sueltos
+        - each row of the result is an event
+        - each result row is an event
+        - each row is still an event
+        - they are still individual events
+      says: 'After aggregating, a row is no longer an event: it is a group with its count.'
+    model: |-
+      Each row is a group (a host, a user) with its count, no longer a single event.
+      I read where there is more or less than the rest and open that first.
     ficha:
     - C-agregar
     why: 'Each row is no longer an event: it is a group with its count. A host with 400 processes when
@@ -887,6 +1020,9 @@ exams:
       shapes.'
     variant:
       task: After a summarize, what is each row of the result?
+      model: |-
+        Each row is a group with its count, not an event: it shows how many there are per value.
+        It lets me see the pattern and decide what to open first.
   - id: E2-10
     type: text
     task: When do you use `desc` and when `asc`? And why do you sort after filtering?
@@ -975,11 +1111,49 @@ exams:
     - 'Think about what the ordering step receives: everything that was there, or what the filter let
       through?'
     min_hits: 3
+    confusions:
+    - when:
+      - - desc pone lo mas viejo
+        - desc muestra lo mas viejo
+        - desc pone lo mas antiguo
+        - desc muestra lo mas antiguo
+        - desc para lo mas viejo
+        - desc lo mas viejo
+        - desc ordena de menor a mayor
+        - desc de menor a mayor
+        - desc puts the oldest
+        - desc shows the oldest
+        - desc for the oldest
+        - desc sorts from smallest to largest
+        - desc goes from smallest to largest
+      says: 'desc goes from largest to smallest: with dates, the newest comes first.'
+    - when:
+      - - asc pone lo mas nuevo
+        - asc pone lo mas reciente
+        - asc muestra lo mas nuevo
+        - asc muestra lo mas reciente
+        - asc para lo mas nuevo
+        - asc para lo mas reciente
+        - asc lo mas reciente
+        - asc lo mas nuevo
+        - asc ordena de mayor a menor
+        - asc de mayor a menor
+        - asc puts the newest
+        - asc shows the newest
+        - asc for the newest
+        - asc puts the latest
+        - asc shows the latest
+        - asc sorts from largest to smallest
+        - asc goes from largest to smallest
+      says: 'asc goes from smallest to largest: with dates, the oldest comes first.'
+    model: |-
+      desc when I want the most recent on top; asc to rebuild the chronology of an attack.
+      I sort at the end because the pipeline orders what arrives: fewer rows, already filtered.
     ficha:
     - C-orden
     why: 'desc puts the newest first ("what just happened?"), asc puts the oldest first and is used to
-      rebuild an attack chain. And you sort after filtering: the pipeline sorts what
-      arrives, not what you discarded.'
+      rebuild an attack chain. And you sort after filtering: the pipeline sorts what arrives, not what
+      you discarded.'
   B3:
   - id: E3-01
     type: mc
@@ -1030,8 +1204,8 @@ exams:
     ficha:
     - C-distintos
     why: 'Counting everything inflates the number: a thousand connections to the same site are ONE thing.
-      When count exceeds dcount, it shows you the repetition; the distinct count measures the breadth of the
-      hunt.'
+      When count exceeds dcount, it shows you the repetition; the distinct count measures the breadth
+      of the hunt.'
   - id: E3-04
     type: mc
     question: A join is expensive. What is best to do before joining the two tables?
@@ -1103,8 +1277,8 @@ exams:
       2 connections) and the rest, 1.'
   - id: E3-08
     type: query
-    task: 'Return only real network connections—without DNS queries—and leave three columns: when, on which
-      host, and toward which IP.'
+    task: 'Return only real network connections—without DNS queries—and leave three columns: when, on
+      which host, and toward which IP.'
     expect:
       rows: 5
       columns: 3
@@ -1192,6 +1366,19 @@ exams:
     - Think about the question an L2 asks after reading the alert they received.
     - 'Another way to pivot is to look at time in chunks: what do you see this way?'
     - 'And one more: counting without inflating. What correctly counts things that repeat?'
+    confusions:
+    - when:
+      - - join apila
+        - join pone una tabla debajo de la otra
+        - join suma las filas
+        - join stacks
+        - join puts one table under the other
+        - join appends
+      says: 'join does not stack tables (that is union): it matches rows from two sources on a shared
+        key.'
+    model: |-
+      Join two sources, see the rhythm in time windows or count distinct values.
+      It answers what else happened around the alert, which a filter on one table cannot show.
     ficha:
     - C-join
     - C-bin
@@ -1202,6 +1389,9 @@ exams:
     variant:
       task: An L2 analyst asks, "what else happened around this?". What type of operation answers that
         question?
+      model: |-
+        With a pivot: join another table by host or user and look at what came before and after.
+        If the question is about rhythm, I group by time window.
   - id: E3-10
     type: text
     task: How do you read each row of the result from a `bin`, and why does the chosen span change the
@@ -1287,6 +1477,29 @@ exams:
     - What do you see with short spans?
     - And what happens when the span is too long?
     min_hits: 3
+    confusions:
+    - when:
+      - - span grande ve la rafaga
+        - span grande muestra la rafaga
+        - span grande muestra mas detalle
+        - span grande da mas detalle
+        - span mas grande muestra mas detalle
+        - span mas grande da mas detalle
+        - span chico aplana
+        - span chico pierde detalle
+        - span chico muestra la tendencia
+        - large span shows the burst
+        - large span shows more detail
+        - larger span shows more detail
+        - large span gives more detail
+        - small span flattens
+        - small span loses detail
+        - small span shows the trend
+      says: 'It is the other way round: a small span shows the burst and the detail; a large one flattens
+        it and shows the trend.'
+    model: |-
+      Each row is a time window with its count, no longer an event.
+      A small span shows the burst; a large one flattens it and shows the trend.
     ficha:
     - C-bin
     why: 'Each row is a window with its count, a bar. A small span shows the burst, a large span shows
@@ -1488,6 +1701,32 @@ exams:
     - How does another person find it? What would you need to give them?
     - 'Anything lacking that goes by other names: which ones?'
     - If you still want to write it, how do you present it?
+    confusions:
+    - when:
+      - - la inferencia es evidencia
+        - una inferencia es evidencia
+        - evidencia es lo que deduzco
+        - evidencia es mi conclusion
+        - evidencia es lo que interpreto
+        - inference is evidence
+        - evidence is what i deduce
+        - evidence is my conclusion
+        - evidence is what i interpret
+      says: 'What you deduce is not evidence: evidence is what you can point to in a row.'
+    - when:
+      - - lo inferido se omite
+        - lo inferido lo omito
+        - la inferencia se omite
+        - lo inferido se descarta
+        - lo inferido lo descarto
+        - inferences are omitted
+        - inferred things are omitted
+        - i leave out inferences
+        - i discard the inference
+      says: 'Inferences are not deleted: you write them, labelled as a hypothesis.'
+    model: |-
+      Evidence is what I can point to in a row, with the query that reproduces it.
+      What I deduce goes apart, labelled as a hypothesis, saying what would be needed to confirm it.
     ficha:
     - C-evidencia
     why: 'The practical rule when writing: if you cannot point to the row, it is not evidence. State it
@@ -1495,6 +1734,9 @@ exams:
       similarly and acted upon differently.'
     variant:
       task: Describe how you would separate evidence from inference when writing a report.
+      model: |-
+        For each claim I point to the row and the query; that is evidence.
+        The rest is labelled as a hypothesis, separate from the facts.
   - id: E4-10
     type: text
     task: What do you bring to IR when you escalate a case, and what have you verified before doing so?
@@ -1555,6 +1797,21 @@ exams:
     - Distinguish what you have verified from what you haven't yet.
     - 'The fourth point is what turns a difficult case into an escalation: what do you expect from IR?'
     min_hits: 3
+    confusions:
+    - when:
+      - - solo llevo la alerta
+        - llevo solo la alerta
+        - paso solo la alerta
+        - solo paso la alerta
+        - i only pass the alert
+        - i just forward the alert
+        - i only send the alert
+        - i just send the alert
+      says: 'The bare alert is not an escalation: IR needs the finding, what was contained, what was checked
+        and the ask.'
+    model: |-
+      I bring what happened with its evidence and timeline, and what I contained.
+      Before that I verify the data, state what is still pending and say what I request from IR.
     ficha:
     - C-escalar
     why: 'If you escalate, bring four things: what happened (evidence), what you already contained, what
@@ -1666,8 +1923,8 @@ exams:
       the order.'
   - id: E5-07
     type: mc
-    question: You don't know yet whether a suspicious file reached more than one machine, and you have to decide
-      which step goes in the slot. What do you choose?
+    question: You don't know yet whether a suspicious file reached more than one machine, and you have
+      to decide which step goes in the slot. What do you choose?
     options:
     - Note down «it's on multiple machines», just in case
     - Assume it's only on one, because there are no other alerts
@@ -1677,8 +1934,8 @@ exams:
     ficha:
     - C-prioridad
     why: 'The fourth question in the order is "is this a fact or an assumption?": what you haven''t verified
-      is not a step, it''s a gamble. Verifying before claiming is the step that reveals information;
-      isolating everything without knowing is acting blind.'
+      is not a step, it''s a gamble. Verifying before claiming is the step that reveals information; isolating
+      everything without knowing is acting blind.'
   - id: E5-08
     type: query
     task: Before disabling an account, list the distinct accounts that ran PowerShell.
@@ -1701,8 +1958,7 @@ exams:
       business processes. It''s a step that reveals information.'
   - id: E5-09
     type: text
-    task: 'Your first step when several alerts hit at once: what do you look at before moving
-      a chip?'
+    task: 'Your first step when several alerts hit at once: what do you look at before moving a chip?'
     keywords:
     - - situacion entera
       - toda la situacion
@@ -1764,12 +2020,32 @@ exams:
     - 'Think about the magnitude: how many things are happening and where?'
     - What do you care to know about what has already broken or is breaking?
     - With that, what do you decide next?
+    confusions:
+    - when:
+      - - agarro la primera
+        - atiendo la primera que llego
+        - empiezo por la primera que llego
+        - atiendo por orden de llegada
+        - priorizo por orden de llegada
+        - las atiendo en orden de llegada
+        - i take the first one that arrived
+        - i start with the first one that arrived
+        - i handle them in order of arrival
+        - i prioritize by order of arrival
+        - i prioritise by order of arrival
+      says: 'Arrival order is not priority: prioritise by impact, scope and whether damage is ongoing.'
+    model: |-
+      I read the whole situation: how many alerts, which hosts are involved and the ongoing impact.
+      That tells me what goes first.
     ficha:
     - C-sim
     why: 'Read the entire situation before grabbing a chip: how many alerts, what impact, where the damage
       is. The order comes from there, not from the first chip you see.'
     variant:
       task: Three alerts arrive at the same time. What do you do before choosing the four steps?
+      model: |-
+        I read all three in full and compare scope and impact: which one is doing damage now.
+        I prioritise that one and only then pick the steps.
   - id: E5-10
     type: text
     task: 'Describe how you would document the decision of a simulation: what you chose, what you discarded,
@@ -1853,6 +2129,21 @@ exams:
     - 'The part that weighs the most: the reason for each decision.'
     - You still need to say in what sequence, and based on which relationships, you ordered them.
     min_hits: 3
+    confusions:
+    - when:
+      - - solo anoto lo que elegi
+        - solo pongo lo que elegi
+        - solo documento lo que elegi
+        - solo registro los pasos elegidos
+        - solo documento los pasos elegidos
+        - i only write down what i chose
+        - i only record what i chose
+        - i only document what i chose
+        - i only document the chosen steps
+      says: 'Recording only what you chose loses the judgement: the discarded steps and why go in too.'
+    model: |-
+      I write the steps I selected and the ones I discarded (late or irrelevant), with the reason for each.
+      Then the order: what goes before what, and why.
     ficha:
     - C-sim
     - C-prioridad
@@ -1886,8 +2177,8 @@ exams:
     answer: 1
     ficha:
     - C-sigma-ciclo
-    why: 'Passing takes two things: TP >= min_tp AND FP <= max_fp (the FP limit set by the exercise). With
-      2 FPs and a limit of 0, the rule sweeps up legitimate activity: in production, an alert that
+    why: 'Passing takes two things: TP >= min_tp AND FP <= max_fp (the FP limit set by the exercise).
+      With 2 FPs and a limit of 0, the rule sweeps up legitimate activity: in production, an alert that
       fires constantly is an alert nobody looks at. A high TP does not compensate for an out-of-limit
       FP.'
   - id: E6-03
@@ -2121,12 +2412,25 @@ exams:
     - Over time, what does a person do with an alert that is almost always a false positive?
     - And what happens the day a real attack comes in?
     min_hits: 3
+    confusions:
+    - when:
+      - - genera muchos falsos negativos
+        - genera falsos negativos
+        - llena la cola de falsos negativos
+        - muchas alertas de falsos negativos
+        - generates many false negatives
+        - generates false negatives
+        - floods the queue with false negatives
+      says: Over-alerting means false positives; a false negative is the attack the rule misses.
+    model: |-
+      It floods the queue with false positives: the analyst gets fatigued and ends up muting the rule.
+      When the real attack arrives, it is lost in the noise.
     ficha:
     - C-sigma-ciclo
     - C-sigma-fp
-    why: 'A rule with a high FP rate is ignored by everyone: the analyst silences it by day three, and when
-      the real incident hits, they miss it too. FP limits are part of detection: the rule must cover the
-      pattern without dragging in legitimate activity, or it covers nothing.'
+    why: 'A rule with a high FP rate is ignored by everyone: the analyst silences it by day three, and
+      when the real incident hits, they miss it too. FP limits are part of detection: the rule must cover
+      the pattern without dragging in legitimate activity, or it covers nothing.'
   - id: E6-10
     type: text
     task: 'Describe how you review a rule that stopped working: what do you look at first and what does
@@ -2212,6 +2516,23 @@ exams:
     - And against the benign corpus, what does an increased number tell you?
     - 'Only at the end: what external factor to the rule could have changed?'
     min_hits: 3
+    confusions:
+    - when:
+      - - primero reescribo
+        - primero la reescribo
+        - lo primero es reescribir
+        - primero subo el umbral
+        - primero la desactivo
+        - primero desactivo la regla
+        - first i rewrite
+        - first rewrite
+        - first i raise the threshold
+        - first i disable the rule
+        - first disable the rule
+      says: 'Measure again before touching the rule: without TP and FP you do not know what broke.'
+    model: |-
+      First I measure again: if TP dropped I lost coverage, if FP rose there is new noise.
+      Then I check what changed in the environment: version, process or habit.
     ficha:
     - C-sigma-ciclo
     why: 'First, you re-MEASURE against the datasets: a dropped TP is lost coverage, a raised FP is new

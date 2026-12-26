@@ -6670,6 +6670,22 @@ tr.org-ev-main:has(.org-ev-toggle) { cursor: pointer; }
    mismo accent que la distinción, para que se lea como algo extra. */
 .exam-item-ai    { color: var(--accent, #4da3ff); }
 .exam-item-why   { margin-top: 8px; }
+
+/* Texto libre corregido: la confusión y la respuesta de referencia. */
+.ref-confusion,
+.ref-answer {
+  margin: 8px 0 0;
+  font: 400 12.5px/1.6 var(--sans, sans-serif);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ref-confusion { color: var(--media, #d29922); }
+.ref-answer {
+  padding-left: 10px;
+  border-left: 2px solid var(--ok, #3fb950);
+}
+.ref-answer-h { margin: 0; font-weight: 700; color: var(--ok, #3fb950); }
+.ref-answer-t { margin: 0; color: var(--fg, #d6dde6); }
 .exam-item-code {
   margin: 6px 0 0;
   padding: 8px 10px;

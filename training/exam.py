@@ -459,6 +459,7 @@ def _corrige(q, value, engine, ai=None, otro=None):
         item["model"] = ""
         item["review"] = []
         item.pop("missing", None)
+        item.pop("confusion", None)
 
     return item
 
@@ -527,6 +528,10 @@ def _corrige_texto(q, value, ai=None, otro=None):
     palabra, y una clave que ya está en el enunciado no suma — copiar la
     pregunta no aprueba (A-05).
 
+    Una confusión declarada (`confusions`) afirmada en la respuesta no
+    aprueba aunque los grupos alcancen: viaja en `confusion` y la IA no
+    puede subir ese ítem. `model` es la respuesta de referencia.
+
     Si no aprobó, `missing` trae una frase por cada idea que faltó, la que
     el banco escribió como pista (`hints`, una por grupo): sin dar la
     respuesta palabra por palabra.
@@ -546,10 +551,12 @@ def _corrige_texto(q, value, ai=None, otro=None):
 
     # Nunca 0: sin grupos declarados no se podría aprobar de pedo.
     min_hits = q.get("min_hits") or ceil(len(keywords) / 2) or 1
-    ok = hits >= min_hits
+    confusion = text_match.confusiones(value, q.get("confusions"),
+                                       (otro or {}).get("confusions"))
+    ok = hits >= min_hits and not confusion
 
     ai_ideas = []
-    if not ok and hits == min_hits - 1 and ai is not None and _intento(value):
+    if not ok and not confusion and hits == min_hits - 1 and ai is not None and _intento(value):
         try:
             confirmadas = ai(q.get("task") or "", keywords, value)
         except Exception:  # noqa: BLE001 — grade() nunca lanza
@@ -566,7 +573,8 @@ def _corrige_texto(q, value, ai=None, otro=None):
     hints = q.get("hints") or []
     item = {
         "your": value,
-        "model": "",
+        "model": str(q.get("model") or "").strip(),
+        "confusion": confusion,
         "ok": ok,
         "hits": hits,
         "min_hits": min_hits,
@@ -834,6 +842,8 @@ def _valide_text(qid, q):
         problemas.append(f"{qid}: keywords con grupos vacios")
 
     problemas += _valide_hints(qid, q)
+    problemas += text_match.problemas_confusiones(
+        qid, q.get("confusions"), q.get("model"))
 
     min_hits = q.get("min_hits")
     if min_hits is None:
@@ -913,6 +923,10 @@ def _valide_variante(qid, q, tipo):
         problemas += _valide_expect(qid, variante["expect"])
     elif tipo_variante == "text" and "keywords" in variante:
         problemas += _valide_text(qid, variante)
+    elif tipo_variante == "text":
+        # La variante hereda las confusiones: su model tampoco puede caer.
+        problemas += text_match.problemas_confusiones(
+            qid, q.get("confusions"), variante.get("model"))
     elif tipo_variante == "rule":
         # La variante cambia el PAR de datasets (y por eso trae sus dos
         # dirs): con el mismo par sería la misma medición y el final no

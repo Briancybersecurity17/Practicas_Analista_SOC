@@ -1894,6 +1894,7 @@ def api_training_decision(payload):
             "notes": [{"area": a, "verdict": v, "text": t}
                       for a, v, t in notes],
             "key": found.get("key"),
+            **sigma_steps.decision_feedback(found, justification, otro),
             # Junto con la clave: la acción correcta ya sale en esta
             # respuesta, así que el porqué también.
             "teach": (found.get("teach") or "").strip(),
@@ -3403,6 +3404,7 @@ def api_academy_mixed_judge(payload):
                                     score >= 60)
             return {"ok": True, "correct": score >= 60, "score": score,
                     "notes": [list(n) for n in notes],
+                    **sigma_steps.decision_feedback(item, justification, otro),
                     "teach": item.get("teach") or "",
                     "progress": progreso,
                     "chain": mixed.chain_state(PROGRESS)}
@@ -3437,8 +3439,9 @@ def api_academy_mixed_judge(payload):
         return {"ok": False, "error": str(e), "__status__": 400}
 
     progreso = mixed.record(PROGRESS, item_id, mode, res["correct"])
+    extra = {k: res[k] for k in ("confusion", "model") if k in res}
     return {"ok": True, "correct": res["correct"], "teach": res["teach"],
-            "progress": progreso, "chain": mixed.chain_state(PROGRESS)}
+            "progress": progreso, "chain": mixed.chain_state(PROGRESS), **extra}
 
 
 ROUTES = {

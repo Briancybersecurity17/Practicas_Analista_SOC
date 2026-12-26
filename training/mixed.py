@@ -90,7 +90,8 @@ _OCTAL = re.compile(r"[0-7]{3,4}\Z")
 # `key`/`reference_rule`/`attack`/`benign`: la clave y la solución
 # medida de Práctica Sigma (spec B6 §7 — las dos reglas de oro).
 FUGA = {"answer", "suspicious", "teach", "ref", "goal_check", "fs",
-        "technique", "key", "reference_rule", "attack", "benign"}
+        "technique", "key", "reference_rule", "attack", "benign",
+        "confusions", "model"}
 
 # Sesiones de la terminal (FS de arranque + cwd por nivel). Sólo en
 # memoria: si se recarga a mitad de nivel, se re-empezá (spec §3.5).
@@ -271,6 +272,8 @@ def _val_grupos(e):
                        for g in grupos)):
         errs.append(f"{e.get('id')}: advanced.answer debe ser una lista "
                     f"no vacía de grupos de sinónimos.")
+    errs += text_match.problemas_confusiones(
+        e.get("id"), a.get("confusions"), a.get("model"))
     return errs
 
 
@@ -436,6 +439,8 @@ def _val_rules(e):
                            for g in grupos)):
             errs.append(f"{iid}: key.keywords debe ser una lista no "
                         "vacía de grupos de sinónimos.")
+        errs += text_match.problemas_confusiones(
+            iid, key.get("confusions"), key.get("model"))
     return errs
 
 
@@ -512,7 +517,13 @@ def grade_text(item, text, otro=None):
         text, grupos, visible=_texto_visible(item),
         otros=((otro or {}).get("advanced") or {}).get("answer"),
         otro_visible=_texto_visible(otro or {}))
-    return {"correct": alcanzados == len(grupos),
+    avanzado = item.get("advanced") or {}
+    confusion = text_match.confusiones(
+        text, avanzado.get("confusions"),
+        ((otro or {}).get("advanced") or {}).get("confusions"))
+    return {"correct": alcanzados == len(grupos) and not confusion,
+            "confusion": confusion,
+            "model": str(avanzado.get("model") or "").strip(),
             "teach": item.get("teach") or ""}
 
 

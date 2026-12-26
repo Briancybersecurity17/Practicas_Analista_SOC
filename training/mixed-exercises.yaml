@@ -37,6 +37,13 @@ mixed_exercises:
         answer:
           - ["urgen", "presion", "prisa", "apremi", "contra reloj"]
           - ["suplant", "impersona", "se hace pasar", "fraude", "estafa", "falsific", "autoridad", "jerarqu", "gerencia"]
+        confusions:
+          - when:
+              - ["es un malware", "es malware", "es un ransomware", "es ransomware"]
+            says: "No hay malware: es un fraude por correo (BEC) que se apoya en la presión y la autoridad."
+        model: |-
+          Quieren que contabilidad transfiera plata ya, saltando los controles.
+          Convence porque suplanta al CEO y mete urgencia un viernes a última hora.
       teach: |
         Miraste el contexto: un pedido fuera de horario, con apuro y sin
         paso intermedio. La urgencia artificial es la técnica central —
@@ -66,6 +73,13 @@ mixed_exercises:
         answer:
           - ["traversal", "lfi", "local file", "inclusion", "recorrido", "valid", "sanitiz"]
           - ["ruta", "directorio", "parametro", "path", "carpeta", "sube de nivel", "nivel superior"]
+        confusions:
+          - when:
+              - ["es una inyeccion sql", "es sql injection", "es un sqli", "es sqli", "es un xss", "es xss"]
+            says: "Acá no se inyecta SQL ni script: se manipula una ruta de archivo (path traversal / LFI)."
+        model: |-
+          Es path traversal / LFI: el servidor arma la ruta con un dato del usuario sin validarlo.
+          Lo delata el parámetro que sube de directorio y devuelve 200 con un archivo no publicado.
       teach: |
         El síntoma clave: una URL que nadie pidió devuelve el archivo que
         nadie publicó. El sitio confía en lo que el usuario escribe en
@@ -94,6 +108,13 @@ mixed_exercises:
         answer:
           - ["inyecci", "sql", "sqli", "injection", "consulta"]
           - ["base de datos", "sintaxis", "sentencia", "instruccion", "mensaje de error", "query"]
+        confusions:
+          - when:
+              - ["es xss", "es un xss", "es cross site scripting", "es un cross site scripting", "es un ataque xss"]
+            says: "XSS ejecuta script en el navegador de otro; acá lo que responde mal es la base de datos (SQLi)."
+        model: |-
+          Es inyección SQL: lo que se escribe entra directo en la consulta.
+          Lo confirma que las comillas devuelven errores de la base de datos y datos de otros clientes.
       teach: |
         El dato que delata todo: los símbolos que escribís en el
         formulario vuelven en el error. Eso significa que el texto se
@@ -122,6 +143,13 @@ mixed_exercises:
         answer:
           - ["token", "cookie", "secuestro", "hijack"]
           - ["proxy", "reverse", "aitm", "intermediario", "en el medio", "pagina falsa", "sitio falso", "clon", "imita", "phishing"]
+        confusions:
+          - when:
+              - ["rompen el mfa", "rompen el segundo factor", "adivinan el codigo", "adivinan la contrasena", "es fuerza bruta", "por fuerza bruta"]
+            says: "No rompen ni adivinan nada: se ponen en el medio y roban la sesión ya autenticada."
+        model: |-
+          Con una página falsa en el medio (AiTM) el atacante reenvía su login al sitio real.
+          Ella completa el MFA y él se queda con la cookie de sesión ya autenticada.
       teach: |
         Ella hizo todo bien: contraseña y código correctos. El engaño no
         ataca la credencial, se pone en el medio del login: el empleado
@@ -151,6 +179,16 @@ mixed_exercises:
         answer:
           - ["fuerza bruta", "brute", "diccionario", "adivin", "botnet", "distribuido"]
           - ["automat", "bots", "script", "rafaga", "humano", "dispers", "herramienta", "coordinad", "masiv"]
+        confusions:
+          - when:
+              - ["es password spraying", "es un password spraying", "es spraying", "es un ataque de spraying"]
+            says: "Spraying es pocas contraseñas contra muchas cuentas; acá es una sola cuenta: fuerza bruta."
+          - when:
+              - ["es un ddos", "es ddos", "es una denegacion de servicio", "es un ataque de denegacion"]
+            says: "No buscan voltear el servicio: buscan entrar a una cuenta."
+        model: |-
+          Es fuerza bruta distribuida: muchos orígenes contra una sola cuenta en ráfaga.
+          Un fallo no elige un usuario; ese volumen es de herramientas automáticas, no de una persona.
       teach: |
         El volumen y la dispersión lo dicen todo: 900 intentos en tres
         minutos desde decenas de orígenes contra UNA cuenta. Un fallo
@@ -179,6 +217,13 @@ mixed_exercises:
         answer:
           - ["fatiga", "bombardeo", "push", "insistencia", "spam", "satur", "hartazgo", "agota"]
           - ["contrasena", "credencial", "ingenieria social", "humano", "victima", "engan", "cede"]
+        confusions:
+          - when:
+              - ["rompen el mfa", "rompen el segundo factor", "hackean el mfa", "hackean el segundo factor", "interceptan el codigo", "interceptan el sms"]
+            says: "No rompen ni interceptan el MFA: la usuaria aprobó el aviso por insistencia."
+        model: |-
+          Ya tenían la contraseña y bombardearon push hasta que aprobó por hartazgo (MFA fatigue).
+          El segundo factor no falló técnicamente: la víctima aceptó.
       teach: |
         El ataque no rompe nada: usa la paciencia. Mientras el atacante
         mantiene el login abierto con la contraseña, el empleado recibe
@@ -208,6 +253,13 @@ mixed_exercises:
         answer:
           - ["filtr", "leak", "brecha", "breach", "dump", "expuest"]
           - ["reutiliz", "reuso", "stuffing", "relleno de credenciales", "misma clave", "misma contrasena", "otro servicio", "otro sitio"]
+        confusions:
+          - when:
+              - ["nos hackearon", "hackearon nuestro portal", "hackearon nuestra base", "vulneraron nuestro portal", "es fuerza bruta", "adivinaron la contrasena"]
+            says: "No hackearon el portal ni adivinaron: usaron una clave filtrada y reutilizada."
+        model: |-
+          La contraseña se filtró y quedó publicada; mlopez la reutilizaba en el portal.
+          Alguien la probó ahí y entró desde otro país.
       teach: |
         Miraste las dos piezas: el listado en el foro y el acceso con
         esas mismas credenciales. Nada fue hackeado acá — la clave se
@@ -240,6 +292,13 @@ mixed_exercises:
         answer:
           - ["ransomware", "cifra", "cifrad", "extorsi", "secuestro"]
           - ["copia", "backup", "sombra", "vss", "elimin", "destru", "irrecuper", "imposibilit", "restaur"]
+        confusions:
+          - when:
+              - ["para borrar evidencia", "para no dejar rastro", "para ocultar sus huellas", "para borrar sus huellas"]
+            says: "Las copias se borran para que no puedas restaurar y tengas que pagar, no para tapar rastros."
+        model: |-
+          Es ransomware: cifran para extorsionar y cobrar rescate.
+          Lo confirman el renombrado masivo con la nota y el borrado de las copias de sombra para impedir restaurar.
       teach: |
         Miraste el patrón doble: archivos renombrados en masa Y copias
         destruidas. El cifrado sólo es negocio si no podés volver atrás,
@@ -269,6 +328,13 @@ mixed_exercises:
         answer:
           - ["dns", "tunel", "tunnel", "exfiltr", "canal encubierto", "c2"]
           - ["automat", "generad", "maquina", "algoritm", "dga", "sin intervencion", "no lo escribe"]
+        confusions:
+          - when:
+              - ["es un ddos", "es ddos", "es una denegacion de servicio"]
+            says: "No es para voltear nada: el DNS se usa como canal encubierto (túnel)."
+        model: |-
+          Usan el DNS como túnel para C2 o exfiltración, porque casi nunca se filtra.
+          Lo delatan subdominios generados por máquina, a ritmo constante sin usuario presente.
       teach: |
         Miraste dos cosas: los nombres no los escribe ninguna persona
         (son generados) y el ritmo no lo produce ningún usuario (es una
@@ -297,6 +363,13 @@ mixed_exercises:
         answer:
           - ["anomal", "inusual", "nocturn", "noche", "patron", "madrugada"]
           - ["insider", "amenaza interna", "interno", "renunci", "se va", "saliente", "fuga", "exfiltr", "robo de informacion", "se lleva"]
+        confusions:
+          - when:
+              - ["es un atacante externo", "es un ataque externo", "es un hacker externo", "riesgo es externo"]
+            says: "Los datos apuntan a alguien de adentro, con permiso y motivo: riesgo interno."
+        model: |-
+          Acceso anómalo a expedientes ajenos, de noche y con la salida esta semana.
+          Es riesgo de amenaza interna: que se lleve información antes de irse.
       teach: |
         Miraste el cruce de tres señales: acceso a lo que no es de su
         área, a horas que no usa, y un calendario de salida cercano.
@@ -327,6 +400,17 @@ mixed_exercises:
         answer:
           - ["cadena de suministro", "supply chain", "suministro", "proveedor", "tercero", "comprometid", "troyaniz", "intervenid", "manipulad", "alterad", "adulterad"]
           - ["backdoor", "puerta trasera", "malicios", "malware", "troyan", "confia", "legitim", "confianza", "control remoto", "c2"]
+        confusions:
+          - when:
+              - ["es phishing", "es un phishing"]
+            says: "Nadie fue engañado por un correo: lo alterado es el instalador (cadena de suministro)."
+          - when:
+              - ["es normal que"]
+              - ["hash"]
+            says: "Un hash distinto al publicado no es normal: el archivo no es el que el proveedor firmó o publicó."
+        model: |-
+          Es cadena de suministro: el instalador del proveedor fue alterado y confiamos en él.
+          Lo delata el hash distinto al publicado, sumado al tráfico a un destino sin documentar.
       teach: |
         Miraste la cadena de confianza: el archivo llegó por el canal
         oficial y igual terminó distinto a lo publicado. Ese desfasaje
@@ -357,6 +441,14 @@ mixed_exercises:
         answer:
           - ["escalad", "escalacion", "eleva", "elevac", "escalation", "sube de nivel", "suben de nivel", "privesc", "uac"]
           - ["token", "debug", "lsass", "inyec", "persist", "instal", "credencial", "dump", "volcad"]
+        confusions:
+          - when:
+              - ["es normal que"]
+              - ["privilegio", "debug", "depuracion"]
+            says: "Una cuenta que solo navega no debería tener el privilegio de depuración: no es normal."
+        model: |-
+          Es escalada de privilegios: una cuenta común corre como admin con SeDebugPrivilege.
+          Con ese privilegio puede leer LSASS, robar credenciales e instalar persistencia.
       teach: |
         Miraste la distancia entre el rol y el privilegio: una cuenta
         de usuario común con un privilegio de depuración encendido es
@@ -387,6 +479,13 @@ mixed_exercises:
           - ["macro", "vba", "script", "codigo embebido"]
           - ["descarg", "payload", "segunda etapa", "malware", "dropper", "downloader"]
           - ["phishing", "ingenieria social", "pretexto", "suplant", "falso proveedor", "impersona", "se hace pasar"]
+        confusions:
+          - when:
+              - ["sin que el usuario haga nada", "se ejecuta solo al abrir", "sin interaccion del usuario"]
+            says: "La macro necesita que el usuario habilite el contenido: ese clic es parte de la cadena."
+        model: |-
+          La víctima habilita la macro y esta descarga y ejecuta la segunda etapa.
+          El engaño previo es el phishing que finge ser un proveedor con un pedido.
       teach: |
         Miraste la escalera completa: el correo da el contexto (el
         pedido), el documento pide habilitar contenido, y ahí recién
@@ -416,6 +515,13 @@ mixed_exercises:
         answer:
           - ["minero", "mineria", "minado", "cripto", "cryptominer", "cryptojack", "xmrig", "pool"]
           - ["persist", "reaparec", "reinici", "resucit", "se reinstala", "autoinici", "se relanza"]
+        confusions:
+          - when:
+              - ["es un ransomware", "es ransomware"]
+            says: "No es ransomware: acá no se cifra ni se pide rescate, se usan los recursos de la máquina."
+        model: |-
+          Es un minero de cripto: CPU al tope de madrugada y conexión a un pool.
+          Que reaparezca al cerrarlo indica persistencia.
       teach: |
         Miraste tres indicios juntos: recursos al tope sin tarea
         conocida, un puerto externo raro y un proceso que resucita. El
@@ -443,6 +549,13 @@ mixed_exercises:
         answer:
           - ["periodic", "regular", "constante", "intervalo", "metronom", "ritmo fijo", "beacon"]
           - ["reciente", "nuevo", "joven", "fresco", "desconocido", "reputacion"]
+        confusions:
+          - when:
+              - ["es un ddos", "es ddos", "es un escaneo"]
+            says: "Un latido regular hacia un solo destino es beaconing (C2), no un escaneo ni un DDoS."
+        model: |-
+          Lo delatan la periodicidad exacta cada 60 segundos con igual tamaño, día y noche.
+          Y el destino es un dominio reciente y desconocido: huele a beaconing.
       teach: |
         Miraste el pulso: cada 60 segundos, mismo tamaño, sin importar
         qué haga la persona. Nada legítimo tiene ese reloj tan
@@ -962,6 +1075,9 @@ mixed_exercises:
         answer:
           - ["urgen", "apremi", "presion", "apur", "prisa", "amenaza", "miedo"]
           - ["dominio", "remitente", "suplant", "falsific", "no coincide", "canal", "sospechos", "spoof", "link", "url"]
+        model: |-
+          Mete urgencia con la amenaza de cerrar la cuenta en 24 horas.
+          El remitente es un dominio ajeno y todo se resuelve en un enlace.
       teach: |
         Miraste tres cosas: el remitente no es nuestro dominio, el plazo
         es artificial («24 horas» o «suspensión permanente») y todo se
@@ -1000,6 +1116,13 @@ mixed_exercises:
         answer:
           - ["autoridad", "jerarqu", "gerente", "gerencia", "rango", "suplant", "impersona", "se hace pasar", "bec"]
           - ["circuito", "proceso de", "verificacion", "confirmacion", "secreto", "sigilo", "saltar", "saltea", "omit"]
+        confusions:
+          - when:
+              - ["remitente es externo", "dominio del remitente es externo", "dominio del remitente es falso"]
+            says: "El remitente muestra el dominio de la empresa: la pista no está ahí."
+        model: |-
+          Usa autoridad: un jefe ordena pagar y suplanta el circuito normal.
+          Lo delata que pide secreto y saltear la verificación.
       teach: |
         El correo apela al rango: «lo aprobé yo» y «no consultes a
         nadie». Eso no es gestión, es la técnica de autoridad buscando
@@ -1035,6 +1158,13 @@ mixed_exercises:
         answer:
           - ["prueba social", "mayoria", "estadistic", "porcentaje", "los demas", "manada", "rebano"]
           - ["dominio", "remitente", "externo", "tercero", "no es interno", "canal interno", "falso", "suplant", "sospechos"]
+        confusions:
+          - when:
+              - ["tecnica es escasez", "tecnica es la escasez", "tecnica de escasez", "tecnica es autoridad", "tecnica es la autoridad", "tecnica de autoridad"]
+            says: "La palanca principal es la prueba social: se apoya en lo que «hacen los demás»."
+        model: |-
+          Es prueba social: te empuja a hacer lo que supuestamente hace la mayoría.
+          El remitente es un dominio de terceros, no el canal interno.
       teach: |
         La frase «10 de cada 100» es la técnica de prueba social: la
         decisión se apoya en lo que supuestamente hacen los demás, y
@@ -1071,6 +1201,9 @@ mixed_exercises:
         answer:
           - ["escasez", "recompensa", "cebo", "anzuelo", "senuelo", "gancho", "gratis", "codicia", "incentivo"]
           - ["participa", "inscrib", "dominio", "remitente", "sospechos", "robo", "robar", "identidad", "captur", "recolect"]
+        model: |-
+          Cebo de recompensa con escasez: un premio que nunca pediste y quedan pocos.
+          No participaste en ningún sorteo y el enlace junta tus datos.
       teach: |
         Dos palancas en el mismo cuerpo: el premio no ganado (nadie te
         pidió participar) y la escasez fabricada («solo quedan 3»). El
@@ -1106,6 +1239,13 @@ mixed_exercises:
         answer:
           - ["miedo", "panico", "alarma", "amenaza", "temor", "susto", "intimid"]
           - ["ejecutable", "malware", "troyan", "soporte", "canal", "dominio", "remitente", "instal"]
+        confusions:
+          - when:
+              - ["hay que descargar la herramienta", "conviene descargar la herramienta", "hay que descargar el parche"]
+            says: "Descargar lo que ofrece el correo es justo lo que busca el atacante: se avisa a soporte por su canal."
+        model: |-
+          Apela al miedo: ransomware y una hora de plazo.
+          Te pide instalar un ejecutable desde un dominio ajeno, por fuera del canal de soporte.
       teach: |
         El correo no pide interés, pide pánico: ransomware en tu máquina
         y una ventana de una hora para «evitar el cifrado irreversible».
@@ -1142,6 +1282,13 @@ mixed_exercises:
         answer:
           - ["personaliz", "datos propios", "datos reales", "conoce", "informacion previa", "filtrad", "spear", "dirigido", "a medida", "conocen", "mencionan"]
           - ["dominio", "remitente", "sospechos", "suplant", "enlace", "link", "url", "verific"]
+        confusions:
+          - when:
+              - ["por eso es legitimo", "entonces es legitimo", "asi que es legitimo", "por lo tanto es legitimo", "entonces es confiable", "asi que es confiable"]
+            says: "Que tenga tus datos no lo hace legítimo: los datos se filtran y se compran."
+        model: |-
+          Es spear phishing: usa datos reales y personalizados para que confíes.
+          Verifico el dominio del remitente y del enlace antes de tocar nada.
       teach: |
         El correo trae tus datos: nombre completo, factura, dirección del
         depósito — parece imposible de inventar, y justamente por eso
@@ -1184,6 +1331,9 @@ mixed_exercises:
         answer:
           - ["urgen", "apremi", "presion", "apur", "prisa", "contra reloj", "miedo", "amenaza"]
           - ["plazo", "castigo", "sancion", "penaliz", "dominio", "remitente", "sospechos", "no consult", "sin tiempo", "verific", "falso"]
+        model: |-
+          Urgencia: vence hoy y amenaza con recargo y suspensión.
+          Ese plazo y el dominio remitente sospechoso buscan que pagues sin verificar.
       teach: |
         Miraste el reloj y la amenaza pegada: una fecha que cierra hoy
         y un castigo automático si no pagás ya. El material te dijo
@@ -1223,6 +1373,9 @@ mixed_exercises:
         answer:
           - ["miedo", "amenaza", "intimid", "temor", "coaccion", "presion", "autoridad", "suplant", "urgen"]
           - ["dominio", "oficial", "remitente", "enlace", "link", "sospechos", "verific", "falso", "url"]
+        model: |-
+          Usa miedo: destruyen el paquete si no pagás en 24 horas.
+          Una aduana no cobra por un enlace de correo; el dominio no es oficial.
       teach: |
         Miraste el castigo prometido: destrucción en 24 horas y sin
         reclamo posible. El material te dijo que el miedo apura la
@@ -1263,6 +1416,16 @@ mixed_exercises:
         answer:
           - ["prueba social", "mayoria", "los demas", "rebano", "manada", "conformidad", "presion de grupo", "estadistic"]
           - ["dominio", "externo", "remitente", "falso", "suplant", "sospechos", "ajeno", "no pertenece", "otro dominio"]
+        confusions:
+          - when:
+              - ["remitente es externo", "dominio del remitente es externo", "dominio del remitente es falso"]
+            says: "El remitente muestra el dominio de la empresa: la pista no está ahí."
+          - when:
+              - ["tecnica es escasez", "tecnica es la escasez", "tecnica de escasez", "tecnica es autoridad", "tecnica es la autoridad", "tecnica de autoridad"]
+            says: "La palanca principal es la prueba social: se apoya en lo que «hacen los demás»."
+        model: |-
+          Es prueba social: 300 ya respondieron y solo faltás vos.
+          El correo parece interno pero el enlace lleva a otro dominio.
       teach: |
         Miraste la presión del rebaño: 300 respuestas y un 87% que ya
         opinó por vos. El material te dijo que la prueba social te
@@ -1301,6 +1464,13 @@ mixed_exercises:
         answer:
           - ["urgen", "apur", "apremi", "presion", "amenaza", "miedo", "prisa", "autoridad"]
           - ["gestor", "canal", "mantenimiento", "dominio", "remitente", "sospechos", "malware", "ejecutable"]
+        confusions:
+          - when:
+              - ["hay que instalar la actualizacion", "conviene instalar la actualizacion", "hay que descargar el parche"]
+            says: "No se instala nada desde el correo: los parches los distribuye IT por su herramienta."
+        model: |-
+          Urgencia con amenaza de bloqueo en 2 horas.
+          Los parches llegan por el gestor de la empresa, no por un enlace de un dominio ajeno.
       teach: |
         Miraste el plazo imposible: dos horas para instalar algo que
         nadie te avisó que existía. El material te dijo que los
@@ -1339,6 +1509,9 @@ mixed_exercises:
         answer:
           - ["miedo", "amenaza", "temor", "panico", "intimid", "coaccion", "urgen", "autoridad", "presion"]
           - ["dominio", "oficial", "canal", "remitente", "suplant", "sospechos", "credencial", "robo"]
+        model: |-
+          Miedo a perder la plata si no actuás hoy.
+          Un banco no pide verificar identidad por enlace y el dominio remitente no es el suyo.
       teach: |
         Miraste la amenaza patrimonial: te quedás sin cuenta y con
         los fondos retenidos si no actuás hoy. El material te dijo
@@ -1377,6 +1550,9 @@ mixed_exercises:
         answer:
           - ["recompensa", "cebo", "anzuelo", "senuelo", "gratis", "gancho", "codicia", "escasez", "urgen", "plazo"]
           - ["inscrib", "participa", "dominio", "remitente", "sospechos", "robo", "fraude", "estafa", "clave"]
+        model: |-
+          El premio es el cebo y el plazo apura.
+          Nunca te inscribiste y para cobrar piden datos bancarios: es una estafa.
       teach: |
         Miraste la ganancia y el precio: un premio enorme cuyos
         datos bancarios tenés que «confirmar» para cobrar. El material
@@ -1416,6 +1592,9 @@ mixed_exercises:
         answer:
           - ["premio", "recompensa", "cebo", "anzuelo", "gratis", "gancho", "escasez", "urgen"]
           - ["pago", "adelantad", "cobra", "dinero", "plata", "fraude", "estafa", "dominio", "remitente", "sospechos"]
+        model: |-
+          Cebo de premio con escasez y plazo.
+          Pide un pago por adelantado para cobrar la beca: fraude.
       teach: |
         Miraste el premio envuelto en un trámite: una beca valiosa
         que sólo tenés si pagás «la inscripción» ya. El material te
@@ -1455,6 +1634,9 @@ mixed_exercises:
         answer:
           - ["autoridad", "suplant", "impersona", "se hace pasar", "ingenieria social", "falso soporte", "disfraz", "pretexto"]
           - ["credencial", "contrasena", "password", "robar", "robo", "canal oficial"]
+        model: |-
+          Pretexto de autoridad: se hace pasar por soporte.
+          Lo delata que pide usuario y contraseña por correo; soporte nunca lo hace.
       teach: |
         Miraste el disfraz del rol: un «soporte» que te escribe para
         pedirte usuario y clave temporal. El material te dijo que la
@@ -1493,6 +1675,13 @@ mixed_exercises:
         answer:
           - ["personaliz", "datos propios", "datos reales", "conoce", "filtrad", "spear", "dirigido", "conocen", "a medida", "precis"]
           - ["dominio", "remitente", "sospechos", "suplant", "enlace", "link", "url", "verific"]
+        confusions:
+          - when:
+              - ["por eso es legitimo", "entonces es legitimo", "asi que es legitimo", "por lo tanto es legitimo", "entonces es confiable", "asi que es confiable"]
+            says: "Que tenga tus datos no lo hace legítimo: los datos se filtran y se compran."
+        model: |-
+          Personalización con datos reales, probablemente filtrados, para bajar la guardia.
+          Lo que hay que mirar es el dominio del enlace.
       teach: |
         Miraste los datos tuyos en el cuerpo: nombre, número de
         pedido, fecha y dirección. El material te dijo que esa
@@ -2919,6 +3108,16 @@ mixed_exercises:
             - otros equipos
             - otras maquinas
             - segment
+        confusions:
+          - when:
+              - ["hay que pagar", "conviene pagar", "pagamos el rescate", "pago el rescate"]
+            says: "Pagar no es el control: no frena el cifrado ni garantiza recuperar nada."
+          - when:
+              - ["primero escribo una regla", "primero armo una regla", "primero la regla"]
+            says: "Con el cifrado en curso, primero se contiene; la regla va después."
+        model: |-
+          Contener ya: aislar el equipo y desmontar el recurso compartido.
+          Cada minuto el cifrado se propaga a más archivos; la regla y la investigación vienen después.
       scaffold:
         S1: |
           Pensá en el orden: mientras el cifrado sigue, cada minuto
@@ -2975,6 +3174,13 @@ mixed_exercises:
             - retroactiv
             - dns
             - proxy
+        confusions:
+          - when:
+              - ["regla detecta lo que ya paso", "regla para detectar lo que ya paso", "monitorear para saber si ya", "vigilar para saber si ya"]
+            says: "Una regla o un monitoreo miran hacia adelante: lo que ya pasó se busca en el historial."
+        model: |-
+          Cazo hacia atrás: busco esos IOC en el historial de DNS, proxy y logs.
+          Sin alertas propias, es la forma de saber si ya pasó por acá.
       scaffold:
         S1: |
           No hay alerta que perseguir, pero sí hay una lista de qué
@@ -3030,6 +3236,13 @@ mixed_exercises:
             - no se monitorea
             - nadie monitorea
             - cobertura
+        confusions:
+          - when:
+              - ["hay que bloquear la creacion", "conviene bloquear la creacion", "lo mejor es bloquear la creacion", "bloqueo la creacion"]
+            says: "Bloquear toda creación de usuarios rompe la administración; lo que falta es verla."
+        model: |-
+          Es un punto ciego: armo una regla de detección para la creación de usuarios locales privilegiados.
+          Así la próxima vez se ve desde el primer día.
       scaffold:
         S1: |
           No pasó nada todavía: no hay incidente que cazar ni daño

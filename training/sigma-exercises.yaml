@@ -1262,6 +1262,13 @@ exercises:
           - sin regla
           - se parchea
           - no sirve una regla
+      confusions:
+        - when:
+            - ["la solucion es una regla", "el control es una regla", "alcanza con una regla", "una regla alcanza"]
+          says: "Sin agente no hay telemetría: ninguna regla vería nada en esos servidores."
+      model: |-
+        Una regla no sirve si no hay sensor: se parchea y se suma telemetría a esos servidores.
+        Mientras tanto los inventario y los monitoreo para saber si ya fueron explotados.
     teach: |
       Acá no hay una regla que escribir. El CVE tiene parche desde 2017:
       corresponde parchearlo (gestión de vulnerabilidades, no detección). El
@@ -1309,6 +1316,13 @@ exercises:
           - facil
           - menor esfuerzo
           - ahorr
+      confusions:
+        - when:
+            - ["mejor detectar que bloquear", "conviene detectar en vez de bloquear"]
+          says: "Si nadie usa ese adjunto, bloquearlo es más barato y seguro que detectar cada paso posterior."
+      model: |-
+        Bloqueo los .iso en el gateway de correo: corta el acceso inicial antes de que empiece la cadena.
+        Es barato porque nadie del negocio los usa.
     teach: |
       Bloquear gana porque es la entrada de la intrusión: si el adjunto no
       llega, no hay nada después que detectar. Una política en el gateway de
@@ -1361,6 +1375,16 @@ exercises:
           - secreto
           - hardcode
           - incrustad
+      confusions:
+        - when:
+            - ["alcanza con bloquear", "con bloquear el share alcanza", "bloquear el share soluciona"]
+          says: "Bloquear no corrige una clave que ya quedó escrita: hay que encontrarla y rotarla."
+        - when:
+            - ["regla lo encuentra", "regla la encuentra", "regla detecta la contrasena", "regla detecta la clave"]
+          says: "Una regla mira eventos; no encuentra algo que ya está guardado en un archivo."
+      model: |-
+        Cazo en nuestro entorno: reviso shares y scripts buscando contraseñas en texto plano.
+        Lo que aparezca se rota y se corrige.
     teach: |
       No hay alerta ni indicador de un ataque: es una mala práctica que pudo
       quedar en cualquier instalación pasada. Una regla no ve algo que ya está
@@ -1406,6 +1430,13 @@ exercises:
           - hunt
           - otros equipos
           - otros hosts
+      confusions:
+        - when:
+            - ["hay que bloquear powershell", "conviene bloquear powershell", "lo mejor es bloquear powershell", "bloqueamos powershell", "hay que deshabilitar powershell", "conviene deshabilitar powershell"]
+          says: "Bloquear PowerShell entero rompe el trabajo diario de IT: se detecta el patrón específico."
+      model: |-
+        Dejo una regla de detección: Word lanzando powershell -enc.
+        Bloquear PowerShell rompería producción; además reviso el alcance en otros equipos.
     teach: |
       Es una alerta cruda en un entorno donde IT usa PowerShell todos los
       días: bloquear PowerShell rompería producción, y por eso no es el
@@ -1449,6 +1480,13 @@ exercises:
           - todavia no
           - aun no
           - esperar
+      confusions:
+        - when:
+            - ["confirma que es c2", "es un c2 confirmado", "esta confirmado que es c2", "es claramente c2", "esto es beaconing"]
+          says: "Tres conexiones a un dominio nuevo no confirman C2: es una señal débil que se enriquece."
+      model: |-
+        Monitoreo y enriquezco: quién registró el dominio y qué proceso conectó.
+        Con tan poca información no alcanza para bloquear ni escalar todavía.
     teach: |
       Tres conexiones a un dominio nuevo, sin payload, sin proceso asociado
       y sin nada en inteligencia: la confianza y la precisión son bajas. Actuar
@@ -1492,6 +1530,13 @@ exercises:
           - periodic
           - intervalo
           - regularidad
+      confusions:
+        - when:
+            - ["alcanza con bloquear la ip", "bloquear la ip alcanza", "bloquear la ip es suficiente", "con bloquear la ip es suficiente", "bloquear la ip soluciona"]
+          says: "Bloquear la IP cubre solo esa IP: el atacante la cambia y el comportamiento sigue."
+      model: |-
+        Armo una regla de detección por periodicidad y servicio renombrado: con esta precisión casi no hay falsos positivos.
+        Sigue sirviendo aunque cambien la IP del C2.
     teach: |
       Confianza alta y precisión alta: ese host nunca habló con esa IP, y la
       regularidad exacta es la huella del beaconing. Con tanta precisión una
