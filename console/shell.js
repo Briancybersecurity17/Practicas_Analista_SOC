@@ -2247,7 +2247,10 @@ function examResultado(st) {
       }
       fila.append(...referenceNodes(q.confusion, q.model));
     }
-    if (q.why) fila.append(node("p", "exam-item-why", q.why));
+    // En texto libre, la respuesta de referencia ya explica lo mismo que
+    // `why`: mostrar las dos repetía la idea dos veces seguidas.
+    const refShown = q.type === "text" && typeof q.model === "string" && q.model;
+    if (q.why && !refShown) fila.append(node("p", "exam-item-why", q.why));
     // A-38: qué fichas repasar, por TÍTULO (el id interno no dice nada).
     // Sólo si FALLÓ: el que acertó no tiene nada que repasar, y el
     // mensaje al lado de un ítem bien respondido se lee como una falla
