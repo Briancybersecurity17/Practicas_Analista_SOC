@@ -1,4 +1,4 @@
-# source-sha256: 9efd23e9998f20d63d508357c6b67b848bdc75bc9f71bc4f69ef0cf526207685
+# source-sha256: e7b61385aa1e63baa5957209cbc92ca363bb16ac3358b9729f6dbf667bc2363f
 # Los seis bloques del camino de entrenamiento (SPEC-v2 §3.2)
 #
 # QUÉ ES UN BLOQUE, Y POR QUÉ NO ES UN NIVEL
@@ -251,6 +251,8 @@ blocks:
   - kind: escalation
     id: E-03
   - kind: escalation
+    id: E-05
+  - kind: escalation
     id: E-06
   - kind: escalation
     id: E-08
@@ -260,6 +262,8 @@ blocks:
     id: E-04
   - kind: escalation
     id: E-07
+  - kind: escalation
+    id: E-11
 - id: B5
   title: Decision simulations
   question: This lands on your desk. What do you do first?

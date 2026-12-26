@@ -1,4 +1,4 @@
-# source-sha256: 5d6524f3516f9b59d80ddada69e8205e9400c9ab5b2e1f1a5e766d404b1611db
+# source-sha256: 6115f964189ae649d1173dc690d6632113a6067660c0c3910c954c149302d7b0
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -337,3 +337,4 @@ entradas:
   - When grading you see the score breakdown, what each step you chose did, and which others also worked.
   - Several simulation, signal and escalation statements are new, so each one has to be reasoned from scratch.
   - One signal and one escalation case better explain what to verify, what to contain and why.
+  - The Judgment block adds two escalation cases.

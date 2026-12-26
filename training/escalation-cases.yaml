@@ -101,24 +101,32 @@ cases:
 
   - id: E-05
     case: |
-      Un host de RRHH tiene persistencia (el programa del atacante vuelve a
-      correr solo tras un reinicio) por tarea programada (una orden que
-      Windows ejecuta sola; ej.: cada hora) y beaconing (conexiones
-      periódicas, como un latido, hacia el servidor del atacante) activo. Es
-      una estación de trabajo estándar, el usuario no es admin. Podés
-      aislarla vos. Último evento del adversario: hace 3 minutos.
+      Una estación de trabajo de Atención al Cliente (usuario no admin)
+      tiene persistencia (el programa del atacante vuelve a correr solo tras
+      un reinicio) por una tarea programada (una orden que Windows ejecuta
+      sola; ej.: cada hora) que hacía beaconing (conexiones periódicas, como
+      un latido, hacia un servidor externo). Las conexiones pararon hace dos
+      días y desde entonces no hay actividad. Podés aislarla vos. Antes de
+      cerrar buscás esa misma tarea en todos los equipos: aparece en otras
+      dos estaciones, de otras áreas, con el mismo archivo (varios motores
+      antivirus lo marcan como malicioso) y conexiones al mismo servidor.
     key:
       escalate: true
-      triggers: [active_adversary]
+      triggers: [multiple_hosts]
       reasoning: >
-        El adversario está adentro AHORA. Aunque puedas contener el host,
-        alguien mirando en tiempo real puede reaccionar: cambiar de canal,
-        acelerar, o moverse antes de que termines.
+        Que esté callado no lo termina: hay tres equipos con la misma forma
+        de volver a arrancar y el mismo servidor, y no sabés cómo llegó a
+        ninguno. Eso es un incidente, no un caso. Las tres son equipos de
+        usuarios comunes y las podés aislar (criterio de autoridad), y
+        conviene; pero quién más está alcanzado y por dónde entraron ya
+        excede a un analista. No hay daño avanzando, así que verificaste
+        primero (criterio de verificación previa) y escalás con datos: qué
+        tarea, qué archivo, qué servidor, qué equipos y desde cuándo.
       teaches: >
-        "Puedo contenerlo yo" no cierra la pregunta cuando hay un operador
-        humano del otro lado. La velocidad del adversario es un criterio:
-        con un adversario operando ahora no se espera a verificar más
-        (criterio de verificación previa).
+        La pregunta no es solo «¿lo puedo contener?», sino «¿dónde más
+        está?». Con un solo equipo y el alcance verificado, el caso es tuyo;
+        la misma verificación, cuando encuentra más, cambia la respuesta.
+        Silencio no es lo mismo que contenido.
 
   - id: E-06
     case: |

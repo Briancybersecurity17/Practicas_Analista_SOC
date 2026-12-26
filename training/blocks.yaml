@@ -189,11 +189,13 @@ blocks:
       - { kind: escalation, id: E-01 }
       - { kind: escalation, id: E-02 }
       - { kind: escalation, id: E-03 }
+      - { kind: escalation, id: E-05 }
       - { kind: escalation, id: E-06 }
       - { kind: escalation, id: E-08 }
       - { kind: escalation, id: E-09 }
       - { kind: escalation, id: E-04 }
       - { kind: escalation, id: E-07 }
+      - { kind: escalation, id: E-11 }
 
   # ════════════════════════════════════════════════════════════════════
   - id: B5

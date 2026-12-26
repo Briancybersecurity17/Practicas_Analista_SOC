@@ -1,4 +1,4 @@
-# source-sha256: ad23b735358d7e1506087ddd118a33c6970f670bf1d5a6e2f0c5a8a868bda0ef
+# source-sha256: 96cd156fa9dc165c8a009345588e159a289d5234a32ba1dd3a105c4ca3e7065f
 # Casos de decisión de escalado (SPEC §12.4, parte A)
 #
 # 🔒 Contiene las claves. Lo lee el evaluador, no el orquestador.
@@ -52,15 +52,15 @@ cases:
       This is resolved with detection engineering (writing and tuning detection rules): an allowlist (an exception list: known, legitimate things that the rule lets pass) for the signed script. Escalating detection noise to IR is passing your tuning problem on to them (adjusting a rule to stop alerting on legitimate activity; e.g., excluding an inventory script).
 - id: E-05
   case: |
-    An HR host has persistence (the attacker's program runs again on its own after a reboot) via a scheduled task (a command that Windows runs by itself; e.g., every hour) and active beaconing (periodic connections, like a heartbeat, to the attacker's server). It is a standard workstation, the user is not an admin. You can isolate it yourself. Last adversary event: 3 minutes ago.
+    A Customer Service workstation (user is not an admin) has persistence (the attacker's program runs again on its own after a reboot) via a scheduled task (a command that Windows runs by itself; e.g., every hour) that was beaconing (periodic connections, like a heartbeat, to an external server). The connections stopped two days ago and there has been no activity since. You can isolate it yourself. Before closing you search for that same task on every machine: it shows up on two other workstations, in other departments, with the same file (several antivirus engines flag it as malicious) and connections to the same server.
   key:
     escalate: true
     triggers:
-    - active_adversary
+    - multiple_hosts
     reasoning: |
-      The adversary is inside RIGHT NOW. Even if you can contain the host, someone watching in real time can react: switch channels, speed up, or move before you finish.
+      Being quiet doesn't end it: three machines have the same way of starting again and the same server, and you don't know how it reached any of them. That is an incident, not a case. All three belong to regular users and you can isolate them (authority criterion), and you should; but who else is affected and how they got in is beyond a single analyst. No damage is progressing, so you verified first (prior verification criterion) and you escalate with data: which task, which file, which server, which machines and since when.
     teaches: |
-      "I can contain it myself" doesn't settle the question when there is a human operator on the other side. Adversary speed is a criterion: with an adversary operating right now, you don't wait to verify further (prior verification criterion).
+      The question isn't only "can I contain it?" but "where else is it?". With a single machine and verified scope, the case is yours; the same verification, when it finds more, changes the answer. Silent is not the same as contained.
 - id: E-06
   case: |
     A billing application server has a webshell (a minimal program that an attacker leaves on a web server to run commands from the browser) in the public directory (the folder the server publishes to the internet). Confirmed: commands were executed through it.
