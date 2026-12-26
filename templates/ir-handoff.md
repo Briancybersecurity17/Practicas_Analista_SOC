@@ -11,7 +11,7 @@
 ## POR QUÉ ESCALA
 
 <!-- El trigger concreto de rubrics/escalation.yaml, no "es grave".
-     Ej: "credenciales de svc_backup comprometidas (privileged_credentials)
+     Ej: "credenciales de svc_reportes comprometidas (privileged_credentials)
      + persistencia en FIN-SRV-02, activo crítico" -->
 
 
@@ -42,9 +42,9 @@
      Lo que NO hiciste, CON EL PORQUÉ. Un "no hice X porque Y" le ahorra a
      IR quince minutos y una decisión a ciegas:
 
-       ❌ svc_backup NO deshabilitada — rompería los backups nocturnos,
+       ❌ svc_reportes NO deshabilitada — rompería los backups de reportes,
           requiere decisión de IR
-       · alcance de svc_backup sin determinar
+       · alcance de svc_reportes sin determinar
        · FIN-SRV-02 no contenido (producción, fuera de mi autoridad)
        · sin análisis del DLL — no hay sandbox disponible en el turno
 

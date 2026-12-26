@@ -130,7 +130,7 @@ handoff:
     - id: not_done
       name: No hecho / gaps
       must_have: >
-        Lo que NO hiciste, CON EL PORQUÉ. "svc_backup NO deshabilitada —
+        Lo que NO hiciste, CON EL PORQUÉ. "svc_reportes NO deshabilitada —
         rompería backups, requiere decisión de IR" le ahorra a IR quince
         minutos y una decisión a ciegas.
       weight_note: Es la sección que más distingue un buen handoff

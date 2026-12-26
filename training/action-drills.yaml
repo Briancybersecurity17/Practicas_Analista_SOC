@@ -62,33 +62,36 @@ signals:
 
   - id: D-03
     signal: |
-      WINWORD.EXE (Word; es el proceso padre, el que lanza) lanzó
-      powershell.exe (el proceso hijo, el lanzado) con el flag -enc
+      explorer.exe (el escritorio de Windows: es quien lanza lo que el
+      usuario abre o escribe en «Ejecutar»; es el proceso padre) lanzó
+      powershell.exe (el proceso hijo) con la ventana oculta y el flag -enc
       (PowerShell recibe el comando codificado en base64, un texto ilegible
       a simple vista pero que se puede decodificar; ej.: "SGVsbG8=" es
-      "Hello") y una cadena base64. Host de Finanzas, usuario sin
-      privilegios de admin.
+      "Hello"). Host de Logística, usuario sin privilegios de admin.
     context: |
-      IT corre scripts de PowerShell firmados desde \\fs01\scripts a
-      diario. Ninguno usa -enc. Finanzas usa macros (programas pequeños
-      dentro de un documento de Office; ej.: el que arma una planilla de
-      cierre) de Excel, legítimas, para los cierres mensuales.
+      Un minuto antes, el navegador abrió una página que pedía «verificar
+      que no sos un robot» pegando un texto en «Ejecutar». IT corre scripts
+      de PowerShell firmados desde \\fs01\scripts a diario, lanzados por su
+      agente, nunca con -enc. Dos personas de soporte abren PowerShell a mano
+      desde el escritorio.
     key:
       confidence: alta
       precision: media
       action: DETECT + HUNT
       reasoning: >
-        Office lanzando PowerShell codificado no tiene caso de uso
-        legítimo conocido en este entorno — el flag -enc es lo que lo
-        separa de los scripts de IT. Pero la precisión no es perfecta:
-        una regla basada solo en el patrón padre-hijo arrastraría los
-        scripts de inventario.
+        Una página que hace pegar un comando (técnica conocida como
+        ClickFix, T1204.004 en el catálogo MITRE ATT&CK) más PowerShell
+        oculto y codificado no tiene caso de uso legítimo en este entorno.
+        Pero la precisión no es perfecta: una regla basada solo en el
+        padre-hijo arrastraría al soporte que abre PowerShell desde el
+        escritorio.
       error_cost: >
-        Bloquear powershell.exe en Finanzas podría romper mail merge y
-        los cierres mensuales. Alertar y cazar primero.
+        Bloquear powershell.exe en Logística podría romper los scripts de IT
+        y el soporte remoto. Alertar y cazar primero: otros usuarios pueden
+        haber visto la misma página.
       teaches: >
         La relación padre-hijo sola no alcanza. Lo que da confianza es
-        la INTENCIÓN en la línea de comandos.
+        la INTENCIÓN en la línea de comandos y lo que pasó justo antes.
 
   - id: D-04
     signal: |
@@ -235,7 +238,9 @@ signals:
         explicación benigna más común es un admin usándola para salir del
         paso: por eso lo primero es verificar — pregunto al dueño de la
         cuenta (criterio de verificación previa). Recién sin respuesta,
-        las tres anomalías juntas sostienen la decisión.
+        las tres anomalías juntas sostienen la decisión. Lo que contenés es
+        lo tuyo: aislás esa estación y cortás esa sesión. La cuenta no la
+        apagás: la escalás.
       error_cost: >
         Deshabilitar svc_erp rompe la sincronización del inventario —
         por eso es CONTAIN + ESCALATE y no BLOCK: la decisión de romper

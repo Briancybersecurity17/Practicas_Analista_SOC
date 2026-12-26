@@ -1,4 +1,4 @@
-# source-sha256: 507118a946201be62a5d6841747e0d224b7604526f9d1eed5f0ba1cc72ac8716
+# source-sha256: 3b0a705efc40ce03e99bc13ef75d71be35395b92c04d89639e2f864c75a58aa5
 # Casos de decisión de escalado (SPEC §12.4, parte A)
 #
 # 🔒 Contiene las claves. Lo lee el evaluador, no el orquestador.
@@ -20,14 +20,14 @@ cases:
       The important thing here is that you VERIFIED the scope before deciding. Without that verification, "a single host" is an assumption, not a fact.
 - id: E-02
   case: |
-    Same case as E-01 (Office macro that executed a DLL on a Finance laptop, non-admin user, isolated host), but when grouping by account on the compromised host, svc_backup appears with a process: rundll32 (a Windows program that runs functions stored in a DLL) launched encoded PowerShell (the command is in base64, unreadable at a glance) with that account. svc_backup is a service account (used by a program, not a person) for the nightly backups of all organization servers: it has read access to all of them, and if disabled, those backups stop running.
+    Same case as E-01 (Office macro that executed a DLL on a Finance laptop, non-admin user, isolated host), but when grouping by account on the compromised host, adm_despliegue appears with a process: rundll32 (a Windows program that runs functions stored in a DLL) launched encoded PowerShell (the command is in base64, unreadable at a glance) with that account. adm_despliegue is the shared administration account (used by several IT people and their installation tool) that installs programs and patches on all PCs and servers: it is an administrator on all of them, and if disabled, patches stop being installed.
   key:
     escalate: true
     triggers:
     - privileged_credentials
     - beyond_authority
     reasoning: |
-      A compromised service account is no longer a single-host incident: that account touches everything it touches. And disabling it breaks the backups, which is not an L2 decision (authority criteria).
+      A compromised shared administration account is no longer a single-host incident: that account touches everything it touches. You contain the machine; you don't disable the account, because that stops patching for the whole company and it is not an L2 decision (authority criterion): you escalate and say you didn't do it and why.
     teaches: |
       The difference from E-01 is a single event. That event changes the potential scope from an endpoint to the entire organization.
 - id: E-03

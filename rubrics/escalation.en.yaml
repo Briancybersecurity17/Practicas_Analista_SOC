@@ -1,4 +1,4 @@
-# source-sha256: 25635d8d4244dbb489abf75dbc433f1731e86009400ecc3cdbf1e0750def0abe
+# source-sha256: 017adabec37ac76c4e9e32a8a0ab787430cabc7fedda453246cf93144ae725d5
 # Criterios de escalado a IR (SPEC §12.4)
 #
 # Versionados y ajustables por organización: cada SOC define su umbral según
@@ -85,7 +85,7 @@ handoff:
   - id: not_done
     name: Not done / gaps
     must_have: |
-      What you DIDN’T do, WITH THE REASON. "svc_backup NOT disabled — would break backups, requires IR decision" saves IR fifteen minutes and a blind decision.
+      What you DIDN’T do, WITH THE REASON. "svc_reportes NOT disabled — would break backups, requires IR decision" saves IR fifteen minutes and a blind decision.
     weight_note: It’s the section that most distinguishes a good handoff
   - id: access
     name: Access

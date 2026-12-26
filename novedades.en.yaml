@@ -1,4 +1,4 @@
-# source-sha256: 245da14405fd72a11a64e43c58998f9df3b0ea2394bafbc1a01d964a2bd7a4fc
+# source-sha256: 79c0af42b249a13e905d71c040387d24aa3382f5085e6217b9d6ebe8720eebdb
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -330,3 +330,9 @@ entradas:
   fecha: '2026-12-24'
   notas:
   - 'Technical interview now has its own background: the same interview scene you see on its menu card.'
+- version: 47
+  fecha: '2026-12-26'
+  notas:
+  - 'Simulations: a reasonable step that isn''t among the first four no longer subtracts, and a harmful one caps the score at 55.'
+  - When grading you see the score breakdown, what each step you chose did, and which others also worked.
+  - Several simulation, signal and escalation statements are new, so each one has to be reasoned from scratch.

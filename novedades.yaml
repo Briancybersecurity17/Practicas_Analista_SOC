@@ -225,3 +225,9 @@ entradas:
     fecha: "2026-12-24"
     notas:
       - "La Entrevista técnica tiene fondo propio: la misma escena de la entrevista que ves en su tarjeta del menú."
+  - version: 47
+    fecha: "2026-12-26"
+    notas:
+      - "Simulaciones: un paso razonable que no está entre los primeros cuatro ya no resta, y uno dañino deja la nota en 55 como máximo."
+      - "Al corregir ves el desglose de la nota, qué hizo cada paso que elegiste y cuáles también servían."
+      - "Varios enunciados de simulaciones, señales y casos de escalado son nuevos, para que cada uno se razone de cero."

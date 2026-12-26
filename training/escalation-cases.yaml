@@ -37,20 +37,23 @@ cases:
     case: |
       Mismo caso que E-01 (macro de Office que ejecutó una DLL en una laptop
       de Finanzas, usuario no admin, host aislado), pero al agrupar por
-      cuenta en el host comprometido aparece svc_backup con un proceso:
+      cuenta en el host comprometido aparece adm_despliegue con un proceso:
       rundll32 (programa de Windows que ejecuta funciones guardadas en una
       DLL) lanzó PowerShell codificado (el comando va en base64, ilegible a
-      simple vista) con esa cuenta. svc_backup es una cuenta de servicio
-      (la usa un programa, no una persona) de los backups nocturnos de
-      todos los servidores de la organización: tiene acceso de lectura a todos ellos, y si se la
-      deshabilita, esos backups dejan de correr.
+      simple vista) con esa cuenta. adm_despliegue es la cuenta de
+      administración compartida (la usan varias personas de IT y su
+      herramienta de instalación) con la que se instalan programas y parches
+      en todas las PC y servidores: es administradora de todos, y si se la
+      deshabilita, los parches dejan de instalarse.
     key:
       escalate: true
       triggers: [privileged_credentials, beyond_authority]
       reasoning: >
-        Una cuenta de servicio comprometida deja de ser un incidente de un
-        host: esa cuenta toca todo lo que toca. Y deshabilitarla rompe los
-        backups, lo cual no lo decide un L2 (criterio de autoridad).
+        Una cuenta de administración compartida y comprometida deja de ser un
+        incidente de un host: esa cuenta toca todo lo que toca. Vos contenés
+        el equipo; la cuenta no la deshabilitás, porque frena los parches de
+        toda la empresa y eso no lo decide un L2 (criterio de autoridad):
+        escalás y contás que no lo hiciste y por qué.
       teaches: >
         La diferencia con E-01 es un solo evento. Ese evento cambia el
         alcance potencial de un endpoint a toda la organización.

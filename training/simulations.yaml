@@ -15,14 +15,20 @@
 # respete todos los pares puntúa completo en esa parte, sin importar en
 # qué posición exacta caiga cada uno.
 #
-# `relevant` es el subconjunto de `options` que de verdad hace falta
-# elegir. El resto son distractores: irrelevantes, tardíos, o
-# directamente malos (como cerrar el ticket sin investigar).
+# `relevant` son los PRIMEROS pasos que haría un analista, uno por
+# casillero. Una entrada puede ser una lista de equivalentes, p. ej.
+# `[a, b]`: vale cualquiera de los dos y el par de orden se escribe con el
+# primero. Usarlo solo cuando son de verdad intercambiables.
 #
-# `why_not` (S2, ola 3) es un "por qué no" por CADA opción que no está en
-# `relevant`, con su clase: `irrelevant` (no aporta a esta situación),
-# `late` (sirve, pero después o no entre estos 4) o `bad` (daña o salta la
-# investigación). La pantalla lo muestra al corregir, junto a la clave.
+# `why_not` es un "por qué" por CADA opción que no está en `relevant`, con
+# su clase: `irrelevant` (no aporta a esta situación), `late` (sirve, pero
+# después), `bad` (daña o salta la investigación; pone tope a la nota) o
+# `valid` (aceptable: no suma ni resta). La pantalla lo muestra al corregir.
+#
+# REGLA PARA AUTORES: `valid` es lo que un líder de turno no corregiría.
+# Como máximo 2 por situación; si hacen falta más, la consigna o las
+# opciones están mal escritas. El enunciado tiene que fijar todo dato del
+# que dependa la respuesta, o decir que es desconocido.
 #
 # CRITERIOS COMPARTIDOS (S3/S5): el razonamiento cita con estos nombres
 # exactos los dos criterios que definen rubrics/escalation.yaml
@@ -46,7 +52,8 @@ situations:
     situation: |
       Tres alertas entraron en los últimos 4 minutos:
 
-        [Alta]   WS-COMP-02 · mshta.exe ejecutó un .hta descargado de Internet
+        [Alta]   WS-COMP-02 (usuario r.sosa) · mshta.exe ejecutó un .hta
+                 descargado de Internet
         [Media]  WS-COMP-02 · Conexión saliente a un dominio registrado hace 3 días
         [Crít]   DC-SUR-01 · 847 fallos de autenticación en 2 minutos
     options:
@@ -67,16 +74,16 @@ situations:
         disable_acct:
           kind: late
           text: >
-            Sin saber de qué origen vienen los fallos, no sabés si
-            atacan una cuenta o muchas, y deshabilitar una sola es contener
-            sin saber contra qué. Se hace después de mirar el origen.
+            Es la cuenta del usuario de ese equipo, pero todavía no sabés
+            si los fallos del servidor tienen algo que ver con ella. Primero
+            se mira de qué origen vienen y a qué cuentas apuntan.
         notify_ir:
-          kind: late
+          kind: valid
           text: >
-            Todavía no sabés qué es cada alerta. Avisar a IR con
-            «hay tres alertas» no le da nada concreto; primero mirá la
-            cmdline y el origen de los fallos, así el aviso, si corresponde,
-            llega con contenido.
+            Un aviso temprano y corto («ráfaga de fallos contra un
+            controlador de dominio, estoy mirando el origen») es razonable.
+            No entra en los primeros cuatro porque todavía no tenés nada
+            que IR pueda accionar.
         restart_ws:
           kind: bad
           text: >
@@ -91,11 +98,12 @@ situations:
             evidencia. Si eran reales, el caso queda cerrado y nadie lo
             vuelve a mirar.
       reasoning: |
-        El DC con 847 fallos supera en impacto a la alerta de endpoint:
-        priorizar su origen va antes que actuar sobre WS-COMP-02. Pero
-        dentro de WS-COMP-02, mirar qué ejecutó mshta antes de aislar es
-        lo que te dice si es un ataque o un .hta legítimo, y qué buscar
-        en otros equipos.
+        Son dos frentes: el equipo que ejecutó el .hta y el controlador de
+        dominio con 847 fallos. El segundo es el de más impacto, así que
+        mirar su origen no puede quedar afuera; el orden entre los dos
+        frentes es libre. Dentro de cada uno sí importa: mirar qué ejecutó
+        mshta antes de aislar, y ver de dónde vienen los fallos antes de
+        tocar una cuenta.
       error_cost: |
         Aislar sin mirar la cmdline es actuar a ciegas, pero no destruye
         evidencia: el aislamiento de red del EDR corta la conexión y deja
@@ -114,119 +122,126 @@ situations:
     situation: |
       Una sola alerta, pero con un detalle raro:
 
-        [Media]  WS-RRHH-03 · PowerShell con -enc lanzado por WINWORD.EXE
+        [Media]  WS-VENTAS-03 · setup.exe (el instalador de un «lector de PDF
+                 gratis» bajado hoy de la web) lanzó PowerShell con -enc
+
+      Por ahora el EDR no muestra conexiones salientes ni procesos
+      lanzados por ese PowerShell.
     options:
       - { id: decode_b64,  label: "Decodificar el base64 del -enc" }
-      - { id: check_macro, label: "Revisar si el documento tiene una macro" }
-      - { id: isolate_host, label: "Aislar WS-RRHH-03" }
+      - { id: check_installer, label: "Revisar de dónde salió el instalador y qué más dejó en el equipo" }
+      - { id: isolate_host, label: "Aislar WS-VENTAS-03" }
       - { id: block_hash,  label: "Bloquear el hash del payload decodificado" }
       - { id: call_user,   label: "Llamar al usuario antes que nada" }
       - { id: escalate_ir, label: "Escalar a IR de entrada" }
-      - { id: close_benign, label: "Cerrar como actividad benigna de IT" }
+      - { id: close_benign, label: "Cerrar como actividad benigna de un instalador" }
       - { id: full_av_scan, label: "Correr un escaneo de antivirus completo" }
     key:
       required_before:
         - [decode_b64, block_hash]
-        - [check_macro, isolate_host]
-      relevant: [decode_b64, check_macro, isolate_host, block_hash]
+        - [decode_b64, isolate_host]
+      relevant: [decode_b64, check_installer, isolate_host, block_hash]
       why_not:
         call_user:
           kind: late
           text: >
-            Llamar al usuario sirve para contrastar lo que ya viste
-            (qué documento abrió y de dónde lo recibió). «Antes que nada» es
-            preguntar sin saber qué preguntar, y el usuario puede no
-            recordarlo o no saberlo.
+            Llamar al usuario sirve para contrastar lo que ya viste (de qué
+            página bajó el instalador y qué vio al abrirlo). «Antes que
+            nada» es preguntar sin saber qué preguntar.
         escalate_ir:
           kind: late
           text: >
-            Es una sola alerta de severidad media y todavía no sabés
-            qué ejecutó. Sin evidencia ni disparador cumplido, escalar quema
+            Es una sola alerta de severidad media y todavía no sabés qué
+            ejecutó. Sin evidencia ni disparador cumplido, escalar quema
             credibilidad ante IR. Si lo decodificado resulta grave, ahí sí.
         close_benign:
           kind: bad
           text: >
-            Office lanzando PowerShell con un comando codificado casi
-            nunca es rutina de IT. Cerrar sin decodificar es afirmar algo
-            que no verificaste, cuando verificarlo lleva un minuto.
+            Un instalador que lanza PowerShell con un comando codificado no
+            es rutina. Cerrar sin decodificar es afirmar algo que no
+            verificaste, cuando verificarlo lleva un minuto.
         full_av_scan:
           kind: irrelevant
           text: >
-            Un escaneo completo tarda mucho y responde otra
-            pregunta («¿hay algo conocido en el disco?»). Acá importa qué
-            ejecutó este comando y si el vector fue una macro, y eso el
-            antivirus no lo dice.
+            Un escaneo completo tarda mucho y responde otra pregunta («¿hay
+            algo conocido en el disco?»). Acá importa qué ejecutó este
+            comando y de dónde salió el instalador, y el antivirus no lo
+            dice.
       reasoning: |
         No se puede bloquear un hash que todavía no se extrajo: decodificar
-        viene antes que bloquear. Y antes de aislar el host, conviene saber
-        si el vector fue una macro de ese mismo documento — si lo fue, aislar
-        no corta nada que no se haya ejecutado ya, pero sí avisa qué buscar.
+        viene antes que bloquear. También va antes que aislar, porque el
+        enunciado no muestra daño avanzando (ni conexiones ni procesos
+        nuevos): es el criterio de verificación previa, y es un minuto. Si
+        hubiera una conexión activa, sería al revés. Revisar el instalador
+        dice por dónde entró y qué más buscar.
       error_cost: |
         Bloquear un hash a ciegas (sin decodificar) puede bloquear el string
-        equivocado. Aislar antes de revisar la macro no es grave, pero
-        perder el orden de investigación sí retrasa entender el vector real.
+        equivocado. No mirar de dónde salió el instalador deja la puerta
+        abierta: otro usuario lo puede bajar de la misma página.
 
   - id: SIM-03
     title: "03:15, sábado"
     situation: |
-      Dos alertas de madrugada, fin de semana:
+      Dos alertas de madrugada, fin de semana, sobre la base de datos de
+      producción:
 
-        [Alta]  SRV-WEB-02 · Proceso web spawneó una shell (w3wp.exe → cmd.exe)
-        [Baja]  SRV-WEB-02 · Pico de CPU sostenido hace 20 minutos
+        [Alta]   SRV-BD-03 · El motor de base de datos (sqlservr.exe) abrió
+                 una consola de Windows (cmd.exe)
+        [Media]  SRV-BD-03 · Hace 25 minutos se habilitó xp_cmdshell (la
+                 opción que deja a la base ejecutar comandos del sistema;
+                 viene apagada de fábrica)
+
+      Desde hace 20 minutos no hay procesos nuevos lanzados por la base ni
+      conexiones salientes.
     options:
-      - { id: check_shell_cmd, label: "Ver qué comandos corrió la shell" }
-      - { id: isolate_web,     label: "Aislar SRV-WEB-02 de la red" }
-      - { id: check_webshell,  label: "Buscar un webshell en el directorio del sitio" }
+      - { id: check_db_cmd,    label: "Ver qué comandos se ejecutaron desde la base" }
+      - { id: isolate_db,      label: "Aislar SRV-BD-03 de la red" }
+      - { id: check_leftovers, label: "Buscar qué quedó: usuarios, tareas o archivos nuevos" }
       - { id: notify_oncall,   label: "Avisar al on-call antes de tocar nada" }
-      - { id: restart_iis,     label: "Reiniciar el servicio de IIS" }
-      - { id: check_cpu_hist,  label: "Comparar el pico de CPU con el histórico" }
+      - { id: restart_sql,     label: "Reiniciar el servicio de la base de datos" }
+      - { id: check_cpu_hist,  label: "Comparar el uso de CPU del servidor con el histórico" }
       - { id: patch_now,       label: "Aplicar el último parche de seguridad ya" }
-      - { id: delete_shell,    label: "Borrar el archivo de la shell encontrada" }
+      - { id: delete_file,     label: "Borrar el archivo nuevo que encuentres" }
     key:
       required_before:
-        - [check_shell_cmd, isolate_web]
-        - [check_webshell, delete_shell]
-      relevant: [check_shell_cmd, check_webshell, isolate_web, notify_oncall]
+        - [check_db_cmd, isolate_db]
+        - [check_leftovers, delete_file]
+      relevant: [check_db_cmd, check_leftovers, isolate_db, notify_oncall]
       why_not:
-        restart_iis:
+        restart_sql:
           kind: bad
           text: >
-            Reiniciar el servicio mata el proceso web y borra su
-            memoria, que es donde queda lo que ejecutó la shell. Además el
-            archivo de la shell sigue ahí: no cerraste nada y perdiste
-            evidencia.
+            Reiniciar el servicio corta la base para todo el negocio y borra
+            su memoria, donde queda parte de lo que se ejecutó. Lo que el
+            atacante haya dejado sigue ahí.
         check_cpu_hist:
           kind: irrelevant
           text: >
-            Por ahora no importa: el pico de CPU es una alerta baja y no
-            cambia qué hacer con la shell. Se mira después, para dimensionar
-            qué más corrió el atacante.
+            Ninguna alerta habla de consumo. No cambia qué hacer con los
+            comandos que ya se ejecutaron.
         patch_now:
           kind: late
           text: >
-            Parchear cierra la puerta por donde entraron, pero
-            hacerlo antes de contener y guardar evidencia cambia archivos
-            del servidor que todavía no analizaste. Va después, como cambio
-            coordinado.
-        delete_shell:
+            Cerrar la puerta de entrada hace falta, pero parchear antes de
+            contener y guardar evidencia cambia un servidor que todavía no
+            analizaste. Va después, como cambio coordinado.
+        delete_file:
           kind: late
           text: >
-            Borrar la shell antes de analizarla pierde la única
-            copia del artefacto. Primero se la encuentra y se la preserva;
-            recién después se elimina.
+            Borrar el archivo antes de analizarlo pierde la única copia.
+            Primero se lo encuentra y se lo preserva; recién después se
+            elimina.
       reasoning: |
-        Un server web comprometido de madrugada en fin de semana es alto
-        impacto: ver qué corrió la shell antes de aislar decide si aislar
-        corta algo en curso o solo cierra la puerta ya usada. Encontrar el
-        webshell antes de borrarlo preserva la muestra para análisis — y
-        avisar al on-call corresponde: aislar un server de producción
-        corta el servicio al negocio, y eso cae bajo el criterio de
-        autoridad: una contención que rompe algo del negocio no se
-        decide solo, se coordina.
+        Una base de datos ejecutando comandos del sistema de madrugada es
+        alto impacto. Como hace 20 minutos que no hay actividad nueva, no
+        hay daño avanzando: por el criterio de verificación previa, mirás
+        qué se ejecutó antes de aislar, y eso te dice qué más buscar. Aislar
+        un servidor de producción corta el servicio al negocio, así que
+        entra el criterio de autoridad: se avisa al on-call y se coordina.
       error_cost: |
-        Borrar el webshell antes de analizarlo pierde la única copia del
-        artefacto. Aislar sin ver los comandos de la shell puede ser
-        prematuro si el impacto real ya pasó hace 20 minutos.
+        Aislar sin coordinar deja sin base de datos a quien la use. No
+        buscar lo que quedó instalado deja una forma de volver a entrar
+        aunque cierres la primera.
 
   - id: SIM-04
     title: "11:30, lunes"
@@ -251,18 +266,17 @@ situations:
       relevant: [check_process, check_network, isolate_laptop, check_other_recipients]
       why_not:
         delete_email:
-          kind: late
+          kind: valid
           text: >
-            Sacar el correo de las otras bandejas es una buena
-            remediación, pero va después de medir el alcance: así sabés a
-            quiénes buscar y qué abrió cada uno.
+            Sacar el correo de las otras bandejas evita que alguien más lo
+            abra, y está bien hacerlo pronto. No entra en los primeros
+            cuatro porque para eso primero sabés quiénes lo recibieron.
         reset_password:
-          kind: late
+          kind: valid
           text: >
-            No hay indicio de que se hayan robado credenciales. Si
-            el proceso resulta ser un ladrón de contraseñas, se resetea
-            después de confirmarlo y de aislar el equipo: con la laptop
-            todavía comprometida, la contraseña nueva se roba igual.
+            Como precaución es razonable, una vez aislada la laptop. No hay
+            indicio de robo de credenciales todavía, y con el equipo
+            comprometido y conectado la contraseña nueva se roba igual.
         reply_sender:
           kind: bad
           text: >
@@ -293,134 +307,123 @@ situations:
     situation: |
       Una alerta de exfiltración potencial:
 
-        [Alta]  WS-DEV-11 · 2.3 GB subidos a un servicio de almacenamiento
-                en la nube en los últimos 10 minutos
+        [Alta]  WS-DEV-11 · en los últimos 10 minutos, un `git push` (el
+                envío de código a un repositorio remoto) subió 2.3 GB a una
+                cuenta personal en un sitio público de código
     options:
-      - { id: check_what_files, label: "Ver qué archivos se subieron" }
-      - { id: block_upload,     label: "Bloquear la subida en el proxy" }
-      - { id: check_user_role,  label: "Ver si el usuario tiene motivo legítimo (backup, deploy)" }
+      - { id: check_what_files, label: "Ver qué repositorios y archivos se subieron" }
+      - { id: block_upload,     label: "Bloquear en el proxy el envío a ese sitio" }
+      - { id: check_user_role,  label: "Ver si hay un motivo autorizado (proyecto abierto, proveedor)" }
       - { id: isolate_dev,      label: "Aislar WS-DEV-11" }
       - { id: escalate_dpo,     label: "Escalar al oficial de protección de datos" }
-      - { id: check_data_class, label: "Ver si esos archivos tienen datos sensibles" }
+      - { id: check_data_class, label: "Ver si hay datos personales, claves o código reservado" }
       - { id: shutdown_host,    label: "Apagar WS-DEV-11 de inmediato" }
       - { id: call_legal,       label: "Llamar a legal antes de cualquier otra cosa" }
     key:
       required_before:
         - [check_what_files, escalate_dpo]
         - [check_user_role, isolate_dev]
-      relevant: [check_what_files, check_user_role, check_data_class, isolate_dev]
+      relevant:
+        - check_what_files
+        - check_user_role
+        - check_data_class
+        - [isolate_dev, block_upload]
       why_not:
         escalate_dpo:
-          kind: late
+          kind: valid
           text: >
-            Escalar al oficial de protección de datos sin saber qué
-            archivos salieron es un aviso sin contenido. Primero hay que ver
-            qué se subió y si tiene datos sensibles; con eso, el escalado
-            dice qué pasó.
-        block_upload:
-          kind: late
-          text: >
-            Defendible, pero queda fuera de los cuatro: es una contención
-            más liviana que aislar, y el ejercicio cuenta una sola
-            contención. Como aislar, solo se hace después de confirmar que
-            la subida no tiene un motivo legítimo (un backup, un deploy). Y
-            corta un solo servicio: el equipo puede sacar datos por otro
-            lado.
+            Si ya sabés qué salió, avisar al oficial de protección de datos
+            es correcto. No entra en los primeros cuatro porque depende de
+            que haya datos personales, y eso todavía lo estás mirando.
         shutdown_host:
           kind: bad
           text: >
             Apagar el equipo destruye la memoria volátil (procesos,
             conexiones) que explica qué subió los archivos, y no hace falta:
-            aislarlo de la red corta la subida y lo deja encendido.
+            cortar la red lo frena y lo deja encendido.
         call_legal:
           kind: late
           text: >
-            Legal entra cuando hay hechos que evaluar (qué archivos
-            salieron, si tenían datos personales). «Antes de cualquier otra
-            cosa» es llamar sin tener nada para contarles, y no frena una
-            subida que sigue en curso.
+            Legal entra cuando hay hechos que evaluar (qué salió, si había
+            datos personales). «Antes de cualquier otra cosa» es llamar sin
+            tener nada para contarles, y no frena el envío.
       reasoning: |
-        Escalar a protección de datos sin saber qué archivos se subieron
-        es un escalado sin contenido. Y aislar sin chequear si el usuario
-        tiene un motivo legítimo (un dev subiendo un build a un bucket es
-        rutina en algunos equipos) puede cortar un proceso de negocio real
-        por una lectura apresurada del volumen.
+        Subir código de la empresa a una cuenta personal puede ser robo de
+        información o algo autorizado (un proyecto abierto, un proveedor):
+        por eso se mira qué subió, si tiene motivo y si hay algo sensible
+        antes de avisar más arriba. Para cortar el envío vale cualquiera de
+        las dos contenciones: bloquear el sitio en el proxy es más
+        quirúrgico, aislar el equipo corta además cualquier otra salida.
+        Las dos van después de descartar el motivo autorizado.
       error_cost: |
-        Escalar sin verificar el contenido hace perder tiempo a DPO con
-        una alarma sin sustento. Aislar sin chequear el rol puede romper
-        un deploy en curso por una señal que tenía explicación.
+        Escalar sin verificar el contenido le hace perder tiempo a otros con
+        una alarma sin sustento. Contener sin chequear el motivo puede
+        cortar un trabajo autorizado; no contener deja que siga saliendo.
 
   - id: SIM-06
     title: "08:05, viernes"
     situation: |
-      Dos alertas sobre la misma cuenta, separadas por días:
+      Dos alertas sobre la misma clave de API (la contraseña que usa un
+      programa para hablar con otro), separadas por un día:
 
-        [Media]  Cuenta svc_sql usada para un logon interactivo (type 2) ayer
-        [Alta]   svc_sql ejecutó un comando no relacionado a la base de datos, ahora
+        [Media]  La clave «integracion-pedidos» se usó ayer desde la IP de
+                 un proveedor de hosting que no es de la empresa
+        [Alta]   Hace 40 minutos, con esa clave se pidió la lista completa
+                 de clientes, algo que no figura en su historial
+
+      Desde entonces no hubo más pedidos. En el inventario figura como
+      «clave de integración», sin decir qué programas la usan.
     options:
-      - { id: check_cmd_svc,    label: "Ver qué comando ejecutó svc_sql" }
-      - { id: disable_svc,      label: "Deshabilitar la cuenta svc_sql" }
-      - { id: check_jobs,       label: "Confirmar que los jobs nocturnos de la base no se rompen al deshabilitarla" }
-      - { id: check_logon_src,  label: "Ver desde qué host se originó el logon interactivo de ayer" }
-      - { id: rotate_creds,     label: "Rotar las credenciales de svc_sql" }
-      - { id: notify_ir,        label: "Avisar a IR: cuenta de servicio con uso anómalo" }
-      - { id: ignore_alert,     label: "Marcar como ruido: las cuentas de servicio generan falsos positivos" }
-      - { id: restart_db_svc,   label: "Reiniciar el servicio de base de datos" }
+      - { id: check_query,  label: "Ver qué pidió la clave y qué datos devolvió" }
+      - { id: revoke_key,   label: "Revocar (anular) la clave" }
+      - { id: check_deps,   label: "Confirmar qué deja de funcionar si la clave se anula" }
+      - { id: check_source, label: "Ver desde qué IP y desde cuándo se usa la clave" }
+      - { id: rotate_key,   label: "Generar una clave nueva y cambiarla en los programas" }
+      - { id: notify_ir,    label: "Avisar a IR: clave de integración usada desde un origen ajeno" }
+      - { id: ignore_alert, label: "Marcar como ruido: las integraciones generan falsos positivos" }
+      - { id: restart_app,  label: "Reiniciar el servidor de la tienda online" }
     key:
       required_before:
-        - [check_cmd_svc, notify_ir]
-        - [check_jobs, disable_svc]
-      relevant: [check_cmd_svc, check_logon_src, check_jobs, disable_svc]
+        - [check_query, notify_ir]
+        - [check_deps, revoke_key]
+      relevant: [check_query, check_source, check_deps, notify_ir]
       why_not:
-        rotate_creds:
+        revoke_key:
+          kind: valid
+          text: >
+            Si confirmaste que nada del negocio depende de la clave,
+            anularla es tuyo y es una buena medida. Si algo depende, por el
+            criterio de autoridad no la anulás: la decisión es de IR, y le
+            contás que no lo hiciste y por qué.
+        rotate_key:
           kind: late
           text: >
-            Rotar las credenciales corta el uso de la contraseña
-            vieja, pero rompe los mismos jobs que deshabilitar la cuenta
-            (dependen de esa contraseña), así que cae bajo el mismo criterio
-            de autoridad. Y antes de rotar tenés que saber desde dónde y
-            cómo se usó.
-        notify_ir:
-          kind: late
-          text: >
-            No es una mala idea, es el paso que sigue: avisar a IR es correcto y viene enseguida, pero
-            el ejercicio cuenta cuatro pasos y mide cómo llegás a esa
-            decisión (qué corrió, desde dónde, si los backups dependen de la
-            cuenta, y de quién es la contención). Elegirlo en lugar de uno
-            de esos cuatro es avisar con menos contenido.
+            Cambiar la clave corta al intruso, pero hay que saber antes qué
+            programas la usan: el que no se actualice deja de funcionar. Es
+            una decisión a coordinar con quienes los mantienen.
         ignore_alert:
           kind: bad
           text: >
-            «Las cuentas de servicio dan falsos positivos» es una
-            suposición, y acá hay dos señales sobre la misma cuenta, una
-            fuera de su función. Una cuenta de servicio se comporta de forma
-            muy predecible: por eso lo que se sale de lo habitual vale más,
-            no menos.
-        restart_db_svc:
+            «Las integraciones dan falsos positivos» es una suposición. Una
+            integración se comporta de forma muy repetida: por eso un origen
+            nuevo y un pedido que nunca hizo valen más, no menos.
+        restart_app:
           kind: irrelevant
           text: >
-            Reiniciar el servicio de base de datos no responde nada
-            sobre la cuenta (qué comando corrió, desde dónde) y puede
-            interrumpir un proceso nocturno en curso.
+            Reiniciar la tienda no responde nada sobre la clave y no la
+            invalida: quien la tiene la puede seguir usando.
       reasoning: |
-        Una cuenta de servicio con un logon interactivo y un comando fuera
-        de su función es, por definición, credenciales privilegiadas con
-        uso anómalo — eso dispara escalado (ficha «Cuándo escalar, y qué
-        no alcanza»), pero recién después de ver qué comando corrió: es
-        un minuto de trabajo y es lo mínimo para que IR reciba algo
-        concreto. Esa espera es el criterio de verificación previa: vale
-        porque acá no hay daño visible avanzando; si lo hubiera (cifrado
-        activo, un adversario operando), se escala en paralelo, sin
-        esperar, como en la simulación del ransomware. Confirmar los jobs
-        es lo que decide de quién es la decisión de deshabilitar, según
-        el criterio de autoridad: si ningún job nocturno depende de la
-        cuenta, contenerla es tuyo; si dependen, deshabilitarla rompe
-        producción y deja de ser decisión de un L2: no la deshabilitás,
-        escalás, y le contás a IR que no lo hiciste y por qué.
+        Una clave de una integración usada desde afuera y para algo que no
+        hace es una credencial de servicio comprometida: eso dispara
+        escalado (ficha «Cuándo escalar, y qué no alcanza»). Antes de avisar
+        mirás qué se llevó y desde dónde, que son minutos y le dan a IR algo
+        concreto; como hace 40 minutos que no hay pedidos, no hay daño
+        avanzando (criterio de verificación previa). Confirmar qué depende
+        de la clave decide de quién es anularla (criterio de autoridad).
       error_cost: |
-        Deshabilitar svc_sql sin chequear los jobs puede interrumpir el
-        proceso nocturno de la base. Avisar a IR sin saber qué comando
-        corrió es un escalado sin contenido.
+        Anular la clave sin saber qué la usa puede frenar los pedidos de la
+        tienda. No avisar deja una credencial en manos ajenas y una posible
+        fuga de datos de clientes sin que nadie la evalúe.
 
   - id: SIM-07
     title: "19:20, martes"
@@ -487,58 +490,59 @@ situations:
   - id: SIM-08
     title: "10:00, jueves"
     situation: |
-      Una alerta de bajo volumen que se repite seguido:
+      La cola se llenó con una alerta de bajo nivel:
 
-        [Baja]  340 alertas idénticas de "PowerShell ejecutó un script firmado"
-                en los últimos 30 minutos, todas del mismo agente de IT
+        [Baja]  213 alertas de «PowerShell ejecutó un script» en los últimos
+                30 minutos, casi todas del agente de inventario de IT
+
+      Un compañero abrió una al pasar y dice que la línea de comandos no era
+      la de siempre.
     options:
-      - { id: check_script_sig, label: "Confirmar que el script está firmado por IT" }
-      - { id: check_source_host, label: "Ver si las 340 vienen del mismo host o de varios" }
-      - { id: escalate_volume,  label: "Escalar por el volumen: 340 alertas es demasiado" }
-      - { id: tune_rule,        label: "Ajustar la regla para que no dispare con este script firmado" }
-      - { id: isolate_all,      label: "Aislar todos los hosts que dispararon la alerta" }
-      - { id: disable_it_agent, label: "Deshabilitar el agente de IT que lo ejecuta" }
-      - { id: close_as_fp,      label: "Cerrar las 340 como falso positivo sin más" }
-      - { id: notify_it_team,   label: "Avisar al equipo de IT que generó el volumen" }
+      - { id: group_alerts,     label: "Agrupar las 213 por script, línea de comandos y equipo" }
+      - { id: check_script_sig, label: "Confirmar la firma del script repetido y con IT que es suyo" }
+      - { id: open_outlier,     label: "Revisar a fondo las que no coinciden: qué corrió y quién lo lanzó" }
+      - { id: tune_rule,        label: "Excluir de la regla solo ese script, por firmante y ruta" }
+      - { id: escalate_volume,  label: "Escalar por el volumen: 213 alertas es demasiado" }
+      - { id: isolate_all,      label: "Aislar todos los equipos que dispararon la alerta" }
+      - { id: close_as_fp,      label: "Cerrar las 213 como falso positivo" }
+      - { id: notify_it_team,   label: "Avisar a IT del ruido que genera su agente" }
     key:
       required_before:
+        - [group_alerts, open_outlier]
         - [check_script_sig, tune_rule]
-        - [check_source_host, tune_rule]
-      relevant: [check_script_sig, check_source_host, tune_rule, notify_it_team]
+        - [open_outlier, tune_rule]
+      relevant: [group_alerts, open_outlier, check_script_sig, tune_rule]
       why_not:
         escalate_volume:
           kind: bad
           text: >
-            El volumen no es gravedad. 340 alertas iguales de un mismo
-            agente conocido suelen ser una regla mal afinada; escalar por
-            cantidad le pasa a IR tu trabajo de ajuste y quema credibilidad.
+            El volumen no es gravedad. Escalar por cantidad le pasa a IR tu
+            trabajo de separar y ajustar, y quema credibilidad.
         isolate_all:
           kind: bad
           text: >
-            Aislar todos los hosts que dispararon corta equipos que
-            están trabajando con normalidad, sin evidencia de que haya algo
-            malo. Es el control más fuerte sobre la evidencia más débil.
-        disable_it_agent:
-          kind: bad
-          text: >
-            Deshabilitar el agente de IT interrumpe tareas de
-            administración legítimas en toda la red, y no es decisión de un
-            analista. El problema no es el agente, es la regla.
+            Aislar todos corta equipos que están trabajando con normalidad,
+            sin evidencia. Es el control más fuerte sobre la evidencia más
+            débil.
         close_as_fp:
           kind: bad
           text: >
-            «Sin más» es cerrar sin confirmar la firma ni el origen.
-            Si es un falso positivo, tenés que poder demostrarlo; y si
-            alguien se escondiera detrás de un script firmado, el caso
-            quedaría cerrado igual.
+            Cerrar el lote entero es cerrar también la que era distinta, sin
+            haberla mirado. Un ruido repetido es un buen escondite.
+        notify_it_team:
+          kind: valid
+          text: >
+            Avisar a IT está bien, y ayuda a que el ruido no vuelva. No
+            entra en los primeros cuatro porque antes tenés que saber cuál
+            es su script y qué no lo es.
       reasoning: |
-        Mucho volumen del mismo script firmado, de un agente conocido, es
-        una regla mal afinada, no un incidente — la ficha «Cuándo
-        escalar, y qué no alcanza» lo dice explícito: el volumen se siente
-        como gravedad y no lo es.
-        Pero afinar la regla a ciegas (sin confirmar la firma y el origen)
-        puede abrir un hueco real si alguien falsificara esa firma después.
+        Muchas alertas iguales suelen ser una regla mal afinada (ficha
+        «Cuándo escalar, y qué no alcanza»), pero «casi todas» no es
+        «todas». Primero se agrupa para separar lo repetido de lo distinto;
+        lo distinto se investiga como una alerta propia; lo repetido se
+        confirma (firma y dueño) y recién entonces se excluye, con la
+        condición más angosta posible.
       error_cost: |
-        Escalar por volumen sin verificar quema credibilidad para el
-        próximo escalado real. Ajustar la regla sin confirmar firma+origen
-        puede crear una excepción que un atacante futuro aproveche.
+        Cerrar o excluir de más puede esconder la única alerta que
+        importaba, hoy y en el futuro. Escalar por volumen quema
+        credibilidad para el próximo escalado real.

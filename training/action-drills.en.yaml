@@ -1,4 +1,4 @@
-# source-sha256: bf033a6a4e94933c179b4fdd5df9f28d6272f599ac00578caab9c7bf2b84d42b
+# source-sha256: 2964c5c678128085ff17160eb56c042dcc2c4658be0a294fe2939a5cc80fde92
 # Drill de matriz de acción (SPEC §11.4, modo drill)
 #
 # 10 señales crudas con contexto de entorno. El alumno estima confidence y
@@ -42,19 +42,19 @@ signals:
       An indicator from a feed is not evidence. It's a starting point for enrichment.
 - id: D-03
   signal: |
-    WINWORD.EXE (Word; it's the parent process, the one that launches) launched powershell.exe (the child process, the one being launched) with the -enc flag (PowerShell receives the command encoded in base64, text that is unreadable at a glance but can be decoded; e.g., "SGVsbG8=" is "Hello") and a base64 string. Finance host, user without admin privileges.
+    explorer.exe (the Windows desktop: it launches whatever the user opens or types in "Run"; it is the parent process) launched powershell.exe (the child process) with a hidden window and the -enc flag (PowerShell receives the command encoded in base64, text that is unreadable at a glance but can be decoded; e.g., "SGVsbG8=" is "Hello"). Logistics host, user without admin privileges.
   context: |
-    IT runs signed PowerShell scripts from \\fs01\scripts daily. None use -enc. Finance uses legitimate Excel macros (small programs inside an Office document; e.g., the one that builds a closing spreadsheet) for monthly closes.
+    One minute earlier, the browser opened a page asking to "verify you are not a robot" by pasting a text into "Run". IT runs signed PowerShell scripts from \\fs01\scripts daily, launched by its agent, never with -enc. Two support people open PowerShell by hand from the desktop.
   key:
     confidence: alta
     precision: media
     action: DETECT + HUNT
     reasoning: |
-      Office launching encoded PowerShell has no known legitimate use case in this environment — the -enc flag is what separates it from IT scripts. But precision isn't perfect: a rule based solely on the parent-child pattern would catch inventory scripts.
+      A page that makes you paste a command (a technique known as ClickFix, T1204.004 in the MITRE ATT&CK catalog) plus hidden, encoded PowerShell has no legitimate use case in this environment. But precision isn't perfect: a rule based only on the parent-child pattern would catch the support staff who open PowerShell from the desktop.
     error_cost: |
-      Blocking powershell.exe in Finance could break mail merge and monthly closes. Alert and hunt first.
+      Blocking powershell.exe in Logistics could break IT scripts and remote support. Alert and hunt first: other users may have seen the same page.
     teaches: |
-      The parent-child relationship alone is not enough. What gives confidence is INTENT in the command line.
+      The parent-child relationship alone is not enough. What gives confidence is the INTENT in the command line and what happened just before.
 - id: D-04
   signal: |
     A host created a scheduled task (a command that Windows runs by itself, for example every time someone logs in; used for persistence: the attacker's program runs again after a reboot) that executes a DLL (a code library that another program loads and executes) from C:\Users\<user>\AppData\Roaming\, and 30 seconds later initiated periodic connections to an external IP on port 443 (encrypted web traffic: the traffic mixes with normal browsing).
@@ -127,7 +127,7 @@ signals:
     action: CONTAIN + ESCALATE
     modifier: beyond_authority
     reasoning: |
-      A service account doing something it never did, in a place it's never been, at a time that isn't its own. The most common benign explanation is an admin using it as a quick workaround: that's why the first step is to verify — I ask the account owner (prior verification criterion). Only without a response do the three anomalies together sustain the decision.
+      A service account doing something it never did, in a place it's never been, at a time that isn't its own. The most common benign explanation is an admin using it as a quick workaround: that's why the first step is to verify — I ask the account owner (prior verification criterion). Only without a response do the three anomalies together sustain the decision. What you contain is what is yours: you isolate that workstation and cut that session. You don't turn off the account: you escalate it.
     error_cost: |
       Disabling svc_erp breaks inventory synchronization — which is why it's CONTAIN + ESCALATE and not BLOCK: the decision to break that integration belongs to IR (Incident Response team), not an L2 (Tier 2 analyst: investigates and decides within their authority).
     teaches: |
