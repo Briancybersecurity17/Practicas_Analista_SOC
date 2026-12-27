@@ -237,24 +237,30 @@ def sample_events(item):
             + load_dataset(attack_dir(item) / "noise.yaml"))
     benign = load_dataset(benign_dir(item) / "events.yaml")
 
+    def rows_of(events, kind, fields):
+        return [{col: _field(e, path) for col, path in fields}
+                for e in events if e.get("type") == kind]
+
+    # Todas las categorías y la misma cantidad de filas en cada una: si no,
+    # «filas - muestra» contaba los eventos del caso y la categoría que
+    # aparecía decía dónde buscar.
+    total = _SAMPLE_BENIGN + max(len(rows_of(case, k, f))
+                                 for k, (_, f) in _SAMPLE_FIELDS.items())
     groups = []
     for kind, (category, fields) in _SAMPLE_FIELDS.items():
-        def rows_of(events):
-            return [{col: _field(e, path) for col, path in fields}
-                    for e in events if e.get("type") == kind]
-
-        rows = rows_of(case)
-        if not rows:
-            continue
-        # Una fila por «forma» (programa, padre, ruta o clave): así la
-        # muestra trae variedad y no ocho copias de lo más frecuente.
-        shapes = {}
-        for row in sorted(rows_of(benign), key=_by_hash):
+        rows = rows_of(case, kind, fields)
+        # Primero una fila por «forma» (programa, padre, ruta o clave), así
+        # la muestra trae variedad; después el resto, hasta completar.
+        shapes, rest = {}, []
+        for row in sorted(rows_of(benign, kind, fields), key=_by_hash):
             shape = tuple(row.get(c, "")[:45] for c in
                           ("ParentImage", "Image", "TargetFilename",
                            "TargetObject", "DestinationIp"))
-            shapes.setdefault(shape, row)
-        rows += list(shapes.values())[:_SAMPLE_BENIGN]
+            if shape in shapes:
+                rest.append(row)
+            else:
+                shapes[shape] = row
+        rows += (list(shapes.values()) + rest)[:total - len(rows)]
         groups.append({"category": category,
                        "columns": [col for col, _ in fields],
                        "rows": sorted(rows, key=_by_hash)})
