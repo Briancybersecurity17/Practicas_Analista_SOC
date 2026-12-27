@@ -834,7 +834,7 @@ cards:
       - **Columnas repetidas**: KQL agrega un `1` a la de la derecha
         (`Host1`). Splunk no pone sufijos: la derecha **pisa** a la
         izquierda, también `_time`. Renombrá antes, dentro del
-        `[search]`: `rename Process AS ProcesoHijo`.
+        `[search]`: `rename Process AS ChildProcess`.
 
       «Ver ejemplo» arma un join paso a paso, con datos inventados.
     takeaway: "join une dos tablas por una clave común. Filtrá cada lado antes de unir, y leé cada fila del resultado como una combinación de los dos lados."
@@ -1195,12 +1195,18 @@ cards:
       - `re`: expresión regular. `CommandLine|re: 'whoami\s+/priv'`.
 
       Sigma **no distingue mayúsculas** en los valores; `re`, en el
-      estándar, sí (en este lab tampoco). El compilador soporta esos cinco
-      y las condiciones con `and`, `or`, `not`, paréntesis,
-      `1 of filter_*` y `all of`. Cualquier otro modificador y los
-      comodines `*` y `?` **fallan con un error explícito**: nunca se
-      traducen en silencio a algo distinto de lo que pediste.
-    takeaway: "Obligatorias: title, logsource, detection con condition. Modificadores: contains, startswith, endswith, all, re — lo demás es error explícito, no traducción silenciosa."
+      estándar, sí (en este lab tampoco). El compilador soporta esos
+      cinco, los comodines `*` (cualquier tira) y `?` (un carácter) y las
+      condiciones con `and`, `or`, `not`, paréntesis, `1 of filter_*` y
+      `all of`. Cualquier otro modificador **falla con un error
+      explícito**: nunca se traduce en silencio a algo distinto de lo que
+      pediste.
+
+      Ojo con la barra antes de un comodín: `\*` es un asterisco literal.
+      Para «esta carpeta y después cualquier cosa» va la barra doble:
+      `Image: 'C:\Windows\\*'`. En SPL el `?` se muestra como `*`, porque
+      Splunk no tiene comodín de un solo carácter.
+    takeaway: "Obligatorias: title, logsource, detection con condition. Modificadores: contains, startswith, endswith, all, re; comodines * y ?. Lo demás es error explícito, no traducción silenciosa."
 
   - id: C-sigma-ciclo
     title: El ciclo escribir → medir → endurecer

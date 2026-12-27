@@ -143,6 +143,12 @@ def evaluate_comparison(cmp, row):
         except re.error:
             return False
 
+    # Comodines de una regla Sigma: el compilador ya armó la regex.
+    if op == "glob":
+        if actual is None:
+            return False
+        return re.search(cmp.value[0], str(actual), re.IGNORECASE | re.DOTALL) is not None
+
     if op == "!=" and cmp.value is None:
         return present and actual is not None       # SPL Campo=*
 

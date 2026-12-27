@@ -1,4 +1,4 @@
-# source-sha256: 033368c49da9d68b12efa9f52fc85c24208118e6ea5db6d890e084dccf5804db
+# source-sha256: 8d740ba8f092388f8a50ea07476651696a27ebe049a1b9a36211f0c1c85ae652
 # Los seis bloques del camino de entrenamiento (SPEC-v2 §3.2)
 #
 # QUÉ ES UN BLOQUE, Y POR QUÉ NO ES UN NIVEL
@@ -816,7 +816,7 @@ cards:
     - **The key exists on both sides**, with the same value. If its name changes, that is part 2.
     - **Filter before joining**: what goes in must be SMALL. In Splunk the `[search]` has a ceiling (50,000 rows or 60 seconds): whatever exceeds it is cut off without the query failing.
     - **Each row is a combination**: if one on the left matches two on the right, you get two.
-    - **Repeated columns**: KQL adds a `1` to the right-hand one (`Host1`). Splunk adds no suffix: the right side **overwrites** the left, `_time` included. Rename first, inside the `[search]`: `rename Process AS ProcesoHijo`.
+    - **Repeated columns**: KQL adds a `1` to the right-hand one (`Host1`). Splunk adds no suffix: the right side **overwrites** the left, `_time` included. Rename first, inside the `[search]`: `rename Process AS ChildProcess`.
 
     “See example” builds a join step by step, with made-up data.
   takeaway: join combines two tables on a common key. Filter each side before joining, and read each row
@@ -1233,13 +1233,18 @@ cards:
     - `re`: regular expression. `CommandLine|re: 'whoami\s+/priv'`.
 
     Sigma **ignores case** in values; `re`, in the standard, does not (in this
-    lab it does too). The compiler supports those five and conditions with
-    `and`, `or`, `not`, parentheses, `1 of filter_*` and `all of`. Any other
-    modifier and the wildcards `*` and `?` **fail with an explicit error**:
-    they are never silently translated into something other than what you
-    asked for.
+    lab it does too). The compiler supports those five, the wildcards `*`
+    (any string) and `?` (one character), and conditions with `and`, `or`,
+    `not`, parentheses, `1 of filter_*` and `all of`. Any other modifier
+    **fails with an explicit error**: it is never silently translated into
+    something other than what you asked for.
+
+    Watch the backslash before a wildcard: `\*` is a literal asterisk. For
+    "this folder and then anything" use a double backslash:
+    `Image: 'C:\Windows\\*'`. In SPL `?` is shown as `*`, because Splunk has
+    no single-character wildcard.
   takeaway: 'Mandatory: title, logsource, detection with condition. Modifiers: contains, startswith, endswith,
-    all, re — anything else is an explicit error, not silent translation.'
+    all, re; wildcards * and ?. Anything else is an explicit error, not silent translation.'
 - id: C-sigma-ciclo
   title: The write → measure → harden cycle
   body: |

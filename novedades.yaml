@@ -261,3 +261,7 @@ entradas:
     fecha: "2026-12-27"
     notas:
       - "El bloque Criterio suma dos casos de escalado, para practicar qué mirar antes de decidir."
+  - version: 54
+    fecha: "2026-12-27"
+    notas:
+      - "Reglas Sigma: ya podés usar los comodines * y ? en los valores, como en Sigma real."

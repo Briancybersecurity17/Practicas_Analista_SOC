@@ -213,6 +213,11 @@ def compile_to_query_text(rule_text, stack, mapping, host_os=None, events=None):
             return f"({joined})" if depth else joined
         if isinstance(cond, Not):
             return f"not ({render(cond.operand, depth + 1)})"
+        if isinstance(cond, Comparison) and cond.op == "glob":
+            regex, pattern = cond.value
+            if stack == "kql":
+                return f'{cond.field} matches regex "(?i){esc(regex)}"'
+            return f'{cond.field}="{esc(pattern)}"'
         if isinstance(cond, Comparison):
             value = esc(cond.value)
             if stack == "kql":

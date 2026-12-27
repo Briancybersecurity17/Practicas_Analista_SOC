@@ -16,7 +16,8 @@ from typing import Any, Optional
 
 @dataclass
 class Comparison:
-    """campo OP valor  —  OP: == != < > <= >= contains startswith endswith in"""
+    """campo OP valor  —  OP: == != < > <= >= contains startswith endswith in
+    (y `re`/`glob`, que solo arma el compilador Sigma)"""
     field: str
     op: str
     value: Any

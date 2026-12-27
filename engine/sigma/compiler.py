@@ -121,19 +121,52 @@ def _translate_activitydetails_value(value):
     return "true" if str(value).strip().lower() == "sign-ins" else "false"
 
 
-# `*` y `?` son comodines en Sigma; `\*` y `\?`, el carácter literal. Este
-# lab no los traduce: sin este aviso compilaban como texto y daban 0 TP.
-_WILDCARD = _re.compile(r"(?<!\\)[*?]")
+# `*` (cualquier tira) y `?` (un carácter) son comodines en Sigma; `\\*`,
+# `\\?` y `\\\\` son el carácter literal. Una barra sola antes de otra cosa
+# queda literal (`C:\\Windows`), como en la especificación.
+def _wildcard_parts(value):
+    """[("lit", c) | ("*",) | ("?",)] — None si el valor no tiene comodines."""
+    parts, i, wild = [], 0, False
+    while i < len(value):
+        c = value[i]
+        if c == "\\" and i + 1 < len(value) and value[i + 1] in "*?\\":
+            parts.append(("lit", value[i + 1]))
+            i += 2
+            continue
+        if c in "*?":
+            parts.append((c,))
+            wild = True
+        else:
+            parts.append(("lit", c))
+        i += 1
+    return parts if wild else None
 
 
 def _literal(value):
     if not isinstance(value, str):
         return value
-    found = _WILDCARD.search(value)
-    if found:
-        raise SigmaError(i18n_msg.tr("srv.sigma.rule.wildcard", value=value,
-                                     char=found.group(0)))
     return value.replace("\\*", "*").replace("\\?", "?")
+
+
+def _glob(column, parts, modifier):
+    """
+    Comparación con comodines: `(regex, patrón SPL)`. El motor evalúa la
+    regex; la query mostrada usa `matches regex` en KQL y el `*` nativo de
+    SPL, que no tiene comodín de un carácter (`?` se muestra como `*`, lo
+    mismo que hace el backend Splunk de pySigma).
+    """
+    regex = "".join(_re.escape(p[1]) if p[0] == "lit" else
+                    (".*" if p[0] == "*" else ".") for p in parts)
+    spl = "".join(p[1] if p[0] == "lit" else "*" for p in parts)
+    if modifier in (None, "startswith"):
+        regex = "^" + regex
+    else:
+        spl = "*" + spl
+    if modifier in (None, "endswith"):
+        regex += "$"
+    else:
+        spl += "*"
+    return Comparison(column, "glob", (regex, spl))
 
 
 def build_comparison(field, modifiers, value, column_for):
@@ -147,6 +180,11 @@ def build_comparison(field, modifiers, value, column_for):
 
     if "re" in modifiers:
         return Comparison(column, "re", value)
+    parts = _wildcard_parts(value) if isinstance(value, str) else None
+    if parts:
+        modifier = next((m for m in ("contains", "startswith", "endswith")
+                         if m in modifiers), None)
+        return _glob(column, parts, modifier)
     value = _literal(value)
     if "contains" in modifiers:
         return Comparison(column, "contains", value)

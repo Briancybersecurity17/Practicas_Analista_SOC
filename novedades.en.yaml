@@ -1,4 +1,4 @@
-# source-sha256: 22e30f2b72905ea2750c35431a38887a6fafaaa2be8d63113f43e77ea1555c69
+# source-sha256: 719f65051b40043b122a53c30a38acb7bd0a6167c42e237b99c8f498d1ee8eb2
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -377,3 +377,7 @@ entradas:
   fecha: '2026-12-27'
   notas:
   - The Judgment block adds two escalation cases, to practise what to check before deciding.
+- version: 54
+  fecha: '2026-12-27'
+  notas:
+  - 'Sigma rules: you can now use the * and ? wildcards in values, as in real Sigma.'
