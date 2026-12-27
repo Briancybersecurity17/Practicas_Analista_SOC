@@ -318,6 +318,111 @@ def eventos_ruido(r):
     return rows
 
 
+# ── Señuelos ─────────────────────────────────────────────────────────
+# Actividad legítima del mismo tipo que lo que cada ejercicio busca: sin
+# ella, una regla de una sola condición medía 0 FP y aprobaba. Van con
+# valores fijos (no consumen el azar: las filas de arriba no se mueven).
+
+SYS = "C:\\Windows\\System32\\"
+PS = SYS + "WindowsPowerShell\\v1.0\\powershell.exe"
+EXPLORER = "C:\\Windows\\explorer.exe"
+CMD = SYS + "cmd.exe"
+
+
+def _fijos(prefix, host, user, specs):
+    rows = []
+    for n, (typ, extra) in enumerate(specs, 1):
+        row = {"id": f"{prefix}-s{n:03d}",
+               "ts": f"2026-04-06T1{n % 8}:{n * 7 % 60:02d}:00Z",
+               "type": typ, "host": host, "user": user}
+        row.update(extra)
+        row["noise"] = True
+        rows.append(row)
+    return rows
+
+
+def _proc(parent, image, cmdline):
+    return ("process_creation", {"parent": {"image": parent, "pid": 2100},
+                                 "process": {"image": image, "pid": 2200,
+                                             "cmdline": cmdline},
+                                 "integrity": "Medium"})
+
+
+def _file(image, path):
+    return ("file_create", {"process": {"image": image},
+                            "file": {"path": path,
+                                     "name": path.rsplit("\\", 1)[-1]}})
+
+
+def _reg(image, key, value, data):
+    return ("registry_set", {"process": {"image": image},
+                             "registry": {"key": key, "value": value,
+                                          "data": data}})
+
+
+def senuelos_oficina():
+    appdata = r"C:\Users\docs\AppData\Roaming\Microsoft"
+    chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+    word = r"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE"
+    return _fijos("bofi", "OFF-PC-12", r"ACME\m.torres", [
+        _file(chrome, appdata + r"\Windows\Start Menu\Programs\Chrome Apps\Correo.lnk"),
+        _file(SYS + "msiexec.exe", appdata + r"\Windows\Start Menu\Programs\ACME\Portal.lnk"),
+        _file(word, appdata + r"\Templates\Normal.dotm"),
+        _file(EXPLORER, r"C:\Users\docs\Desktop\Planilla.lnk"),
+        _file(SYS + "robocopy.exe", r"C:\IT\scripts\mapear_unidades.vbs"),
+        _proc(CMD, SYS + "bitsadmin.exe", "bitsadmin.exe /list /allusers"),
+        _proc(EXPLORER, r"C:\Program Files\ACME\Sync\acmesync.exe",
+              r"acmesync.exe /transfer C:\Users\docs\Documents"),
+    ])
+
+
+def senuelos_servidor():
+    appdata = r"C:\Users\svc_deploy\AppData"
+    agent = r"C:\Program Files\ACME\Agent\agent1.exe"
+    reg = SYS + "reg.exe"
+    return _fijos("bserv", "SRV-FILE-01", r"ACME\svc_deploy", [
+        _proc(CMD, SYS + "findstr.exe",
+              r'findstr.exe /s /i "DownloadString DownloadFile" \\srv-artifacts\deploy\*.ps1'),
+        _proc(CMD, SYS + "net.exe", r"net.exe use \\SRV-FILE-01\deploy"),
+        _proc(CMD, SYS + "findstr.exe", r'findstr.exe /i "admin$" C:\IT\logs\accesos.log'),
+        _proc(SYS + "services.exe", agent, "agent1.exe --service"),
+        _proc(PS, CMD, r"cmd.exe /c del /q C:\ProgramData\ACME\logs\*.tmp"),
+        _proc(PS, appdata + r"\Local\Programs\AzCopy\azcopy.exe",
+              r"azcopy.exe sync D:\datos https://respaldo.acme.local/datos"),
+        _proc(PS, SYS + "robocopy.exe",
+              "robocopy.exe " + appdata + r"\Roaming \\SRV-BACKUP-01\perfiles /MIR"),
+        _reg(PS, r"HKLM\SOFTWARE\ACME\Backup\RunHistory", "LastResult", "0"),
+        _reg(agent, r"HKLM\SYSTEM\CurrentControlSet\Services\ACME-Agent1\Parameters",
+             "RunIntervalMinutes", "15"),
+        _reg(SYS + "msiexec.exe",
+             r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ACME-Agent",
+             "DisplayVersion", "4.2.1"),
+        _proc(CMD, reg,
+              r'reg.exe query "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /s'),
+        _proc(CMD, reg,
+              r"reg.exe add HKLM\SOFTWARE\ACME\Backup /v Retention /t REG_DWORD /d 30 /f"),
+    ])
+
+
+def senuelos_ruido():
+    local = r"C:\Users\l.ferreyra\AppData\Local"
+    sensor = r"C:\Program Files\ACME-EDR\sensor.exe"
+    scanner = r"C:\Program Files\ACME-EDR\scanner.exe"
+    schtasks = SYS + "schtasks.exe"
+    return _fijos("bruido", "OFF-PC-11", r"ACME\l.ferreyra", [
+        _proc(CMD, r"C:\Tools\Soporte\procdump64.exe",
+              r"procdump64.exe -ma w3wp.exe D:\diag\w3wp.dmp"),
+        _proc(sensor, SYS + "tasklist.exe", 'tasklist.exe /fi "imagename eq lsass.exe"'),
+        _proc(CMD, schtasks, 'schtasks.exe /query /tn "ACME-Nightly-Maint" /v'),
+        _proc(sensor, scanner, "scanner.exe /create-baseline /quiet"),
+        _proc(EXPLORER, local + r"\Microsoft\Teams\current\Teams.exe",
+              "Teams.exe --system-initiated"),
+        _proc(EXPLORER, CMD, r"cmd.exe /c del /q " + local + r"\Temp\*.tmp"),
+        _proc(CMD, SYS + "net.exe", "net.exe user l.ferreyra /domain"),
+        _proc(sensor, scanner, r"scanner.exe /add-exclusion D:\backup"),
+    ])
+
+
 def escribir(nombre, rows):
     out = HERE / nombre / "events.yaml"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -328,6 +433,12 @@ def escribir(nombre, rows):
             "#\n"
             f"# Generado por generate_benign.py (semilla {SEED}). "
             "No editar a mano.\n\n")
+    # Como Sysmon (Event 13): la ruta del registro termina en el nombre del
+    # valor, que es lo que miran las reglas de SigmaHQ.
+    for row in rows:
+        if row["type"] == "registry_set":
+            reg = row["registry"]
+            reg["key"] = reg["key"] + "\\" + reg["value"]
     body = yaml.safe_dump(rows, allow_unicode=True, sort_keys=False,
                           default_flow_style=False, width=100)
     out.write_text(head + body, encoding="utf-8", newline="\n")
@@ -336,9 +447,9 @@ def escribir(nombre, rows):
 
 def main():
     r = random.Random(SEED)
-    escribir("benign-oficina", eventos_oficina(r))
-    escribir("benign-servidor", eventos_servidor(r))
-    escribir("benign-ruido", eventos_ruido(r))
+    escribir("benign-oficina", eventos_oficina(r) + senuelos_oficina())
+    escribir("benign-servidor", eventos_servidor(r) + senuelos_servidor())
+    escribir("benign-ruido", eventos_ruido(r) + senuelos_ruido())
 
 
 if __name__ == "__main__":

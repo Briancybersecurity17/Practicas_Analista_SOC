@@ -103,7 +103,7 @@
     image: C:\Users\d.nunez\AppData\Roaming\winlogon.exe
     pid: 4921
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\WinLogonSv
     value: WinLogonSv
     data: C:\Users\d.nunez\AppData\Roaming\winlogon.exe
 - id: ax-013-e09

@@ -54,7 +54,7 @@
     image: C:\Users\svc_deploy\AppData\Roaming\svchost_upd.exe
     pid: 7255
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SvcHostUpd
     value: SvcHostUpd
     data: C:\Users\svc_deploy\AppData\Roaming\svchost_upd.exe
 - id: ax-014-e05

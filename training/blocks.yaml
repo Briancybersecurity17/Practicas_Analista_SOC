@@ -247,11 +247,11 @@ blocks:
     items:
       - { kind: card,     id: C-sigma-que }
       - { kind: card,     id: C-sigma-anatomia }
+      - { kind: card,     id: C-sigma-ciclo }
       - { kind: rule,     id: SX-01 }
       - { kind: rule,     id: SX-02 }
       - { kind: rule,     id: SX-03 }
       - { kind: rule,     id: SX-04 }
-      - { kind: card,     id: C-sigma-ciclo }
       - { kind: rule,     id: SX-05 }
       - { kind: rule,     id: SX-06 }
       - { kind: card,     id: C-sigma-buena }
@@ -1117,16 +1117,17 @@ cards:
     body: |
       Sigma es un formato abierto y neutral para escribir una regla de
       detección una sola vez y traducirla a KQL o SPL. Se escribe en
-      **YAML**: un texto con sangría donde cada línea es `clave: valor`
-      (por ejemplo, `level: high`).
+      **YAML**: un texto con sangría donde cada línea es un nombre, dos
+      puntos y su valor (por ejemplo, `level: high`).
 
       - **La regla es neutra, el stack no.** Escribís la lógica una
         vez y el compilador la traduce a la sintaxis de tu SIEM
         (Sentinel, Splunk, Elastic) sin reescribir el razonamiento.
-      - **`logsource.category` es el mismo vocabulario que nuestros
-        datos**: `process_creation` es `process_creation` en ambos
-        lados — por eso la misma regla corre sobre los datos de este
-        laboratorio.
+      - **`logsource.category` dice de qué telemetría se habla**:
+        `process_creation` (procesos), `file_event` (archivos),
+        `registry_set` (registro) y `network_connection` (red). Son los
+        nombres de SigmaHQ, y por eso la misma regla corre sobre los
+        datos de este laboratorio.
       - **No se empieza de una hoja en blanco.** SigmaHQ (repositorio
         de la comunidad) trae reglas ya con su logsource, su detection
         y sus falsepositives documentados: el punto de partida real es
@@ -1160,11 +1161,24 @@ cards:
       level: low             # para priorizar (de informational a critical)
       ```
 
-      **Obligatorias**: `title`, `logsource` (`category` + `product`) y
-      `detection`, con al menos una selección y una `condition` que las
-      combina (`condition: parent and child`). **Opcionales pero
-      importantes**: `falsepositives` — se documenta de entrada, no
-      después de que alguien se queje — y `level`.
+      **La regla de oro**: dentro de una selección se tienen que cumplir
+      **todos** los campos (AND); dentro de una lista alcanza con **uno**
+      (OR). El ejemplo se lee: el programa es `whoami.exe` **y** la línea
+      trae `/priv` **o** `/all`. Se escribe con sangría de espacios (no
+      tabulaciones) y las rutas, entre comillas simples.
+
+      **Obligatorias**: `title`, `logsource` (en este lab, `category` +
+      `product`) y `detection`, con al menos una selección y una
+      `condition` que las combina (`condition: parent and child`).
+      **Opcionales pero importantes**: `falsepositives` — se documenta de
+      entrada, no después de que alguien se queje — y `level`.
+
+      | category | campos Sigma | valor de ejemplo |
+      |---|---|---|
+      | `process_creation` | `Image`, `CommandLine`, `ParentImage` | `\cmd.exe` |
+      | `file_event` | `TargetFilename`, `Image` | `\Documents\` |
+      | `registry_set` | `TargetObject`, `Details` | `\Environment\` |
+      | `network_connection` | `DestinationIp`, `DestinationPort`, `DestinationHostname` | `8080` |
 
       Los **modificadores** van después del pipe, y cada uno con un
       ejemplo:
@@ -1178,11 +1192,12 @@ cards:
         dos cosas.
       - `re`: expresión regular. `CommandLine|re: 'whoami\s+/priv'`.
 
-      El compilador soporta esos cinco y las condiciones con `and`, `or`,
-      `not`, paréntesis, `1 of filtro_*` y `all of`. Cualquier otro
-      modificador **falla con un error explícito** que nombra el
-      problema — nunca se traduce en silencio a algo distinto de lo que
-      pediste.
+      Sigma **no distingue mayúsculas** en los valores; `re`, en el
+      estándar, sí (en este lab tampoco). El compilador soporta esos cinco
+      y las condiciones con `and`, `or`, `not`, paréntesis,
+      `1 of filter_*` y `all of`. Cualquier otro modificador y los
+      comodines `*` y `?` **fallan con un error explícito**: nunca se
+      traducen en silencio a algo distinto de lo que pediste.
     takeaway: "Obligatorias: title, logsource, detection con condition. Modificadores: contains, startswith, endswith, all, re — lo demás es error explícito, no traducción silenciosa."
 
   - id: C-sigma-ciclo
@@ -1195,7 +1210,8 @@ cards:
       positivo) es cuando la regla salta y había ataque — 3 TP contra el
       dataset del incidente es que detectó las 3 ejecuciones. Un **FP**
       (falso positivo) es cuando salta y era actividad normal — 40 FP son
-      40 alertas sobre trabajo normal. Cada ejercicio fija un
+      40 alertas sobre trabajo normal. Y un **FN** (falso negativo) es
+      cuando había ataque y la regla no saltó. Cada ejercicio fija un
       **límite de FP** (casi siempre 0).
 
       1. **Escribir** la regla a partir de la técnica que querés
@@ -1220,9 +1236,9 @@ cards:
       programa, un hábito, cómo se loguea? Medir primero separa el
       síntoma de la causa; adivinar, no.
 
-      El error más común es saltarse el paso 2: una regla que nunca se
-      probó contra lo difícil pasó la prueba fácil — no molestar con lo
-      normal.
+      El error más común es saltarse el paso 2: una regla que solo se
+      probó contra el ataque pasó la prueba fácil. La difícil es no
+      molestar con la actividad normal.
     takeaway: Escribir es fácil; medir contra ataque Y benigno es el trabajo. Endurecer, re-medir, iterar — endurecer de más también rompe la regla.
 
   - id: C-sigma-buena
@@ -1244,32 +1260,40 @@ cards:
         condition: parent and child
       ```
 
-      Contra el escenario detecta la cadena ✅, pero contra el corpus
-      benigno de una semana: **412 FP** — scripts de IT diarios,
-      plantillas de mail merge, add-ins firmados. Con 412 FP la regla
-      no se despliega: nadie la mira al tercer día.
+      Detecta el ataque, pero contra el corpus benigno de oficina marca
+      **decenas de eventos normales** (scripts diarios de IT); en una
+      empresa grande serían cientos. Así no se despliega: nadie la mira
+      al tercer día.
 
-      **Endurecida** — se agrega **intención** más allá de la
-      relación (fragmento: se suma al bloque `detection` anterior,
-      junto a `parent` y `child`; los `filter_*` son las exclusiones de
-      lo legítimo, escritas igual que cualquier otra selección):
+      **Endurecida** — se agrega **intención** más allá de la relación, y
+      una exclusión de lo legítimo (los `filter_*`, que se escriben igual
+      que cualquier otra selección y se niegan en la `condition`):
 
       ```yaml
+      detection:
+        parent:
+          ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+        child:
+          Image|endswith: '\powershell.exe'
         suspicious:
           CommandLine|contains:
             - '-enc'
             - 'EncodedCommand'
             - '-w hidden'
+        filter_it:
+          CommandLine|contains: 'C:\IT\'
         condition: parent and child and suspicious and not 1 of filter_*
       ```
 
-      Re-medición: 3 TP, **0 FP**. Desplegable.
+      Ahora el ataque se sigue detectando y los FP quedan en cero.
 
       La lección: la relación padre-hijo sola **describe comportamiento
       normal de oficina**. Lo que separa al ataque es la intención en
       la línea de comandos, y lo que separa al FP benigno es una
       allowlist por patrón — no un valor exacto.
-    takeaway: Relación sola = 412 FP. Relación + intención + allowlist por patrón = 0 FP. El salto de "qué" a "con qué intención" es la lección central.
+    takeaway: Relación sola = decenas de FP. Relación + intención + allowlist por patrón = 0 FP. El salto de "qué" a "con qué intención" es la lección central.
 
   - id: C-sigma-fp
     title: De dónde vienen los FP, y cómo endurecer
@@ -1287,14 +1311,18 @@ cards:
 
       Cómo se endurece, de más robusto a más frágil:
 
-      1. **Allowlist por patrón**: `CommandLine|contains` con la ruta
-         del script conocido o el prefijo de instalación — generaliza
-         a los casos futuros iguales. Ejemplo: el FP es
-         `C:\IT\deploy.ps1` lanzado desde Excel todos los días →
-         se agrega `filter_it: CommandLine|contains: 'C:\IT\'`
-         (el prefijo de la carpeta, no la ruta exacta del archivo).
-      2. **Contexto**: parent + cmdline juntos, o el signer del
-         binario, en vez de un solo campo.
+      1. **Lo que el atacante no puede imitar fácil**: quién firmó el
+         binario, o el padre y la ruta del programa juntos.
+      2. **Patrón en la línea de comandos**: la carpeta del script
+         conocido. Ejemplo: el FP es `C:\IT\deploy.ps1` lanzado desde
+         Excel todos los días. El bloque va dentro de `detection` y se
+         niega en la `condition`:
+
+         `filter_it:`
+         `CommandLine|contains: 'C:\IT\'`
+
+         Se evade fácil: alcanza con que el atacante agregue esa ruta como
+         argumento. Usalo sabiendo eso.
       3. **Valor exacto** (la cuenta `X`, el host `Y`): sirve como
          solución pragmática, pero es una **excepción frágil** —
          documentala como tal en `falsepositives`, porque el día que
@@ -1303,7 +1331,7 @@ cards:
       Y el trade-off nunca está resuelto de una vez: una regla amplia
       captura más variantes y fatiga la cola; una específica hace
       ruido poco, pero se evade más fácil.
-    takeaway: Endurecé por patrón (allowlist, parent+cmdline, signer), no por valor exacto — y documentá la excepción frágil si no queda otra.
+    takeaway: Primero firma o padre + ruta, después patrón en la línea de comandos (se evade), y el valor exacto solo como excepción documentada.
 
   - id: C-sigma-durabilidad
     title: "Durabilidad: comportamiento vs artefacto"
@@ -1316,13 +1344,17 @@ cards:
       Hashes|contains: 'MD5=a4f2c1...'
 
       # ❌ Frágil — muere con un rename
-      Image|endswith: '\inv_4471.dll'
+      Image|endswith: '\inv_4471.exe'
 
       # ✅ Durable — el comportamiento es parte del TTP
       ParentImage|endswith: '\WINWORD.EXE'
       Image|endswith: '\rundll32.exe'
       CommandLine|contains: ',DllRegisterServer'
       ```
+
+      De las tres líneas durables, la última es la menos firme: el nombre
+      de la función que se llama en la DLL lo elige el atacante. Padre e
+      hijo cuestan mucho más de cambiar.
 
       Un **IOC** (indicador de compromiso: un hash, una IP, un dominio)
       identifica una instancia PUNTUAL: el
@@ -1332,8 +1364,8 @@ cards:
 
       El comportamiento —el **TTP**, cómo opera el atacante: entra por un
       mail con macro y lanza `rundll32`— describe algo más estable: cambiar el hash
-      le cuesta un byte; que un servidor web necesite lanzar una shell
-      para que el ataque funcione le cuesta rehacer la técnica.
+      le cuesta un byte; que la macro deje de necesitar un programa de
+      Windows para cargar su DLL le cuesta rehacer la técnica.
 
       Los IOC no son inútiles — rápidos ante una campaña activa
       conocida y buenos para triage. Pero una estrategia que depende
@@ -1363,7 +1395,9 @@ cards:
       Kerberoasting se evade pidiendo el ticket con AES. Una regla que
       detecta la **ráfaga** (varias cuentas pedidas por el mismo
       requester en poco tiempo, sin importar el cifrado) sigue
-      funcionando, porque el comportamiento de fondo no cambió.
+      funcionando, porque el comportamiento de fondo no cambió. (Contar
+      «muchas en poco tiempo» ya no es una regla simple: es una regla de
+      correlación, fuera de este lab.)
 
       No hace falta cubrir todas las variantes desde el día uno — sí
       documentar cuáles NO cubre, para que quien la opere sepa sus
@@ -1383,12 +1417,27 @@ cards:
       - **Modificadores**: `contains`, `startswith`, `endswith`, `all`
         y `re`. Los cinco funcionan igual en ambos stacks.
       - **Condiciones**: nombres de bloque, `and`, `or`, `not`,
-        paréntesis, `1 of filtro_*` y `all of`.
+        paréntesis, `1 of filter_*` y `all of`.
+
+      La regla de la ficha Anatomía, traducida por este lab:
+
+      ```
+      KQL   DeviceProcessEvents
+            | where FolderPath endswith "\\whoami.exe" and (ProcessCommandLine contains "/priv" or ProcessCommandLine contains "/all")
+
+      SPL   index=endpoint sourcetype="Sysmon:ProcessCreate"
+            | search Image="*\\whoami.exe" and (CommandLine="*/priv*" or CommandLine="*/all*")
+      ```
+
+      Fijate que el nombre del campo cambia: `Image` es `FolderPath` en
+      Defender (no `FileName`). En el trabajo real la traducción la hace
+      `sigma-cli` (la herramienta de línea de comandos de pySigma), por
+      ejemplo `sigma convert -t splunk -p splunk_windows regla.yml`.
 
       Lo que está fuera del subconjunto **falla con un error
       explícito**, nunca se traduce en silencio:
 
-      ```
+      ```text
       Modificador no soportado: |windash
          El modificador |windash no está soportado.
          Soportados: all, contains, endswith, re, startswith
@@ -1409,7 +1458,13 @@ cards:
   - id: C-sigma-cuando
     title: ¿Cuándo escribir una regla?
     body: |
-      CTI útil termina en un control medible, y hay cuatro opciones:
+      La inteligencia de amenazas útil (**CTI**: informes sobre qué hacen
+      los atacantes) termina en un control medible. Para elegirlo se miran
+      dos cosas: la **confianza** (cuánto sabés que es malo: un archivo que
+      tres fuentes marcan, alta; un dominio nuevo sin más datos, baja) y la
+      **precisión** (cuántas de las veces que la señal salte va a ser un
+      ataque: «borraron todas las copias de seguridad», casi siempre;
+      «alguien usó PowerShell», casi nunca). Hay cuatro opciones:
 
       | Control | Cuándo aplica |
       |---|---|
@@ -1420,7 +1475,8 @@ cards:
 
       Cuatro casos inventados, uno por control, para ver el criterio:
 
-      - **Un servidor de pruebas con RDP publicado a Internet →
+      - **Un servidor de pruebas con escritorio remoto (RDP) publicado a
+        Internet →
         block.** Cerrar el puerto es barato y reversible; esperar a
         detectar el intento de intrusión es más caro que cualquier
         falso positivo.

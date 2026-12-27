@@ -1348,21 +1348,28 @@ exams:
   # contra el toy; las reglas, contra sigma-datasets.
   # ══════════════════════════════════════════════════════════════════
   B6:
-    - id: E6-01
+    - id: E6-11
       type: mc
-      question: "En una regla Sigma, ¿qué parte combina las condiciones que hacen saltar la alerta?"
+      question: "Una auditoría descubre que hay cuentas de servicio con la contraseña sin cambiar desde hace años. No hay ninguna alerta ni indicio de ataque. ¿Qué control corresponde?"
       options:
-        - "title y level, que son los que ve el analista en la cola"
-        - "logsource, que indica de qué telemetría salen los eventos"
-        - "detection y su condition, que unen las selecciones de campos"
-        - "description, que cuenta el contexto del ataque para quien lee"
+        - "Escribir una regla Sigma que alerte cuando esas cuentas inicien sesión"
+        - "Bloquear todas las cuentas de servicio hasta revisarlas"
+        - "Cazar y remediar: listarlas, revisar su uso y rotar las contraseñas"
+        - "Monitorear: esperar a que aparezca alguna señal"
       answer: 2
-      ficha: [C-sigma-anatomia]
+      ficha: [C-sigma-cuando]
       why: >-
-        detection junta selecciones por campo (Image|endswith,
-        CommandLine|contains...) y la condition dice cómo combinarlas (and,
-        or). logsource sólo dice de qué tabla salen los eventos; title,
-        level y description son para quien lee la alerta, no para el motor.
+        El problema ya puede estar en tu entorno y no depende de que llegue
+        un atacante: eso se busca y se remedia. Una regla no corrige una
+        contraseña vieja, y esperar deja el riesgo donde está.
+      variant:
+        question: "En una selección de Sigma hay dos campos, `Image|endswith` y `CommandLine|contains` con dos valores en lista. ¿Cuándo coincide un evento?"
+        options:
+          - "Cuando coincide cualquiera de los dos campos"
+          - "Cuando coincide el campo de la imagen y además alguno de los dos valores de la lista"
+          - "Cuando coinciden el campo de la imagen y los dos valores de la lista"
+          - "Cuando coincide el primero que se escribió"
+        answer: 1
 
     - id: E6-02
       type: mc
@@ -1381,22 +1388,29 @@ exams:
         siempre es una alerta que nadie mira. El TP alto no compensa un FP
         fuera de límite.
 
-    - id: E6-03
+    - id: E6-12
       type: mc
-      question: "Un atacante recompila su malware: cambia el hash y renombra el archivo. ¿Qué condición de una regla sigue funcionando?"
+      question: "Tu regla detecta Kerberoasting exigiendo tickets con cifrado RC4. ¿Qué cambio mínimo del atacante la deja ciega sin cambiar su objetivo?"
       options:
-        - "El hash del binario"
-        - "El nombre del archivo"
-        - "Una combinación de padre-hijo e intención en la línea de comandos"
-        - "La IP del servidor desde donde bajó el archivo"
-      answer: 2
-      ficha: [C-sigma-durabilidad]
+        - "Pedir los tickets con AES"
+        - "Pedirlos desde el mismo equipo de siempre"
+        - "Pedir más tickets seguidos"
+        - "Ninguno: el cifrado lo decide siempre el servidor y no se puede elegir"
+      answer: 0
+      ficha: [C-sigma-evasion]
       why: >-
-        Hay que capturar el comportamiento durable, no el artefacto
-        reemplazable. Un hash cambia con un byte, un nombre con un rename y
-        una IP con otra infraestructura; la relación padre-hijo y la
-        intención en la línea de comandos son parte de la técnica y le
-        cuestan rehacerla.
+        Una condición atada a un detalle que el atacante elige se evade
+        cambiando ese detalle. El comportamiento de fondo (muchos tickets de
+        servicio en poco tiempo) sigue ahí. Antes de desplegar, preguntate
+        qué cambio mínimo rompe tu regla.
+      variant:
+        question: "Un atacante recompila su malware: cambia el hash y renombra el archivo. ¿Qué condición de una regla sigue funcionando?"
+        options:
+          - "El hash del binario"
+          - "El nombre del archivo"
+          - "Una combinación de padre-hijo e intención en la línea de comandos"
+          - "La IP del servidor desde donde bajó el archivo"
+        answer: 2
 
     - id: E6-04
       type: query
@@ -1455,94 +1469,150 @@ exams:
         lanzó Excel. project (table en SPL) deja sólo las columnas que
         pedís.
 
-    - id: E6-07
+    - id: E6-13
       type: rule
       task: |
-        Escribí una regla Sigma de process_creation de Windows que detecte
-        este patrón: un binario de Office (WINWORD, EXCEL o POWERPNT)
-        lanzando rundll32.exe con una DLL que apareció en una ruta
-        escribible por el usuario (Temp, Downloads). Se mide dos veces —
-        contra los eventos del incidente tiene que detectarlos, y contra
-        días de actividad normal de la oficina no puede arrastrar lo
-        legítimo: Office lanza procesos todo el día.
-      attack: atk-001-office-rundll
-      benign: benign-oficina
+        En un servidor, alguien ejecutó PowerShell de forma remota usando
+        WMI: el proceso padre es el servicio de WMI (`WmiPrvSE.exe`).
+        Escribí una regla Sigma de process_creation que lo detecte. En
+        estos servidores WMI se usa a diario para consultas de
+        mantenimiento y los despliegues usan PowerShell: ninguna de las dos
+        cosas sola alcanza. Se mide contra el incidente y contra la
+        actividad normal.
+      attack: atk-029-wmi-powershell
+      benign: benign-servidor
       expect: {min_tp: 1, max_fp: 0}
+      loose:
+        - {'ParentImage|endswith': '\WmiPrvSE.exe'}
+        - {'Image|endswith': '\powershell.exe'}
+      reference_rule: |
+        title: WMI Spawning PowerShell
+        logsource:
+          category: process_creation
+          product: windows
+        detection:
+          sel:
+            ParentImage|endswith: '\WmiPrvSE.exe'
+            Image|endswith: '\powershell.exe'
+          condition: sel
       ficha: [C-sigma-anatomia, C-sigma-buena]
       why: >-
-        La corrección es medición, no lectura: la regla corre dos veces y
-        las dos tienen que pasar: TP >= 1 contra el incidente y FP = 0
-        contra el uso normal. La condition une las selecciones con and: si
-        la dejás vaga, arrastra lo legítimo y el FP se pasa del límite; si
-        apretás de más, no detecta el incidente y el TP queda en cero.
-        Ninguna de las dos aprueba.
+        El padre solo arrastra las consultas de mantenimiento y el hijo solo,
+        los despliegues. Las dos condiciones en la misma selección se combinan
+        con AND y dejan sólo el PowerShell lanzado por WMI (MITRE T1047).
       variant:
         task: |
-          Escribí una regla Sigma de process_creation de Windows que
-          detecte este patrón: powershell.exe bajando y ejecutando código
-          desde un servidor web — la línea de comandos trae métodos de
-          descarga del objeto WebClient (DownloadString, DownloadFile).
-          Se mide dos veces — contra el incidente tiene que detectarlo, y
-          contra el comportamiento normal del servidor no puede arrastrar
-          los deploys de todos los días, que también usan powershell.
-        attack: atk-002-ps-download
-        benign: benign-servidor
+          En una estación alguien usó `bitsadmin.exe` para bajar un archivo
+          de Internet. Escribí una regla Sigma de process_creation que
+          detecte esa descarga. En la oficina hay tareas que consultan la
+          cola de BITS y otros programas que aceptan un parámetro parecido
+          al de la descarga. Se mide contra el incidente y contra la oficina
+          normal.
+        attack: atk-030-bitsadmin
+        benign: benign-oficina
+        loose:
+          - {'Image|endswith': '\bitsadmin.exe'}
+          - {'CommandLine|contains': '/transfer'}
+        reference_rule: |
+          title: Bitsadmin Download
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: '\bitsadmin.exe'
+              CommandLine|contains: '/transfer'
+            condition: sel
 
-    - id: E6-08
+    - id: E6-14
       type: rule
       task: |
-        Esta regla quedó en producción y no detecta nada: 0 TP contra el
-        incidente — una tarea programada creada desde cmd.exe ejecutó un
-        binario en ProgramData — y el ruido diario tampoco la marca, así
-        que nadie se enteró. Arreglala: la regla tiene que detectar la
-        creación de la tarea en sí. Se mide contra el incidente y contra
-        una semana de ruido de endpoints.
+        Esta regla tiene que detectar la creación de una cuenta local desde
+        la línea de comandos y da 0 TP contra el incidente. Arreglala sin
+        que marque la actividad normal del equipo. Se mide contra el
+        incidente y contra una semana de ruido de endpoints.
 
             detection:
-              parent_schtasks:
-                ParentImage|endswith: '\schtasks.exe'
-              child:
-                Image|endswith:
-                  - '\cmd.exe'
-                  - '\powershell.exe'
-              condition: parent_schtasks and child
-      attack: atk-009-schtasks-persist
+              sel:
+                Image|endswith: '\net.exe'
+                CommandLine|contains|all:
+                  - 'net user'
+                  - '/add'
+              condition: sel
+      attack: atk-031-net-user-add
       benign: benign-ruido
       expect: {min_tp: 1, max_fp: 0}
-      ficha: [C-sigma-buena, C-sigma-ciclo]
+      loose:
+        - {'Image|endswith': '\net.exe'}
+        - {'CommandLine|contains': '/add'}
+      reference_rule: |
+        title: Local Account Created With Net
+        logsource:
+          category: process_creation
+          product: windows
+        detection:
+          sel:
+            Image|endswith: '\net.exe'
+            CommandLine|contains|all:
+              - ' user '
+              - '/add'
+          condition: sel
+      broken_rule: |
+        title: Local Account Created
+        logsource:
+          category: process_creation
+          product: windows
+        detection:
+          sel:
+            Image|endswith: '\net.exe'
+            CommandLine|contains|all:
+              - 'net user'
+              - '/add'
+          condition: sel
+      ficha: [C-sigma-anatomia, C-sigma-ciclo]
       why: >-
-        Una regla se arregla contra la medición, no contra la intuición: el
-        síntoma manda y después se mira la condición. ¿Qué lado de la
-        relación padre-hijo está mirando? ¿Qué selección falta para cubrir
-        el incidente o sobra para no arrastrar lo legítimo? La corrección es
-        doble: TP >= 1 contra el incidente y FP = 0 contra el ruido; si sólo
-        se cumple una de las dos, no pasó.
+        Ante 0 TP, mirá el texto real del evento: la línea de comandos dice
+        `net.exe user`, así que `net user` no aparece seguido. Con el programa
+        en `Image` y ` user ` más `/add` en la línea, detecta el alta sin
+        marcar las consultas de usuarios.
       variant:
         task: |
-          Esta regla quedó en producción y marca todo: 29 falsos
-          positivos contra la oficina — los scripts diarios de IT que
-          Office lanza con -File y el rundll32 de los add-ins. Nadie la
-          mira al tercer día. Arreglala: conservá la detección del
-          incidente (una macro que lanzó wscript desde Excel) y bajá los
-          FP a cero. Se mide contra el incidente y contra la oficina
-          normal.
+          Esta regla tiene que detectar que alguien apague Microsoft
+          Defender por registro con `reg.exe`, pero también marca las
+          consultas y cambios de registro de todos los días. Arreglala
+          conservando la detección. Se mide contra el incidente y contra el
+          comportamiento normal del servidor.
 
               detection:
-                parent_office:
-                  ParentImage|endswith:
-                    - '\WINWORD.EXE'
-                    - '\EXCEL.EXE'
-                    - '\POWERPNT.EXE'
-                    - '\OUTLOOK.EXE'
-                bad_child:
-                  Image|endswith:
-                    - '\powershell.exe'
-                    - '\wscript.exe'
-                    - '\cscript.exe'
-                    - '\rundll32.exe'
-                condition: parent_office and bad_child
-        attack: atk-010-excel-macro
-        benign: benign-oficina
+                sel:
+                  Image|endswith: '\reg.exe'
+                condition: sel
+        attack: atk-032-reg-defender
+        benign: benign-servidor
+        loose:
+          - {'Image|endswith': '\reg.exe'}
+          - {'CommandLine|contains': 'Windows Defender'}
+        reference_rule: |
+          title: Defender Disabled Via Reg
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: '\reg.exe'
+              CommandLine|contains|all:
+                - ' add '
+                - 'Windows Defender'
+            condition: sel
+        broken_rule: |
+          title: Registry Tool Execution
+          logsource:
+            category: process_creation
+            product: windows
+          detection:
+            sel:
+              Image|endswith: '\reg.exe'
+            condition: sel
 
     - id: E6-09
       type: text

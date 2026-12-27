@@ -1,4 +1,4 @@
-# source-sha256: c5a191facb7a7aaed4471b3fdedc07729a5b3800ad9b2d84d7381954f4f12b94
+# source-sha256: cecb8db268b064d5e35bceec51ef7c3c212e157707745525177e087b41db1cdb
 # Banco de exámenes de Entrenamiento (spec 2026-12-10 §4 y §10.1)
 #
 # Siete exámenes de cierre (B0..B6) de 10 preguntas cada uno, más el
@@ -2164,20 +2164,30 @@ exams:
       discarded, and why, plus the order and the "this before that" pairs that support it. A report is
       written in words that someone else can understand.
   B6:
-  - id: E6-01
+  - id: E6-11
     type: mc
-    question: In a Sigma rule, which part combines the conditions that trigger the alert?
+    question: An audit finds service accounts whose password hasn't changed in years. There is no alert
+      and no sign of an attack. Which control applies?
     options:
-    - title and level, which are what the analyst sees in the queue
-    - logsource, which indicates which telemetry the events come from
-    - detection and its condition, which tie together the field selections
-    - description, which tells the context of the attack for the reader
+    - Write a Sigma rule that alerts when those accounts log on
+    - Block all service accounts until they are reviewed
+    - 'Hunt and remediate: list them, review their use and rotate the passwords'
+    - 'Monitor: wait for some signal to show up'
     answer: 2
     ficha:
-    - C-sigma-anatomia
-    why: detection combines field selections (Image|endswith, CommandLine|contains...) and the condition
-      says how to combine them (and, or). logsource only says which table the events come from; title,
-      level, and description are for whoever reads the alert, not for the engine.
+    - C-sigma-cuando
+    why: 'The problem may already be in your environment and does not depend on an attacker showing up:
+      you search for it and remediate it. A rule doesn''t fix an old password, and waiting leaves the
+      risk where it is.'
+    variant:
+      question: A Sigma selection has two fields, `Image|endswith` and `CommandLine|contains` with two
+        values in a list. When does an event match?
+      options:
+      - When either of the two fields matches
+      - When the image field matches and also one of the two values in the list
+      - When the image field and both values in the list match
+      - When whichever was written first matches
+      answer: 1
   - id: E6-02
     type: mc
     question: 'You measure a rule: it yields 3 TP and 2 FP, and the exercise asks for 0 false positives.
@@ -2194,21 +2204,30 @@ exams:
       With 2 FPs and a limit of 0, the rule sweeps up legitimate activity: in production, an alert that
       fires constantly is an alert nobody looks at. A high TP does not compensate for an out-of-limit
       FP.'
-  - id: E6-03
+  - id: E6-12
     type: mc
-    question: 'An attacker recompiles their malware: they change the hash and rename the file. Which rule
-      condition will still work?'
+    question: Your rule detects Kerberoasting by requiring tickets with RC4 encryption. What minimal change
+      by the attacker blinds it without changing their goal?
     options:
-    - The binary's hash
-    - The file name
-    - A combination of parent-child and intent in the command line
-    - The IP of the server from which the file was downloaded
-    answer: 2
+    - Requesting the tickets with AES
+    - Requesting them from the usual machine
+    - Requesting more tickets in a row
+    - 'None: the server always decides the encryption and it can''t be chosen'
+    answer: 0
     ficha:
-    - C-sigma-durabilidad
-    why: You have to capture durable behavior, not replaceable artifacts. A hash changes with a single
-      byte, a name with a rename, and an IP with another infrastructure; the parent-child relationship
-      and the intent in the command line are part of the technique and are hard for them to redo.
+    - C-sigma-evasion
+    why: A condition tied to a detail the attacker chooses is evaded by changing that detail. The underlying
+      behaviour (many service tickets in a short time) is still there. Before deploying, ask yourself
+      what minimal change breaks your rule.
+    variant:
+      question: 'An attacker recompiles their malware: they change the hash and rename the file. Which
+        rule condition still works?'
+      options:
+      - The binary's hash
+      - The file name
+      - A combination of parent-child and intent in the command line
+      - The IP of the server the file was downloaded from
+      answer: 2
   - id: E6-04
     type: query
     task: Return the events where the parent process is OUTLOOK.EXE and the child process is WINWORD.EXE.
@@ -2268,73 +2287,150 @@ exams:
     why: 'Three: the nightly backup -NoProfile -File Backup-Nightly.ps1, the IT user''s Get-Service, and
       the -File Get-InventoryReport.ps1 that Excel launched. project (table in SPL) leaves only the columns
       you asked for.'
-  - id: E6-07
+  - id: E6-13
     type: rule
     task: |
-      Write a Windows process_creation Sigma rule that detects this pattern: an Office binary (WINWORD, EXCEL, or POWERPNT) launching rundll32.exe with a DLL that appeared in a user-writable path (Temp, Downloads). It is measured twice — it has to detect the incident events, and against days of normal office activity it cannot pull in legitimate activity: Office launches processes all day.
-    attack: atk-001-office-rundll
-    benign: benign-oficina
+      On a server, someone ran PowerShell remotely using WMI: the parent
+      process is the WMI service (`WmiPrvSE.exe`). Write a process_creation
+      Sigma rule that detects it. On these servers WMI is used daily for
+      maintenance queries and deploys use PowerShell: neither thing on its own
+      is enough. It is measured against the incident and against normal
+      activity.
+    attack: atk-029-wmi-powershell
+    benign: benign-servidor
     expect:
       min_tp: 1
       max_fp: 0
+    loose:
+    - ParentImage|endswith: \WmiPrvSE.exe
+    - Image|endswith: \powershell.exe
+    reference_rule: |
+      title: WMI Spawning PowerShell
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          ParentImage|endswith: '\WmiPrvSE.exe'
+          Image|endswith: '\powershell.exe'
+        condition: sel
     ficha:
     - C-sigma-anatomia
     - C-sigma-buena
-    why: 'Grading is by measurement, not by reading: the rule runs twice and both have to pass: TP >=
-      1 against the incident and FP = 0 against normal use. The condition joins the selections with and:
-      if you leave it too vague, it pulls in legitimate activity and the FP goes over the limit; if you
-      tighten it too much, it doesn''t detect the incident and the TP stays at zero. Neither passes.'
+    why: The parent alone drags in the maintenance queries and the child alone, the deploys. The two conditions
+      in the same selection combine with AND and leave only the PowerShell launched by WMI (MITRE T1047).
     variant:
       task: |
-        Write a Windows process_creation Sigma rule that detects this pattern: powershell.exe downloading and executing code from a web server — the command line contains WebClient object download methods (DownloadString, DownloadFile). It is measured twice — against the incident it has to detect it, and against normal server behavior it cannot pull in everyday deploys, which also use powershell.
-      attack: atk-002-ps-download
-      benign: benign-servidor
-  - id: E6-08
+        On a workstation someone used `bitsadmin.exe` to download a file from the
+        Internet. Write a process_creation Sigma rule that detects that download.
+        In the office there are tasks that query the BITS queue and other programs
+        that accept a parameter similar to the download one. It is measured against
+        the incident and against the normal office.
+      attack: atk-030-bitsadmin
+      benign: benign-oficina
+      loose:
+      - Image|endswith: \bitsadmin.exe
+      - CommandLine|contains: /transfer
+      reference_rule: |
+        title: Bitsadmin Download
+        logsource:
+          category: process_creation
+          product: windows
+        detection:
+          sel:
+            Image|endswith: '\bitsadmin.exe'
+            CommandLine|contains: '/transfer'
+          condition: sel
+  - id: E6-14
     type: rule
     task: |
-      This rule ended up in production and doesn't detect anything: 0 TP against the incident — a scheduled task created from cmd.exe executed a binary in ProgramData — and daily noise doesn't flag it either, so nobody noticed. Fix it: the rule has to detect the creation of the task itself. It is measured against the incident and against a week of endpoint noise.
+      This rule has to detect the creation of a local account from the command
+      line and it gets 0 TP against the incident. Fix it without flagging the
+      team's normal activity. It is measured against the incident and against a
+      week of endpoint noise.
 
           detection:
-            parent_schtasks:
-              ParentImage|endswith: '\schtasks.exe'
-            child:
-              Image|endswith:
-                - '\cmd.exe'
-                - '\powershell.exe'
-            condition: parent_schtasks and child
-    attack: atk-009-schtasks-persist
+            sel:
+              Image|endswith: '\net.exe'
+              CommandLine|contains|all:
+                - 'net user'
+                - '/add'
+            condition: sel
+    attack: atk-031-net-user-add
     benign: benign-ruido
     expect:
       min_tp: 1
       max_fp: 0
+    loose:
+    - Image|endswith: \net.exe
+    - CommandLine|contains: /add
+    reference_rule: |
+      title: Local Account Created With Net
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\net.exe'
+          CommandLine|contains|all:
+            - ' user '
+            - '/add'
+        condition: sel
+    broken_rule: |
+      title: Local Account Created
+      logsource:
+        category: process_creation
+        product: windows
+      detection:
+        sel:
+          Image|endswith: '\net.exe'
+          CommandLine|contains|all:
+            - 'net user'
+            - '/add'
+        condition: sel
     ficha:
-    - C-sigma-buena
+    - C-sigma-anatomia
     - C-sigma-ciclo
-    why: 'A rule is fixed against measurement, not intuition: the symptom leads and then you look at the
-      condition. Which side of the parent-child relationship is it looking at? Which selection is missing
-      to cover the incident, or extra so it doesn''t pull in legitimate activity? Passing takes two things:
-      TP >= 1 against the incident and FP = 0 against noise; if only one of the two is met, it didn''t
-      pass.'
+    why: 'With 0 TP, look at the real text of the event: the command line says `net.exe user`, so `net
+      user` never appears together. With the program in `Image` and ` user ` plus `/add` in the line,
+      it detects the new account without flagging user queries.'
     variant:
       task: |
-        This rule ended up in production and flags everything: 29 false positives against the office — IT's daily scripts that Office launches with -File and the rundll32 from add-ins. By day three nobody looks at it. Fix it: keep the detection of the incident (a macro that launched wscript from Excel) and lower the FPs to zero. It is measured against the incident and against normal office activity.
+        This rule has to detect someone turning off Microsoft Defender through the
+        registry with `reg.exe`, but it also flags everyday registry queries and
+        changes. Fix it keeping the detection. It is measured against the incident
+        and against the server's normal behavior.
 
             detection:
-              parent_office:
-                ParentImage|endswith:
-                  - '\WINWORD.EXE'
-                  - '\EXCEL.EXE'
-                  - '\POWERPNT.EXE'
-                  - '\OUTLOOK.EXE'
-              bad_child:
-                Image|endswith:
-                  - '\powershell.exe'
-                  - '\wscript.exe'
-                  - '\cscript.exe'
-                  - '\rundll32.exe'
-              condition: parent_office and bad_child
-      attack: atk-010-excel-macro
-      benign: benign-oficina
+              sel:
+                Image|endswith: '\reg.exe'
+              condition: sel
+      attack: atk-032-reg-defender
+      benign: benign-servidor
+      loose:
+      - Image|endswith: \reg.exe
+      - CommandLine|contains: Windows Defender
+      reference_rule: |
+        title: Defender Disabled Via Reg
+        logsource:
+          category: process_creation
+          product: windows
+        detection:
+          sel:
+            Image|endswith: '\reg.exe'
+            CommandLine|contains|all:
+              - ' add '
+              - 'Windows Defender'
+          condition: sel
+      broken_rule: |
+        title: Registry Tool Execution
+        logsource:
+          category: process_creation
+          product: windows
+        detection:
+          sel:
+            Image|endswith: '\reg.exe'
+          condition: sel
   - id: E6-09
     type: text
     task: 'Explain why a rule that detects EVERYTHING is useless in production: what happens to the analyst?'

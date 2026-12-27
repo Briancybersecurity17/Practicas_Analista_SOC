@@ -104,7 +104,7 @@
     image: C:\Users\d.nunez\AppData\Roaming\msupdate.exe
     pid: 4722
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\MSUpdate
     value: MSUpdate
     data: C:\Users\d.nunez\AppData\Roaming\msupdate.exe
 - id: ax-004-e09

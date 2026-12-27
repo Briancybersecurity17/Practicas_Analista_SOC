@@ -3452,6 +3452,37 @@ function renderRule(r) {
 
   q("#tr-rule-feedback").replaceChildren();
   q("#btn-tr-rule-next").hidden = true;
+  loadRuleEvents(ex.id);
+}
+
+/* Muestra de eventos del ejercicio: una tabla por categoría, con los
+ * nombres de campo de Sigma. El server los manda mezclados y sin marcas;
+ * acá solo se dibujan. */
+async function loadRuleEvents(id) {
+  const panel = q("#tr-rule-events");
+  const host = q("#tr-rule-events-body");
+  panel.hidden = true;
+  host.replaceChildren();
+
+  const r = await api("/api/training/events", { id });
+  // El alumno pudo cambiar de paso mientras llegaba la respuesta.
+  if (!r.ok || !SH.judge || SH.judge.kind !== "rule" || SH.judge.id !== id) return;
+
+  for (const group of r.groups || []) {
+    const t = node("table", "tr-table");
+    const head = node("tr");
+    for (const col of group.columns) head.append(node("th", null, col));
+    t.append(head);
+    for (const row of group.rows) {
+      const tr = node("tr");
+      for (const col of group.columns) tr.append(node("td", null, row[col] || ""));
+      t.append(tr);
+    }
+    const wrap = node("div", "tr-table-wrap");
+    wrap.append(t);
+    host.append(node("div", "tr-side-h", group.category), wrap);
+  }
+  panel.hidden = !(r.groups || []).length;
 }
 
 /* El veredicto es el mismo texto que la pestaña Regla: DESPLEGABLE /

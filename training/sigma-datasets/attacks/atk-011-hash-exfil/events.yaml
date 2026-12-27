@@ -81,7 +81,7 @@
     image: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
     pid: 6644
   registry:
-    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\EdgeUpdateSvc
     value: EdgeUpdateSvc
     data: C:\ProgramData\Microsoft\EdgeUpdate\edgeupd.exe
 - id: ax-011-e07

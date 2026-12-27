@@ -1826,6 +1826,18 @@ def api_training_judge(payload):
             "error": i18n_msg.tr("srv.training.judge.solo.los.pasos")}
 
 
+def api_training_events(payload):
+    """
+    Eventos de ejemplo de un ejercicio de regla, para mirar antes de
+    escribirla. Sin marcas: `sigma_steps.sample_events` arma cada fila
+    solo con los campos que una regla puede usar.
+    """
+    found, err = _sigma_step((payload.get("id") or "").strip(), "rule")
+    if err:
+        return err
+    return {"ok": True, "groups": sigma_steps.sample_events(found)}
+
+
 def api_training_rule(payload):
     """
     Corrige una regla de B6 con ejecución doble: contra el ataque (TP)
@@ -3492,6 +3504,7 @@ ROUTES = {
     "/api/training/judge": api_training_judge,
     # B6 — detección (Sigma): corrección de reglas y decisiones
     "/api/training/rule": api_training_rule,
+    "/api/training/events": api_training_events,
     "/api/training/decision": api_training_decision,
     "/api/training/reference": api_training_reference,
     "/api/training/atomics": api_training_atomics,

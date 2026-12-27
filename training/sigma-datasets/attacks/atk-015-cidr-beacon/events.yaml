@@ -96,7 +96,7 @@
     image: C:\ProgramData\Microsoft\EdgeUpdate\syncagent.exe
     pid: 6120
   registry:
-    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\EdgeSyncAgent
     value: EdgeSyncAgent
     data: C:\ProgramData\Microsoft\EdgeUpdate\syncagent.exe
 - id: ax-015-e08

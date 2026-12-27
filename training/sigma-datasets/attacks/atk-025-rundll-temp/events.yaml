@@ -83,6 +83,6 @@
     image: C:\Users\s.oyola\AppData\Local\Temp\invoice.dll
     pid: 3402
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\InvoiceUpdate
     value: InvoiceUpdate
     data: C:\Users\s.oyola\AppData\Local\Temp\invoice.dll

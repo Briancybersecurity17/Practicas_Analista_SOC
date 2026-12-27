@@ -1,0 +1,30 @@
+# Ataque atk-031-net-user-add: creación de cuenta local (T1136.001)
+#
+# 🔒 Dataset del examen de B6: no se usa en la Práctica Sigma.
+
+- id: ax-031-e01
+  ts: '2026-04-17T23:05:40Z'
+  type: process_creation
+  host: LGR-PC-07
+  user: ACME\f.rios
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 6100
+  process:
+    image: C:\Windows\System32\net.exe
+    pid: 6132
+    cmdline: net.exe user soporte2 Temporal#2026 /add
+  integrity: High
+- id: ax-031-e02
+  ts: '2026-04-17T23:05:58Z'
+  type: process_creation
+  host: LGR-PC-07
+  user: ACME\f.rios
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 6100
+  process:
+    image: C:\Windows\System32\net.exe
+    pid: 6160
+    cmdline: net.exe localgroup Administradores soporte2 /add
+  integrity: High

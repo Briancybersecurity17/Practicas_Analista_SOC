@@ -101,7 +101,7 @@
     image: C:\Windows\System32\wscript.exe
     pid: 4771
   registry:
-    key: HKCU\Environment
+    key: HKCU\Environment\TEMP
     value: TEMP
     data: C:\Users\v.sosa\AppData\Roaming\Microsoft\Windows\Templates
 - id: ax-007-e09

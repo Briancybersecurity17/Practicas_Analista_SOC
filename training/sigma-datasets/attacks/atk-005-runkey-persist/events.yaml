@@ -26,7 +26,7 @@
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
     pid: 7044
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\WindowsHealth
     value: WindowsHealth
     data: C:\Users\svc_web\AppData\Roaming\whost.exe
 - id: ax-005-e03
@@ -79,7 +79,7 @@
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
     pid: 7166
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SecurityHealth
     value: SecurityHealth
     data: C:\Users\svc_web\AppData\Roaming\shost.dll
 - id: ax-005-e07

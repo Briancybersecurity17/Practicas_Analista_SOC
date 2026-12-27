@@ -75,7 +75,7 @@
     image: C:\Windows\System32\wscript.exe
     pid: 4788
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\ExcelHost
     value: ExcelHost
     data: wscript.exe C:\Users\m.torres\AppData\Roaming\excelhost.dll
 - id: ax-010-e07

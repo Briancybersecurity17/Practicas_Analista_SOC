@@ -1,4 +1,4 @@
-# source-sha256: ae83b42a345b30a6baa37e4cd31d5d700903363801c46a4145942eae97641179
+# source-sha256: 4d72c472b9c6c926c2aa378d0f8a6f4b70278515f2aea40c470c4966f2f74352
 # Los seis bloques del camino de entrenamiento (SPEC-v2 §3.2)
 #
 # QUÉ ES UN BLOQUE, Y POR QUÉ NO ES UN NIVEL
@@ -323,6 +323,8 @@ blocks:
     id: C-sigma-que
   - kind: card
     id: C-sigma-anatomia
+  - kind: card
+    id: C-sigma-ciclo
   - kind: rule
     id: SX-01
   - kind: rule
@@ -331,8 +333,6 @@ blocks:
     id: SX-03
   - kind: rule
     id: SX-04
-  - kind: card
-    id: C-sigma-ciclo
   - kind: rule
     id: SX-05
   - kind: rule
@@ -804,9 +804,9 @@ cards:
 
     | What you want | KQL | SPL |
     |---|---|---|
-    | join two tables | `join kind=inner (⟨tabla⟩) on ⟨clave⟩` | `join max=0 ⟨clave⟩ [search ⟨tabla⟩]` |
+    | join two tables | `join kind=inner (⟨table⟩) on ⟨key⟩` | `join max=0 ⟨key⟩ [search ⟨table⟩]` |
     | filter the left side | `where` before the `join` | the filter goes in the initial search |
-    | filter the right side | `join (⟨tabla⟩ \| where …)` | the filter goes inside the `[search]` |
+    | filter the right side | `join (⟨table⟩ \| where …)` | the filter goes inside the `[search]` |
 
     - **Always write `kind=inner` (KQL) or `max=0` (SPL)**: without it you lose rows without warning (part 2).
     - **The key exists on both sides**, with the same value. If its name changes, that is part 2.
@@ -930,7 +930,7 @@ cards:
 
     | What you want | KQL | SPL |
     |---|---|---|
-    | keys with different names | `on $left.⟨campo⟩ == $right.⟨otro⟩` | `rename ⟨otro⟩ AS ⟨campo⟩`, then `join ⟨campo⟩` |
+    | keys with different names | `on $left.⟨field⟩ == $right.⟨other⟩` | `rename ⟨other⟩ AS ⟨field⟩`, then `join ⟨field⟩` |
     | all combinations | `join kind=inner (…)` | `join max=0 …` |
 
     - **`$left`** is the table from the pipe and **`$right`** the one in the parentheses. Without prefixes (`on User == Account`) it is an error.
@@ -1156,16 +1156,17 @@ cards:
   body: |
     Sigma is an open and neutral format for writing a detection
     rule once and translating it to KQL or SPL. It is written in
-    **YAML**: an indented text where each line is `clave: valor`
+    **YAML**: an indented text where each line is a name, a colon and its value
     (for example, `level: high`).
 
     - **The rule is neutral, the stack isn't.** You write the logic once
       and the compiler translates it to your SIEM's syntax
       (Sentinel, Splunk, Elastic) without rewriting the reasoning.
-    - **`logsource.category` is the same vocabulary as our
-      data**: `process_creation` is `process_creation` on both
-      sides — that's why the same rule runs on this laboratory's
-      data.
+    - **`logsource.category` says which telemetry it is about**:
+      `process_creation` (processes), `file_event` (files),
+      `registry_set` (registry) and `network_connection` (network). These
+      are SigmaHQ's names, and that is why the same rule runs on this
+      lab's data.
     - **You don't start with a blank page.** SigmaHQ (community
       repository) brings rules already with their logsource, their detection,
       and their documented falsepositives: the real starting point is
@@ -1180,48 +1181,59 @@ cards:
   title: Anatomy of a rule
   body: |
     A rule is a YAML text with a few sections. The smallest one that
-    works (what follows each `#` explains them):
+    works (what follows each `#` explains it):
 
     ```yaml
-    title: Enumeración de privilegios con whoami  # qué detecta, en una frase
-    logsource:             # de qué telemetría salen los eventos
+    title: Privilege enumeration with whoami  # what it detects, in one sentence
+    logsource:             # which telemetry the events come from
       category: process_creation
       product: windows
     detection:
-      selection:           # una selección: campos y valores
+      selection:           # a selection: fields and values
         Image|endswith: '\whoami.exe'
-        CommandLine|contains:   # tras el | va un modificador
+        CommandLine|contains:   # a modifier goes after the |
           - '/priv'
           - '/all'
-      condition: selection     # cómo se combinan las selecciones
-    falsepositives:        # qué actividad legítima podría dispararla
-      - Un administrador revisando sus propios permisos
-    level: low             # para priorizar (de informational a critical)
+      condition: selection     # how the selections combine
+    falsepositives:        # which legitimate activity could fire it
+      - An administrator checking their own privileges
+    level: low             # for prioritising (informational to critical)
     ```
 
-    **Mandatory**: `title`, `logsource` (`category` + `product`) and
-    `detection`, with at least one selection and a `condition` that
-    combines them (`condition: parent and child`). **Optional but
-    important**: `falsepositives` — documented from the start, not
-    after someone complains — and `level`.
+    **The golden rule**: inside a selection **all** fields must match (AND);
+    inside a list **one** is enough (OR). The example reads: the program is
+    `whoami.exe` **and** the line carries `/priv` **or** `/all`. It is written
+    with space indentation (no tabs) and paths go in single quotes.
 
-    **Modifiers** go after the pipe, each with an
-    example:
+    **Mandatory**: `title`, `logsource` (in this lab, `category` + `product`)
+    and `detection`, with at least one selection and a `condition` that
+    combines them (`condition: parent and child`). **Optional but
+    important**: `falsepositives` — documented from the start, not after
+    someone complains — and `level`.
+
+    | category | Sigma fields | example value |
+    |---|---|---|
+    | `process_creation` | `Image`, `CommandLine`, `ParentImage` | `\cmd.exe` |
+    | `file_event` | `TargetFilename`, `Image` | `\Documents\` |
+    | `registry_set` | `TargetObject`, `Details` | `\Environment\` |
+    | `network_connection` | `DestinationIp`, `DestinationPort`, `DestinationHostname` | `8080` |
+
+    **Modifiers** go after the pipe, each with an example:
 
     - `contains`: the value appears anywhere in the field.
       `CommandLine|contains: 'whoami'`.
-    - `startswith` / `endswith`: it's at the beginning or at the end.
+    - `startswith` / `endswith`: it is at the beginning or at the end.
       `Image|endswith: '\cmd.exe'`.
-    - `all`: all items in the list must be present; without `all`,
-      one is enough. `CommandLine|contains|all: ['-enc', '-nop']` requires both
-      things.
+    - `all`: all items in the list must be present; without `all`, one is
+      enough. `CommandLine|contains|all: ['-enc', '-nop']` requires both.
     - `re`: regular expression. `CommandLine|re: 'whoami\s+/priv'`.
 
-    The compiler supports those five and conditions with `and`, `or`,
-    `not`, parentheses, `1 of filtro_*` and `all of`. Any other
-    modifier **fails with an explicit error** naming the
-    problem — it never silently translates to something different from what
-    you asked for.
+    Sigma **ignores case** in values; `re`, in the standard, does not (in this
+    lab it does too). The compiler supports those five and conditions with
+    `and`, `or`, `not`, parentheses, `1 of filter_*` and `all of`. Any other
+    modifier and the wildcards `*` and `?` **fail with an explicit error**:
+    they are never silently translated into something other than what you
+    asked for.
   takeaway: 'Mandatory: title, logsource, detection with condition. Modifiers: contains, startswith, endswith,
     all, re — anything else is an explicit error, not silent translation.'
 - id: C-sigma-ciclo
@@ -1234,7 +1246,8 @@ cards:
     positive) is when the rule fires and there was an attack — 3 TPs against the
     incident dataset means it detected all 3 executions. An **FP**
     (false positive) is when it fires and it was normal activity — 40 FPs are
-    40 alerts on normal work. Each exercise sets an
+    40 alerts on normal work. And an **FN** (false negative) is when there was an attack and the rule
+    did not fire. Each exercise sets an
     **FP limit** (almost always 0).
 
     1. **Write** the rule based on the technique you want to
@@ -1259,16 +1272,16 @@ cards:
     did a software version change, a habit, how logging is done?
     Measuring first separates the symptom from the cause; guessing doesn't.
 
-    The most common mistake is skipping step 2: a rule that was never
-    tested against the hard cases has only passed the easy test. The hard one is
-    staying quiet on normal activity.
+    The most common mistake is skipping step 2: a rule that was only tested
+    against the attack passed the easy test. The hard one is not bothering
+    normal activity.
   takeaway: Writing is easy; measuring against attack AND benign is the job. Harden, re-measure, iterate
     — over-hardening also breaks the rule.
 - id: C-sigma-buena
   title: 'Good vs bad: the relationship is not enough'
   body: |
-    The classic example of the full cycle, with the same intent and
-    two opposite results:
+    The classic example of the full cycle, with the same intent and two
+    opposite results:
 
     **First attempt** — parent-child relationship only:
 
@@ -1283,33 +1296,41 @@ cards:
       condition: parent and child
     ```
 
-    Against the scenario it detects the chain ✅, but against a week-long
-    benign corpus: **412 FPs** — daily IT scripts, mail merge templates,
-    signed add-ins. With 412 FPs the rule won't be deployed: nobody
-    is looking at it by day three.
+    It detects the attack, but against the benign office corpus it flags
+    **dozens of normal events** (daily IT scripts); in a large company it
+    would be hundreds. It can't be deployed like that: by day three nobody
+    looks at it.
 
-    **Hardened** — **intent** is added beyond the relationship
-    (snippet: added to the previous `detection` block, along with
-    `parent` and `child`; `filter_*` are the exclusions
-    of legitimate activity, written just like any other selection):
+    **Hardened** — **intent** is added beyond the relationship, plus an
+    exclusion for what is legitimate (the `filter_*`, written like any other
+    selection and negated in the `condition`):
 
     ```yaml
+    detection:
+      parent:
+        ParentImage|endswith:
+          - '\WINWORD.EXE'
+          - '\EXCEL.EXE'
+      child:
+        Image|endswith: '\powershell.exe'
       suspicious:
         CommandLine|contains:
           - '-enc'
           - 'EncodedCommand'
           - '-w hidden'
+      filter_it:
+        CommandLine|contains: 'C:\IT\'
       condition: parent and child and suspicious and not 1 of filter_*
     ```
 
-    Re-measurement: 3 TPs, **0 FPs**. Deployable.
+    Now the attack is still detected and FPs are down to zero.
 
     The lesson: the parent-child relationship alone **describes normal office
     behavior**. What separates the attack is the intent in the command line,
     and what separates the benign FP is a pattern-based allowlist — not an
     exact value.
-  takeaway: Relationship alone = 412 FPs. Relationship + intent + pattern allowlist = 0 FPs. The jump
-    from "what" to "with what intent" is the core lesson.
+  takeaway: Relationship alone = dozens of FPs. Relationship + intent + pattern allowlist = 0 FPs. The
+    jump from "what" to "with what intent" is the core lesson.
 - id: C-sigma-fp
   title: Where FPs come from, and how to harden
   body: |
@@ -1326,14 +1347,17 @@ cards:
 
     How to harden, from most robust to most fragile:
 
-    1. **Pattern allowlist**: `CommandLine|contains` with the known script
-       path or installation prefix — generalizes to future similar cases.
-       Example: the FP is
-       `C:\IT\deploy.ps1` launched from Excel every day →
-       add `filter_it: CommandLine|contains: 'C:\IT\'`
-       (the folder prefix, not the exact file path).
-    2. **Context**: parent + cmdline together, or the binary signer,
-       instead of a single field.
+    1. **What the attacker can't easily imitate**: who signed the binary, or
+       the parent and the program path together.
+    2. **Pattern in the command line**: the folder of the known script.
+       Example: the FP is `C:\IT\deploy.ps1` launched from Excel every day.
+       The block goes inside `detection` and is negated in the `condition`:
+
+       `filter_it:`
+       `CommandLine|contains: 'C:\IT\'`
+
+       It is easy to evade: the attacker only needs to add that path as an
+       argument. Use it knowing that.
     3. **Exact value** (the account `X`, the host `Y`):
        works as a pragmatic solution, but it's a **fragile exception** —
        document it as such in `falsepositives`, because the day
@@ -1342,8 +1366,8 @@ cards:
     And the trade-off is never settled once and for all: a broad rule
     captures more variants and fatigues the queue; a specific one makes
     little noise, but is easier to evade.
-  takeaway: Harden by pattern (allowlist, parent+cmdline, signer), not by exact value — and document the
-    fragile exception if there's no other way.
+  takeaway: Signer or parent + path first, then a command-line pattern (it can be evaded), and an exact
+    value only as a documented exception.
 - id: C-sigma-durabilidad
   title: 'Durability: behavior vs artifact'
   body: |
@@ -1351,17 +1375,21 @@ cards:
     replaceable artifact.
 
     ```yaml
-    # ❌ Frágil — muere cuando el atacante recompila
+    # ❌ Fragile — dies when the attacker recompiles
     Hashes|contains: 'MD5=a4f2c1...'
 
-    # ❌ Frágil — muere con un rename
-    Image|endswith: '\inv_4471.dll'
+    # ❌ Fragile — dies with a rename
+    Image|endswith: '\inv_4471.exe'
 
-    # ✅ Durable — el comportamiento es parte del TTP
+    # ✅ Durable — the behaviour is part of the TTP
     ParentImage|endswith: '\WINWORD.EXE'
     Image|endswith: '\rundll32.exe'
     CommandLine|contains: ',DllRegisterServer'
     ```
+
+    Of the three durable lines, the last is the weakest: the name of the
+    function called in the DLL is chosen by the attacker. Parent and child are
+    much harder to change.
 
     An **IOC** (indicator of compromise: a hash, an IP, a domain)
     identifies a ONE-OFF instance: the
@@ -1371,8 +1399,8 @@ cards:
 
     Behavior —the **TTP**, how the attacker operates: comes in through an
     email with a macro and launches `rundll32`— describes something more stable:
-    changing the hash costs them one byte; needing a web server to launch
-    a shell for the attack to work costs them re-engineering the technique.
+    changing the hash costs them one byte; for the macro to stop needing a Windows
+    program to load its DLL costs them redoing the technique.
 
     IOCs are not useless — fast for a known active campaign and good for
     triage. But a strategy that relies SOLELY on IOCs ages poorly: each
@@ -1401,7 +1429,9 @@ cards:
     Kerberoasting is evaded by requesting the ticket with AES.
     A rule detecting the **burst** (multiple accounts requested by the
     same requester in a short time, regardless of encryption)
-    still works, because the underlying behavior didn't change.
+    still works, because the underlying behavior didn't change. (Counting
+    "many in a short time" is no longer a simple rule: it is a correlation
+    rule, outside this lab.)
 
     You don't need to cover all variants from day one — but you do need to
     document which ones it DOESN'T cover, so whoever operates it knows
@@ -1421,15 +1451,30 @@ cards:
       `all`, and `re`. All five work the same in both
       stacks.
     - **Conditions**: block names, `and`, `or`,
-      `not`, parentheses, `1 of filtro_*` and `all of`.
+      `not`, parentheses, `1 of filter_*` and `all of`.
+
+    The rule from the Anatomy card, translated by this lab:
+
+    ```
+    KQL   DeviceProcessEvents
+          | where FolderPath endswith "\\whoami.exe" and (ProcessCommandLine contains "/priv" or ProcessCommandLine contains "/all")
+
+    SPL   index=endpoint sourcetype="Sysmon:ProcessCreate"
+          | search Image="*\\whoami.exe" and (CommandLine="*/priv*" or CommandLine="*/all*")
+    ```
+
+    Note that the field name changes: `Image` is `FolderPath` in Defender (not
+    `FileName`). On the job the translation is done by `sigma-cli` (pySigma's
+    command line tool), for example
+    `sigma convert -t splunk -p splunk_windows regla.yml`.
 
     What falls outside the subset **fails with an explicit error**, it
     never translates silently:
 
-    ```
-    Modificador no soportado: |windash
-       El modificador |windash no está soportado.
-       Soportados: all, contains, endswith, re, startswith
+    ```text
+    Unsupported modifier: |windash
+       The |windash modifier is not supported.
+       Supported: all, contains, endswith, re, startswith
     ```
 
     The error tells you what actually exists. Example: in real Sigma,
@@ -1446,18 +1491,24 @@ cards:
 - id: C-sigma-cuando
   title: When to write a rule?
   body: |
-    Useful CTI ends in a measurable control, and there are four options:
+    Useful threat intelligence (**CTI**: reports on what attackers do) ends
+    in a measurable control. To choose it you look at two things:
+    **confidence** (how much you know it is bad: a file three sources flag,
+    high; a new domain with no other data, low) and **precision** (how many
+    of the times the signal fires it will be an attack: "all backups were
+    deleted", almost always; "someone used PowerShell", almost never).
+    There are four options:
 
     | Control | When it applies |
     |---|---|
     | **detection** | the signal is specific and defensible: you write the rule and measure it |
     | **block** | the link is cheap to cut and the damage of not doing so is greater than the cost of a false positive |
-    | **hunt** | the problem ALREADY exists in your environment, independent of this attacker: you search and remediate |
+    | **hunt** | the problem MAY ALREADY exist in your environment, independent of this attacker: you search and remediate |
     | **monitor** | you don't know anything yet: gather context before acting |
 
     Four invented cases, one per control, to test judgment:
 
-    - **A test server with RDP exposed to the Internet →
+    - **A test server with remote desktop (RDP) published to the Internet →
       block.** Closing the port is cheap and reversible; waiting to
       detect the intrusion attempt is more expensive than any
       false positive.

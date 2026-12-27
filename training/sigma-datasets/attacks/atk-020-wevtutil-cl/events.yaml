@@ -67,7 +67,7 @@
     image: C:\Windows\System32\cmd.exe
     pid: 3980
   registry:
-    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\AuditBaseObjects
     value: AuditBaseObjects
     data: '0'
 - id: ax-020-e06

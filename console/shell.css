@@ -1870,6 +1870,16 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
   background: var(--bg-raised, #1b222c);
 }
 
+/* Práctica Sigma: eventos de ejemplo antes de escribir la regla */
+.tr-events { margin-bottom: 12px; }
+.tr-events > summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--accent, #4da3ff);
+  font: 700 11px/1.4 var(--mono, monospace);
+}
+.tr-events .tr-table-wrap { max-height: 260px; overflow: auto; }
+
 /* El puente al ejercicio que enseña lo que falló (§9.3) */
 .tr-bridge {
   padding: 12px 14px;

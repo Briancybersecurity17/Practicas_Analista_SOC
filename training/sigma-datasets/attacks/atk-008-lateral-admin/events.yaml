@@ -121,7 +121,7 @@
     image: C:\Windows\Temp\agent.bin
     pid: 2211
   registry:
-    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\DBHealthScan
     value: DBHealthScan
     data: C:\Windows\Temp\agent.bin
 - id: ax-008-e10

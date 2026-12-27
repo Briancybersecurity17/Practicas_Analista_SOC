@@ -94,6 +94,6 @@
     image: C:\ProgramData\ws\svchost.exe
     pid: 6120
   registry:
-    key: HKLM\SYSTEM\CurrentControlSet\Services\WinSvcsUpdate
+    key: HKLM\SYSTEM\CurrentControlSet\Services\WinSvcsUpdate\Start
     value: Start
     data: '2'

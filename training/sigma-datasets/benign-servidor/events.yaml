@@ -493,7 +493,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -505,7 +505,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -517,7 +517,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -529,7 +529,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -541,7 +541,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -553,7 +553,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -565,7 +565,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -577,7 +577,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -589,7 +589,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -601,7 +601,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -613,7 +613,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -625,7 +625,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -637,7 +637,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -649,7 +649,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -661,7 +661,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -673,7 +673,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -685,7 +685,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -697,7 +697,7 @@
   process:
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   registry:
-    key: HKLM\SOFTWARE\ACME\Backup
+    key: HKLM\SOFTWARE\ACME\Backup\LastRun
     value: LastRun
     data: '2026-04-06T03:00:00Z'
   noise: true
@@ -2104,4 +2104,166 @@
     hostname: SRV-DB-02
   protocol: tcp
   direction: outbound
+  noise: true
+- id: bserv-s001
+  ts: '2026-04-06T11:07:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\findstr.exe
+    pid: 2200
+    cmdline: findstr.exe /s /i "DownloadString DownloadFile" \\srv-artifacts\deploy\*.ps1
+  integrity: Medium
+  noise: true
+- id: bserv-s002
+  ts: '2026-04-06T12:14:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\net.exe
+    pid: 2200
+    cmdline: net.exe use \\SRV-FILE-01\deploy
+  integrity: Medium
+  noise: true
+- id: bserv-s003
+  ts: '2026-04-06T13:21:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\findstr.exe
+    pid: 2200
+    cmdline: findstr.exe /i "admin$" C:\IT\logs\accesos.log
+  integrity: Medium
+  noise: true
+- id: bserv-s004
+  ts: '2026-04-06T14:28:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\services.exe
+    pid: 2100
+  process:
+    image: C:\Program Files\ACME\Agent\agent1.exe
+    pid: 2200
+    cmdline: agent1.exe --service
+  integrity: Medium
+  noise: true
+- id: bserv-s005
+  ts: '2026-04-06T15:35:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2200
+    cmdline: cmd.exe /c del /q C:\ProgramData\ACME\logs\*.tmp
+  integrity: Medium
+  noise: true
+- id: bserv-s006
+  ts: '2026-04-06T16:42:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 2100
+  process:
+    image: C:\Users\svc_deploy\AppData\Local\Programs\AzCopy\azcopy.exe
+    pid: 2200
+    cmdline: azcopy.exe sync D:\datos https://respaldo.acme.local/datos
+  integrity: Medium
+  noise: true
+- id: bserv-s007
+  ts: '2026-04-06T17:49:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\robocopy.exe
+    pid: 2200
+    cmdline: robocopy.exe C:\Users\svc_deploy\AppData\Roaming \\SRV-BACKUP-01\perfiles /MIR
+  integrity: Medium
+  noise: true
+- id: bserv-s008
+  ts: '2026-04-06T10:56:00Z'
+  type: registry_set
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+  registry:
+    key: HKLM\SOFTWARE\ACME\Backup\RunHistory\LastResult
+    value: LastResult
+    data: '0'
+  noise: true
+- id: bserv-s009
+  ts: '2026-04-06T11:03:00Z'
+  type: registry_set
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  process:
+    image: C:\Program Files\ACME\Agent\agent1.exe
+  registry:
+    key: HKLM\SYSTEM\CurrentControlSet\Services\ACME-Agent1\Parameters\RunIntervalMinutes
+    value: RunIntervalMinutes
+    data: '15'
+  noise: true
+- id: bserv-s010
+  ts: '2026-04-06T12:10:00Z'
+  type: registry_set
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  process:
+    image: C:\Windows\System32\msiexec.exe
+  registry:
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ACME-Agent\DisplayVersion
+    value: DisplayVersion
+    data: 4.2.1
+  noise: true
+- id: bserv-s011
+  ts: '2026-04-06T13:17:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\reg.exe
+    pid: 2200
+    cmdline: reg.exe query "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /s
+  integrity: Medium
+  noise: true
+- id: bserv-s012
+  ts: '2026-04-06T14:24:00Z'
+  type: process_creation
+  host: SRV-FILE-01
+  user: ACME\svc_deploy
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\reg.exe
+    pid: 2200
+    cmdline: reg.exe add HKLM\SOFTWARE\ACME\Backup /v Retention /t REG_DWORD /d 30 /f
+  integrity: Medium
   noise: true

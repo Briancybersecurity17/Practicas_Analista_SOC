@@ -79,7 +79,7 @@
     image: C:\Windows\System32\rundll32.exe
     pid: 5266
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\WindowsSvcUpdate
     value: WindowsSvcUpdate
     data: C:\ProgramData\Microsoft\Windows\Caches\svc_upd.dll
 - id: ax-002-e07

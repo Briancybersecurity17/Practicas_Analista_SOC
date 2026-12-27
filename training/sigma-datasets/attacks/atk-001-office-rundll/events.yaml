@@ -96,7 +96,7 @@
     image: C:\Users\r.campos\AppData\Roaming\SyncClient.dll
     pid: 7864
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SyncClient
     value: SyncClient
     data: C:\Users\r.campos\AppData\Roaming\SyncClient.dll
 - id: ax-001-e08
@@ -174,7 +174,7 @@
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
     pid: 7902
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\Hidden
     value: Hidden
     data: '1'
 - id: ax-001-e14

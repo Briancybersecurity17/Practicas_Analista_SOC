@@ -1,4 +1,4 @@
-# source-sha256: 9d62c2d8d439d5bc4a18a7debca6d209185f07eac849cbe60556417be3204185
+# source-sha256: d9d411f20c4c078e7a51100424a19b96562f03e9945d0ac2e27ffdd046a2d10c
 # Ejercicios de la pista Sigma del bloque B6 (spec B6 §4)
 #
 # 🔒 Contiene las claves (key), los scaffold y las reglas de
@@ -161,15 +161,25 @@ exercises:
       - attack.t1059.001
   teach: |
     "powershell" alone doesn't distinguish anything: server deploys use it every day. What only appears when someone pulls code is a download method for the object `WebClient`
-    (`DownloadString`, `DownloadFile`) in the command line, which is why the rule requires both the binary AND the method. Discarding the domain or the time doesn't help: the domain changes with every campaign and the time is not a process event field. Limit: other ways of downloading (for example
+    (`DownloadString`, `DownloadFile`) in the command line, which is why the rule requires both the binary AND the method. Filtering by the domain or the time doesn't help: the domain changes with every campaign, and a simple Sigma rule can't express time windows (that goes in the SIEM's scheduled query). Limit: other ways of downloading (for example
     `Invoke-WebRequest`) are not covered; a production rule would include them.
+  loose:
+  - Image|endswith: \powershell.exe
+  - CommandLine|contains:
+    - DownloadString
+    - DownloadFile
 - id: SX-03
   mode: write
   title: Credential dumping from a noisy workstation
   brief: |
-    A logistics user executed an uninstalled binary and minutes later a .dmp file appeared on disk matching the size of the Windows authentication process memory. The same binary later moved to another folder and the dump traveled to an external IP.
+    A logistics user executed an uninstalled binary and that same minute
+    a .dmp file appeared on disk. Shortly after, a large volume of data
+    left for an external IP.
 
-    Write the Sigma rule that detects this credential dump. The scenario is measured against a week of daily noise: vulnerability scanners, EDR agents, and updaters — none of those touch the authentication process, and your rule must still distinguish them.
+    Write the Sigma rule that detects this credential dump. The scenario is
+    measured against a week of daily noise: vulnerability scanners, EDR
+    agents, updaters, and support diagnostics. Some use dumping tools or
+    name the authentication process: your rule has to tell them apart.
   attack: atk-003-lsass-dump
   benign: benign-ruido
   key:
@@ -217,7 +227,12 @@ exercises:
       - attack.credential_access
       - attack.t1003.001
   teach: |
-    These are two axes because each one alone fails. The tool name alone only flags legitimate support uses; "lsass" alone flags any process naming it in its command line (like an EDR or a scanner). Together—a dumping tool targeting the authentication process—you get credential dumping. `lsass.exe` stores session credentials in memory, which is why dumping it is technique T1003.001 (MITRE ATT&CK, "OS Credential Dumping: LSASS Memory"). Limitation: if the attacker uses another tool or renames the binary, this rule won't catch it; a production rule would also cover other binaries.
+    These are two axes because each one alone fails. The tool name alone only flags legitimate support uses; "lsass" alone flags any process naming it in its command line (like an EDR or a scanner). Together—a dumping tool targeting the authentication process—you get credential dumping. `lsass.exe` stores session credentials in memory, which is why dumping it is technique T1003.001 (MITRE ATT&CK, "OS Credential Dumping: LSASS Memory"). Limitation, and it is right there in this data: seconds later there is a second way of dumping, `rundll32.exe` with `comsvcs.dll, MiniDump` and the process number, which never even writes "lsass". This rule doesn't see it. A production rule adds that variant (and others), and even then it doesn't survive a renamed binary on its own.
+  loose:
+  - Image|endswith:
+    - \procdump.exe
+    - \procdump64.exe
+  - CommandLine|contains: lsass
 - id: SX-04
   mode: write
   title: The Word macro launches obfuscated PowerShell
@@ -285,7 +300,7 @@ exercises:
   mode: write
   title: Persistence on a server via Run key
   brief: |
-    A process spawned by PowerShell wrote an entry into the user registry that survives a reboot, pointing to an executable that appeared in Roaming. 24 hours later, the same binary launched a schtasks and reached out to an external domain.
+    A process spawned by PowerShell wrote an entry into the user registry that survives a reboot, pointing to an executable that appeared in Roaming. In the following minutes that binary talked to an external domain and created a scheduled task.
 
     Write the Sigma rule that detects the persistence write. This server reboots every night and its legitimate registry is untouchable: the backup writes its own history to another key. It is measured against the incident and against the server's normal registry.
   attack: atk-005-runkey-persist
@@ -328,13 +343,22 @@ exercises:
       - attack.t1547.001
   teach: |
     Registry persistence lives in a specific key: `CurrentVersion\Run`, the one Windows executes at logon. The rule looks at the registry write event (`registry_set`) and scopes down by that part of the path in `TargetObject`, not by the value name or the binary, which the attacker chooses. The server's legitimate registry (the backup, for example) writes to other keys, which is why there are no FPs. Limitation: Run is only one of the startup keys, and legitimate user software also writes there: in production, you review the binary's signature (MITRE T1547.001).
+  loose:
+  - TargetObject|contains: CurrentVersion
+  - TargetObject|contains: \Run
 - id: SX-06
   mode: write
   title: Silent beaconing to an unknown IP
   brief: |
-    On a marketing workstation, a process spawned by svchost (from Temp, not from System32) maintains a conversation every few minutes with the same external IP on port 443, with packets of the same size. In between, it downloaded a task and wrote a Run entry.
+    On a marketing workstation, a process spawned by svchost (from Temp, not
+    from System32) comes back again and again, every one or two minutes, to
+    the same external IP on port 443. In between, a PowerShell child of it
+    downloaded a task, and a Run entry was written.
 
-    Write the Sigma rule that detects this beaconing. The benign corpus is a week of endpoint noise: vulnerability scanners, EDR agents, and updaters — all talk, but with the company's infrastructure. Distinguish the destination.
+    Write the Sigma rule that detects this beaconing. The benign corpus is a
+    week of endpoint noise: vulnerability scanners, EDR agents, and updaters
+    — all talk, but with the company's infrastructure. Distinguish the
+    destination.
   attack: atk-006-beacon-externa
   benign: benign-ruido
   key:
@@ -394,7 +418,7 @@ exercises:
       template: |
         title: <rule title>
         logsource:
-          category: file_create
+          category: file_event
           product: windows
         detection:
           sel:
@@ -408,7 +432,7 @@ exercises:
       Detecta archivos creados en la carpeta de inicio del usuario —
       persistencia automática (T1547.001).
     logsource:
-      category: file_create
+      category: file_event
       product: windows
     detection:
       sel:
@@ -421,7 +445,13 @@ exercises:
       - attack.persistence
       - attack.t1547.001
   teach: |
-    The startup folder (`Start Menu\Programs\Startup`) is the one Windows executes automatically at logon; that is why it is different from Temp or Downloads, where the office writes all day. The rule looks at the file creation event and scopes by path, not by name (which the attacker renames): it covers any type of file that lands there, whether .vbs or .lnk. Limitation: some legitimate installers add shortcuts to that folder; in production, you review who created the file (MITRE T1547.001).
+    The startup folder (`Start Menu\Programs\Startup`) is the one Windows executes automatically at logon; that is why it is different from Temp or Downloads, where the office writes all day. The rule looks at the file creation event (`file_event`) and scopes by path, not by name (which the attacker renames): it covers any type of file that lands there, whether .vbs or .lnk. Limitation: some legitimate installers add shortcuts to that folder; in production, you review who created the file (MITRE T1547.001).
+  loose:
+  - TargetFilename|contains: Start Menu\Programs
+  - TargetFilename|contains: \AppData\Roaming\
+  - TargetFilename|endswith:
+    - .lnk
+    - .vbs
 - id: SX-08
   mode: write
   title: Lateral movement via the admin share
@@ -445,18 +475,17 @@ exercises:
           product: windows
         detection:
           sel_cmd:
-            CommandLine|contains: <suspicious network resource>
+            CommandLine|contains: <what gives away the mounted share>
           sel_img:
             Image|endswith:
-              - '\net.exe'
-              - '\cmd.exe'
+              - <programs that can mount it>
           condition: sel_cmd and sel_img
   reference_rule: |
     title: Lateral Movement Via Admin Share Mapping
     id: 1c95f7e3-6b20-4d8a-a04f-8e31b6d90c72
     status: experimental
     description: >
-      Detecta la montada del share de administración desde la línea
+      Detecta el montaje del share de administración desde la línea
       de comandos — movimiento lateral (T1021.002).
     logsource:
       category: process_creation
@@ -477,6 +506,11 @@ exercises:
       - attack.t1021.002
   teach: |
     Daily maintenance uses PsExec and WMI, so targeting those tools would flag legitimate activity. The differentiator is the act of mounting the administrative share: `admin$` in the command line of `net.exe` or `cmd.exe`. Maintenance queries services, not mounts shares. Requiring the binary in addition to the text prevents any line mentioning `admin$` from triggering the rule. Limitation: some legitimate deployment script also mounts `admin$`; in production, you review the source (MITRE T1021.002).
+  loose:
+  - Image|endswith:
+    - \net.exe
+    - \cmd.exe
+  - CommandLine|contains: admin$
 - id: SX-09
   mode: fix
   title: The rule looking at schtasks children detects nothing
@@ -509,11 +543,9 @@ exercises:
           product: windows
         detection:
           sel_img:
-            Image|endswith: '\schtasks.exe'
+            Image|endswith: <the process to watch>
           sel_cmd:
-            CommandLine|contains:
-              - '/create'
-              - <related flag>
+            CommandLine|contains: <the flag that states the action>
           condition: sel_img and sel_cmd
   broken_rule: |
     title: Scheduled Task Creation From Shell
@@ -545,9 +577,7 @@ exercises:
       sel_img:
         Image|endswith: '\schtasks.exe'
       sel_cmd:
-        CommandLine|contains:
-          - '/create'
-          - '/tn'
+        CommandLine|contains: '/create'
       condition: sel_img and sel_cmd
     falsepositives:
       - Administradores creando tareas de mantenimiento
@@ -556,7 +586,11 @@ exercises:
       - attack.persistence
       - attack.t1053.005
   teach: |
-    The broken rule looked at `ParentImage` = schtasks, but schtasks is the child of cmd: it is never the parent of anything. That is why it yielded 0 TPs, and also 0 FPs: a silent rule looks healthy, and nobody found out. The process to monitor is `schtasks.exe` itself with a creation flag (`/create`; `/tn` names the task). The general lesson: given 0 TPs, check which field you are looking at before changing values. Limitation: administrators also create tasks; in production you tune by who and from where (MITRE T1053.005).
+    The broken rule looked at `ParentImage` = schtasks, but schtasks is the child of cmd: it is never the parent of anything. That is why it yielded 0 TPs, and also 0 FPs: a silent rule looks healthy, and nobody found out. The process to monitor is `schtasks.exe` itself with the creation flag, `/create`. Watch out for `/tn`: it names the task and also shows up when querying or deleting it. In a list of values one is enough (OR), so adding `/tn` would fire the rule on a plain `schtasks /query /tn`. The general lesson: given 0 TPs, check which field you are looking at before changing values. Limitation: administrators also create tasks; in production you tune by who and from where (MITRE T1053.005).
+  loose:
+  - Image|endswith: \schtasks.exe
+  - CommandLine|contains: /create
+  - CommandLine|contains: /tn
 - id: SX-10
   mode: fix
   title: The vague rule of "Office launches something dangerous" flags office
@@ -590,11 +624,10 @@ exercises:
         detection:
           parent_office:
             ParentImage|endswith: <Office binaries>
-          vbs_host:
+          child:
             Image|endswith:
-              - '\wscript.exe'
-              - '\cscript.exe'
-          condition: parent_office and vbs_host
+              - <only the children this incident justifies>
+          condition: parent_office and child
   broken_rule: |
     title: Office Spawning Suspicious Child
     id: 8b2d64f1-70c9-4a35-9e12-6d4f80a1c7b6
@@ -658,7 +691,7 @@ exercises:
             Hashes|contains: 'c41e7b9026fa3d58...'
           condition: sel
 
-    Measured symptom: **useless** — in this lab, process execution events do not include the hash (file events do; in real Sysmon or Defender the process event usually includes it too, so this is a simulator limitation), and even if they did, the attacker recompiles the binary and the hash changes tomorrow. Fix it: the rule must look at BEHAVIOR, not the artifact.
+    Measured symptom: **useless** — in this lab, process execution events do not include the hash. That is a simulator limitation: in a real Sysmon the process event (Event ID 1) does carry it, and the file creation event (Event ID 11) does not. And even if they did, the attacker recompiles the binary and the hash changes tomorrow. Fix it: the rule must look at BEHAVIOR, not the artifact.
   attack: atk-011-hash-exfil
   benign: benign-servidor
   key:
@@ -708,9 +741,11 @@ exercises:
     level: high
     tags:
       - attack.execution
-      - attack.t1059
   teach: |
     A hash is a disposable artifact: the attacker recompiles the binary and changes it tomorrow, and changing it costs almost nothing (it's the lowest level of David Bianco's "pyramid of pain"). Behavior costs more to change: a binary running from a folder where the attacker can write (`ProgramData`) and where no legitimate software runs on this server. The rule checks `Image|contains` that path. Limitation: in production, some agents do run from ProgramData; the rule is refined with signatures and exceptions. Also, here the process event doesn't include a hash: that's a limitation of this simulator, not of Sysmon.
+  loose:
+  - CommandLine|contains: ProgramData
+  - Image|contains: \Program
 - id: SX-12
   mode: fix
   title: |
@@ -723,7 +758,7 @@ exercises:
             CommandLine|contains: 'pdf_open.exe'
           condition: sel
 
-    Measured symptom: **0 TP** — in this incident the file is named invoice_viewer.exe. The attacker chooses the name and it changes with each delivery. Fix it: look at WHERE it runs (which the attacker cannot change without losing access upon reboot).
+    Measured symptom: **0 TP** — in this incident the file is named invoice_viewer.exe. The attacker chooses the name and it changes with each delivery. Fix it: look at WHERE it runs, which usually changes far less than the name.
   attack: atk-012-nombre-cambiado
   benign: benign-ruido
   key:
@@ -731,7 +766,7 @@ exercises:
     max_fp: 0
   scaffold:
     S1: |
-      The binary name is a disposable artifact. The folder it runs from is chosen by the attacker and must be writable by them. What part of the process path is stable between deliveries?
+      The binary name is a disposable artifact. The folder it runs from is usually one the user can write to. What part of the process path is stable between deliveries?
     S2:
       template: |
         title: <rule title>
@@ -773,24 +808,40 @@ exercises:
     level: high
     tags:
       - attack.execution
-      - attack.t1105
+      - attack.t1204.002
   teach: |
-    The attacker chooses the filename and it changes with each delivery; the folder it runs from has to be one where the user can write, so it's more stable. The rule checks the process path (`Image|contains`) and not the name. Limitation: user installers and updaters also run from that folder (check the signature), and the attacker can change folders; a production rule covers several writable paths, not just one (MITRE T1105).
+    The attacker chooses the filename and it changes with each delivery; the folder it runs from is usually one where the user can write, so it's more stable. The rule checks the process path (`Image|contains`) and not the name. Limitation: user installers and updaters also run from that folder (check the signature), and the attacker can change folders; a production rule covers several writable paths, not just one (MITRE T1204.002).
+  loose:
+  - Image|contains: \AppData\
+  - CommandLine|contains: \Temp\
 - id: SX-13
   mode: fix
   title: |
     The rule is looking for plain text and the attack comes obfuscated.
   brief: |
-    An Excel macro launched PowerShell directly with the download command in plain text in the first incident, and the team wrote the rule based on that text:
+    An Excel macro launched PowerShell directly with the download command in
+    plain text in the first incident, and the team wrote the rule based on
+    that text:
 
         detection:
+          parent_office:
+            ParentImage|endswith:
+              - '\WINWORD.EXE'
+              - '\EXCEL.EXE'
+              - '\POWERPNT.EXE'
+              - '\OUTLOOK.EXE'
+          ps:
+            Image|endswith: '\powershell.exe'
           plain:
             CommandLine|contains:
               - '-c (New-Object'
               - 'IEX '
-          condition: plain
+          condition: parent_office and ps and plain
 
-    Measured symptom: **0 TP** — in this incident the macro uses -enc with base64 and the plain text never appears. Fix it: detect the flag that reveals the obfuscation (it's still PowerShell launched by Office, but by requiring -enc you miss daily scripts).
+    Measured symptom: **0 TP** — in this incident the macro uses -enc with
+    base64 and the plain text never appears. Fix it: the rule has to require
+    the flag that reveals the obfuscation in a PowerShell launched by Office.
+    Requiring it also gets rid of the daily IT scripts, which use -File.
   attack: atk-013-excel-enc
   benign: benign-oficina
   key:
@@ -809,11 +860,10 @@ exercises:
           parent_office:
             ParentImage|endswith: <Office binaries>
           ps:
-            Image|endswith: '\powershell.exe'
+            Image|endswith: <the interpreter>
           enc:
             CommandLine|contains:
-              - '-enc '
-              - '-EncodedCommand'
+              - <the forms of the obfuscation flag>
           condition: parent_office and ps and enc
   broken_rule: |
     title: Office PowerShell Download Cradle Plain Text
@@ -881,7 +931,7 @@ exercises:
             Image|endswith: '\update_helper.exe'
           condition: sel
 
-    Measured symptom: **0 TP** — the next delivery arrived with the file renamed to svchost_upd.exe. Fix it: the user folder path is where they have to drop their files, and that doesn't change even if the name does.
+    Measured symptom: **0 TP** — the next delivery arrived with the file renamed to svchost_upd.exe. Fix it: point at the user folder where the binary ended up, which usually changes far less than the name.
   attack: atk-014-rename
   benign: benign-servidor
   key:
@@ -889,7 +939,7 @@ exercises:
     max_fp: 0
   scaffold:
     S1: |
-      The name changes with each delivery; the folder doesn't (the attacker must have user-write access to it). Figure out which part of the process image is stable and require that.
+      The name changes with each delivery; the folder usually repeats (one the user can write to). Figure out which part of the process image is stable and require that.
     S2:
       template: |
         title: <rule title>
@@ -933,7 +983,10 @@ exercises:
       - attack.persistence
       - attack.t1547.001
   teach: |
-    The name changes with each delivery; the user profile folder where the attacker has to drop the binary does not. The rule checks `Image|contains` that path, so it detects any binary running from there regardless of its name. Limitation: legitimate portable software also runs from that folder (check the signature) and, if the attacker chooses another user folder, this rule won't see it. A production rule covers several paths and is accompanied by a rule on persistence writing.
+    The name changes with each delivery; the user profile folder where the attacker dropped the binary tends to repeat. The rule checks `Image|contains` that path, so it detects any binary running from there regardless of its name. Limitation: legitimate portable software also runs from that folder (check the signature) and, if the attacker chooses another user folder, this rule won't see it. A production rule covers several paths and is accompanied by a rule on persistence writing.
+  loose:
+  - Image|contains: \AppData\
+  - CommandLine|contains: Roaming
 - id: SX-15
   mode: fix
   title: |
@@ -1018,7 +1071,7 @@ exercises:
     Question level: engineering (what control is put in place), not
     alert triage.
   key:
-    action: monitor
+    action: hunt
     keywords:
     - - parchear
       - parchea
@@ -1047,6 +1100,21 @@ exercises:
       - blind spot
       - no edr
       - agent
+    - - cazar
+      - cazo
+      - caza
+      - hunt
+      - buscar
+      - revisar
+      - compromiso
+      - explotado
+      - rastr
+      - hunting
+      - search
+      - review
+      - compromise
+      - exploited
+      - trace
     - - no es una regla
       - no hace falta regla
       - no es deteccion
@@ -1073,17 +1141,21 @@ exercises:
         - the control is a rule
         - a rule is enough
       says: 'With no agent there is no telemetry: no rule would see anything on those servers.'
-    model: |-
-      A rule is useless with no sensor: update the servers and add telemetry to them.
-      Meanwhile I inventory and monitor them to learn whether they were already exploited.
+    model: |
+      I hunt: I review those two servers looking for signs they were already exploited, and I patch them.
+      With no agent there is no telemetry and no rule that works: coverage comes first.
   teach: |
-    There is no rule to write here. The CVE has had a patch since 2017:
-    it needs to be patched (vulnerability management, not detection).
-    The underlying problem is that those servers have no agent: without
-    telemetry, no rule would see anything, and writing one would give a false
-    sense of protection. The control is about coverage: inventory
-    the servers and add them to monitoring while patching, in order
-    to know if they have already been exploited.
+    The problem is already in your environment and does not depend on any new
+    attacker showing up: two servers vulnerable to a flaw that is exploited
+    at scale (it is in CISA's KEV catalog, the vulnerabilities with known
+    exploitation). That is a hunt: review those servers looking for signs
+    they have already been used (new services or tasks, created accounts, odd
+    connections, the event log) and remediate: patch or disable SMBv1, and
+    block port 445 from wherever it isn't needed. With no agent, the hunt is
+    done by hand (the machine's own logs and memory) and the next step is
+    adding coverage. "Monitor" falls short: it is for a signal you know
+    nothing about yet, and here you know they are vulnerable. A rule, with no
+    telemetry, would see nothing.
 - id: SX-17
   mode: decision
   title: Attachment .iso that no business user needs
@@ -1356,8 +1428,7 @@ exercises:
   brief: |
     A host talked three times during the week with a domain registered
     two days ago. Without further context: no payload, no associated
-    process, and nothing in threat intelligence. Low confidence,
-    low precision. Choose the control and justify it.
+    process, and nothing in threat intelligence. In a company this size newly registered domains show up every day, almost always harmless. Choose the control and justify it.
 
     Question level: triage (what to do with this signal now).
   key:
@@ -1428,7 +1499,7 @@ exercises:
       With so little information it is not enough to block or escalate yet.
   teach: |
     Three connections to a new domain, without payload, without associated process
-    and without anything in intelligence: confidence and precision are low.
+    and without anything in intelligence: confidence (how much you know it is bad) and precision (how often this signal turns out to be an attack) are low.
     Acting harshly (blocking, rule, escalation) has a cost if you are wrong, and what
     you know does not justify it. The consistent approach is to monitor: enrich (who
     registered the domain?, what process made the connections?), note it down
@@ -1438,7 +1509,7 @@ exercises:
   mode: decision
   title: Exact beaconing from a renamed service
   brief: |
-    SRV-DB-02 fires every exact 60 seconds toward the same public IP for the last three days. The process is a legitimate service running under a different name, and that IP is not on any organizational list. High confidence, high precision: that host never communicated with that IP. Choose the control and justify it.
+    SRV-DB-02 fires every exact 60 seconds toward the same public IP for the last three days. The process is a legitimate service running under a different name, and that IP is not on any organizational list. The team verified that this host had never talked to that IP and that no other server shows that pattern. Choose the control and justify it.
 
     Question level: engineering. The host is contained and escalated separately (that's triage); here you choose the permanent control.
   key:
@@ -1497,7 +1568,7 @@ exercises:
         - blocking the ip fixes
       says: 'Blocking the IP covers only that IP: the attacker changes it and the behaviour remains.'
     model: |-
-      I build a detection rule on periodicity and the renamed service: with this precision there are few false positives.
+      I build a scheduled detection on periodicity and the renamed service: with this precision there are few false positives.
       It keeps working even if the C2 changes IP.
   teach: |
-    High confidence and high precision: that host never communicated with that IP, and exact regularity is the fingerprint of beaconing. With such precision, a rule generates almost no false positives, and sets up the control so the next host with the same pattern triggers an alert. Blocking just the IP also works, but it only covers that IP: a behavioral rule (periodicity, service under a different name) survives infrastructure changes. The host is contained and escalated separately: that is triage.
+    High confidence and high precision: that host never communicated with that IP, and exact regularity is the fingerprint of beaconing. With such precision, a rule generates almost no false positives, and sets up the control so the next host with the same pattern triggers an alert. Blocking just the IP also works, but it only covers that IP: a behavioral detection (periodicity, service under a different name) survives infrastructure changes. Mind the shape: periodicity can't be expressed in a simple Sigma rule, which looks at one event at a time; it is a scheduled detection (a query with time windows) or a correlation rule. The host is contained and escalated separately: that is triage.

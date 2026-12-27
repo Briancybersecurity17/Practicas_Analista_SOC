@@ -95,7 +95,7 @@
     image: C:\Windows\System32\rundll32.exe
     pid: 5330
   registry:
-    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\SWUpdate
     value: SWUpdate
     data: C:\ProgramData\sw\agent64.dat
 - id: ax-018-e08

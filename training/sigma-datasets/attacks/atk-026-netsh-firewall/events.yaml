@@ -41,7 +41,7 @@
     image: C:\Windows\System32\cmd.exe
     pid: 4120
   registry:
-    key: HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile
+    key: HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile\EnableFirewall
     value: EnableFirewall
     data: '0'
 - id: ax-026-e04

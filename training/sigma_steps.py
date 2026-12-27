@@ -14,6 +14,7 @@ Sólo datos y validación estática: la corrección por medición vive en
 Correr:  python training/test_sigma_steps.py
 """
 
+import hashlib
 import sys
 from math import ceil
 from pathlib import Path
@@ -36,7 +37,7 @@ EXERCISES = HERE / "sigma-exercises.yaml"
 
 sys.path.insert(0, str(ROOT / "engine" / "sigma"))
 
-from measure import SigmaError, measure  # noqa: E402
+from measure import SigmaError, load_dataset, measure  # noqa: E402
 
 import text_match  # noqa: E402  (corrección por palabras clave)
 
@@ -191,6 +192,73 @@ def validate(doc=None):
                     errs.append(f"{iid}: key.{k} falta o no es entero.")
             errs.extend(_dataset_problems(iid, item))
     return errs
+
+
+# Lo ÚNICO que sale de un evento hacia el alumno: columna Sigma → ruta en el
+# formato neutral. Es una lista blanca: ids, horas, equipos, cuentas y los
+# campos de corrección no tienen por dónde salir.
+_SAMPLE_FIELDS = {
+    "process_creation": ("process_creation", [
+        ("ParentImage", "parent.image"), ("Image", "process.image"),
+        ("CommandLine", "process.cmdline"), ("IntegrityLevel", "integrity")]),
+    "file_create": ("file_event", [
+        ("Image", "process.image"), ("TargetFilename", "file.path")]),
+    "registry_set": ("registry_set", [
+        ("Image", "process.image"), ("TargetObject", "registry.key"),
+        ("Details", "registry.data")]),
+    "network_connection": ("network_connection", [
+        ("Image", "process.image"), ("DestinationIp", "dst.ip"),
+        ("DestinationPort", "dst.port"),
+        ("DestinationHostname", "dst.hostname")]),
+}
+
+# Filas de actividad normal que acompañan a las del caso, por categoría.
+_SAMPLE_BENIGN = 8
+
+
+def _field(event, path):
+    value = event
+    for part in path.split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    return "" if value is None else str(value)
+
+
+def _by_hash(row):
+    """Orden estable que no dice nada de dónde salió la fila."""
+    return hashlib.sha256(repr(sorted(row.items())).encode("utf-8")).hexdigest()
+
+
+def sample_events(item):
+    """
+    [{"category", "columns", "rows"}]: los eventos del caso mezclados con
+    una muestra de actividad normal, en las categorías que el caso tiene.
+    """
+    case = (load_dataset(attack_dir(item) / "events.yaml")
+            + load_dataset(attack_dir(item) / "noise.yaml"))
+    benign = load_dataset(benign_dir(item) / "events.yaml")
+
+    groups = []
+    for kind, (category, fields) in _SAMPLE_FIELDS.items():
+        def rows_of(events):
+            return [{col: _field(e, path) for col, path in fields}
+                    for e in events if e.get("type") == kind]
+
+        rows = rows_of(case)
+        if not rows:
+            continue
+        # Una fila por «forma» (programa, padre, ruta o clave): así la
+        # muestra trae variedad y no ocho copias de lo más frecuente.
+        shapes = {}
+        for row in sorted(rows_of(benign), key=_by_hash):
+            shape = tuple(row.get(c, "")[:45] for c in
+                          ("ParentImage", "Image", "TargetFilename",
+                           "TargetObject", "DestinationIp"))
+            shapes.setdefault(shape, row)
+        rows += list(shapes.values())[:_SAMPLE_BENIGN]
+        groups.append({"category": category,
+                       "columns": [col for col, _ in fields],
+                       "rows": sorted(rows, key=_by_hash)})
+    return groups
 
 
 def grade_rule(item, rule_text, stack):

@@ -95,6 +95,6 @@
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
     pid: 7402
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\ExchMaint
     value: ExchMaint
     data: C:\ProgramData\exch\rev.ps1

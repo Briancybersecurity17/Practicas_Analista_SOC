@@ -1603,7 +1603,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    key: HKCU\Software\Microsoft\Office\16.0\Excel\DefaultPath
     value: DefaultPath
     data: C:\Users\docs\Documents\Doc_121.docx
   noise: true
@@ -1615,7 +1615,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_122.docx
   noise: true
@@ -1627,7 +1627,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_123.docx
   noise: true
@@ -1639,7 +1639,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    key: HKCU\Software\Microsoft\Office\16.0\Excel\MRUList
     value: MRUList
     data: C:\Users\docs\Documents\Doc_124.docx
   noise: true
@@ -1651,7 +1651,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_125.docx
   noise: true
@@ -1663,7 +1663,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    key: HKCU\Software\Microsoft\Office\16.0\Excel\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_126.docx
   noise: true
@@ -1675,7 +1675,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    key: HKCU\Software\Microsoft\Office\16.0\Excel\DefaultPath
     value: DefaultPath
     data: C:\Users\docs\Documents\Doc_127.docx
   noise: true
@@ -1687,7 +1687,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_128.docx
   noise: true
@@ -1699,7 +1699,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_129.docx
   noise: true
@@ -1711,7 +1711,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_130.docx
   noise: true
@@ -1723,7 +1723,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_131.docx
   noise: true
@@ -1735,7 +1735,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_132.docx
   noise: true
@@ -1747,7 +1747,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    key: HKCU\Software\Microsoft\Office\16.0\Excel\MRUList
     value: MRUList
     data: C:\Users\docs\Documents\Doc_133.docx
   noise: true
@@ -1759,7 +1759,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_134.docx
   noise: true
@@ -1771,7 +1771,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    key: HKCU\Software\Microsoft\Office\16.0\Excel\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_135.docx
   noise: true
@@ -1783,7 +1783,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Excel
+    key: HKCU\Software\Microsoft\Office\16.0\Excel\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_136.docx
   noise: true
@@ -1795,7 +1795,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\MRUList
     value: MRUList
     data: C:\Users\docs\Documents\Doc_137.docx
   noise: true
@@ -1807,7 +1807,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_138.docx
   noise: true
@@ -1819,7 +1819,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\DefaultPath
     value: DefaultPath
     data: C:\Users\docs\Documents\Doc_139.docx
   noise: true
@@ -1831,7 +1831,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\DefaultPath
     value: DefaultPath
     data: C:\Users\docs\Documents\Doc_140.docx
   noise: true
@@ -1843,7 +1843,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\DefaultPath
     value: DefaultPath
     data: C:\Users\docs\Documents\Doc_141.docx
   noise: true
@@ -1855,7 +1855,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\DefaultPath
     value: DefaultPath
     data: C:\Users\docs\Documents\Doc_142.docx
   noise: true
@@ -1867,7 +1867,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\MRUList
     value: MRUList
     data: C:\Users\docs\Documents\Doc_143.docx
   noise: true
@@ -1879,7 +1879,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\DefaultPath
     value: DefaultPath
     data: C:\Users\docs\Documents\Doc_144.docx
   noise: true
@@ -1891,7 +1891,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Word
+    key: HKCU\Software\Microsoft\Office\16.0\Word\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_145.docx
   noise: true
@@ -1903,7 +1903,7 @@
   process:
     image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
   registry:
-    key: HKCU\Software\Microsoft\Office\16.0\Outlook
+    key: HKCU\Software\Microsoft\Office\16.0\Outlook\LastSavePath
     value: LastSavePath
     data: C:\Users\docs\Documents\Doc_146.docx
   noise: true
@@ -2148,4 +2148,87 @@
   file:
     path: C:\Users\docs\Downloads\\Acta_168.xlsx
     name: Acta_168.xlsx
+  noise: true
+- id: bofi-s001
+  ts: '2026-04-06T11:07:00Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Google\Chrome\Application\chrome.exe
+  file:
+    path: C:\Users\docs\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Chrome Apps\Correo.lnk
+    name: Correo.lnk
+  noise: true
+- id: bofi-s002
+  ts: '2026-04-06T12:14:00Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Windows\System32\msiexec.exe
+  file:
+    path: C:\Users\docs\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\ACME\Portal.lnk
+    name: Portal.lnk
+  noise: true
+- id: bofi-s003
+  ts: '2026-04-06T13:21:00Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+  file:
+    path: C:\Users\docs\AppData\Roaming\Microsoft\Templates\Normal.dotm
+    name: Normal.dotm
+  noise: true
+- id: bofi-s004
+  ts: '2026-04-06T14:28:00Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Windows\explorer.exe
+  file:
+    path: C:\Users\docs\Desktop\Planilla.lnk
+    name: Planilla.lnk
+  noise: true
+- id: bofi-s005
+  ts: '2026-04-06T15:35:00Z'
+  type: file_create
+  host: OFF-PC-12
+  user: ACME\m.torres
+  process:
+    image: C:\Windows\System32\robocopy.exe
+  file:
+    path: C:\IT\scripts\mapear_unidades.vbs
+    name: mapear_unidades.vbs
+  noise: true
+- id: bofi-s006
+  ts: '2026-04-06T16:42:00Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\bitsadmin.exe
+    pid: 2200
+    cmdline: bitsadmin.exe /list /allusers
+  integrity: Medium
+  noise: true
+- id: bofi-s007
+  ts: '2026-04-06T17:49:00Z'
+  type: process_creation
+  host: OFF-PC-12
+  user: ACME\m.torres
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2100
+  process:
+    image: C:\Program Files\ACME\Sync\acmesync.exe
+    pid: 2200
+    cmdline: acmesync.exe /transfer C:\Users\docs\Documents
+  integrity: Medium
   noise: true

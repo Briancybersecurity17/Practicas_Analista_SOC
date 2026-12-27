@@ -1,4 +1,4 @@
-# source-sha256: c4e34e29a6fcae713a04edfb0c06037eeb4dde2037b709e65c04b7c7a91779c1
+# source-sha256: 8785896b66de770f1f34e58d8652b57afa04b97ffe01971cf64b35b86ab1ac7a
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -333,19 +333,23 @@ entradas:
 - version: 47
   fecha: '2026-12-26'
   notas:
-  - 'Simulations: a reasonable step that isn''t among the first four no longer subtracts, and a harmful one caps the score at 55.'
+  - 'Simulations: a reasonable step that isn''t among the first four no longer subtracts, and a harmful
+    one caps the score at 55.'
   - When grading you see the score breakdown, what each step you chose did, and which others also worked.
-  - Several simulation, signal and escalation statements are new, so each one has to be reasoned from scratch.
+  - Several simulation, signal and escalation statements are new, so each one has to be reasoned from
+    scratch.
   - One signal and one escalation case better explain what to verify, what to contain and why.
   - The Judgment block adds two escalation cases.
 - version: 48
   fecha: '2026-12-26'
   notas:
-  - 'Academy: in Advanced any line of the attack counts, the new concept is folded away and technical errors in several cards are fixed.'
+  - 'Academy: in Advanced any line of the attack counts, the new concept is folded away and technical
+    errors in several cards are fixed.'
 - version: 49
   fecha: '2026-12-26'
   notas:
-  - 'Written answers: using the right words with the concept backwards no longer passes, and after grading you see how an L2 would put it.'
+  - 'Written answers: using the right words with the concept backwards no longer passes, and after grading
+    you see how an L2 would put it.'
 - version: 50
   fecha: '2026-12-26'
   notas:
@@ -353,5 +357,19 @@ entradas:
 - version: 51
   fecha: '2026-12-27'
   notas:
-  - 'SPL search: `join` now behaves as in Splunk. Without `max=0` it returns a single match per row, and a repeated column keeps the right-hand value (rename it first if you need both). KQL is unchanged.'
-  - The `join` cards and exercises explain it, and the exercises that correlate two sources now ask you to use `join`.
+  - 'SPL search: `join` now behaves as in Splunk. Without `max=0` it returns a single match per row, and
+    a repeated column keeps the right-hand value (rename it first if you need both). KQL is unchanged.'
+  - The `join` cards and exercises explain it, and the exercises that correlate two sources now ask you
+    to use `join`.
+- version: 52
+  fecha: '2026-12-27'
+  notas:
+  - 'Sigma practice: before writing the rule you now see sample events of that telemetry, mixed and unmarked,
+    with the column names the rule uses.'
+  - The Sigma cards explain how fields and lists combine, which fields each category has and how the rule
+    looks in KQL and SPL. Task statements, templates and solutions were corrected.
+  - The rule engine rejects the * and ? wildcards, accepts file_event and explains better when a field
+    does not exist in those events. The detection exam has cases you haven't seen in practice and questions
+    on when to write a rule and how it gets evaded.
+  - 'The normal activity your rules are measured against now includes things that look like the attack:
+    a single-condition rule is no longer enough.'

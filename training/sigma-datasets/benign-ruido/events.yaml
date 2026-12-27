@@ -1581,7 +1581,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:53:00Z'
   noise: true
@@ -1593,7 +1593,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:54:00Z'
   noise: true
@@ -1605,7 +1605,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:55:00Z'
   noise: true
@@ -1617,7 +1617,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:56:00Z'
   noise: true
@@ -1629,7 +1629,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:57:00Z'
   noise: true
@@ -1641,7 +1641,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:58:00Z'
   noise: true
@@ -1653,7 +1653,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:59:00Z'
   noise: true
@@ -1665,7 +1665,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:00:00Z'
   noise: true
@@ -1677,7 +1677,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:01:00Z'
   noise: true
@@ -1689,7 +1689,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:02:00Z'
   noise: true
@@ -1701,7 +1701,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:03:00Z'
   noise: true
@@ -1713,7 +1713,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:04:00Z'
   noise: true
@@ -1725,7 +1725,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:05:00Z'
   noise: true
@@ -1737,7 +1737,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:06:00Z'
   noise: true
@@ -1749,7 +1749,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:07:00Z'
   noise: true
@@ -1761,7 +1761,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:08:00Z'
   noise: true
@@ -1773,7 +1773,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:09:00Z'
   noise: true
@@ -1785,7 +1785,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:10:00Z'
   noise: true
@@ -1797,7 +1797,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:11:00Z'
   noise: true
@@ -1809,7 +1809,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:12:00Z'
   noise: true
@@ -1821,7 +1821,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:13:00Z'
   noise: true
@@ -1833,7 +1833,7 @@
   process:
     image: C:\Program Files\ACME-EDR\sensor.exe
   registry:
-    key: HKLM\SOFTWARE\ACME-EDR\State
+    key: HKLM\SOFTWARE\ACME-EDR\State\LastHeartbeat
     value: LastHeartbeat
     data: '2026-04-06T09:14:00Z'
   noise: true
@@ -2088,4 +2088,116 @@
     pid: 1852
     cmdline: 'C:\Windows\System32\defrag.exe C: /A /X'
   integrity: System
+  noise: true
+- id: bruido-s001
+  ts: '2026-04-06T11:07:00Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Tools\Soporte\procdump64.exe
+    pid: 2200
+    cmdline: procdump64.exe -ma w3wp.exe D:\diag\w3wp.dmp
+  integrity: Medium
+  noise: true
+- id: bruido-s002
+  ts: '2026-04-06T12:14:00Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\tasklist.exe
+    pid: 2200
+    cmdline: tasklist.exe /fi "imagename eq lsass.exe"
+  integrity: Medium
+  noise: true
+- id: bruido-s003
+  ts: '2026-04-06T13:21:00Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\schtasks.exe
+    pid: 2200
+    cmdline: schtasks.exe /query /tn "ACME-Nightly-Maint" /v
+  integrity: Medium
+  noise: true
+- id: bruido-s004
+  ts: '2026-04-06T14:28:00Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 2100
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 2200
+    cmdline: scanner.exe /create-baseline /quiet
+  integrity: Medium
+  noise: true
+- id: bruido-s005
+  ts: '2026-04-06T15:35:00Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2100
+  process:
+    image: C:\Users\l.ferreyra\AppData\Local\Microsoft\Teams\current\Teams.exe
+    pid: 2200
+    cmdline: Teams.exe --system-initiated
+  integrity: Medium
+  noise: true
+- id: bruido-s006
+  ts: '2026-04-06T16:42:00Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\explorer.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2200
+    cmdline: cmd.exe /c del /q C:\Users\l.ferreyra\AppData\Local\Temp\*.tmp
+  integrity: Medium
+  noise: true
+- id: bruido-s007
+  ts: '2026-04-06T17:49:00Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 2100
+  process:
+    image: C:\Windows\System32\net.exe
+    pid: 2200
+    cmdline: net.exe user l.ferreyra /domain
+  integrity: Medium
+  noise: true
+- id: bruido-s008
+  ts: '2026-04-06T10:56:00Z'
+  type: process_creation
+  host: OFF-PC-11
+  user: ACME\l.ferreyra
+  parent:
+    image: C:\Program Files\ACME-EDR\sensor.exe
+    pid: 2100
+  process:
+    image: C:\Program Files\ACME-EDR\scanner.exe
+    pid: 2200
+    cmdline: scanner.exe /add-exclusion D:\backup
+  integrity: Medium
   noise: true

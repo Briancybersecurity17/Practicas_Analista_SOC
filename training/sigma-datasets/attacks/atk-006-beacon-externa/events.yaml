@@ -138,7 +138,7 @@
     image: C:\Users\l.ferreyra\AppData\Local\Temp\updater.exe
     pid: 6402
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SWCheck
     value: SWCheck
     data: C:\Users\l.ferreyra\AppData\Local\Temp\updater.exe
 - id: ax-006-e11

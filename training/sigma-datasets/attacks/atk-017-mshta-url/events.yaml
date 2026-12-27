@@ -123,6 +123,6 @@
     image: C:\Windows\System32\wscript.exe
     pid: 5033
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\UpdChk
     value: UpdChk
     data: C:\Users\j.peralta\AppData\Roaming\updchk.vbs

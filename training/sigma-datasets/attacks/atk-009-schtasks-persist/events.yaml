@@ -88,7 +88,7 @@
     image: C:\ProgramData\ms\scan.exe
     pid: 5011
   registry:
-    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    key: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\SystemHealth
     value: SystemHealth
     data: C:\ProgramData\ms\scan.exe
 - id: ax-009-e08

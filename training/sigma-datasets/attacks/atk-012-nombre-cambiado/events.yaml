@@ -94,7 +94,7 @@
     image: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
     pid: 3755
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DocViewer
     value: DocViewer
     data: C:\Users\p.gomez\AppData\Local\Temp\invoice_viewer.exe
 - id: ax-012-e08

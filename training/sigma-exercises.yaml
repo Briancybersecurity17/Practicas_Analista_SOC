@@ -101,7 +101,7 @@ exercises:
     title: PowerShell descarga y ejecuta código desde un servidor web
     brief: |
       En un servidor web aparece un powershell.exe nacido de un cmd.exe
-      a las 22:41 — fuera del ventana de deploy. El proceso pidió un
+      a las 22:41 — fuera de la ventana de deploy. El proceso pidió un
       archivo .js a un dominio que no está en la allowlist, lo guardó
       en ProgramData y lo lanzó con rundll32. Después habló con ese
       dominio cada pocos minutos.
@@ -113,6 +113,11 @@ exercises:
       servidor.
     attack: atk-002-ps-download
     benign: benign-servidor
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'Image|endswith': '\powershell.exe'}
+      - {'CommandLine|contains': ['DownloadString', 'DownloadFile']}
     key:
       min_tp: 1
       max_fp: 0
@@ -166,8 +171,8 @@ exercises:
       código es un método de descarga del objeto `WebClient`
       (`DownloadString`, `DownloadFile`) en la línea de comandos, por eso la
       regla exige el binario Y el método. Descartar el dominio o la hora no
-      sirve: el dominio cambia con cada campaña y la hora no es un campo del
-      evento de proceso. Límite: otras formas de descargar (por ejemplo
+      sirve: el dominio cambia con cada campaña, y una regla Sigma simple no
+      expresa horarios (eso va en la consulta programada del SIEM). Límite: otras formas de descargar (por ejemplo
       `Invoke-WebRequest`) no están cubiertas; una regla de producción las
       sumaría.
 
@@ -176,18 +181,22 @@ exercises:
     title: Volcado de credenciales desde una estación del ruido
     brief: |
       Un usuario de logística ejecutó un binario que nadie instaló y
-      minutos después en el disco apareció un .dmp con el tamaño de la
-      memoria del proceso de autenticación de Windows. El mismo binario
-      se movió después a otra carpeta y el volcado viajó a una IP
-      externa.
+      en el mismo minuto apareció en disco un archivo .dmp. Poco
+      después salió un volumen grande de datos hacia una IP externa.
 
       Escribí la regla Sigma que detecta este volcado de credenciales.
       El escenario se mide contra una semana de ruido diario: escáneres
-      de vulnerabilidades, agentes de EDR y actualizadores — nada de
-      eso toca el proceso de autenticación y tu regla debe seguir
-      distinguiéndolos.
+      de vulnerabilidades, agentes de EDR, actualizadores y
+      diagnósticos de soporte. Algunos usan herramientas de volcado o
+      nombran el proceso de autenticación: tu regla tiene que
+      distinguirlos.
     attack: atk-003-lsass-dump
     benign: benign-ruido
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'Image|endswith': ['\procdump.exe', '\procdump64.exe']}
+      - {'CommandLine|contains': 'lsass'}
     key:
       min_tp: 1
       max_fp: 0
@@ -243,9 +252,11 @@ exercises:
       autenticación— queda el volcado de credenciales. `lsass.exe` guarda en
       memoria las credenciales de las sesiones, por eso volcarlo es la
       técnica T1003.001 (MITRE ATT&CK, «OS Credential Dumping: LSASS
-      Memory»). Límite: si el atacante usa otra herramienta o renombra el
-      binario, esta regla no lo ve; una de producción cubriría también otros
-      binarios.
+      Memory»). Límite, y está en estos mismos datos: segundos después hay
+      una segunda forma de volcar, `rundll32.exe` con
+      `comsvcs.dll, MiniDump` y el número de proceso, que ni siquiera
+      escribe «lsass». Esta regla no la ve. Una de producción suma esa
+      variante (y otras), y tampoco sobrevive sola a un binario renombrado.
 
   - id: SX-04
     mode: write
@@ -334,8 +345,9 @@ exercises:
     brief: |
       Un proceso nacido de un powershell escribió en el registro del
       usuario una entrada que sobrevive al reinicio, apuntando a un
-      ejecutable que apareció en Roaming. A las 24 horas el mismo
-      binario levantó un schtasks y pidió un dominio externo.
+      ejecutable que apareció en Roaming. En los minutos siguientes
+      ese binario habló con un dominio externo y creó una tarea
+      programada.
 
       Escribí la regla Sigma que detecta la escritura de persistencia.
       Este servidor se reinicia todas las noches y su registro legítimo
@@ -344,6 +356,11 @@ exercises:
       servidor.
     attack: atk-005-runkey-persist
     benign: benign-servidor
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'TargetObject|contains': 'CurrentVersion'}
+      - {'TargetObject|contains': '\Run'}
     key:
       min_tp: 1
       max_fp: 0
@@ -399,9 +416,9 @@ exercises:
     title: Beaconing silencioso a una IP que nadie conoce
     brief: |
       En una estación de marketing un proceso nacido de svchost (desde
-      Temp, no desde System32) mantiene una conversación cada pocos
-      minutos con la misma IP externa en el puerto 443, con paquetes
-      del mismo tamaño. Entre medio bajó un task y escribió una entrada
+      Temp, no desde System32) vuelve una y otra vez, cada uno o dos
+      minutos, a la misma IP externa en el puerto 443. Entre medio, un
+      PowerShell hijo suyo bajó una tarea y quedó escrita una entrada
       de Run.
 
       Escribí la regla Sigma que detecta este beaconing. El corpus
@@ -476,6 +493,12 @@ exercises:
       tiene que apuntar a la carpeta que sobrevive al reinicio.
     attack: atk-007-startup-persist
     benign: benign-oficina
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'TargetFilename|contains': 'Start Menu\Programs'}
+      - {'TargetFilename|contains': '\AppData\Roaming\'}
+      - {'TargetFilename|endswith': ['.lnk', '.vbs']}
     key:
       min_tp: 1
       max_fp: 0
@@ -489,7 +512,7 @@ exercises:
         template: |
           title: <título de la regla>
           logsource:
-            category: file_create
+            category: file_event
             product: windows
           detection:
             sel:
@@ -503,7 +526,7 @@ exercises:
         Detecta archivos creados en la carpeta de inicio del usuario —
         persistencia automática (T1547.001).
       logsource:
-        category: file_create
+        category: file_event
         product: windows
       detection:
         sel:
@@ -519,7 +542,7 @@ exercises:
       La carpeta de inicio (`Start Menu\Programs\Startup`) es la que
       Windows ejecuta sola al iniciar sesión; por eso es distinta de Temp o
       Descargas, donde la oficina escribe todo el día. La regla mira el
-      evento de creación de archivo y acota por la ruta, no por el nombre
+      evento de creación de archivo (`file_event`) y acota por la ruta, no por el nombre
       (que el atacante renombra): cubre cualquier tipo de archivo que caiga
       ahí, sea .vbs o .lnk. Límite: algunos instaladores legítimos agregan
       accesos directos a esa carpeta; en producción se revisa quién creó el
@@ -542,6 +565,11 @@ exercises:
       administración remota pasando".
     attack: atk-008-lateral-admin
     benign: benign-servidor
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'Image|endswith': ['\net.exe', '\cmd.exe']}
+      - {'CommandLine|contains': 'admin$'}
     key:
       min_tp: 1
       max_fp: 0
@@ -558,18 +586,17 @@ exercises:
             product: windows
           detection:
             sel_cmd:
-              CommandLine|contains: <recurso de red sospechoso>
+              CommandLine|contains: <lo que delata el recurso montado>
             sel_img:
               Image|endswith:
-                - '\net.exe'
-                - '\cmd.exe'
+                - <programas que pueden montarlo>
             condition: sel_cmd and sel_img
     reference_rule: |
       title: Lateral Movement Via Admin Share Mapping
       id: 1c95f7e3-6b20-4d8a-a04f-8e31b6d90c72
       status: experimental
       description: >
-        Detecta la montada del share de administración desde la línea
+        Detecta el montaje del share de administración desde la línea
         de comandos — movimiento lateral (T1021.002).
       logsource:
         category: process_creation
@@ -622,6 +649,12 @@ exercises:
       incidente y contra una semana de ruido de endpoints.
     attack: atk-009-schtasks-persist
     benign: benign-ruido
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'Image|endswith': '\schtasks.exe'}
+      - {'CommandLine|contains': '/create'}
+      - {'CommandLine|contains': '/tn'}
     key:
       min_tp: 1
       max_fp: 0
@@ -640,11 +673,9 @@ exercises:
             product: windows
           detection:
             sel_img:
-              Image|endswith: '\schtasks.exe'
+              Image|endswith: <el proceso que hay que vigilar>
             sel_cmd:
-              CommandLine|contains:
-                - '/create'
-                - <flag relacionado>
+              CommandLine|contains: <el flag que indica la acción>
             condition: sel_img and sel_cmd
     broken_rule: |
       title: Scheduled Task Creation From Shell
@@ -676,9 +707,7 @@ exercises:
         sel_img:
           Image|endswith: '\schtasks.exe'
         sel_cmd:
-          CommandLine|contains:
-            - '/create'
-            - '/tn'
+          CommandLine|contains: '/create'
         condition: sel_img and sel_cmd
       falsepositives:
         - Administradores creando tareas de mantenimiento
@@ -690,8 +719,10 @@ exercises:
       La regla rota miraba `ParentImage` = schtasks, pero schtasks es el
       hijo de cmd: nunca es padre de nada. Por eso daba 0 TP, y también 0 FP:
       una regla muda parece sana, y nadie se enteró. El proceso a vigilar es
-      el propio `schtasks.exe` con un flag de creación (`/create`; `/tn`
-      nombra la tarea). La lección general: ante 0 TP, revisá qué campo estás
+      el propio `schtasks.exe` con el flag de creación, `/create`. Ojo con
+      `/tn`: nombra la tarea y aparece también al consultarla o borrarla. En
+      una lista de valores alcanza con uno (OR), así que sumar `/tn` haría
+      saltar la regla con un simple `schtasks /query /tn`. La lección general: ante 0 TP, revisá qué campo estás
       mirando antes de cambiar valores. Límite: los administradores también
       crean tareas; en producción se afina por quién y desde dónde (MITRE
       T1053.005).
@@ -736,11 +767,10 @@ exercises:
           detection:
             parent_office:
               ParentImage|endswith: <binarios de Office>
-            vbs_host:
+            child:
               Image|endswith:
-                - '\wscript.exe'
-                - '\cscript.exe'
-            condition: parent_office and vbs_host
+                - <solo los hijos que este incidente justifica>
+            condition: parent_office and child
     broken_rule: |
       title: Office Spawning Suspicious Child
       id: 8b2d64f1-70c9-4a35-9e12-6d4f80a1c7b6
@@ -815,14 +845,19 @@ exercises:
             condition: sel
 
       Síntoma medido: **no sirve** — en este laboratorio los eventos de
-      ejecución de procesos no traen el hash (sí lo traen los eventos de
-      archivo; en un Sysmon o un Defender reales el evento de proceso
-      también suele traerlo, así que esto es una limitación del
-      simulador), y aunque lo trajeran, el atacante recompila el
-      binario y el hash cambia mañana. Arreglala: la regla tiene que
+      ejecución de procesos no traen el hash. Es una limitación del
+      simulador: en un Sysmon real el evento de proceso (Event ID 1) sí
+      lo trae, y el de creación de archivo (Event ID 11) no. Y aunque lo
+      trajeran, el atacante recompila el binario y el hash cambia
+      mañana. Arreglala: la regla tiene que
       mirar el COMPORTAMIENTO, no el artefacto.
     attack: atk-011-hash-exfil
     benign: benign-servidor
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'CommandLine|contains': 'ProgramData'}
+      - {'Image|contains': '\Program'}
     key:
       min_tp: 1
       max_fp: 0
@@ -873,7 +908,6 @@ exercises:
       level: high
       tags:
         - attack.execution
-        - attack.t1059
     teach: |
       Un hash es un artefacto: el atacante recompila el binario y cambia
       mañana, y cambiarlo le cuesta casi nada (es el nivel más bajo de la
@@ -900,18 +934,23 @@ exercises:
 
       Síntoma medido: **0 TP** — en este incidente el archivo se llama
       invoice_viewer.exe. El nombre lo elige el atacante y cambia con
-      cada entrega. Arreglala: mirá DÓNDE corre (lo que el atacante no
-      puede cambiar sin perder el acceso al reinicio).
+      cada entrega. Arreglala: mirá DÓNDE corre, que suele cambiar
+      mucho menos que el nombre.
     attack: atk-012-nombre-cambiado
     benign: benign-ruido
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'Image|contains': '\AppData\'}
+      - {'CommandLine|contains': '\Temp\'}
     key:
       min_tp: 1
       max_fp: 0
     scaffold:
       S1: |
         El nombre del binario es un artefacto desechable. La carpeta
-        desde la que corre es decisión del atacante y tiene que ser
-        escribible por él. ¿Qué parte de la ruta del proceso es
+        desde la que corre suele ser una donde el usuario puede
+        escribir. ¿Qué parte de la ruta del proceso es
         estable entre entregas?
       S2:
         template: |
@@ -954,15 +993,15 @@ exercises:
       level: high
       tags:
         - attack.execution
-        - attack.t1105
+        - attack.t1204.002
     teach: |
       El nombre del archivo lo elige el atacante y cambia en cada entrega;
-      la carpeta desde la que corre tiene que ser una donde el usuario pueda
+      la carpeta desde la que corre suele ser una donde el usuario puede
       escribir, así que es más estable. La regla mira la ruta del proceso
       (`Image|contains`) y no el nombre. Límite: instaladores y
       actualizadores de usuario también corren desde esa carpeta (revisar
       firma), y el atacante puede cambiar de carpeta; una regla de producción
-      cubre varias rutas escribibles, no una sola (MITRE T1105).
+      cubre varias rutas escribibles, no una sola (MITRE T1204.002).
 
   - id: SX-13
     mode: fix
@@ -973,16 +1012,25 @@ exercises:
       escribió la regla sobre ese texto:
 
           detection:
+            parent_office:
+              ParentImage|endswith:
+                - '\WINWORD.EXE'
+                - '\EXCEL.EXE'
+                - '\POWERPNT.EXE'
+                - '\OUTLOOK.EXE'
+            ps:
+              Image|endswith: '\powershell.exe'
             plain:
               CommandLine|contains:
                 - '-c (New-Object'
                 - 'IEX '
-            condition: plain
+            condition: parent_office and ps and plain
 
       Síntoma medido: **0 TP** — en este incidente la macro usa -enc
-      con base64 y el texto plano nunca aparece. Arreglala: detectá el
-      flag que revela la ofuscación (sigue siendo PowerShell lanzado
-      por Office, pero exigiendo el -enc perdés los scripts diarios).
+      con base64 y el texto plano nunca aparece. Arreglala: la regla
+      tiene que exigir el flag que delata la ofuscación en un
+      PowerShell lanzado por Office. Exigirlo además te saca de encima
+      los scripts diarios de IT, que van con -File.
     attack: atk-013-excel-enc
     benign: benign-oficina
     key:
@@ -1003,11 +1051,10 @@ exercises:
             parent_office:
               ParentImage|endswith: <binarios de Office>
             ps:
-              Image|endswith: '\powershell.exe'
+              Image|endswith: <el intérprete>
             enc:
               CommandLine|contains:
-                - '-enc '
-                - '-EncodedCommand'
+                - <las formas del flag de ofuscación>
             condition: parent_office and ps and enc
     broken_rule: |
       title: Office PowerShell Download Cradle Plain Text
@@ -1084,18 +1131,23 @@ exercises:
             condition: sel
 
       Síntoma medido: **0 TP** — la siguiente entrega llegó con el
-      archivo renombrado a svchost_upd.exe. Arreglala: la ruta de la
-      carpeta del usuario es donde él tiene que dejar lo suyo, y eso
-      no cambia aunque el nombre sí.
+      archivo renombrado a svchost_upd.exe. Arreglala: apuntá a la
+      carpeta del usuario donde quedó el binario, que suele cambiar
+      mucho menos que el nombre.
     attack: atk-014-rename
     benign: benign-servidor
+    # Reglas de una sola condición que el corpus benigno tiene que
+    # castigar con al menos un FP (lo exige un test).
+    loose:
+      - {'Image|contains': '\AppData\'}
+      - {'CommandLine|contains': 'Roaming'}
     key:
       min_tp: 1
       max_fp: 0
     scaffold:
       S1: |
-        El nombre cambia con cada entrega; la carpeta no (al atacante
-        le tiene que ser escribible por el usuario). Fijate qué parte
+        El nombre cambia con cada entrega; la carpeta suele repetirse (una
+        donde el usuario puede escribir). Fijate qué parte
         de la imagen del proceso es estable y exigí esa.
       S2:
         template: |
@@ -1141,7 +1193,7 @@ exercises:
         - attack.t1547.001
     teach: |
       El nombre cambia en cada entrega; la carpeta del perfil de usuario
-      donde el atacante tiene que dejar el binario no. La regla mira
+      donde el atacante dejó el binario suele repetirse. La regla mira
       `Image|contains` esa ruta, así que detecta cualquier binario que corra
       desde ahí sin importar cómo se llame. Límite: el software portátil
       legítimo también corre desde esa carpeta (revisar firma) y, si el
@@ -1241,7 +1293,7 @@ exercises:
       Nivel de la pregunta: ingeniería (qué control queda armado), no
       triage de una alerta.
     key:
-      action: monitor
+      action: hunt
       keywords:
         - - parchear
           - parchea
@@ -1256,6 +1308,15 @@ exercises:
           - sensor
           - ciego
           - inventario
+        - - cazar
+          - cazo
+          - caza
+          - hunt
+          - buscar
+          - revisar
+          - compromiso
+          - explotado
+          - rastr
         - - no es una regla
           - no hace falta regla
           - no es deteccion
@@ -1267,16 +1328,20 @@ exercises:
             - ["la solucion es una regla", "el control es una regla", "alcanza con una regla", "una regla alcanza"]
           says: "Sin agente no hay telemetría: ninguna regla vería nada en esos servidores."
       model: |-
-        Una regla no sirve si no hay sensor: se parchea y se suma telemetría a esos servidores.
-        Mientras tanto los inventario y los monitoreo para saber si ya fueron explotados.
+        Cazo: reviso esos dos servidores buscando si ya fueron explotados y los parcheo.
+        Sin agente no hay telemetría ni regla que sirva: primero se suma cobertura.
     teach: |
-      Acá no hay una regla que escribir. El CVE tiene parche desde 2017:
-      corresponde parchearlo (gestión de vulnerabilidades, no detección). El
-      problema de fondo es que esos servidores no tienen agente: sin
-      telemetría, ninguna regla vería nada, y escribir una daría una falsa
-      sensación de protección. El control es de cobertura: inventariar los
-      servidores y sumarlos al monitoreo mientras se parchea, para poder
-      saber si ya fueron explotados.
+      El problema ya está en tu entorno y no depende de que llegue ningún
+      atacante nuevo: dos servidores vulnerables a una falla que se explota
+      en masa (está en el catálogo KEV de CISA, las vulnerabilidades con
+      explotación conocida). Eso es caza: revisar esos servidores buscando
+      señales de que ya los usaron (servicios o tareas nuevas, cuentas
+      creadas, conexiones raras, el registro de eventos) y remediar:
+      parchear o apagar SMBv1, y bloquear el puerto 445 desde donde no haga
+      falta. Sin agente, la caza se hace a mano (registros y memoria del
+      propio equipo) y el paso siguiente es sumar cobertura. «Monitor» queda
+      corto: es para una señal de la que todavía no sabés nada, y acá sabés
+      que son vulnerables. Una regla, sin telemetría, no vería nada.
 
   - id: SX-17
     mode: decision
@@ -1452,8 +1517,9 @@ exercises:
     brief: |
       Un host habló tres veces en la semana con un dominio registrado
       hace dos días. Sin más contexto: ni payload, ni proceso
-      asociado, ni nada en inteligencia de amenazas. Confidence baja,
-      precisión baja. Elegí el control y justificalo.
+      asociado, ni nada en inteligencia de amenazas. En una empresa de
+      este tamaño aparecen dominios recién registrados todos los días,
+      casi siempre inofensivos. Elegí el control y justificalo.
 
       Nivel de la pregunta: triage (qué hacer con esta señal ahora).
     key:
@@ -1489,7 +1555,8 @@ exercises:
         Con tan poca información no alcanza para bloquear ni escalar todavía.
     teach: |
       Tres conexiones a un dominio nuevo, sin payload, sin proceso asociado
-      y sin nada en inteligencia: la confianza y la precisión son bajas. Actuar
+      y sin nada en inteligencia: la confianza (cuánto sabés que es malo) y la
+      precisión (cuántas veces esta señal termina siendo ataque) son bajas. Actuar
       duro (bloquear, regla, escalar) tiene un costo si te equivocás, y lo que
       sabés no lo justifica. Lo coherente es monitorear: enriquecer (¿quién
       registró el dominio?, ¿qué proceso hizo las conexiones?), anotarlo y
@@ -1503,8 +1570,9 @@ exercises:
       SRV-DB-02 sale cada 60 segundos exactos hacia la misma IP
       pública desde hace tres días. El proceso es un servicio
       legítimo ejecutado con otro nombre y esa IP no está en ninguna
-      lista de la organización. Confidence alta, precisión alta: ese
-      host nunca habló con esa IP. Elegí el control y justificalo.
+      lista de la organización. El equipo verificó que ese host nunca
+      había hablado con esa IP y que ningún otro servidor muestra ese
+      patrón. Elegí el control y justificalo.
 
       Nivel de la pregunta: ingeniería. El host se contiene y escala
       aparte (eso es triage); acá se elige el control permanente.
@@ -1535,13 +1603,16 @@ exercises:
             - ["alcanza con bloquear la ip", "bloquear la ip alcanza", "bloquear la ip es suficiente", "con bloquear la ip es suficiente", "bloquear la ip soluciona"]
           says: "Bloquear la IP cubre solo esa IP: el atacante la cambia y el comportamiento sigue."
       model: |-
-        Armo una regla de detección por periodicidad y servicio renombrado: con esta precisión casi no hay falsos positivos.
+        Armo una detección programada por periodicidad y servicio renombrado: con esta precisión casi no hay falsos positivos.
         Sigue sirviendo aunque cambien la IP del C2.
     teach: |
       Confianza alta y precisión alta: ese host nunca habló con esa IP, y la
       regularidad exacta es la huella del beaconing. Con tanta precisión una
       regla casi no genera falsos positivos, y deja armado el control para que
       el próximo host con el mismo patrón avise. Bloquear solo la IP también
-      sirve, pero cubre únicamente esa IP: una regla de comportamiento
+      sirve, pero cubre únicamente esa IP: una detección de comportamiento
       (periodicidad, servicio con otro nombre) sobrevive al cambio de
-      infraestructura. El host se contiene y escala aparte: eso es triage.
+      infraestructura. Ojo con la forma: la periodicidad no se expresa en una
+      regla Sigma simple, que mira un evento por vez; es una detección
+      programada (una query con ventanas de tiempo) o una regla de
+      correlación. El host se contiene y escala aparte: eso es triage.

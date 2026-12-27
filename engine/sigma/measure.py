@@ -17,7 +17,9 @@ sys.path.insert(0, str(ROOT / "engine" / "query"))
 
 import yaml_load  # noqa: E402
 from compiler import SigmaError, compile_rule, parse_rule, resolve_category  # noqa: E402
+import i18n_msg  # noqa: E402  (compiler ya dejó engine/ en el path)
 from engine import QueryEngine  # noqa: E402
+from errors import SchemaError  # noqa: E402
 from executor import execute  # noqa: E402
 
 # Si la regla deja más FP que esto, no se despliega: nadie la mira al
@@ -159,8 +161,18 @@ def measure(rule_text, stack, scenario_dir, benign_dir):
 
     query = compile_rule(rule, stack, attack_engine.mapping)
 
-    tp_rows, _ = execute(query, attack_engine.rows_for_source, limit=5000)
-    fp_rows, _ = execute(query, benign_engine.rows_for_source, limit=5000)
+    try:
+        tp_rows, _ = execute(query, attack_engine.rows_for_source, limit=5000)
+        fp_rows, _ = execute(query, benign_engine.rows_for_source, limit=5000)
+    except SchemaError as e:
+        # El motor nombra la columna del stack (SHA256); el alumno escribió
+        # el campo de la regla (Hashes). Se le dicen los dos.
+        fields = sorted({key.split("|")[0]
+                         for name, block in rule["detection"].items()
+                         if name != "condition" and isinstance(block, dict)
+                         for key in block})
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.field.nodata",
+                                     fields=", ".join(fields), e=e))
 
     # Un hit sobre el ruido del propio escenario también es un FP
     chain_ids = {e["id"] for e in chain}

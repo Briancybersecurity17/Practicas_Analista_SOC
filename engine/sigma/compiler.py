@@ -121,6 +121,21 @@ def _translate_activitydetails_value(value):
     return "true" if str(value).strip().lower() == "sign-ins" else "false"
 
 
+# `*` y `?` son comodines en Sigma; `\*` y `\?`, el carácter literal. Este
+# lab no los traduce: sin este aviso compilaban como texto y daban 0 TP.
+_WILDCARD = _re.compile(r"(?<!\\)[*?]")
+
+
+def _literal(value):
+    if not isinstance(value, str):
+        return value
+    found = _WILDCARD.search(value)
+    if found:
+        raise SigmaError(i18n_msg.tr("srv.sigma.rule.wildcard", value=value,
+                                     char=found.group(0)))
+    return value.replace("\\*", "*").replace("\\?", "?")
+
+
 def build_comparison(field, modifiers, value, column_for):
     """Un par campo/valor de Sigma → una condición del AST."""
     column = column_for(field)
@@ -132,6 +147,7 @@ def build_comparison(field, modifiers, value, column_for):
 
     if "re" in modifiers:
         return Comparison(column, "re", value)
+    value = _literal(value)
     if "contains" in modifiers:
         return Comparison(column, "contains", value)
     if "startswith" in modifiers:
@@ -317,7 +333,9 @@ def resolve_category(rule):
     """
     category = rule["logsource"].get("category")
     if category:
-        return category
+        # El nombre de SigmaHQ es `file_event`; el del formato neutral,
+        # `file_create`. Valen los dos.
+        return CATEGORY_ALIASES.get(category, category)
 
     product = (rule["logsource"].get("product") or "").lower()
     service = (rule["logsource"].get("service") or "").lower()
@@ -347,7 +365,9 @@ def compile_rule(rule, stack, mapping, host_os=None, events=None):
     if category not in mapping["tables"]:
         raise SigmaError(i18n_msg.tr(
             "srv.sigma.rule.bad.category", category=category,
-            available=", ".join(sorted(mapping["tables"]))))
+            available=", ".join(sorted(
+                "file_event" if t == "file_create" else t
+                for t in mapping["tables"]))))
 
     spec = mapping["tables"][category]
     source = (spec["table"] if stack == "kql"
@@ -477,6 +497,9 @@ SIGMA_FIELD_TO_NEUTRAL = {
     "ipaddress": "src.ip",
     "ticketencryptiontype": "ticket_encryption_type",
 }
+
+# Categoría de la taxonomía Sigma → tipo neutral, donde se llaman distinto.
+CATEGORY_ALIASES = {"file_event": "file_create"}
 
 # (product, service) de logsource → tipo neutral. Camino alternativo a
 # 'category' para reglas de nube (Task 7, SC-004). "azure"/"signinlogs"

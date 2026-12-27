@@ -250,3 +250,10 @@ entradas:
     notas:
       - "Buscador SPL: `join` ahora se comporta como en Splunk. Sin `max=0` trae una sola coincidencia por fila, y una columna repetida queda con el valor de la derecha (renombrala antes si necesitás las dos). KQL no cambia."
       - "Las fichas y ejercicios de `join` lo explican, y los ejercicios de cruzar dos fuentes ahora piden usar `join`."
+  - version: 52
+    fecha: "2026-12-27"
+    notas:
+      - "Práctica Sigma: antes de escribir la regla ahora ves eventos de ejemplo de esa telemetría, mezclados y sin marcar, con los nombres de columna que usa la regla."
+      - "Las fichas de Sigma explican cómo se combinan campos y listas, qué campos hay por categoría y cómo queda la regla en KQL y SPL. Se corrigieron enunciados, plantillas y soluciones."
+      - "El motor de reglas rechaza los comodines * y ?, acepta file_event y explica mejor cuando un campo no existe en esos eventos. El examen de detección trae casos que no viste en la práctica y preguntas sobre cuándo escribir una regla y cómo se evade."
+      - "La actividad normal contra la que se miden las reglas ahora incluye cosas parecidas al ataque: una regla de una sola condición ya no alcanza."

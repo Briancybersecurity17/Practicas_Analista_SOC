@@ -104,7 +104,7 @@
     image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
     pid: 6152
   registry:
-    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\CacheSync
     value: CacheSync
     data: C:\Users\v.sosa\AppData\Roaming\Microsoft\Templates\cache.dat
 - id: ax-003-e09

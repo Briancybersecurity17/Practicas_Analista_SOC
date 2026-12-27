@@ -1,0 +1,30 @@
+# Ataque atk-032-reg-defender: se apaga Defender por registro (T1562.001)
+#
+# 🔒 Dataset del examen de B6: no se usa en la Práctica Sigma.
+
+- id: ax-032-e01
+  ts: '2026-04-18T04:21:15Z'
+  type: process_creation
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\cmd.exe
+    pid: 7300
+  process:
+    image: C:\Windows\System32\reg.exe
+    pid: 7344
+    cmdline: reg.exe add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v DisableAntiSpyware /t
+      REG_DWORD /d 1 /f
+  integrity: High
+- id: ax-032-e02
+  ts: '2026-04-18T04:21:16Z'
+  type: registry_set
+  host: SRV-WEB-01
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Windows\System32\reg.exe
+    pid: 7344
+  registry:
+    key: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\DisableAntiSpyware
+    value: DisableAntiSpyware
+    data: DWORD (0x00000001)

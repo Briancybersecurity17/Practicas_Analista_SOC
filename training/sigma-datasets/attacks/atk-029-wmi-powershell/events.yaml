@@ -1,0 +1,31 @@
+# Ataque atk-029-wmi-powershell: ejecución remota por WMI (T1047)
+#
+# 🔒 Dataset del examen de B6: no se usa en la Práctica Sigma.
+
+- id: ax-029-e01
+  ts: '2026-04-15T02:12:04Z'
+  type: process_creation
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  parent:
+    image: C:\Windows\System32\wbem\WmiPrvSE.exe
+    pid: 912
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5012
+    cmdline: powershell.exe -nop -w hidden -c Get-Process lsass
+  integrity: High
+- id: ax-029-e02
+  ts: '2026-04-15T02:12:09Z'
+  type: network_connection
+  host: SRV-DB-02
+  user: NT AUTHORITY\SYSTEM
+  process:
+    image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    pid: 5012
+  dst:
+    ip: 185.244.25.201
+    port: 443
+    hostname: mgmt-relay.net
+  protocol: tcp
+  direction: outbound
