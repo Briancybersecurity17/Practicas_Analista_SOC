@@ -1,4 +1,4 @@
-# source-sha256: 4d72c472b9c6c926c2aa378d0f8a6f4b70278515f2aea40c470c4966f2f74352
+# source-sha256: 033368c49da9d68b12efa9f52fc85c24208118e6ea5db6d890e084dccf5804db
 # Los seis bloques del camino de entrenamiento (SPEC-v2 §3.2)
 #
 # QUÉ ES UN BLOQUE, Y POR QUÉ NO ES UN NIVEL
@@ -20,7 +20,7 @@
 #   card      una ficha de lectura (definida acá, en `cards`)
 #   exercise  un ejercicio de exercises.yaml o de event-ids.yaml, por ID
 #   drill     una señal de action-drills.yaml, por ID (D-01..D-10)
-#   escalation  un caso de escalation-cases.yaml, por ID (E-01..E-11)
+#   escalation  un caso de escalation-cases.yaml, por ID (E-01..E-12)
 #
 # `blocks.py` resuelve cada ID contra su archivo. Un ID que no existe es un
 # error de carga, no un ítem que se ignora en silencio: un bloque al que le
@@ -257,9 +257,13 @@ blocks:
   - kind: escalation
     id: E-08
   - kind: escalation
+    id: E-10
+  - kind: escalation
     id: E-09
   - kind: escalation
     id: E-04
+  - kind: escalation
+    id: E-12
   - kind: escalation
     id: E-07
   - kind: escalation

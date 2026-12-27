@@ -353,7 +353,7 @@ frágil daría 0 FP y parecería buena.
 **IR** es el equipo de incidentes: los que llegan cuando el caso se pone
 serio. (**EDR** es el sistema que mira los equipos y bloquea amenazas:
 siempre lo tenés del lado tuyo.) Acá entrenás dos habilidades separadas:
-**decidir** si escala, y **armar el paquete** si escala. Son 11 casos de
+**decidir** si escala, y **armar el paquete** si escala. Son 12 casos de
 decisión, adentro del entrenamiento.
 
 **El umbral importa en las dos direcciones.** Escalar de más quema al
@@ -361,7 +361,7 @@ equipo de IR — al tercer falso escalado dejan de atenderte rápido, y eso
 te cuesta el escalado que sí importaba. Escalar de menos deja un incidente
 corriendo.
 
-Por eso **5 de los 11 casos NO escalan**, y los criterios incluyen una
+Por eso **6 de los 12 casos NO escalan**, y los criterios incluyen una
 lista explícita de qué *no* justifica escalar: un host contenido, la
 severidad que puso el EDR, no conocer la familia de malware, volumen de
 alertas, o tu propia incertidumbre.

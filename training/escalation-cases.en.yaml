@@ -1,9 +1,9 @@
-# source-sha256: 96cd156fa9dc165c8a009345588e159a289d5234a32ba1dd3a105c4ca3e7065f
+# source-sha256: e528d43478966609677c7949fff9c859fdb27ce2c674aec6fb40b09d47165318
 # Casos de decisión de escalado (SPEC §12.4, parte A)
 #
 # 🔒 Contiene las claves. Lo lee el evaluador, no el orquestador.
 #
-# Diseño: 5 de 11 NO escalan. Entrenar el "no" importa tanto como el "sí" —
+# Diseño: 6 de 12 NO escalan. Entrenar el "no" importa tanto como el "sí" —
 # escalar de más quema al equipo de IR, y al tercer falso escalado dejan de
 # atenderte rápido. Eso te cuesta el escalado que sí importaba.
 version: 1.0
@@ -111,20 +111,24 @@ cases:
       You don't need to understand everything to escalate. "Three hosts and I don't know how it got in" is sufficient and urgent information: the bare minimum IR needs is how many hosts, what binary, and since when. They investigate the vector together. That said: before escalating for multiple hosts, rule out legitimate activity. Three computers with the same binary could be an IT deployment; here, IT denies it and the sandbox flags it, which is why the threshold of confirmed hosts is met.
 - id: E-10
   case: |
-    An endpoint (a PC or server) shows ongoing file encryption:
-    200 files with a new extension in 90 seconds, and a process
+    A PC in Administration (non-admin user) is encrypting its files
+    right now: the EDR (the security agent installed on the machine)
+    shows 200 with a new extension in 90 seconds and a process
     deleting shadow copies (automatic copies that Windows keeps to
     restore files; deleting them prevents recovery without an external
-    backup).
+    backup). On the same PC there is a remote session (someone is
+    driving it from another machine) that the user didn't open and IT
+    doesn't recognize, with commands typed one at a time; the last one
+    40 seconds ago. Isolating that PC is within your reach.
   key:
     escalate: true
     triggers:
     - ransomware
     - active_adversary
     reasoning: |
-      Active ransomware (malware that encrypts a victim's files and demands a ransom to return them). The containment window is measured in minutes and the response exceeds a single analyst.
+      Ransomware (malware that encrypts a victim's files and demands a ransom to return them) is running, and on top of that a person is operating live, who can see what you do and react. Isolating that PC is yours (authority criterion) and it doesn't wait. Finding out who is inside, how they got in and what else they reached, against the clock, is no longer a one-person job.
     teaches: |
-      You escalate AND contain in parallel, not sequentially. There is no time to wait for a response here: isolate the host while notifying. This is the pre-verification rule: with damage in progress you don't verify first, you contain and escalate in parallel.
+      You escalate AND contain in parallel, not sequentially: isolate the PC while notifying. This is the verify-first criterion: with damage in progress you don't verify first. And you tell IR that you saw someone operating, when their last command was and when you isolated: after losing that PC they may move somewhere else.
 - id: E-11
   case: |
     A Support user reported that their PC downloaded an executable file
@@ -141,3 +145,25 @@ cases:
       The data is mixed and nothing is confirmed: clean antivirus, file already deleted, a slowness that the tool IT installed yesterday also explains, and a time that can't be pinned down. There is no evidence of an incident yet, so you don't escalate: you investigate, and in minutes. In the EDR (the security agent on the machine) you look for the hash (the file's digital fingerprint, which stays recorded even if the file is deleted), which processes it launched when opened, whether it left anything that starts by itself and whether it made connections. You find out who owns the chat account that sent the link and who else received it: it may be a stolen account. And if the EDR shows something left running or connecting, you isolate that PC: it is a regular user's machine, so it is yours (authority criterion). You ask IT whether their tool explains the slowness.
     teaches: |
       A "no" must also be justified with data: the evidence that turns a suspicion into an incident is missing. Naming what is missing, where to get it and what you would do depending on what shows up is the answer. If the hash is malicious and others opened it, the case changes; escalating the doubt before that passes your work to IR (the incident response team) and burns your credibility for the next real case.
+- id: E-12
+  case: |
+    A PC in Administration (non-admin user) raises a mass encryption
+    alarm in the EDR (the security agent installed on the machine):
+    200 scanned receipts changed extension in 90 seconds
+    (`factura.jpg` became `factura.pjpg`) and ended up encrypted. The
+    alarm reached you with the batch already finished. You checked: the
+    process is `msip.app.exe`, the Microsoft program the company uses to
+    protect documents (it encrypts them so only authorized people can
+    open them), signed (it carries the vendor's digital signature:
+    nobody modified it); the user herself launched it by right-clicking
+    her folder; she opens the files with her account; there is no
+    shadow copy deletion (the automatic copies used to restore files),
+    no ransom note and no remote sessions; and IT shows you last week's
+    notice asking Administration to protect its receipts this way.
+  key:
+    escalate: false
+    triggers: []
+    reasoning: |
+      It is encryption, but it isn't ransomware: the company asked for it, the owner of the files ran it, she can open them and no other signal comes with it. There is no damage to contain and nothing for IR. You close it as a false positive (the alert fired on something legitimate), record the evidence and ask to tune the rule with a narrow exception (that signed program, launched by a user), not one that lets any extension change through.
+    teaches: |
+      The alarm is the same as for ransomware. What changes the decision is who encrypted, whether the files can be opened and what else happened on the machine. If any of that didn't add up (nobody recognizes the process, the files don't open, shadow copies get deleted, a note shows up), or if the encryption were still running with no explanation, you don't wait: isolate and escalate in parallel. And a legitimate program is not enough on its own: an attacker can also encrypt with legitimate tools.

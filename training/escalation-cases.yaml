@@ -2,7 +2,7 @@
 #
 # 🔒 Contiene las claves. Lo lee el evaluador, no el orquestador.
 #
-# Diseño: 5 de 11 NO escalan. Entrenar el "no" importa tanto como el "sí" —
+# Diseño: 6 de 12 NO escalan. Entrenar el "no" importa tanto como el "sí" —
 # escalar de más quema al equipo de IR, y al tercer falso escalado dejan de
 # atenderte rápido. Eso te cuesta el escalado que sí importaba.
 
@@ -208,23 +208,31 @@ cases:
 
   - id: E-10
     case: |
-      Un endpoint (una PC o un servidor) muestra cifrado de archivos en
-      curso: 200 archivos con extensión nueva en 90 segundos, y un proceso
+      Una PC de Administración (usuario no admin) está cifrando sus archivos
+      en este momento: el EDR (el agente de seguridad instalado en el equipo)
+      muestra 200 con una extensión nueva en 90 segundos y un proceso
       borrando shadow copies (las copias automáticas que Windows guarda para
       restaurar archivos; borrarlas impide recuperarlos sin un backup
-      externo).
+      externo). En la misma PC hay una sesión remota (alguien la maneja
+      desde otra máquina) que la usuaria no abrió y que IT no reconoce, con
+      comandos tecleados de a uno; el último, hace 40 segundos. Aislar esa
+      PC está a tu alcance.
     key:
       escalate: true
       triggers: [ransomware, active_adversary]
       reasoning: >
         Ransomware (malware que cifra los archivos de la víctima y pide un
-        rescate para devolverlos) en ejecución. La ventana de contención se mide en minutos
-        y la respuesta excede a un analista solo.
+        rescate para devolverlos) en ejecución, y además una persona
+        operando en vivo, que puede ver lo que hacés y reaccionar. Aislar esa
+        PC es tuyo (criterio de autoridad) y no espera. Averiguar quién está
+        adentro, por dónde entró y a qué más llegó, contra reloj, ya no es
+        trabajo de una sola persona.
       teaches: >
-        Escalás Y contenés en paralelo, no en secuencia. Acá no hay tiempo
-        de esperar respuesta: aislá el host mientras avisás. Es el
-        criterio de verificación previa: con el daño avanzando no se
-        verifica antes, se contiene y se escala en paralelo.
+        Escalás Y contenés en paralelo, no en secuencia: aislás la PC
+        mientras avisás. Es el criterio de verificación previa: con el daño
+        avanzando no se verifica antes. Y le contás a IR que viste a alguien
+        operando, a qué hora fue su último comando y a qué hora aislaste: al
+        perder esa PC puede moverse a otro lado.
 
   - id: E-11
     case: |
@@ -259,3 +267,38 @@ cases:
         hash es malicioso y otros lo abrieron, el caso cambia; escalar la
         duda antes le pasa tu trabajo a IR (el equipo de respuesta a
         incidentes) y quema credibilidad ante el próximo caso real.
+
+  - id: E-12
+    case: |
+      Una PC de Administración (usuario no admin) dispara en el EDR (el
+      agente de seguridad instalado en el equipo) una alarma de cifrado
+      masivo: 200 comprobantes escaneados cambiaron de extensión en 90
+      segundos (`factura.jpg` pasó a `factura.pjpg`) y quedaron cifrados. La
+      alarma te llegó con la tanda ya terminada. Revisaste: el proceso es
+      `msip.app.exe`, el programa de Microsoft con el que la empresa protege
+      documentos (los cifra para que solo los abra gente autorizada), firmado
+      (trae la firma digital del fabricante: nadie lo modificó); lo lanzó la
+      propia usuaria con clic derecho sobre su carpeta; ella abre los
+      archivos con su cuenta; no hay borrado de shadow copies (las copias
+      automáticas para restaurar archivos), ni nota de rescate, ni sesiones
+      remotas; e IT te muestra el aviso de la semana pasada que pide a
+      Administración proteger así sus comprobantes.
+    key:
+      escalate: false
+      triggers: []
+      reasoning: >
+        Es cifrado, pero no es ransomware: lo pidió la empresa, lo ejecutó la
+        dueña de los archivos, los puede abrir y no lo acompaña ninguna otra
+        señal. No hay daño que contener ni nada para IR. Cerrás como falso
+        positivo (la alerta saltó por algo legítimo), dejás anotada la
+        evidencia y pedís ajustar la regla con una excepción angosta (ese
+        programa firmado, lanzado por un usuario), no una que deje pasar
+        cualquier cambio de extensión.
+      teaches: >
+        La alarma es la misma que la de un ransomware. La decisión la cambian
+        quién cifró, si los archivos se pueden abrir y qué más pasó en el
+        equipo. Si algo de eso no cerrara (nadie reconoce el proceso, los
+        archivos no abren, se borran shadow copies, aparece una nota), o si
+        el cifrado siguiera corriendo sin explicación, no esperás: aislás y
+        escalás en paralelo. Y que el programa sea legítimo no alcanza por
+        sí solo: un atacante también puede cifrar con herramientas legítimas.

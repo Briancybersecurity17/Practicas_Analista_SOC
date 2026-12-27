@@ -358,14 +358,14 @@ fragile rule would show 0 FP and look good.
 serious. (**EDR** is the system that watches machines and blocks
 threats: it is always on your side.) Here you train two separate
 skills: **deciding** whether to escalate, and **building the package**
-if you escalate. There are 11 decision cases, inside the training.
+if you escalate. There are 12 decision cases, inside the training.
 
 **The threshold matters in both directions.** Escalating too much burns
 the IR team — after the third false escalation they stop answering you
 fast, and that costs you the escalation that actually mattered.
 Escalating too little leaves an incident running.
 
-That is why **5 of the 11 cases do NOT escalate**, and the criteria
+That is why **6 of the 12 cases do NOT escalate**, and the criteria
 include an explicit list of what does *not* justify escalating: a
 contained host, the severity the EDR set, not knowing the malware
 family, alert volume, or your own uncertainty.

@@ -19,7 +19,7 @@
 #   card      una ficha de lectura (definida acá, en `cards`)
 #   exercise  un ejercicio de exercises.yaml o de event-ids.yaml, por ID
 #   drill     una señal de action-drills.yaml, por ID (D-01..D-10)
-#   escalation  un caso de escalation-cases.yaml, por ID (E-01..E-11)
+#   escalation  un caso de escalation-cases.yaml, por ID (E-01..E-12)
 #
 # `blocks.py` resuelve cada ID contra su archivo. Un ID que no existe es un
 # error de carga, no un ítem que se ignora en silencio: un bloque al que le
@@ -192,8 +192,10 @@ blocks:
       - { kind: escalation, id: E-05 }
       - { kind: escalation, id: E-06 }
       - { kind: escalation, id: E-08 }
+      - { kind: escalation, id: E-10 }
       - { kind: escalation, id: E-09 }
       - { kind: escalation, id: E-04 }
+      - { kind: escalation, id: E-12 }
       - { kind: escalation, id: E-07 }
       - { kind: escalation, id: E-11 }
 

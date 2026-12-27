@@ -1,4 +1,4 @@
-# source-sha256: 8785896b66de770f1f34e58d8652b57afa04b97ffe01971cf64b35b86ab1ac7a
+# source-sha256: 22e30f2b72905ea2750c35431a38887a6fafaaa2be8d63113f43e77ea1555c69
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -373,3 +373,7 @@ entradas:
     on when to write a rule and how it gets evaded.
   - 'The normal activity your rules are measured against now includes things that look like the attack:
     a single-condition rule is no longer enough.'
+- version: 53
+  fecha: '2026-12-27'
+  notas:
+  - The Judgment block adds two escalation cases, to practise what to check before deciding.

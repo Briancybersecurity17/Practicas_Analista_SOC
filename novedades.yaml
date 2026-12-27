@@ -257,3 +257,7 @@ entradas:
       - "Las fichas de Sigma explican cómo se combinan campos y listas, qué campos hay por categoría y cómo queda la regla en KQL y SPL. Se corrigieron enunciados, plantillas y soluciones."
       - "El motor de reglas rechaza los comodines * y ?, acepta file_event y explica mejor cuando un campo no existe en esos eventos. El examen de detección trae casos que no viste en la práctica y preguntas sobre cuándo escribir una regla y cómo se evade."
       - "La actividad normal contra la que se miden las reglas ahora incluye cosas parecidas al ataque: una regla de una sola condición ya no alcanza."
+  - version: 53
+    fecha: "2026-12-27"
+    notas:
+      - "El bloque Criterio suma dos casos de escalado, para practicar qué mirar antes de decidir."
