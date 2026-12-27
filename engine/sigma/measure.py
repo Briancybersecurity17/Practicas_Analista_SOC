@@ -214,10 +214,20 @@ def compile_to_query_text(rule_text, stack, mapping, host_os=None, events=None):
         if isinstance(cond, Not):
             return f"not ({render(cond.operand, depth + 1)})"
         if isinstance(cond, Comparison) and cond.op == "glob":
-            regex, pattern = cond.value
-            if stack == "kql":
-                return f'{cond.field} matches regex "(?i){esc(regex)}"'
-            return f'{cond.field}="{esc(pattern)}"'
+            _regex, pattern, segs = cond.value
+            if stack != "kql":
+                return f'{cond.field}="{esc(pattern)}"'
+            # Sin regex en la consola del lab: principio, tramos del medio y
+            # final del patrón. Exacto con un solo tramo literal (lo común:
+            # `C:\Windows\*`, `*-enc *`); con varios no exige el orden.
+            first, *middle, last = segs
+            conds = ([f'{cond.field} startswith "{esc(first)}"'] if first else []) \
+                + [f'{cond.field} contains "{esc(s)}"' for s in middle if s] \
+                + ([f'{cond.field} endswith "{esc(last)}"'] if last else [])
+            if not conds:
+                conds = [f'{cond.field} contains ""']
+            joined = " and ".join(conds)
+            return f"({joined})" if depth and len(conds) > 1 else joined
         if isinstance(cond, Comparison):
             value = esc(cond.value)
             if stack == "kql":

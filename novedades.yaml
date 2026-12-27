@@ -270,3 +270,8 @@ entradas:
     notas:
       - "En inglés: los términos nuevos de la Academia y las plantillas de las queries ahora se ven en inglés, y se corrigieron varios textos."
       - "En inglés: las respuestas escritas reconocen más formas de decir lo mismo, también con el apóstrofo del teclado del celular."
+  - version: 56
+    fecha: "2026-12-27"
+    notas:
+      - "Reglas Sigma con comodines: la query KQL que se muestra ahora se puede pegar y correr en la consola."
+      - "En inglés: las devoluciones de los ejercicios mixtos ya no repiten siempre la misma frase."

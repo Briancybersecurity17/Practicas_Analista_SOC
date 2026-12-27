@@ -151,22 +151,33 @@ def _literal(value):
 def _glob(column, parts, modifier):
     """
     Comparación con comodines: `(regex, patrón SPL)`. El motor evalúa la
-    regex; la query mostrada usa `matches regex` en KQL y el `*` nativo de
-    SPL, que no tiene comodín de un carácter (`?` se muestra como `*`, lo
-    mismo que hace el backend Splunk de pySigma).
+    regex; la query mostrada usa el `*` nativo de SPL, que no tiene comodín
+    de un carácter (`?` se muestra como `*`, lo mismo que hace el backend
+    Splunk de pySigma). Para KQL van los tramos literales entre comodines
+    (`segs`): el primero ancla el principio y el último el final, y la query
+    se arma con startswith/contains/endswith, que la consola del lab sí
+    corre (no tiene regex). `?` se aproxima como `*`, igual que en SPL.
     """
     regex = "".join(_re.escape(p[1]) if p[0] == "lit" else
                     (".*" if p[0] == "*" else ".") for p in parts)
     spl = "".join(p[1] if p[0] == "lit" else "*" for p in parts)
+    segs = [""]
+    for p in parts:
+        if p[0] == "lit":
+            segs[-1] += p[1]
+        else:
+            segs.append("")
     if modifier in (None, "startswith"):
         regex = "^" + regex
     else:
         spl = "*" + spl
+        segs.insert(0, "")
     if modifier in (None, "endswith"):
         regex += "$"
     else:
         spl += "*"
-    return Comparison(column, "glob", (regex, spl))
+        segs.append("")
+    return Comparison(column, "glob", (regex, spl, tuple(segs)))
 
 
 def build_comparison(field, modifiers, value, column_for):

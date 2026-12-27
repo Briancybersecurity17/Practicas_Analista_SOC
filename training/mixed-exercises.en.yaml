@@ -707,7 +707,7 @@ mixed_exercises:
         Unusual access to other areas' files, at night, with departure this week.
         It is insider threat risk: taking information before leaving.
     teach: |
-      You looked at the intersection of three signals: access to things outside their area, at hours they don't normally work, and an upcoming departure date. None alone is enough — the permission existed and working late is not a crime — but together they describe opportunity and intent. The material told you that internal risk is measured against the user's own pattern, not against a list of prohibitions.
+      You looked at the intersection of three signals: access to things outside their area, at hours they don't normally work, and an upcoming departure date. None alone is enough — the permission existed and working late is not a crime — but together they describe opportunity and intent. As the card explained, internal risk is measured against the user's own pattern, not against a list of prohibitions.
   - id: mx-s11
     title: The installer doesn't match the published hash
     ref: supply-chain
@@ -845,7 +845,7 @@ mixed_exercises:
         It is privilege escalation: a standard account runs as admin with SeDebugPrivilege.
         With it they can read LSASS, steal credentials and install persistence.
     teach: |
-      You looked at the distance between the role and the privilege: a standard user account with debug privilege enabled is an already accomplished escalation, not a weird configuration. The material told you that the attacker doesn't need to break anything if they can escalate: they consolidate control by elevating permissions, and from up there they read, install, and persist.
+      You looked at the distance between the role and the privilege: a standard user account with debug privilege enabled is an already accomplished escalation, not a weird configuration. Remember the key idea: the attacker doesn't need to break anything if they can escalate: they consolidate control by elevating permissions, and from up there they read, install, and persist.
   - id: mx-s13
     title: A document asking to enable content
     ref: dropper
@@ -910,7 +910,7 @@ mixed_exercises:
         The victim enables the macro, which downloads and runs the second stage.
         The prior lure is phishing that poses as a supplier with an order.
     teach: |
-      You looked at the full chain: the email gives the context (the order), the document asks to enable content, and right after that the download starts. Each step is voluntary by the user, which is why the deception works. The material told you that the macro isn't the problem — it's the door: what matters is what it downloads and executes next.
+      You looked at the full chain: the email gives the context (the order), the document asks to enable content, and right after that the download starts. Each step is voluntary by the user, which is why the deception works. The theory behind it: the macro isn't the problem — it's the door: what matters is what it downloads and executes next.
   - id: mx-s14
     title: CPU at 100% in the middle of the night, with no known task
     ref: cryptominer
@@ -974,7 +974,7 @@ mixed_exercises:
         It is a cryptominer: CPU maxed overnight and a connection to a pool.
         Coming back after being killed points to persistence.
     teach: |
-      You looked at three signs together: maxed-out resources with no known task, an unusual external port, and a process that comes back to life. The material told you that the miner does not hide its CPU hunger or its conversation with the pool — what it does try to do is return after every shutdown. The signal is the cycle, not the isolated spike.
+      You looked at three signs together: maxed-out resources with no known task, an unusual external port, and a process that comes back to life. As you read before the exercise, the miner does not hide its CPU hunger or its conversation with the pool — what it does try to do is return after every shutdown. The signal is the cycle, not the isolated spike.
   - id: mx-s15
     title: The pulse every 60 seconds, day and night
     ref: c2
@@ -1033,7 +1033,7 @@ mixed_exercises:
         The exact 60 second interval with the same size, day and night, gives it away.
         And the destination is a recent, unknown domain: it looks like beaconing.
     teach: |
-      You looked at the pulse: every 60 seconds, same size, regardless of what the person does. Nothing legitimate has such a regular clock — it's the heartbeat of a small program asking if there are orders. The material told you that beaconing is hunted by temporal regularity and fresh domain, not by the content of the packets.
+      You looked at the pulse: every 60 seconds, same size, regardless of what the person does. Nothing legitimate has such a regular clock — it's the heartbeat of a small program asking if there are orders. Recall the lesson: beaconing is hunted by temporal regularity and fresh domain, not by the content of the packets.
   records:
   - id: mx-r1
     title: A block of DNS queries in the morning
@@ -1253,7 +1253,7 @@ mixed_exercises:
       - 'The one at 08:00:44: opens Excel right as the sales day starts'
       answer: 0
     teach: |
-      You looked at the intent of the command, not the noise: reading and writing during a backup is business as usual, but `delete shadows /all` turns off the Windows recovery mechanism. The material told you that this is the move prior to encryption — the attacker first ensures there's no going back. It's the line that turns an anomaly into an incident.
+      You looked at the intent of the command, not the noise: reading and writing during a backup is business as usual, but `delete shadows /all` turns off the Windows recovery mechanism. As the card explained, this is the move prior to encryption — the attacker first ensures there's no going back. It's the line that turns an anomaly into an incident.
   - id: mx-r9
     title: Ten DNS queries in twenty seconds
     ref: dns-tunnel
@@ -1280,7 +1280,7 @@ mixed_exercises:
       - 'The one at 09:14:24: repeats a query made seconds ago'
       answer: 2
     teach: |
-      You looked at the shape and size: a subdomain of pure random noise with a 512-byte TXT query (the maximum allowed) is not done by any person or legitimate service. Short A queries to known domains are the backdrop. The material told you that DNS tunneling gives itself away with large queries and generated names, not with resolution errors.
+      You looked at the shape and size: a subdomain of pure random noise with a 512-byte TXT query (the maximum allowed) is not done by any person or legitimate service. Short A queries to known domains are the backdrop. Remember the key idea: DNS tunneling gives itself away with large queries and generated names, not with resolution errors.
   - id: mx-r10
     title: Sessions from an HR workstation
     ref: insider
@@ -1992,7 +1992,7 @@ mixed_exercises:
         Urgency: due today, threatening a surcharge and suspension.
         That deadline and the suspicious sender domain aim to make you pay without verifying.
     teach: |
-      You looked at the clock and the attached threat: a date closing today and an automatic penalty if you don't pay now. The material told you that urgency works because it takes away your time to verify — no one calls the supposed collector with the deadline breathing down their neck. The clue isn't the amount (it could be real) but the deadline designed so you won't check.
+      You looked at the clock and the attached threat: a date closing today and an automatic penalty if you don't pay now. The theory behind it: urgency works because it takes away your time to verify — no one calls the supposed collector with the deadline breathing down their neck. The clue isn't the amount (it could be real) but the deadline designed so you won't check.
   - id: mx-p8
     title: 'Your package is held: pay the tax or it gets destroyed'
     technique: miedo
@@ -2063,7 +2063,7 @@ mixed_exercises:
         It uses fear: the parcel is destroyed unless you pay within 24 hours.
         Customs does not charge through an email link; the domain is not official.
     teach: |
-      You looked at the promised punishment: destruction in 24 hours with no possibility of appeal. The material told you that fear rushes the decision, but here the hard clue is different: customs never charges via an email link — tax payment is done through the official channel. The threat only serves to make you skip verifying the domain.
+      You looked at the promised punishment: destruction in 24 hours with no possibility of appeal. As you read before the exercise, fear rushes the decision, but here the hard clue is different: customs never charges via an email link — tax payment is done through the official channel. The threat only serves to make you skip verifying the domain.
   - id: mx-p9
     title: 'Climate survey: 300 people have already responded'
     technique: prueba social
@@ -2158,7 +2158,7 @@ mixed_exercises:
         It is social proof: 300 already answered and only you are missing.
         The email looks internal but the link goes to another domain.
     teach: |
-      You looked at the herd pressure: 300 responses and 87% who have already made up your mind for you. The material told you that social proof lowers your guard with the approval of others, and it works better the more rushed the deadline makes you feel. The contradiction lies in the origin: an "internal" email that points to a domain that doesn't belong to the company.
+      You looked at the herd pressure: 300 responses and 87% who have already made up your mind for you. Recall the lesson: social proof lowers your guard with the approval of others, and it works better the more rushed the deadline makes you feel. The contradiction lies in the origin: an "internal" email that points to a domain that doesn't belong to the company.
   - id: mx-p10
     title: 'Mandatory security update: 2 hours'
     technique: urgencia
@@ -2237,7 +2237,7 @@ mixed_exercises:
         Urgency with a threat of being locked out in 2 hours.
         Patches arrive through the company's management tool, not a link from a foreign domain.
     teach: |
-      You looked at the impossible deadline: two hours to install something no one warned you existed. The material told you that real patches arrive through the company's deployment manager, with a maintenance window, not through an email threatening to lock you out. The rush is the mechanism: it leaves you with no time to ask if the update actually exists.
+      You looked at the impossible deadline: two hours to install something no one warned you existed. As the card explained, real patches arrive through the company's deployment manager, with a maintenance window, not through an email threatening to lock you out. The rush is the mechanism: it leaves you with no time to ask if the update actually exists.
   - id: mx-p11
     title: Your bank account will be suspended due to inactivity
     technique: miedo
@@ -2309,7 +2309,7 @@ mixed_exercises:
         Fear of losing your money unless you act today.
         A bank does not ask you to verify identity through a link and the sender domain is not theirs.
     teach: |
-      You looked at the threat to your money: you lose your account and your funds are withheld if you don't act today. The material told you that financial fear is the most efficient because no one lets a threat to their money slide. The verification clue is not the tone: no bank asks to "verify identity" through an email link — it is always their own website that asks for it.
+      You looked at the threat to your money: you lose your account and your funds are withheld if you don't act today. Remember the key idea: financial fear is the most efficient because no one lets a threat to their money slide. The verification clue is not the tone: no bank asks to "verify identity" through an email link — it is always their own website that asks for it.
   - id: mx-p12
     title: You won! $800,000 in the annual sweepstakes
     technique: premio
@@ -2389,7 +2389,7 @@ mixed_exercises:
         The prize is the lure and the deadline rushes you.
         You never signed up and they ask for bank details to pay out: it is a scam.
     teach: |
-      You looked at the gain and the price: a huge prize, but you have to "confirm" your bank details to collect it. The material told you that the prize is the classic hook — no one wins something they didn't sign up for — but the hard giveaway is the request: a legitimate sweepstakes never needs your password or data by email.
+      You looked at the gain and the price: a huge prize, but you have to "confirm" your bank details to collect it. The theory behind it: the prize is the classic hook — no one wins something they didn't sign up for — but the hard giveaway is the request: a legitimate sweepstakes never needs your password or data by email.
   - id: mx-p13
     title: Selected for the full training scholarship
     technique: premio
@@ -2465,7 +2465,7 @@ mixed_exercises:
         A prize lure with scarcity and a deadline.
         It asks for an advance payment to claim the scholarship: fraud.
     teach: |
-      You looked at the prize wrapped in paperwork: a valuable grant that you only get if you pay "the registration fee" right now. The material told you that the lure combines gain and urgency — here the two techniques reinforce each other, but the dominant one is the promise of something free that demands upfront payment. That is the rule: no prize ever asks you for money to collect it.
+      You looked at the prize wrapped in paperwork: a valuable grant that you only get if you pay "the registration fee" right now. As you read before the exercise, the lure combines gain and urgency — here the two techniques reinforce each other, but the dominant one is the promise of something free that demands upfront payment. That is the rule: no prize ever asks you for money to collect it.
   - id: mx-p14
     title: 'Access request: your workstation requires review'
     technique: autoridad
@@ -2534,7 +2534,7 @@ mixed_exercises:
         An authority pretext: it poses as support.
         The giveaway is asking for your credentials by email; support never does that.
     teach: |
-      You looked at the role disguise: a "support" agent writing to ask for your username and temporary password. The material told you that authority works because questioning the person claiming to fix your equipment feels like bad faith. But no real support team — internal or external — accepts credentials by email: that request is the entire technique, stripped down.
+      You looked at the role disguise: a "support" agent writing to ask for your username and temporary password. Recall the lesson: authority works because questioning the person claiming to fix your equipment feels like bad faith. But no real support team — internal or external — accepts credentials by email: that request is the entire technique, stripped down.
   - id: mx-p15
     title: Lucia, update the details for your order 4471
     technique: personalización
@@ -2624,7 +2624,7 @@ mixed_exercises:
         Personalisation with real data, probably leaked, to lower your guard.
         What you need to check is the link domain.
     teach: |
-      You looked at your data in the body: name, order number, date, and address. The material told you that such accuracy doesn't prove authenticity — your data circulates in leaks and purchased databases, and the personalization exists precisely to lower your guard before the link. What you always verify is the link's domain, not how well they seem to know you.
+      You looked at your data in the body: name, order number, date, and address. As the card explained, such accuracy doesn't prove authenticity — your data circulates in leaks and purchased databases, and the personalization exists precisely to lower your guard before the link. What you always verify is the link's domain, not how well they seem to know you.
   terminal:
   - id: mx-t0
     title: Orient yourself in the working directory

@@ -1,4 +1,4 @@
-# source-sha256: 434ca499f765bfcfc99fecc6364583c649982362489c802523284e780feb6143
+# source-sha256: 97761eecf317bd4fc825f1c31560bd679d9f32f5f39e4aeaff2707da8866fb16
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -386,3 +386,8 @@ entradas:
   notas:
   - 'In English: the new terms in the Academy and the query templates are now shown in English, and several texts were corrected.'
   - 'In English: written answers recognise more ways of saying the same thing, including the apostrophe typed by phone keyboards.'
+- version: 56
+  fecha: '2026-12-27'
+  notas:
+  - 'Sigma rules with wildcards: the KQL query shown can now be pasted and run in the console.'
+  - 'In English: the mixed exercises feedback no longer repeats the same phrase every time.'
