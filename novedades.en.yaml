@@ -1,4 +1,4 @@
-# source-sha256: c30ab76eed442352e28807c00622dc79e1e662e26d3ef60b86d543b8594ba2e4
+# source-sha256: c4e34e29a6fcae713a04edfb0c06037eeb4dde2037b709e65c04b7c7a91779c1
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -350,3 +350,8 @@ entradas:
   fecha: '2026-12-26'
   notas:
   - 'Rule tab: “See reference” unlocks after you measure your rule once in that case, so you try first.'
+- version: 51
+  fecha: '2026-12-27'
+  notas:
+  - 'SPL search: `join` now behaves as in Splunk. Without `max=0` it returns a single match per row, and a repeated column keeps the right-hand value (rename it first if you need both). KQL is unchanged.'
+  - The `join` cards and exercises explain it, and the exercises that correlate two sources now ask you to use `join`.

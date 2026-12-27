@@ -245,3 +245,8 @@ entradas:
     fecha: "2026-12-26"
     notas:
       - "Pestaña Regla: «Ver referencia» se habilita después de medir tu regla una vez en ese caso, así primero intentás vos."
+  - version: 51
+    fecha: "2026-12-27"
+    notas:
+      - "Buscador SPL: `join` ahora se comporta como en Splunk. Sin `max=0` trae una sola coincidencia por fila, y una columna repetida queda con el valor de la derecha (renombrala antes si necesitás las dos). KQL no cambia."
+      - "Las fichas y ejercicios de `join` lo explican, y los ejercicios de cruzar dos fuentes ahora piden usar `join`."

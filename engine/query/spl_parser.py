@@ -412,13 +412,12 @@ class SPLParser:
         return Where(Comparison(field, op, self.parse_value()))
 
     def parse_join(self):
-        # Opciones de Splunk antes del campo: `type=inner|left|outer` y
-        # `max=0` (todas las coincidencias, que es lo que el lab hace).
-        # `max=N` con N > 0 recorta en Splunk real y acá no está
-        # implementado: se dice, no se ignora.
-        kind = "inner"
+        # Opciones de Splunk antes del campo, con sus defaults reales:
+        # `type=inner|left|outer`, `max=1` (una sola coincidencia por fila;
+        # 0 = todas) y `overwrite=true` (la columna repetida se pisa).
+        kind, max_matches, overwrite = "inner", 1, True
         while (self.ts.peek().kind == "IDENT"
-               and self.ts.peek().value.lower() in ("type", "max")
+               and self.ts.peek().value.lower() in ("type", "max", "overwrite")
                and self.ts.peek(1).kind == "OP"
                and self.ts.peek(1).value == "="):
             opt = self.ts.next().value.lower()
@@ -431,8 +430,18 @@ class SPLParser:
                         f"join type={val.value}: los valores son inner, left u outer",
                         f"join type={val.value}: the values are inner, left or outer"))
                 kind = "inner" if v == "inner" else "leftouter"
-            elif v != "0":
-                raise UnsupportedError(f"join max={val.value}", stack="spl")
+            elif opt == "overwrite":
+                if v not in ("true", "false"):
+                    raise QuerySyntaxError(bil(
+                        f"join overwrite={val.value}: los valores son true o false",
+                        f"join overwrite={val.value}: the values are true or false"))
+                overwrite = v == "true"
+            else:
+                if not v.isdigit():
+                    raise QuerySyntaxError(bil(
+                        f"join max={val.value}: tiene que ser un número (0 = todas)",
+                        f"join max={val.value}: it has to be a number (0 = all)"))
+                max_matches = int(v)
         on = self.ts.expect("IDENT", what=bil("el campo de unión", "the join field")).value
         self.ts.expect("LBRACKET", what=bil("'[' con la subbúsqueda del join", "'[' with the join subsearch"))
 
@@ -460,7 +469,8 @@ class SPLParser:
         sub_parser.ts = TokenStream(sub_tokens + [self.ts.tokens[-1]], self.text)
         right = sub_parser.parse()
 
-        return Join(right.source, on, kind, right.stages)
+        return Join(right.source, on, kind, right.stages,
+                    max_matches=max_matches, overwrite=overwrite)
 
 
 def parse_spl(text):

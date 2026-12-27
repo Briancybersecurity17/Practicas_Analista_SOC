@@ -54,7 +54,7 @@ index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-VENTAS-01"
 | **Agrupar por tiempo** | `\| summarize count() by bin(T, 1m)` | `\| timechart span=1m count` |
 | Valores únicos | `\| distinct X` | `\| dedup X` |
 | Primeras N filas | `\| top 10 by T` | `\| head 10` |
-| Unir fuentes | `\| join (Otra) on Clave` | `\| join Clave [search ...]` |
+| Unir fuentes | `\| join kind=inner (Otra) on Clave` | `\| join max=0 Clave [search ...]` |
 
 ---
 

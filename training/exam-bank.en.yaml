@@ -1,4 +1,4 @@
-# source-sha256: 000d88b3c61fe71e39677e4867d76565a09e43c6d300f433e86deeb7099b68ae
+# source-sha256: c5a191facb7a7aaed4471b3fdedc07729a5b3800ad9b2d84d7381954f4f12b94
 # Banco de exámenes de Entrenamiento (spec 2026-12-10 §4 y §10.1)
 #
 # Siete exámenes de cierre (B0..B6) de 10 preguntas cada uno, más el
@@ -1155,28 +1155,30 @@ exams:
       rebuild an attack chain. And you sort after filtering: the pipeline sorts what arrives, not what
       you discarded.'
   B3:
-  - id: E3-01
+  - id: E3-11
     type: mc
-    question: What does `join` do?
+    question: In Sentinel you run a `join` without `kind=`. The left side has two sign-ins of the same
+      account and the right side, one mailbox rule. How many rows come out?
     options:
-    - Joins two tables by a common key
-    - Groups the time column into windows
-    - Counts the distinct values of a column
-    - Filters out rows that do not meet the condition
-    answer: 0
+    - 'Two: one per sign-in'
+    - 'One: the default (innerunique) keeps a single left row for each key value'
+    - 'Zero: without kind the query is a syntax error'
+    - 'Three: the two on the left and the one on the right, stacked'
+    answer: 1
     ficha:
-    - C-join
-    why: 'A single table rarely tells the story: the file that was created lives in one table and the
-      process that wrote it in another. join links them by a common key (host with host, hash with hash).'
+    - C-join-2
+    why: 'The KQL default is innerunique: before joining it keeps a single left row per key. For all combinations,
+      kind=inner. In SPL the equivalent is max=1, which trims the other side: a single right-hand match
+      per row.'
     variant:
-      question: The file that was created lives in one table and the process that wrote it in another.
-        Which operator links them?
+      question: Did this same downloaded file ever run? Which field should you use to join the file table
+        with the process table?
       options:
-      - bin
-      - join
-      - dcount
-      - distinct
-      answer: 1
+      - The file name
+      - The host
+      - The hash
+      - The full path
+      answer: 2
   - id: E3-02
     type: mc
     question: What is `bin(Timestamp, 1h)` for (in SPL, `bin _time span=1h`)?
@@ -1206,40 +1208,51 @@ exams:
     why: 'Counting everything inflates the number: a thousand connections to the same site are ONE thing.
       When count exceeds dcount, it shows you the repetition; the distinct count measures the breadth
       of the hunt.'
-  - id: E3-04
+  - id: E3-12
     type: mc
-    question: A join is expensive. What is best to do before joining the two tables?
+    question: In KQL the key is called `UserPrincipalName` in the left table and `UserId` in the right
+      one. What goes after `on`?
     options:
-    - Sort both tables by the key
-    - Filter each side so that what reaches the join is small
-    - Project all columns from both
-    - Rename the key so there are no errors
-    answer: 1
+    - UserPrincipalName == UserId
+    - UserPrincipalName
+    - $left.UserId == $right.UserPrincipalName
+    - $left.UserPrincipalName == $right.UserId
+    answer: 3
     ficha:
-    - C-join
-    why: 'Filter before joining: what arrives from the other table has to arrive SMALL. And if the key
-      names differ, rename one beforehand: the key must exist on both sides.'
+    - C-join-2
+    why: '$left is the table coming from the pipe and $right the one in the parentheses, and each field
+      takes the prefix of ITS table. SPL has no such prefixes: you rename one side so the key has the
+      same name.'
+    variant:
+      question: A join is expensive. What is best to do before joining the two tables?
+      options:
+      - Sort both tables by the key
+      - Filter each side so that what reaches the join is small
+      - Project all columns from both
+      - Rename the key so there are no errors
+      answer: 1
   - id: E3-05
     type: query
     task: Host SRV-FILE-01 wrote files. What processes were created on that same host? Unify the two sources
-      using the host as a key.
+      with `join`, using the host as the key.
     expect:
       rows: 2
+      join: true
     solution:
       kql: |
         DeviceFileEvents
         | where DeviceName == "SRV-FILE-01"
-        | join (DeviceProcessEvents) on DeviceName
+        | join kind=inner (DeviceProcessEvents) on DeviceName
       spl: |
         index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
-        | join host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+        | join max=0 host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
     ficha:
     - C-join
     why: Two processes on that host. The key is the host (DeviceName in KQL, host in SPL) and the filter
       goes before joining, on the left side.
     variant:
-      task: Unify the files written by SRV-FILE-01 with the processes on that same host, using the host
-        as a key.
+      task: Unify the files written by SRV-FILE-01 with the processes on that same host, with `join` and
+        the host as the key.
   - id: E3-06
     type: query
     task: Group the network connections into 1-hour intervals and count how many there were in each.

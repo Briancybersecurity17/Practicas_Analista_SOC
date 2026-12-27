@@ -716,28 +716,29 @@ exams:
   # B3 — Pivotear: ¿Cómo conecto dos fuentes de datos?
   # ══════════════════════════════════════════════════════════════════
   B3:
-    - id: E3-01
+    - id: E3-11
       type: mc
-      question: "¿Qué hace `join`?"
+      question: "En Sentinel corrés un `join` sin `kind=`. La izquierda tiene dos inicios de sesión de la misma cuenta y la derecha, una regla de buzón. ¿Cuántas filas salen?"
       options:
-        - "Une dos tablas por una clave que tengan en común"
-        - "Agrupa la columna de tiempo en ventanas"
-        - "Cuenta los valores distintos de una columna"
-        - "Filtra las filas que no cumplen la condición"
-      answer: 0
-      ficha: [C-join]
+        - "Dos: una por cada inicio de sesión"
+        - "Una: el default (innerunique) deja una sola fila de la izquierda por cada valor de la clave"
+        - "Cero: sin kind la query da error de sintaxis"
+        - "Tres: las dos de la izquierda y la de la derecha apiladas"
+      answer: 1
+      ficha: [C-join-2]
       why: >-
-        Una tabla sola rara vez cuenta la historia: el archivo que se creó
-        vive en una tabla y el proceso que lo escribió en otra. join las une
-        por una clave común (host con host, hash con hash).
+        El default de KQL es innerunique: antes de unir se queda con una
+        sola fila de la izquierda por clave. Para todas las combinaciones,
+        kind=inner. En SPL el equivalente es max=1, que recorta del otro
+        lado: una sola coincidencia de la derecha por fila.
       variant:
-        question: "El archivo que se creó vive en una tabla y el proceso que lo escribió en otra. ¿Qué operador las une?"
+        question: "¿Este mismo archivo que se descargó se llegó a ejecutar? ¿Por qué campo conviene unir la tabla de archivos con la de procesos?"
         options:
-          - "bin"
-          - "join"
-          - "dcount"
-          - "distinct"
-        answer: 1
+          - "Por el nombre del archivo"
+          - "Por el host"
+          - "Por el hash"
+          - "Por la ruta completa"
+        answer: 2
 
     - id: E3-02
       type: mc
@@ -770,39 +771,47 @@ exams:
         cosa. Que count supere a dcount te muestra la repetición; lo
         distinto mide la superficie de la caza.
 
-    - id: E3-04
+    - id: E3-12
       type: mc
-      question: "Un join es caro. ¿Qué conviene hacer antes de unir las dos tablas?"
+      question: "En KQL la clave se llama `UserPrincipalName` en la tabla de la izquierda y `UserId` en la de la derecha. ¿Qué va después de `on`?"
       options:
-        - "Ordenar las dos tablas por la clave"
-        - "Filtrar cada lado, para que lo que llegue llegue chico"
-        - "Proyectar todas las columnas de ambas"
-        - "Renombrar la clave para que no haya errores"
-      answer: 1
-      ficha: [C-join]
+        - "UserPrincipalName == UserId"
+        - "UserPrincipalName"
+        - "$left.UserId == $right.UserPrincipalName"
+        - "$left.UserPrincipalName == $right.UserId"
+      answer: 3
+      ficha: [C-join-2]
       why: >-
-        Filtrá antes de unir: lo que llega desde la otra tabla tiene que
-        llegar CHICO. Y si los nombres de la clave difieren, renombrá uno
-        antes: la clave tiene que existir en los dos lados.
+        $left es la tabla que viene por el pipe y $right la del paréntesis,
+        y cada campo va con el prefijo de SU tabla. En SPL no hay esos
+        prefijos: se renombra un lado para que la clave se llame igual.
+      variant:
+        question: "Un join es caro. ¿Qué conviene hacer antes de unir las dos tablas?"
+        options:
+          - "Ordenar las dos tablas por la clave"
+          - "Filtrar cada lado, para que lo que llegue llegue chico"
+          - "Proyectar todas las columnas de ambas"
+          - "Renombrar la clave para que no haya errores"
+        answer: 1
 
     - id: E3-05
       type: query
-      task: "El host SRV-FILE-01 escribió archivos. ¿Qué procesos se crearon en ese mismo host? Unificá las dos fuentes usando el host como clave."
-      expect: {rows: 2}
+      task: "El host SRV-FILE-01 escribió archivos. ¿Qué procesos se crearon en ese mismo host? Unificá las dos fuentes con `join`, usando el host como clave."
+      expect: {rows: 2, join: true}
       solution:
         kql: |
           DeviceFileEvents
           | where DeviceName == "SRV-FILE-01"
-          | join (DeviceProcessEvents) on DeviceName
+          | join kind=inner (DeviceProcessEvents) on DeviceName
         spl: |
           index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
-          | join host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+          | join max=0 host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
       ficha: [C-join]
       why: >-
         Dos procesos en ese host. La clave es el host (DeviceName en KQL,
         host en SPL) y el filtro va antes de unir, en el lado izquierdo.
       variant:
-        task: "Unificá los archivos que escribió SRV-FILE-01 con los procesos de ese mismo host, usando el host como clave."
+        task: "Unificá los archivos que escribió SRV-FILE-01 con los procesos de ese mismo host, con `join` y el host como clave."
 
     - id: E3-06
       type: query

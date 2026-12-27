@@ -139,6 +139,13 @@ class Join:
     subquery: list = field(default_factory=list)   # etapas aplicadas al lado derecho
     on_left: Optional[str] = None
     on_right: Optional[str] = None
+    # Semántica de Splunk (los defaults de acá son los de KQL):
+    # `max_matches` = cuántas filas de la subbúsqueda recibe cada fila
+    # principal (0 = todas). `overwrite`: None = KQL (la columna repetida
+    # de la derecha sale con sufijo `1`); True/False = SPL, sin sufijos
+    # (gana la derecha / gana la izquierda).
+    max_matches: int = 0
+    overwrite: Optional[bool] = None
 
 
 @dataclass

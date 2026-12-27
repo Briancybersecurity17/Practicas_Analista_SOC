@@ -239,6 +239,8 @@ def describe_expectation(expect):
         parts.append(f"al menos {expect['min_rows']} fila(s)")
     if "columns" in expect:
         parts.append(f"{expect['columns']} columna(s)")
+    if expect.get("join"):
+        parts.append(i18n_msg.tr("srv.track.expect.join"))
     if expect.get("order"):
         direction = "descendente" if expect["order"] == "desc" else "ascendente"
         field = expect.get("first_field", "")
@@ -294,6 +296,11 @@ def check_expectation(result, expect):
         problems.append(
             f"se esperaban {expect['columns']} columnas, "
             f"trajiste {len(result.columns)}")
+
+    # Sin esto, un ejercicio de correlación se aprueba filtrando una sola
+    # tabla hasta juntar la misma cantidad de filas.
+    if expect.get("join") and not result.joined:
+        problems.append(i18n_msg.tr("srv.track.expect.nojoin"))
 
     if expect.get("order") and result.rows:
         field = expect.get("first_field")

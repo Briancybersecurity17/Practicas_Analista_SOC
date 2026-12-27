@@ -19,12 +19,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "renderer"))
 from errors import QueryError, QuerySyntaxError, SchemaError, UnsupportedError, bil  # noqa: E402,F401
 from executor import execute  # noqa: E402
 from kql_parser import parse_kql  # noqa: E402
+from qast import Join  # noqa: E402
 from render import load_mapping, load_schema, render_event  # noqa: E402
 from spl_parser import parse_spl  # noqa: E402
 
 
 class QueryResult:
-    def __init__(self, rows, truncated=False, query_text="", stack="kql"):
+    def __init__(self, rows, truncated=False, query_text="", stack="kql",
+                 joined=False):
+        self.joined = joined            # la query cruzó tablas con `join`
         self.rows = rows
         self.truncated = truncated
         self.query_text = query_text
@@ -257,7 +260,8 @@ class QueryEngine:
         rows, truncated = execute(
             query, self.rows_for_source, limit=limit or self.MAX_ROWS
         )
-        return QueryResult(rows, truncated, query_text, self.stack)
+        return QueryResult(rows, truncated, query_text, self.stack,
+                           joined=any(isinstance(s, Join) for s in query.stages))
 
     def run_ast(self, query, limit=None):
         """

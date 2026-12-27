@@ -76,7 +76,7 @@ DISTINCTION = 90
 # Claves que `expect` acepta -- exactamente las que mira
 # track.check_expectation. Una clave inventada haría fallar la corrección
 # en silencio, que es el peor modo de fallar para el alumno.
-EXPECT_KEYS = {"rows", "min_rows", "columns", "order", "first_field"}
+EXPECT_KEYS = {"rows", "min_rows", "columns", "order", "first_field", "join"}
 
 # La clave principal de cada tipo: lo que una variante DEBE traer, para que
 # el examen final no quede con un enunciado vacío.

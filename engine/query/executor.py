@@ -554,6 +554,13 @@ def apply_join(left_rows, stage, dataset, renderer):
                                  table_schema=right_schema, shaped=shaped)
         shaped = shaped or isinstance(sub, SHAPING_STAGES)
 
+    # Splunk con `max=N` se queda con las PRIMERAS N de la subbúsqueda, que
+    # sin un `sort`/`top` llega de lo más nuevo a lo más viejo.
+    if stage.max_matches and not any(isinstance(s, (Sort, Top))
+                                     for s in stage.subquery):
+        right_rows = sorted(right_rows, key=lambda r: str(r.get("_time") or ""),
+                            reverse=True)
+
     if stage.on_left is not None:
         # Sintaxis nueva (SC-004): `$left.CampoA == $right.CampoB` — los
         # dos lados pueden llamarse distinto. Si el campo no existe en
@@ -605,18 +612,29 @@ def apply_join(left_rows, stage, dataset, renderer):
 
     return merge_join_matches(
         left_rows, index, key_fn=old_key_fn, kind=stage.kind,
+        max_matches=stage.max_matches, overwrite=stage.overwrite,
     )
 
 
-def merge_join_matches(left_rows, index, key_fn, kind):
+def merge_join_matches(left_rows, index, key_fn, kind, max_matches=0,
+                       overwrite=None):
+    """KQL: la columna repetida de la derecha sale con sufijo `1`. SPL
+    (`overwrite`): no hay sufijos, el valor de la derecha pisa al otro."""
     out = []
     for left in left_rows:
         matches = index.get(key_fn(left), [])
+        if max_matches:
+            matches = matches[:max_matches]
         if matches:
             for right in matches:
                 merged = dict(left)
                 for k, v in right.items():
-                    merged[k if k not in left else f"{k}1"] = v
+                    if k not in left:
+                        merged[k] = v
+                    elif overwrite is None:
+                        merged[f"{k}1"] = v
+                    elif overwrite and v is not None:
+                        merged[k] = v
                 out.append(merged)
         elif kind == "leftouter":
             out.append(dict(left))

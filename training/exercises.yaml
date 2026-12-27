@@ -749,19 +749,20 @@ T2:
   - id: T2-2
     task: |
       El host SRV-FILE-01 escribió archivos. ¿Qué procesos se crearon en ese
-      mismo host? Unificá las dos fuentes usando el host como clave.
+      mismo host? Unificá las dos fuentes con `join`, usando el host como
+      clave.
     requires: join · where · ==
     teaches: join
-    expect: { rows: 2 }
+    expect: { rows: 2, join: true }
     scaffold:
       S3:
         kql: |
           DeviceFileEvents
           | where DeviceName == "SRV-FILE-01"
-          | join (DeviceProcessEvents) on DeviceName
+          | join kind=inner (DeviceProcessEvents) on DeviceName
         spl: |
           index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
-          | join host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+          | join max=0 host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
         explain: |
           **Este es el umbral de L2.** Un L1 corre queries sobre una tabla;
           un L2 correlaciona entre fuentes.
@@ -773,18 +774,17 @@ T2:
           Tenelo presente: un join mal leído infla los conteos y te hace
           reportar "hubo 40 eventos" cuando hubo 8.
 
-          **Ojo: el join de un SIEM real tiene defaults que acá no ves.**
-          · KQL: si no ponés `kind=`, Kusto usa `innerunique`, que antes
-            de unir se queda con UNA sola fila de la izquierda por cada
-            valor de la clave. Para pedir "todas las combinaciones"
-            escribí `kind=inner` (T2-7 y T2-10 lo hacen).
-          · SPL: el `join` de Splunk trae por defecto `max=1`: une cada
-            fila de la izquierda con UNA sola coincidencia de la
-            subbúsqueda. Para obtener todas hay que escribir `max=0`.
-            Este simulador no usa `max` y devuelve todas las
-            coincidencias, así que en un Splunk real el ejemplo de arriba
-            daría 1 fila, no 2 (fuente: documentación del comando `join`
-            de Splunk).
+          **Por qué `kind=inner` y `max=0`.**
+          · KQL: sin `kind`, Kusto usa `innerunique`, que antes de unir se
+            queda con UNA sola fila de la izquierda por cada valor de la
+            clave.
+          · SPL: `join` trae por defecto `max=1`: cada fila de la
+            izquierda se une con UNA sola coincidencia. Probá sacarlo: te
+            da 1 fila en vez de 2, y nada te avisa (fuente: documentación
+            del comando `join` de Splunk).
+          · Además, en SPL las columnas que existen en las dos tablas
+            (`_time`, `Image`…) quedan con el valor de la derecha. Si te
+            importan las del archivo, renombralas en el otro lado.
 
           Lo que habilita: "¿qué cuentas iniciaron sesión en los tres hosts
           comprometidos?" no se responde con una sola tabla. Y esa pregunta
@@ -793,10 +793,10 @@ T2:
         kql: |
           DeviceFileEvents
           | where DeviceName == "SRV-FILE-01"
-          | ______ (DeviceProcessEvents) on ______
+          | ______ kind=inner (DeviceProcessEvents) on ______
         spl: |
           index=endpoint sourcetype="Sysmon:FileCreate" host="SRV-FILE-01"
-          | ______ host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+          | ______ max=0 host [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
       S1: Unificá la tabla de archivos con la de procesos usando el host como clave.
 
   - id: T2-3
@@ -1058,28 +1058,30 @@ T2:
       Unificá el hijo que encontraste en el paso 3 con las conexiones de red
       de ese mismo host desde ese momento (2026-03-10 09:22:30) hasta el fin
       del día. Solo conexiones reales, no consultas DNS.
-    requires: join · where · != · between · earliest · latest · project / table
+    requires: join · rename · where · != · between · earliest · latest · project / table
     teaches: pivoteo guiado — 4/4, qué ocurrió después
-    expect: { rows: 1, columns: 7 }
+    expect: { rows: 1, columns: 7, join: true }
     scaffold:
       S3:
         kql: |
           DeviceProcessEvents
           | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
-          | join (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on DeviceName
+          | join kind=inner (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on DeviceName
           | project Timestamp, FileName, ProcessCommandLine, Timestamp1, InitiatingProcessFileName1, InitiatingProcessId1, RemoteUrl
         spl: |
           index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
-          | join host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="2026-03-10T09:22:30" latest="2026-03-10T23:59:59"]
-          | table _time, Image, CommandLine, _time1, Image1, ProcessId1, DestinationHostname
+          | join max=0 host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="2026-03-10T09:22:30" latest="2026-03-10T23:59:59"
+              | rename _time AS HoraRed, Image AS ImageRed, ProcessId AS PidRed]
+          | table _time, Image, CommandLine, HoraRed, ImageRed, PidRed, DestinationHostname
         explain: |
           **El paso que separa a un L2: cruzar de fuente.** Hasta acá
           trabajaste en una sola tabla. La pregunta "¿esto tuvo
           consecuencias?" vive en otra.
 
           Hay 1 fila. Y la tentación es leerla como "net.exe salió a
-          github.com". **No es lo que dice.** Mirá las columnas con sufijo
-          `1` — son las del lado derecho del join:
+          github.com". **No es lo que dice.** Mirá las columnas del lado
+          derecho del join (en KQL, las que terminan en `1`; en SPL, las
+          renombradas `HoraRed`, `ImageRed` y `PidRed`):
 
             · el proceso que se conectó es chrome.exe, con otro PID
             · la conexión es casi dos horas después
@@ -1088,6 +1090,11 @@ T2:
           cosas pasaron en el mismo equipo", nunca "una provocó la otra".
           Confundirlo es la forma más común de inflar un informe con una
           cadena de ataque que no existió.
+
+          **Por qué el `rename` en SPL:** Splunk no pone sufijos. Sin
+          renombrar, `_time`, `Image` y `ProcessId` de la conexión pisan a
+          los del proceso, y terminás atribuyéndole a net.exe los datos de
+          otro programa.
 
           En KQL tuviste que excluir `DnsQueryResponse` (T2-4: Defender mete
           el DNS en la tabla de red); en SPL el sourcetype ya lo separa.
@@ -1106,12 +1113,13 @@ T2:
         kql: |
           DeviceProcessEvents
           | where DeviceName == "PC-IT-03" and InitiatingProcessId == 8100
-          | ______ (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on ______
+          | ______ kind=inner (DeviceNetworkEvents | where ActionType != "DnsQueryResponse" | where Timestamp between (datetime(2026-03-10 09:22:30) .. datetime(2026-03-10 23:59:59))) on ______
           | project Timestamp, FileName, ProcessCommandLine, Timestamp1, InitiatingProcessFileName1, InitiatingProcessId1, ______
         spl: |
           index=endpoint sourcetype="Sysmon:ProcessCreate" host="PC-IT-03" ParentProcessId=8100
-          | ______ host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="______" latest="2026-03-10T23:59:59"]
-          | table _time, Image, CommandLine, _time1, Image1, ProcessId1, ______
+          | ______ max=0 host [search index=endpoint sourcetype="Sysmon:NetworkConnect" earliest="______" latest="2026-03-10T23:59:59"
+              | rename _time AS HoraRed, Image AS ImageRed, ProcessId AS PidRed]
+          | table _time, Image, CommandLine, HoraRed, ImageRed, PidRed, ______
       S1: |
         Partí de la consulta del paso 3 y unila con la tabla de red por host,
         limitando la red a desde las 09:22:30 en adelante.
@@ -1125,16 +1133,16 @@ T2:
       clave — no el host, no el nombre.
     requires: join
     teaches: join por hash (identidad de archivo, no de nombre)
-    expect: { rows: 1 }
+    expect: { rows: 1, join: true }
     dataset: toy-datasets/oficina-linux.yaml
     scaffold:
       S3:
         kql: |
           DeviceFileEvents
-          | join (DeviceProcessEvents) on SHA256
+          | join kind=inner (DeviceProcessEvents) on SHA256
         spl: |
           index=endpoint sourcetype="Sysmon:FileCreate"
-          | join SHA256 [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+          | join max=0 SHA256 [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
         explain: |
           T2-2 ya te enseñó `join`, pero por **host** — "esto pasó en el
           mismo equipo". Acá la clave es `SHA256`: "esto es literalmente
@@ -1151,13 +1159,19 @@ T2:
           1 archivo × 1 proceso con el mismo hash = 1 fila. Si el join
           te da 0 filas, el archivo se escribió pero nunca se ejecutó
           (todavía) — una conclusión tan válida como la otra.
+
+          **Ojo, acá el lab se aparta de Sysmon real:** el Event ID 11
+          (FileCreate) no registra el hash del archivo. En el trabajo se
+          usa Defender (`DeviceFileEvents` sí trae `SHA256`), el Event ID
+          15 de Sysmon (solo para flujos como el de un archivo descargado)
+          o se calcula el hash del archivo en el equipo.
       S2:
         kql: |
           DeviceFileEvents
-          | ______ (DeviceProcessEvents) on ______
+          | ______ kind=inner (DeviceProcessEvents) on ______
         spl: |
           index=endpoint sourcetype="Sysmon:FileCreate"
-          | ______ ______ [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
+          | ______ max=0 ______ [search index=endpoint sourcetype="Sysmon:ProcessCreate"]
       S1: Unificá la tabla de archivos con la de procesos usando el SHA256 como clave.
 
   # ── T2-7..T2-8 — Kerberos: línea base por cuenta, ráfaga por ventana ──
@@ -1183,7 +1197,7 @@ T2:
       normalidad.
     requires: join · summarize / stats · count() by · where · == · project / table
     teaches: línea base por cuenta — downgrade vs legacy
-    expect: { rows: 3, columns: 3 }
+    expect: { rows: 3, columns: 3, join: true }
     dataset: toy-datasets/oficina-kerberos.yaml
     scaffold:
       S3:
@@ -1192,12 +1206,12 @@ T2:
           | where EventID == 4769
           | where ServiceName == "svc_toy1"
           | summarize Tickets = count() by TargetUserName, TicketEncryptionType_CF
-          | join kind=inner (SecurityEvent | where EventID == 4768 | project TargetUserName) on TargetUserName
+          | join kind=inner (SecurityEvent | where EventID == 4768 | distinct TargetUserName) on TargetUserName
           | project TargetUserName, TicketEncryptionType_CF, Tickets
         spl: |
           index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName="svc_toy1"
           | stats count AS Tickets by TargetUserName, TicketEncryptionType
-          | join TargetUserName [search index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768 | table TargetUserName]
+          | join max=0 TargetUserName [search index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768 | table TargetUserName | dedup TargetUserName]
           | table TargetUserName, TicketEncryptionType, Tickets
         explain: |
           `svc_toy1` recibe AES casi siempre (5 de 7) y RC4 dos veces.
@@ -1220,6 +1234,10 @@ T2:
           filas (AES o RC4) y el cuadro saldría mal. Es la misma trampa
           que explica T2-10.
 
+          Y fijate en `distinct` (SPL: `dedup`) antes de unir: un usuario
+          puede tener varios 4768, y cada uno repetiría sus filas e
+          inflaría los conteos.
+
           Y acá está lo que el join te deja FUERA: x.curioso pidió un
           RC4 de svc_toy1 y no aparece, porque en estos datos no está su
           TGT. Ausencia de dato no es ausencia de sesión — el 4768 puede
@@ -1231,12 +1249,12 @@ T2:
           | where EventID == 4769
           | where ServiceName == "svc_toy1"
           | ______ Tickets = count() by TargetUserName, TicketEncryptionType_CF
-          | ______ kind=inner (SecurityEvent | where EventID == 4768 | project TargetUserName) on ______
+          | ______ kind=inner (SecurityEvent | where EventID == 4768 | distinct TargetUserName) on ______
           | ______ TargetUserName, TicketEncryptionType_CF, Tickets
         spl: |
           index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4769 ServiceName="svc_toy1"
           | ______ count AS Tickets by TargetUserName, TicketEncryptionType
-          | ______ ______ [search index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768 | table TargetUserName]
+          | ______ max=0 ______ [search index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4768 | table TargetUserName | dedup TargetUserName]
           | ______ TargetUserName, TicketEncryptionType, Tickets
       S1: |
         Agrupá los TGS de svc_toy1 por quién los pidió y su tipo de
@@ -1330,27 +1348,26 @@ T2:
 
   - id: T2-10
     task: |
-      Correlacioná el inicio de sesión no interactivo exitoso de la
-      cuenta comprometida con las operaciones de reenvío que hizo sobre
-      su buzón (`New-InboxRule`). El inicio de sesión identifica a la
-      cuenta por `UserPrincipalName`; la auditoría de buzón, por
+      De los inicios de sesión no interactivos exitosos, cruzá con `join`
+      las reglas de reenvío creadas en el buzón (`New-InboxRule`). No hace
+      falta elegir la cuenta: el cruce la muestra. El inicio de sesión la
+      identifica por `UserPrincipalName`; la auditoría de buzón, por
       `UserId` — mismo valor, dos nombres de campo distintos.
     requires: join · rename · where · == · project / table
     teaches: join por campos de distinto nombre ($left/$right en KQL; rename + join en SPL)
-    expect: { rows: 2, columns: 3 }
+    expect: { rows: 2, columns: 3, join: true }
     dataset: toy-datasets/oficina-m365.yaml
     scaffold:
       S3:
         kql: |
           AADNonInteractiveUserSignInLogs
           | where ResultType == "0"
-          | join kind=inner (OfficeActivity) on $left.UserPrincipalName == $right.UserId
-          | where Operation == "New-InboxRule"
+          | join kind=inner (OfficeActivity | where Operation == "New-InboxRule") on $left.UserPrincipalName == $right.UserId
           | project UserPrincipalName, Operation, ClientIP
         spl: |
           index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
           | rename properties.userPrincipalName AS UserId
-          | join UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
+          | join max=0 UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
           | table UserId, Operation, ClientIP
         explain: |
           Dos tablas, la misma persona, dos nombres de columna: el
@@ -1360,6 +1377,9 @@ T2:
           — `join` siempre junta por el MISMO nombre de campo en los dos
           lados — así que primero hay que `rename` uno de los dos para
           que coincidan.
+
+          El filtro de `New-InboxRule` va **adentro** del lado derecho: se
+          filtra antes de unir, no después.
 
           El resultado da 2 filas, no 1: la cuenta comprometida tuvo 2
           inicios de sesión exitosos (uno por cada IP atacante), y los
@@ -1379,12 +1399,11 @@ T2:
         kql: |
           AADNonInteractiveUserSignInLogs
           | where ResultType == "0"
-          | join kind=inner (OfficeActivity) on $______.UserPrincipalName == $______.UserId
-          | where Operation == "New-InboxRule"
+          | join kind=inner (OfficeActivity | where Operation == "New-InboxRule") on $______.UserPrincipalName == $______.UserId
           | ______ UserPrincipalName, Operation, ClientIP
         spl: |
           index=azure sourcetype="azure:monitor:aad" category="NonInteractiveUserSignInLogs" properties.status.errorCode="0"
           | rename properties.userPrincipalName AS ______
-          | ______ UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
+          | ______ max=0 UserId [search index=o365 sourcetype="o365:management:activity" Operation="New-InboxRule"]
           | ______ UserId, Operation, ClientIP
       S1: Los dos campos de identidad valen lo mismo pero se llaman distinto — unificá el nombre antes/durante el join.
