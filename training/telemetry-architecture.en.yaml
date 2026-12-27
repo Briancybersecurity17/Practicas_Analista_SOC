@@ -47,7 +47,7 @@ reference:
   sources:
   - id: sysmon
     name: Sysmon
-    question: What process telemetry/red/registro do I have BEYOND what Windows audits natively?
+    question: What process, network and registry telemetry do I get BEYOND what Windows audits natively?
     what_it_adds: |
       Native Windows (4688, 4624...) audits broad security events.
       Sysmon is more granular: Event ID 1 (process creation, with hash

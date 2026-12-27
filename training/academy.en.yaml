@@ -1007,7 +1007,7 @@ academy:
       - 10.66.4.31  GET /estado  host=envios.proveedor.test  200
       adv_suspicious:
       - 2
-      adv_concept: 'The link lies: the `texto visible` is not the destination'
+      adv_concept: 'The link lies: the `visible text` is not the destination'
       adv_teach: |
         `app.test.evil-corp.test` CARRIES the official one's name
         (`app.test`) but it doesn't end there: keep reading down to the
@@ -1348,7 +1348,7 @@ academy:
       adv_suspicious:
       - 2
       - 3
-      adv_concept: "The domain's `antigüedad` (age): when it was registered"
+      adv_concept: "The domain's `age`: when it was registered"
       adv_teach: |
         The 302s to `docs.test` and `sso.test` belong to the
         system itself. The two `sso-test.evil-corp.test` lines are
@@ -1356,7 +1356,7 @@ academy:
         hands over the password. The name imitates the SSO; the
         root domain is `evil-corp.test`.
       adv_more: |
-        New concept: domain age (`antigüedad`). AiTM kits often
+        New concept: domain `age`. AiTM kits often
         use domains registered a few days ago. If the login host
         is new to your proxy and freshly registered, raise its
         priority; being old doesn't clear it.
@@ -1424,7 +1424,7 @@ academy:
         203.0.113.44 in BR without a new sign-in. Someone copied
         the cookie.
       junior:
-        question: "What gives away the log?"
+        question: "What in this log gives the attack away?"
         options:
         - "The refresh of session A7 from its usual IP"
         - "That the token issuer is sso.test"
@@ -1443,7 +1443,7 @@ academy:
       - 2
       - 4
       - 5
-      adv_concept: "`IP de hosting` (hosting IP): where the proxy signs in from"
+      adv_concept: "The `hosting IP`: where the proxy signs in from"
       adv_teach: |
         The three lines of session Q9 are the attacker's: a
         sign-in with MFA from another country (the victim
@@ -1451,7 +1451,7 @@ academy:
         and a new MFA method. The issuer is `sso.test` on all of
         them.
       adv_more: |
-        New concept: the hosting IP (`IP de hosting`). The
+        New concept: the `hosting IP`. The
         attacker's proxy usually lives on a rented server: the ASN
         (the company that owns the IP) is a cloud provider, not
         home or mobile internet. Before concluding, rule out the
@@ -1531,13 +1531,13 @@ academy:
       spraying: a burst per user does not show this. In these
       examples the source IP goes at the beginning of each line and the
       log is simplified (in a real auth.log the IP comes after
-      `from`); the trailing `· hace 6s` (or `· hace 52 min`) says
+      `from`); the trailing `· 6s ago` (or `· 52 min ago`) says
       how long ago each line happened.
     what_to_search: |
       Count login failures per user in 60-second windows and
       throughout the day: the slow attack evades the short
       window by spreading out the failures. A spike with a
-      success at the end is the signature; Many `Invalid user`
+      success at the end is the signature; many `Invalid user`
       lines are user probing; failures on many accounts that do
       exist, from one source, point to spraying.
     practice:
@@ -1688,7 +1688,7 @@ academy:
       - 5
       - 6
       - 7
-      adv_concept: '`distribuido` attack: one IP per account evades source-based lockout'
+      adv_concept: '`distributed` attack: one IP per account evades source-based lockout'
       adv_teach: |
         Two accounts are under attack: `luis` and `mara` rack up
         three failures each, minutes apart and from a different
@@ -1696,7 +1696,7 @@ academy:
         10.66.4.62 as his failures) proves a password got in. The
         `401` is the healthcheck, with no account.
       adv_more: |
-        New concept: a distributed (`distribuido`) attack. With
+        New concept: a `distributed` attack. With
         one source per account, no source piles up many failures.
         So besides counting per source you count per ACCOUNT; for
         spraying it is the other way round: many accounts from one
@@ -1740,7 +1740,7 @@ academy:
       - 1
       - 2
       - 4
-      adv_concept: "`común` (common) password: spraying needs nothing leaked"
+      adv_concept: "`common` password: spraying needs nothing leaked"
       adv_teach: |
         `ana` and `luis` fail, `tomas` GETS IN and `mara` keeps
         failing, all from the same source: a single password went
@@ -1748,7 +1748,7 @@ academy:
         four lines are the attack; the clue is the account that
         got in among OTHERS failing in the same window.
       adv_more: |
-        New concept: the common (`común`) password. Spraying tries
+        New concept: the `common` password. Spraying tries
         one password many people pick (`Verano2026`) against many
         accounts; someone uses it, with no earlier leak. Trying
         pairs stolen from another site is something else:
@@ -1855,7 +1855,7 @@ academy:
       review domains with unusually long queries. On the host,
       check the process tree: a service, the file manager
       (`explorer.exe`) or the browser should not launch
-      interpreters or LOLbins like rundll32 with javascript or
+      interpreters or LOLBins like rundll32 with javascript or
       mshta.
     practice:
     - snippet:
@@ -1938,7 +1938,7 @@ academy:
       - "GET /img/logo.png → 10.66.4.19  200  · 0.9s ago"
       adv_suspicious:
       - 2
-      adv_concept: 'Jitter as a `banda`: 27% moves the clock between 33s and 57s'
+      adv_concept: 'Jitter as a `band`: 27% moves the clock between 33s and 57s'
       adv_teach: |
         Three lines to destination 203.0.113.42 with very high jitter
         (85%, 91%, 88%): their intervals jump around, they are not clock-like.
@@ -1991,7 +1991,7 @@ academy:
       - "GET /api/productos → 10.66.4.19  200  · 2.8s ago"
       adv_suspicious:
       - 1
-      adv_concept: Through `mimetismo`, the C2 requests the file the site already serves
+      adv_concept: Through `mimicry`, the C2 requests the file the site already serves
       adv_teach: |
         `203.0.113.86` appears TWICE: `img/logo.png` with
         83% jitter (irregular, it serves its static content and varies) and
@@ -2044,7 +2044,7 @@ academy:
       - "GET /api/perfil → 10.66.4.19  200  · 1.1s ago"
       adv_suspicious:
       - 2
-      adv_concept: 'DNS tunnel: high `entropía` in the name = data travels in the query'
+      adv_concept: 'DNS tunnel: high `entropy` in the name = data travels in the query'
       adv_teach: |
         Four lines are DNS queries to clearly named services
         (`www`, `api`, `mail`, `vpn`), 24 to 30 bytes long, and
@@ -2124,7 +2124,7 @@ academy:
       - 0
       teach: |
         Line 1: rundll32.exe executes code via `javascript:` —
-        a LOLbin. explorer.exe (the file manager)
+        a LOLBin. explorer.exe (the file manager)
         never launches rundll32 with javascript. Lines 3 and 5 are system startups;
         the clue is the suspicious child under an innocent parent.
       context: 'Situation: something weird is executing on the machine without the user requesting it.'
@@ -2286,7 +2286,7 @@ academy:
       - "out 443 → sync.test  64MB  · 17:05  · seen 60 times in 30 days"
       adv_suspicious:
       - 2
-      adv_concept: "`Primera vez visto` (first seen): a destination with no past"
+      adv_concept: "`First seen`: a destination with no past"
       adv_teach: |
         There are four large, expected transfers: two backups to
         `backup.test` and two syncs to `sync.test`, destinations
@@ -2294,7 +2294,7 @@ academy:
         203.0.113.144 is the only one to a never-seen destination
         and at an odd hour. Size is a tie; WHERE it goes decides.
       adv_more: |
-        New concept: first seen (`primera vez visto`). It is the
+        New concept: `first seen`. It is the
         date your network first talked to a destination. A
         destination that debuts today and already receives
         hundreds of MB has no baseline to explain it: investigate,
@@ -2330,7 +2330,7 @@ academy:
       - "out 443 → app.test  9MB  · 11:40"
       adv_suspicious:
       - 2
-      adv_concept: 'Chunking: the attacker splits the data to avoid crossing the `umbral`'
+      adv_concept: 'Chunking: the attacker splits the data to avoid crossing the `threshold`'
       adv_teach: |
         Two backups and a sync to their domains — large and expected. The 14MB one looks like the smallest of all, but it is 52 chunks (~728MB in total) at 03:12 and its host has `sync.test` in the middle: keep reading to the root (`cdn-host.test`). The clue got sharper: read the entire domain and ADD UP the chunks before ruling it out.
       adv_more: |
@@ -2364,7 +2364,7 @@ academy:
       - "out 80 → app.test  2MB  · 14:33"
       adv_suspicious:
       - 3
-      adv_concept: "Attachment `Límite` (limit): the policy did not stop it"
+      adv_concept: "Attachment `Limit`: the policy did not stop it"
       adv_teach: |
         The two benign emails (2KB and 4KB) are the natural
         channel for alerts: small and during business hours. The 210MB backup
@@ -2374,7 +2374,7 @@ academy:
         The clue isn't "over port 25" nor "it's large" (the backup
         is bigger): it's large INSIDE the email and off-hours.
       adv_more: |
-        New concept: the attachment limit (`límite`). Mail
+        New concept: the attachment `limit`. Mail
         gateways cut large attachments (10 or 25 MB depending on
         policy). A 19MB one going out says the policy didn't cover
         it. Look at who sent it and to whom, not only at its size.
@@ -2453,7 +2453,7 @@ academy:
       - 13
       - 14
       - 15
-      adv_concept: 'Low & slow: each upload goes through — what nothing explains is the `cuenta`'
+      adv_concept: 'Low & slow: each upload goes through — what nothing explains is the `count`'
       adv_teach: |
         The 88MB morning sync and the 210MB backup each happen
         once. The 2MB ones to `sync.test` are TWELVE, all
@@ -2463,7 +2463,7 @@ academy:
       adv_more: |
         New concept: low & slow. Each upload is shrunk until none
         stands out and they are spread over time. What can't be
-        hidden is the count (`cuenta`) against the baseline: add
+        hidden is the `count` against the baseline: add
         up uploads and bytes per destination for the day.
   - id: mfa-fatigue
     name: MFA fatigue
@@ -2527,7 +2527,7 @@ academy:
       - 3
       - 4
       - 5
-      adv_concept: 'Number matching: the push asks for the `número` on the screen, not just a tap'
+      adv_concept: 'Number matching: the push asks for the `number` on the screen, not just a tap'
       adv_teach: |
         The approval at 09:14 is a normal login: first attempt,
         with no prior denials. The sequence at 14:22-14:25
@@ -2586,7 +2586,7 @@ academy:
       - 4
       - 5
       - 6
-      adv_concept: The denial warns that someone ALREADY has the `contraseña` in hand
+      adv_concept: The denial warns that someone ALREADY has the `password` in hand
       adv_teach: |
         m.rios's two first-try approvals are normal. Everything
         from l.vega is the attack: the 10:12 denial she didn't
@@ -2595,7 +2595,7 @@ academy:
         denials" and the sign-in from a new IP.
       adv_more: |
         New concept: the challenge is triggered by whoever already
-        has the password (`contraseña`). An unrecognized denial
+        has the `password`. An unrecognized denial
         doesn't say "someone touched your phone": it says "someone
         tried your password and the second factor stopped them". A
         single one is not fatigue, but you verify it with the
@@ -2640,7 +2640,7 @@ academy:
       - 3
       - 4
       - 5
-      adv_concept: 'Window `deslizante`: the cross-hour count catches the slow attack'
+      adv_concept: '`sliding` window: the cross-hour count catches the slow attack'
       adv_teach: |
         The approval at 10:05 by m.rios is in the middle and is legitimate (first attempt). The story is still about l.vega: five denials spread between 09:12 and 14:33, approval "after 5 scattered denials", and a new sign-in IP — and even p.sosa rejects one without consequences. The clue has been refined: group BY ACCOUNT throughout the day, not by a minute window.
       adv_more: |
@@ -2685,7 +2685,7 @@ academy:
       - 4
       - 5
       - 6
-      adv_concept: 'Campaign with `lista de credenciales`: the same push goes through the team'
+      adv_concept: 'Campaign with `credential list`: the same push goes through the team'
       adv_teach: |
         m.rios approved on the first try at 09:31 — their stray denial at 11:42 would be just a suspicion to verify. But it falls in the EXACT same minute as p.sosa's denial: that's TWO different accounts in one minute, and the third (l.vega) starts the next one. The clue isn't the 09:31 approval or a stray denial: it's the CONCENTRATION of different accounts in the same window.
       adv_more: |
@@ -2719,7 +2719,7 @@ academy:
       - "MFA method added · l.vega@empresa.test · phone (new number) · 14:36"
       adv_suspicious:
       - 6
-      adv_concept: 'Factor enrollment: a `notificación` sent to the previous email gives it away'
+      adv_concept: 'Factor enrollment: a `notification` sent to the previous email gives it away'
       adv_teach: |
         m.rios also added a method — but two minutes after an approval ON THE FIRST TRY, using an app she installed and with no denials: self-enrollment. l.vega's arrives after 6 denials and from the session that logged in with a new IP. The clue isn't "a method was added" (changing phones is normal): it's AFTER WHAT and from which session.
       adv_question: "Which line shows the attacker made sure they can come back? Mark it."
@@ -2776,7 +2776,7 @@ academy:
       - "Sysmon 1 · C:\\Program Files\\editor\\update.exe · created"
       adv_suspicious:
       - 3
-      adv_concept: 'Baseline: the suspicious reader is the one not on the `lista`'
+      adv_concept: 'Baseline: the suspicious reader is the one not on the `list`'
       adv_teach: |
         `svchost.exe` (Windows) and `MsMpEng.exe` (the antivirus) open lsass from their usual folders, and the antivirus even asks to read memory (`0x1410`): the permission alone isn't enough to convict. `volcador.exe` runs from `C:\Users\Public`, is not on the list of processes that open lsass on the network, and asks for `0x1010` (includes reading memory). The clue isn't "someone read lsass" — it's WHO read it: is it on your list of known processes?
       adv_more: |
@@ -2874,7 +2874,7 @@ academy:
       - "Sysmon 1 · C:\\Program Files\\editor\\update.exe · created"
       adv_suspicious:
       - 3
-      adv_concept: 'Binary reputation: when name and path are not enough, check `reputación`'
+      adv_concept: 'Binary reputation: when name and path are not enough, check `reputation`'
       adv_teach: |
         Three known readers (Windows, antivirus and EDR) open
         lsass from their paths, with permissions that already include reading
@@ -3026,7 +3026,7 @@ academy:
       - "Sysmon 11 · file created: C:\\Windows\\Temp\\actualizacion.tmp · 2KB"
       adv_suspicious:
       - 4
-      adv_concept: 'Principle of `mínimo privilegio`: excess gives away the updater'
+      adv_concept: 'Principle of `least privilege`: excess gives away the updater'
       adv_teach: |
         Here the suspect runs from `C:\Program Files`, a trusted
         path: the path no longer decides. Known readers

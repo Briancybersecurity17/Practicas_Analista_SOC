@@ -382,7 +382,7 @@ T1:
         | table _time, ProcessId, CommandLine
       explain: |
         Same `where` as T1-1, different schema. On Linux there is no domain
-        (`ACME\\usuario`) and there are no paths with `\` — the engine and the
+        (`ACME\\user`) and there are no paths with `\` — the engine and the
         operator don't change, only what's inside the columns.
 
         `InitiatingProcessFileName` already comes as the basename
@@ -1233,7 +1233,7 @@ T2:
         Two tables, the same person, two column names: the sign-in
         calls it `UserPrincipalName`, the mailbox audit log calls it
         `UserId`. In KQL you solve that directly with
-        `$left.Campo == $right.Campo`. Real SPL doesn't have that syntax
+        `$left.Field == $right.Field`. Real SPL doesn't have that syntax
         — `join` always joins on the SAME field name on both
         sides — so you first have to `rename` one of the two so that
         they match.

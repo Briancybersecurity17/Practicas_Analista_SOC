@@ -163,5 +163,5 @@ hardening_lesson: |
   child process that is not in the short list of things the application does on
   purpose. Second, that list is written using exact equality: a filter
   with `contains 'sendmail'` hands the attacker a hiding spot
-  (`sendmail -t -i; <comando>`). Exclude what you know, strictly, and let
+  (`sendmail -t -i; <command>`). Exclude what you know, strictly, and let
   everything else alert.

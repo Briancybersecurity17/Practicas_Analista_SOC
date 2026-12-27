@@ -87,7 +87,7 @@ blocks:
   note: |
     The column names for each table —KQL and SPL— are in ◆
     References → Lab fields. Each exercise also states which
-    operators you need (`requiere:` in the header); if you make a mistake
+    operators you need (`requires:` in the header); if you make a mistake
     on a field, the engine lists the available ones for you.
 
     The two Linux telemetry exercises (T1-10 and T1-11) rely
@@ -200,7 +200,7 @@ blocks:
   - kind: exercise
     id: T2-10
 - id: B4
-  title: Criteria
+  title: Judgment
   question: What do I do with what I found?
   teaches: |
     Evidence vs. inference vs. assumption. Scope: under investigation is not
@@ -660,14 +660,14 @@ cards:
 
     | What you ask | KQL | SPL |
     |---|---|---|
-    | how many are in each group? | `summarize count() by ⟨campo⟩` | `stats count by ⟨campo⟩` |
+    | how many are in each group? | `summarize count() by ⟨field⟩` | `stats count by ⟨field⟩` |
     | how many are there in total? | `summarize count()` | `stats count` |
-    | which ones are there, without duplicates? | `distinct ⟨campo⟩` | `dedup ⟨campo⟩` |
+    | which ones are there, without duplicates? | `distinct ⟨field⟩` | `dedup ⟨field⟩` |
 
     - **`by` defines the groups**: one row for each distinct value of that column. Without `by` there are no groups: you get a single number with the total.
     - **Reading the result changes**: each row is no longer an event — it's a group with its count. A host with 400 processes when the rest have 20 is the one you open first.
     - **how many of each?** means counting with `by`. **which ones appear?** is `distinct`: a list without duplicates and without counting. In SPL, `dedup` leaves the full event in the table (not just the column): if you only want the column, chain
-      `dedup ⟨campo⟩ | table ⟨campo⟩`.
+      `dedup ⟨field⟩ | table ⟨field⟩`.
 
     Column names — both the ones you group by and the ones you project afterwards — are in ◆ References → Lab fields.
   takeaway: Count by groups with summarize/stats; without by you get the total, and distinct lists without
@@ -678,11 +678,11 @@ cards:
     The table returned by a query preserves the order in which the engine built it, not the order in which the events actually happened. To read them in order, you have to ask for it:
 
     `DeviceProcessEvents`
-    `| order by ⟨campo⟩ desc`
+    `| order by ⟨field⟩ desc`
 
-    - **KQL**: `order by ⟨campo⟩ desc` or `asc` — the direction is written in words.
+    - **KQL**: `order by ⟨field⟩ desc` or `asc` — the direction is written in words.
     - **SPL**: `sort`, and the direction goes as a prefix to the field:
-      `-` descending, `+` ascending (`sort -⟨campo⟩`).
+      `-` descending, `+` ascending (`sort -⟨field⟩`).
 
     **`desc`** puts the newest first: this is what you want for
     "what just happened?". **`asc`** puts the oldest first: this is the one you use to reconstruct an attack chain, so the story reads in the order it occurred.
@@ -699,7 +699,7 @@ cards:
     **KQL** — `between` with two `datetime()`:
 
     `DeviceProcessEvents`
-    `| where ⟨campo⟩ between (datetime(2026-03-10 09:00:00) .. datetime(2026-03-10 10:00:00))`
+    `| where ⟨field⟩ between (datetime(2026-03-10 09:00:00) .. datetime(2026-03-10 10:00:00))`
 
     **SPL** — `earliest` and `latest`, in the base search and without a pipe:
 
@@ -718,14 +718,14 @@ cards:
     A query is a question with a shape. It is read from top to bottom, like a recipe: first you state **which table you are querying** and then, separated by `|`, what you want to do to it.
 
     `DeviceProcessEvents`
-    `| where ⟨campo⟩ == "PC-VENTAS-01"`
-    `| project Timestamp, ⟨campo⟩, ProcessCommandLine`
+    `| where ⟨field⟩ == "PC-VENTAS-01"`
+    `| project Timestamp, ⟨field⟩, ProcessCommandLine`
 
-    The column name goes where it says `⟨campo⟩`: don't guess it, it's in ◆ References → Lab fields.
+    The column name goes where it says `⟨field⟩`: don't guess it, it's in ◆ References → Lab fields.
 
     Each line after `|` is a step in the **pipeline**: the row enters from the top, the step transforms it and lets it pass down. **Order matters** — filter before choosing columns: otherwise, you might discard the field you were going to filter by.
 
-    **In KQL** the `|` separates the table from the operators. **In SPL** there is no pipe at the beginning: the filter goes on the same line as the search (`index=endpoint sourcetype="Sysmon:ProcessCreate" ⟨campo⟩="PC-VENTAS-01"`)
+    **In KQL** the `|` separates the table from the operators. **In SPL** there is no pipe at the beginning: the filter goes on the same line as the search (`index=endpoint sourcetype="Sysmon:ProcessCreate" ⟨field⟩="PC-VENTAS-01"`)
     and the following steps are indeed chained with `|`.
 
     Not all questions go to the same tables. For **Kerberos**
@@ -749,21 +749,21 @@ cards:
 
     | What you want | KQL | SPL |
     |---|---|---|
-    | equality | `⟨campo⟩ == "valor"` | `⟨campo⟩="valor"` |
-    | contains | `⟨campo⟩ contains "valor"` | `⟨campo⟩="*valor*"` |
-    | starts with | `⟨campo⟩ startswith "valor"` | `⟨campo⟩="valor*"` |
-    | ends with | `⟨campo⟩ endswith "valor"` | `⟨campo⟩="*valor"` |
-    | negate | `⟨campo⟩ != "valor"` or `not(⟨condición⟩)` | `⟨campo⟩!="valor"` |
+    | equality | `⟨field⟩ == "value"` | `⟨field⟩="value"` |
+    | contains | `⟨field⟩ contains "value"` | `⟨field⟩="*value*"` |
+    | starts with | `⟨field⟩ startswith "value"` | `⟨field⟩="value*"` |
+    | ends with | `⟨field⟩ endswith "value"` | `⟨field⟩="*value"` |
+    | negate | `⟨field⟩ != "value"` or `not(⟨condition⟩)` | `⟨field⟩!="value"` |
     | both at the same time (`and`) | `⟨cond1⟩ and ⟨cond2⟩` | both in the search, separated by a space |
     | either of the two (`or`) | `⟨cond1⟩ or ⟨cond2⟩` | `OR` in a real Splunk; this lab doesn't support it |
 
-    **In KQL** the filter goes after `|`. **In SPL** it goes in the base search, without an operator: `index=endpoint ⟨campo⟩="valor"`. Wildcards
+    **In KQL** the filter goes after `|`. **In SPL** it goes in the base search, without an operator: `index=endpoint ⟨field⟩="value"`. Wildcards
     (`*`) act as `contains`.
 
     Combining is asking for different things. "PowerShell **and** NOT run by `usuario.demo`":
-    `⟨campo⟩ contains "powershell" and ⟨otro⟩ != "usuario.demo"`.
+    `⟨field⟩ contains "powershell" and ⟨other⟩ != "usuario.demo"`.
     "One account **or** the other":
-    `⟨campo⟩ == "ana" or ⟨campo⟩ == "luis"`. If you mix `and` with
+    `⟨field⟩ == "ana" or ⟨field⟩ == "luis"`. If you mix `and` with
     `or`, use parentheses.
 
     Three details that cost attempts:
@@ -784,12 +784,12 @@ cards:
     nothing is readable.
 
     `DeviceProcessEvents`
-    `| project Timestamp, ⟨campo⟩, ProcessCommandLine`
+    `| project Timestamp, ⟨field⟩, ProcessCommandLine`
 
     **In SPL**, the same step is called `table`:
 
     `index=endpoint sourcetype="Sysmon:ProcessCreate"`
-    `| table _time, ⟨campo⟩, CommandLine`
+    `| table _time, ⟨field⟩, CommandLine`
 
     Three rules:
 
@@ -1059,8 +1059,8 @@ cards:
 
     | What you ask | KQL | SPL |
     |---|---|---|
-    | how many per window? | `summarize count() by bin(⟨campo⟩, 1h)` | `timechart span=1h count` |
-    | group without counting | `summarize by bin(⟨campo⟩, 5m)` | `bin ⟨campo⟩ span=5m` |
+    | how many per window? | `summarize count() by bin(⟨field⟩, 1h)` | `timechart span=1h count` |
+    | group without counting | `summarize by bin(⟨field⟩, 5m)` | `bin ⟨field⟩ span=5m` |
 
     - **`bin` chops the time column**: each row of the result
       is a window with its count — it's no longer an event, it's a
@@ -1082,9 +1082,9 @@ cards:
 
     | What you ask | KQL | SPL |
     |---|---|---|
-    | how many per group? | `summarize count() by ⟨campo⟩` | `stats count by ⟨campo⟩` |
-    | how many distinct? | `summarize dcount(⟨campo⟩)` | `stats dc(⟨campo⟩)` |
-    | both together | `summarize Total = count(), Unicos = dcount(⟨campo⟩) by ⟨grupo⟩` | `stats count, dc(⟨campo⟩) by ⟨grupo⟩` |
+    | how many per group? | `summarize count() by ⟨field⟩` | `stats count by ⟨field⟩` |
+    | how many distinct? | `summarize dcount(⟨field⟩)` | `stats dc(⟨field⟩)` |
+    | both together | `summarize Total = count(), Unicos = dcount(⟨field⟩) by ⟨group⟩` | `stats count, dc(⟨field⟩) by ⟨group⟩` |
 
     - **Both in the same summarize** is the trick: if `count` is
       much greater than `dcount`, something is repeating — the same destination,

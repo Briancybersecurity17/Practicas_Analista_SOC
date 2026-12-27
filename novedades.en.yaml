@@ -1,4 +1,4 @@
-# source-sha256: 719f65051b40043b122a53c30a38acb7bd0a6167c42e237b99c8f498d1ee8eb2
+# source-sha256: 434ca499f765bfcfc99fecc6364583c649982362489c802523284e780feb6143
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -381,3 +381,8 @@ entradas:
   fecha: '2026-12-27'
   notas:
   - 'Sigma rules: you can now use the * and ? wildcards in values, as in real Sigma.'
+- version: 55
+  fecha: '2026-12-27'
+  notas:
+  - 'In English: the new terms in the Academy and the query templates are now shown in English, and several texts were corrected.'
+  - 'In English: written answers recognise more ways of saying the same thing, including the apostrophe typed by phone keyboards.'

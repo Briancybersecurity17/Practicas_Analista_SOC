@@ -62,7 +62,7 @@ ALERT-04:
     The IP is from a documentation range with no malicious history.
 ALERT-11:
   verdict: FP
-  rationale: The -EncodedCommand is IT's daily deployment script, obfuscated by the packer itself. Legitimate
+  rationale: The -EncodedCommand is IT's daily deployment script, obfuscated by the packaging tool itself. Legitimate
     administration on the correct machine, no hostile process chain.
 ALERT-12:
   verdict: TP

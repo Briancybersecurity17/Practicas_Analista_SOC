@@ -73,7 +73,7 @@ cases:
     reasoning: |
       Taking a billing server offline is a business decision. And persistence on a critical asset requires coordinating downtime.
     teaches: |
-      Here you don't escalate because you don't know what to do — you know perfectly well that it needs to be taken down. You escalate because the decision is not yours (authority criteria).
+      Here you don't escalate because you don't know what to do — you know perfectly well that it needs to be taken down. You escalate because the decision is not yours (authority criterion).
 - id: E-07
   case: |
     You detected a 4 GB transfer from a file server to a personal cloud storage service, off-hours, by a regular employee account who resigned last week and is still active.

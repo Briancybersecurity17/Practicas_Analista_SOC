@@ -232,6 +232,12 @@ exams:
       - elsewhere
       - doesn't belong
       - doesnt belong
+      - not recorded
+      - aren't recorded
+      - not logged
+      - logged separately
+      - doesn't hold
+      - does not hold
     - - devicenetworkevents
       - networkconnect
       - eventos de red
@@ -245,6 +251,8 @@ exams:
       - connections table
       - event id 3
       - sysmon 3
+      - network telemetry
+      - network activity
     - - ausencia
       - no encontr
       - no pas
@@ -273,6 +281,11 @@ exams:
       - no results
       - no rows
       - zero results
+      - tells you nothing
+      - says nothing
+      - doesn't clear
+      - does not clear
+      - finding nothing
     hints:
     - 'Think about where you looked: does that table store that type of event?'
     - Which table stores network connections?
@@ -712,6 +725,10 @@ exams:
       - one after the other
       - chain
       - sequence
+      - top-down
+      - top down
+      - output of
+      - previous operator
     - - project antes
       - proyectar antes
       - project primero
@@ -731,6 +748,8 @@ exams:
       - i do a project first
       - project and then
       - project then
+      - cut
+      - trim
     - - descart
       - perd
       - ya no
@@ -752,6 +771,7 @@ exams:
       - not there
       - isn't there
       - isnt there
+      - fail
     - - filtr
       - where primero
       - primero el where
@@ -790,7 +810,7 @@ exams:
   B2:
   - id: E2-01
     type: mc
-    question: What does `summarize count() by ⟨campo⟩` do (in SPL, `stats count by ⟨campo⟩`)?
+    question: What does `summarize count() by ⟨field⟩` do (in SPL, `stats count by ⟨field⟩`)?
     options:
     - Counts the rows of each distinct group of the field
     - Lists the values of the field without repeating
@@ -1059,6 +1079,8 @@ exams:
       - sequence
       - in the order that
       - order in which
+      - attack in order
+      - follow the attack
     - - lo que llega
       - descart
       - menos filas
@@ -1104,10 +1126,13 @@ exams:
       - on the result
       - nothing to order
       - nothing to sort
+      - less to sort
+      - only sort
+      - survived
     hints:
     - 'One of the two directions is for seeing the latest thing that happened: which one, and what do
       you put first?'
-    - The other is for counting how something developed, step by step.
+    - The other is for telling how something developed, step by step.
     - 'Think about what the ordering step receives: everything that was there, or what the filter let
       through?'
     min_hits: 3
@@ -1233,7 +1258,7 @@ exams:
       answer: 1
   - id: E3-05
     type: query
-    task: Host SRV-FILE-01 wrote files. What processes were created on that same host? Unify the two sources
+    task: Host SRV-FILE-01 wrote files. What processes were created on that same host? Combine the two sources
       with `join`, using the host as the key.
     expect:
       rows: 2
@@ -1251,7 +1276,7 @@ exams:
     why: Two processes on that host. The key is the host (DeviceName in KQL, host in SPL) and the filter
       goes before joining, on the left side.
     variant:
-      task: Unify the files written by SRV-FILE-01 with the processes on that same host, with `join` and
+      task: Combine the files written by SRV-FILE-01 with the processes on that same host, with `join` and
         the host as the key.
   - id: E3-06
     type: query
@@ -2160,7 +2185,7 @@ exams:
     ficha:
     - C-sim
     - C-prioridad
-    why: Choosing 4 out of 8 is part of the criteria, so the record has to show what you chose, what you
+    why: Choosing 4 out of 8 is part of the judgment, so the record has to show what you chose, what you
       discarded, and why, plus the order and the "this before that" pairs that support it. A report is
       written in words that someone else can understand.
   B6:
@@ -2346,7 +2371,7 @@ exams:
     task: |
       This rule has to detect the creation of a local account from the command
       line and it gets 0 TP against the incident. Fix it without flagging the
-      team's normal activity. It is measured against the incident and against a
+      machine's normal activity. It is measured against the incident and against a
       week of endpoint noise.
 
           detection:
@@ -2495,6 +2520,9 @@ exams:
       - desensiti
       - doesn't read
       - doesnt read
+      - stop trusting
+      - stops trusting
+      - without reading
     - - incidente real
       - ataque real
       - se le pasa
@@ -2515,6 +2543,11 @@ exams:
       - doesnt see
       - buried
       - drown
+      - slips through
+      - slip through
+      - slips by
+      - slip by
+      - true incident
     hints:
     - 'A rule that triggers on everything produces a very specific type of alert: which one?'
     - Think about the analyst's alert queue at the end of the day.

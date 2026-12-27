@@ -107,9 +107,9 @@ reference:
       The real mechanism: `-enc` encodes the text in **UTF-16LE**, not UTF-8 — the most common trap when decoding by hand is assuming UTF-8 and getting garbage or cut-off text.
 
       ```powershell
-      # Decodificar a mano (sin ejecutar el resultado):
+      # Decode by hand (without running the result):
       [System.Text.Encoding]::Unicode.GetString(
-        [System.Convert]::FromBase64String("<el texto despues de -enc>")
+        [System.Convert]::FromBase64String("<the text after -enc>")
       )
       ```
 

@@ -70,7 +70,7 @@ signals:
     error_cost: |
       Isolating a laptop costs a phone call to the user. Not isolating it costs lateral movement (the attacker jumping from one machine to others on the network).
     teaches: |
-      When there is active C2, the action is not just blocking: you must contain and escalate, because the adversary may react. This is the criterion of pre-verification on the side of ongoing damage: with an adversary operating right now, you don't wait to verify further.
+      When there is active C2, the action is not just blocking: you must contain and escalate, because the adversary may react. This is the damage-in-progress side of the verify-first criterion: with an adversary operating right now, you don't wait to verify further.
 - id: D-05
   signal: |
     A newly registered domain (4 days) appears in DNS logs (the service that translates a name, like example.com, into the IP you need to connect to). Zero subsequent connections: nobody resolved the name and then connected.
@@ -115,7 +115,7 @@ signals:
     error_cost: |
       Containing the corporate vulnerability scanner leaves you without vulnerability management and earns you an awkward conversation.
     teaches: |
-      When you lack verifiable data (the scan schedule), the action is to get it — not guess. "I don't know yet" is a valid L2 response if it comes with the plan to find out. It's the prior verification criterion: with no active damage, you verify first.
+      When you lack verifiable data (the scan schedule), the action is to get it — not guess. "I don't know yet" is a valid L2 response if it comes with the plan to find out. It's the verify-first criterion: with no active damage, you verify first.
 - id: D-08
   signal: |
     Service account (an account used by a program and not a person; e.g., the one that syncs inventory) svc_erp initiated an interactive login (someone sitting in front of the machine or connected via remote desktop, not a background program) on a Purchasing workstation at 16:12.
@@ -127,7 +127,7 @@ signals:
     action: CONTAIN + ESCALATE
     modifier: beyond_authority
     reasoning: |
-      A service account doing something it never did, in a place it has never been, and reading files right now. That is damage in progress: by the prior verification criterion you don't wait, you contain and escalate in parallel. The most common benign explanation is an admin using it as a quick workaround, so you ask the account owner to verify, but without holding back containment while they answer. What you contain is what is yours: you isolate that workstation and cut that session. You don't turn off the account: you escalate it.
+      A service account doing something it never did, in a place it has never been, and reading files right now. That is damage in progress: by the verify-first criterion you don't wait, you contain and escalate in parallel. The most common benign explanation is an admin using it as a quick workaround, so you ask the account owner to verify, but without holding back containment while they answer. What you contain is what is yours: you isolate that workstation and cut that session. You don't turn off the account: you escalate it.
     error_cost: |
       Disabling svc_erp breaks inventory synchronization — which is why it's CONTAIN + ESCALATE and not BLOCK: the decision to break that integration belongs to IR (Incident Response team), not an L2 (Tier 2 analyst: investigates and decides within their authority).
     teaches: |

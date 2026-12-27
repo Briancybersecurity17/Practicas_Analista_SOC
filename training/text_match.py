@@ -16,7 +16,7 @@ lados (revisión didáctica A-05, probado):
 
 La semántica (OLA3-BRIEF, «Semántica común de la corrección»):
 
-  1. Minúsculas y SIN acentos (`unicodedata` NFKD, se quitan las marcas):
+  1. El apóstrofo tipográfico vale como el recto. Minúsculas y SIN acentos (`unicodedata` NFKD, se quitan las marcas):
      "contención" = "contencion".
   2. Una clave matchea si aparece AL INICIO DE UNA PALABRA del texto: `conten`
      matchea "contención" y "contener"; `ir` ya no matchea "dirección" ni
@@ -36,6 +36,8 @@ import unicodedata
 def normaliza(texto):
     """Minúsculas, sin acentos ni marcas, espacios colapsados."""
     s = unicodedata.normalize("NFKD", "" if texto is None else str(texto))
+    # El apóstrofo tipográfico (teclado de teléfono, texto pegado) es el mismo.
+    s = s.replace("\u2019", "'").replace("\u2018", "'")
     s = "".join(c for c in s if not unicodedata.combining(c))
     return re.sub(r"\s+", " ", s.lower()).strip()
 

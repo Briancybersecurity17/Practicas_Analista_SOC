@@ -265,3 +265,8 @@ entradas:
     fecha: "2026-12-27"
     notas:
       - "Reglas Sigma: ya podés usar los comodines * y ? en los valores, como en Sigma real."
+  - version: 55
+    fecha: "2026-12-27"
+    notas:
+      - "En inglés: los términos nuevos de la Academia y las plantillas de las queries ahora se ven en inglés, y se corrigieron varios textos."
+      - "En inglés: las respuestas escritas reconocen más formas de decir lo mismo, también con el apóstrofo del teclado del celular."

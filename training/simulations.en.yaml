@@ -168,9 +168,9 @@ situations:
           antivirus doesn't tell you that.
     reasoning: |
       You can't block a hash that hasn't been extracted yet: decoding comes
-      before blocking. It also comes before isolating, because the statement
-      shows no damage progressing (no connections, no new processes): that
-      is the prior verification criterion, and it takes a minute. If there
+      before blocking. It also comes before isolating, because the scenario
+      shows no ongoing damage (no connections, no new processes): that
+      is the verify-first criterion, and it takes a minute. If there
       were a live connection, it would be the other way around. Checking the
       installer tells you how it got in and what else to look for.
     error_cost: |
@@ -230,7 +230,7 @@ situations:
     reasoning: |
       A database running system commands in the middle of the night is high
       impact. Since there has been no new activity for 20 minutes, no damage
-      is progressing: by the prior verification criterion, you check what
+      is ongoing: by the verify-first criterion, you check what
       was run before isolating, and that tells you what else to look for.
       Isolating a production server cuts service to the business, so the
       authority criterion applies: notify the on-call and coordinate.
@@ -411,7 +411,7 @@ situations:
       "When to escalate, and what isn't enough"). Before notifying, check
       what was taken and from where, which takes minutes and gives IR
       something concrete; since there have been no requests for 40 minutes,
-      no damage is progressing (prior verification criterion). Confirming
+      there is no ongoing damage (verify-first criterion). Confirming
       what depends on the key decides who gets to void it (authority
       criterion).
     error_cost: |

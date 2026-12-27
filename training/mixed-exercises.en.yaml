@@ -16,7 +16,7 @@ mixed_exercises:
   title: Mixed exercises
   scenarios:
   - id: mx-s1
-    title: 'The "CEO" rushes a wire transfer on a Friday '
+    title: 'The "CEO" asks for a wire transfer on a Friday '
     ref: phishing
     context: 'It is 18:40 on a Friday and the accounting department receives an email from the "CEO" requesting
       to wire the biweekly payroll to a new vendor with a newly opened account before the bank closes.
@@ -49,6 +49,7 @@ mixed_exercises:
         - against the clock
         - time limit
         - deadline
+        - hurries
       - - suplant
         - impersona
         - se hace pasar
@@ -79,6 +80,8 @@ mixed_exercises:
         - management
         - boss
         - executive
+        - pose as
+        - poses as
       confusions:
       - when:
         - - es un malware
@@ -419,7 +422,6 @@ mixed_exercises:
         - social engineering
         - human
         - victim
-        - tr
         - gives in
         - trick
         - deceiv
@@ -489,6 +491,9 @@ mixed_exercises:
         - recycl
         - another service
         - another site
+        - used it on
+        - on the portal too
+        - same one
       confusions:
       - when:
         - - nos hackearon
@@ -522,7 +527,7 @@ mixed_exercises:
       - A file server issue that lost permissions
       answer: 0
     advanced:
-      question: What are they trying to achieve and what two movements confirm it?
+      question: What are they trying to achieve and what two moves confirm it?
       answer:
       - - ransomware
         - cifra
@@ -571,7 +576,7 @@ mixed_exercises:
         It is ransomware: they encrypt to extort a ransom.
         It is confirmed by the mass renaming with the note and the deletion of shadow copies to block restores.
     teach: |
-      You looked at the double pattern: mass-renominated files AND destroyed copies. Encryption is only good for business if you cannot roll back, which is why the second move is deleting shadow copies and backups before demanding payment. In response to this: isolate the workstation, do not pay, and restore from a pre-incident, verified backup.
+      You looked at the double pattern: mass-renamed files AND destroyed copies. Encryption is only good for business if you cannot roll back, which is why the second move is deleting shadow copies and backups before demanding payment. In response to this: isolate the workstation, do not pay, and restore from a pre-incident, verified backup.
   - id: mx-s9
     title: Random subdomains at all hours
     ref: dns-tunnel
@@ -890,6 +895,8 @@ mixed_exercises:
         - pretend
         - fake vendor
         - fake provider
+        - pose as
+        - poses as
       confusions:
       - when:
         - - sin que el usuario haga nada
@@ -903,7 +910,7 @@ mixed_exercises:
         The victim enables the macro, which downloads and runs the second stage.
         The prior lure is phishing that poses as a supplier with an order.
     teach: |
-      You looked at the complete staircase: the email gives the context (the order), the document asks to enable content, and right after that the download starts. Each step is voluntary by the user, which is why the deception works. The material told you that the macro isn't the problem — it's the door: what matters is what it downloads and executes next.
+      You looked at the full chain: the email gives the context (the order), the document asks to enable content, and right after that the download starts. Each step is voluntary by the user, which is why the deception works. The material told you that the macro isn't the problem — it's the door: what matters is what it downloads and executes next.
   - id: mx-s14
     title: CPU at 100% in the middle of the night, with no known task
     ref: cryptominer
@@ -1011,6 +1018,7 @@ mixed_exercises:
         - unknown
         - reputation
         - weeks
+        - weeks old
       confusions:
       - when:
         - - es un ddos
@@ -1448,10 +1456,10 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Prize phishing
+      - Phishing (prize lure)
       - 'Legitimate: security notice with a deadline'
-      - Authority phishing
-      - Urgency phishing
+      - Phishing (authority lure)
+      - Phishing (urgency lure)
       answer: 3
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -1474,6 +1482,7 @@ mixed_exercises:
         - pressur
         - hurry
         - time limit
+        - hurries
       - - dominio
         - remitente
         - suplant
@@ -1519,9 +1528,9 @@ mixed_exercises:
       question: What is this email and what technique is used?
       options:
       - 'Legitimate: direct management request'
-      - Authority phishing
-      - Urgency phishing
-      - Prize phishing
+      - Phishing (authority lure)
+      - Phishing (urgency lure)
+      - Phishing (prize lure)
       answer: 1
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -1554,6 +1563,8 @@ mixed_exercises:
         - impersonat
         - posing as
         - pretend
+        - pose as
+        - poses as
       - - circuito
         - proceso de
         - verificacion
@@ -1578,6 +1589,10 @@ mixed_exercises:
         - secre
         - confidential
         - no committee
+        - not to check
+        - not check with
+        - not to verify
+        - not to tell
       confusions:
       - when:
         - - remitente es externo
@@ -1609,9 +1624,9 @@ mixed_exercises:
       question: What is this email and what technique is used?
       options:
       - Social proof phishing
-      - Urgency phishing
+      - Phishing (urgency lure)
       - 'Legitimate: internal password campaign'
-      - Personalization phishing
+      - Spear phishing (personalization)
       answer: 0
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -1687,7 +1702,7 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Authority phishing
+      - Phishing (authority lure)
       - 'Legitimate: loyalty reward'
       - Phishing via prize or scarcity
       - Social proof phishing
@@ -1741,7 +1756,7 @@ mixed_exercises:
         A reward lure with scarcity: a prize you never asked for and few are left.
         You never entered any draw and the link collects your data.
     teach: |
-      Two levers on the same body: the unearned prize (no one asked you to participate) and manufactured scarcity ("only 3 left"). The final request — entering details in a link — is the tip of the spear: the prize is the bait, your data is the objective. No real sweepstakes asks you to identify yourself in a link sent by email without prior registration.
+      Two levers in the same email: the unearned prize (no one asked you to participate) and manufactured scarcity ("only 3 left"). The final request — entering details in a link — is the hook: the prize is the bait, your data is the objective. No real sweepstakes asks you to identify yourself in a link sent by email without prior registration.
   - id: mx-p5
     title: An incident notification on your device with a one-hour deadline
     technique: miedo
@@ -1759,10 +1774,10 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Prize phishing
-      - Urgency phishing
+      - Phishing (prize lure)
+      - Phishing (urgency lure)
       - 'Legitimate: IT department notice'
-      - Phishing via fear
+      - Phishing (fear lure)
       answer: 3
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -1830,10 +1845,10 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Personalization phishing
+      - Spear phishing (personalization)
       - 'Legitimate: invoice with real data'
-      - Prize phishing
-      - Authority phishing
+      - Phishing (prize lure)
+      - Phishing (authority lure)
       answer: 0
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -1919,10 +1934,10 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Authority phishing
-      - Urgency phishing
+      - Phishing (authority lure)
+      - Phishing (urgency lure)
       - 'Legitimate: collections notice'
-      - Prize phishing
+      - Phishing (prize lure)
       answer: 1
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -1947,6 +1962,7 @@ mixed_exercises:
         - pressur
         - hurry
         - against the clock
+        - hurries
       - - plazo
         - castigo
         - sancion
@@ -1996,10 +2012,10 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Prize phishing
+      - Phishing (prize lure)
       - 'Legitimate: customs notice'
-      - Phishing via fear
-      - Authority phishing
+      - Phishing (fear lure)
+      - Phishing (authority lure)
       answer: 2
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -2070,9 +2086,9 @@ mixed_exercises:
       question: What is this email and what technique is used?
       options:
       - Social proof phishing
-      - Prize phishing
+      - Phishing (prize lure)
       - 'Legitimate: HR survey'
-      - Urgency phishing
+      - Phishing (urgency lure)
       answer: 0
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -2162,9 +2178,9 @@ mixed_exercises:
       question: What is this email and what technique is used?
       options:
       - 'Legitimate: IT patch'
-      - Prize phishing
-      - Authority phishing
-      - Urgency phishing
+      - Phishing (prize lure)
+      - Phishing (authority lure)
+      - Phishing (urgency lure)
       answer: 3
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -2190,6 +2206,7 @@ mixed_exercises:
         - hurry
         - authority
         - deadline
+        - hurries
       - - gestor
         - canal
         - mantenimiento
@@ -2240,8 +2257,8 @@ mixed_exercises:
       question: What is this email and what technique is used?
       options:
       - 'Legitimate: bank notice'
-      - Authority phishing
-      - Phishing via fear
+      - Phishing (authority lure)
+      - Phishing (fear lure)
       - Social proof phishing
       answer: 2
     advanced:
@@ -2315,9 +2332,9 @@ mixed_exercises:
       question: What is this email and what technique is used?
       options:
       - 'Legitimate: customer sweepstakes'
-      - Prize phishing
-      - Urgency phishing
-      - Phishing via fear
+      - Phishing (prize lure)
+      - Phishing (urgency lure)
+      - Phishing (fear lure)
       answer: 1
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -2367,6 +2384,7 @@ mixed_exercises:
         - scam
         - bank detail
         - bank data
+        - get your bank
       model: |-
         The prize is the lure and the deadline rushes you.
         You never signed up and they ask for bank details to pay out: it is a scam.
@@ -2393,10 +2411,10 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Urgency phishing
+      - Phishing (urgency lure)
       - 'Legitimate: scholarship process'
-      - Authority phishing
-      - Prize phishing
+      - Phishing (authority lure)
+      - Phishing (prize lure)
       answer: 3
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -2469,8 +2487,8 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Prize phishing
-      - Authority phishing
+      - Phishing (prize lure)
+      - Phishing (authority lure)
       - Social proof phishing
       - 'Legitimate: support request'
       answer: 1
@@ -2498,6 +2516,8 @@ mixed_exercises:
         - impersonat
         - posing as
         - pretend
+        - pose as
+        - poses as
       - - credencial
         - contrasena
         - password
@@ -2536,10 +2556,10 @@ mixed_exercises:
     junior:
       question: What is this email and what technique is used?
       options:
-      - Personalization phishing
+      - Spear phishing (personalization)
       - 'Legitimate: customer order'
-      - Urgency phishing
-      - Authority phishing
+      - Phishing (urgency lure)
+      - Phishing (authority lure)
       answer: 0
     advanced:
       question: Why is it phishing? Name the technique and the detail that gives it away.
@@ -2717,7 +2737,7 @@ mixed_exercises:
       file: /home/analista/notas.txt
       contains: TURNO-8842
     teach: |
-      `cat archivo` prints the complete contents of the file. It works for reading something short straight through; if the file is huge, use `head` or `tail` (coming up) instead of flooding the screen with `cat`.
+      `cat file` prints the complete contents of the file. It works for reading something short straight through; if the file is huge, use `head` or `tail` (coming up) instead of flooding the screen with `cat`.
   - id: mx-t3
     title: Which file has the backup IP?
     goal: |
@@ -2754,7 +2774,7 @@ mixed_exercises:
       file: /home/analista
       contains: /home/analista/notas.txt:respaldo
     teach: |
-      `grep -r patrón directorio` searches the entire tree and returns file:line for each match — that way you know WHERE what you searched for is. Without `-r` it only looks at the file you name. The pattern is literal text, no quotes.
+      `grep -r pattern directory` searches the entire tree and returns file:line for each match — that way you know WHERE what you searched for is. Without `-r` it only looks at the file you name. The pattern is literal text, no quotes.
   - id: mx-t4
     title: A 33-byte file owned by another user
     goal: |
@@ -2794,7 +2814,7 @@ mixed_exercises:
       file: /home/analista/datos/clave.txt
       contains: /home/analista/datos/clave.txt
     teach: |
-      `find RUTA -size Nc -user USUARIO` searches by exact size in bytes and by owner at the same time: `-size 33c` means "exactly 33 bytes" (in `k` they would be 1024-byte blocks). With two crossed filters, finding the needle is a single line.
+      `find PATH -size Nc -user USER` searches by exact size in bytes and by owner at the same time: `-size 33c` means "exactly 33 bytes" (in `k` they would be 1024-byte blocks). With two crossed filters, finding the needle is a single line.
   - id: mx-t5
     title: Verify the seven log lines
     goal: |
@@ -2829,7 +2849,7 @@ mixed_exercises:
       file: /home/analista/registro.log
       contains: 7 /home/analista/registro.log
     teach: |
-      `wc -l archivo` prints the number of lines. `head -n N` and `tail -n N` show the first or last N lines, `file` diagnoses the file type, and `strings` extracts the printable text. Watch out: `wc` without `-l` prints lines, words, and bytes.
+      `wc -l file` prints the number of lines. `head -n N` and `tail -n N` show the first or last N lines, `file` diagnoses the file type, and `strings` extracts the printable text. Watch out: `wc` without `-l` prints lines, words, and bytes.
   - id: mx-t6
     title: The hidden file of the directory
     goal: |
@@ -2890,7 +2910,7 @@ mixed_exercises:
       file: /home/analista/nota del turno.txt
       contains: TURNO-7719
     teach: |
-      I looked at the name with `ls` and saw it has spaces; when typing it without quotes, the terminal split it into three words and `cat` searched for "note", which doesn't exist. With quotes the name travels intact, the file opens, and there was the password.
+      I looked at the name with `ls` and saw it has spaces; when typing it without quotes, the terminal split it into three words and `cat` searched for "nota", which doesn't exist. With quotes the name travels intact, the file opens, and there was the password.
   - id: mx-t8
     title: The key that cannot be read at a glance
     goal: |
@@ -3061,7 +3081,7 @@ mixed_exercises:
       In your home directory there is a file of exactly 33 bytes owned by
       `respaldo`. You don't need to know its name: find it by its
       attributes and make sure the search returns only files (there is
-      a folder that weighs the same).
+      a folder that has the same size).
     commands:
     - find . -type f -size 33c -user respaldo
     - find /home/analista -type f -size 33c -user respaldo
