@@ -2773,9 +2773,7 @@ function renderDrill(r) {
     }
     q("#tr-d-cost").value = a.error_cost || "";
     costCounter();
-    const st = r.last.state || {};
-    renderJudgeResult(q("#tr-drill-feedback"),
-      { ...r.last, state: { ...st, passed_now: !!st.passed } }, drillKeyBox);
+    renderJudgeResult(q("#tr-drill-feedback"), restoredResult(r.last), drillKeyBox);
     q("#tr-drill-feedback").prepend(node("p", "tr-note", i18nT("tr.fb.last")));
     labelNext(q("#btn-tr-drill-next"));
   }
@@ -3006,6 +3004,32 @@ function renderEscalation(r) {
   q("#tr-esc-feedback").replaceChildren();
   q("#tr-esc-form").hidden = false;
   q("#btn-tr-esc-next").hidden = true;
+
+  // Ya respondido: la mejor respuesta y su corrección (ver renderDrill).
+  if (r.last) {
+    const a = r.last.answer || {};
+    const dec = [...q("#tr-e-dec").children]
+      .find((b) => b.dataset.value === (a.escalate ? "si" : "no"));
+    if (dec) dec.click();
+    for (const b of qq("#tr-e-trig .tr-trig")) {
+      if ((a.triggers || []).includes(b.dataset.id)) b.click();
+    }
+    showEscResult(restoredResult(r.last));
+    q("#tr-esc-feedback").prepend(node("p", "tr-note", i18nT("tr.fb.last")));
+  }
+}
+
+/* Una corrección guardada se muestra como la del intento: si el paso está
+ * aprobado, el veredicto dice aprobado (no "debajo del umbral"). */
+function restoredResult(last) {
+  const st = last.state || {};
+  return { ...last, state: { ...st, passed_now: !!st.passed } };
+}
+
+function showEscResult(r) {
+  renderJudgeResult(q("#tr-esc-feedback"), r, escKeyBox);
+  updateJudgeBadge(q("#tr-esc-badge"), r);
+  labelNext(q("#btn-tr-esc-next"));
 }
 
 async function answerEscalation() {
@@ -3024,9 +3048,7 @@ async function answerEscalation() {
   });
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
 
-  renderJudgeResult(q("#tr-esc-feedback"), r, escKeyBox);
-  updateJudgeBadge(q("#tr-esc-badge"), r);
-  labelNext(q("#btn-tr-esc-next"));
+  showEscResult(r);
   loadPath(true);
 }
 
@@ -3100,9 +3122,19 @@ function renderSimulation(r) {
   }
 
   SIM_BOARD = { options: s.options.slice(), slots: [null, null, null, null] };
+  // Ya respondida: el mejor orden en los casilleros y su corrección.
+  const order = (r.last && r.last.answer && r.last.answer.order) || [];
+  const ids = new Set(s.options.map((o) => o.id));
+  if (order.length === 4 && order.every((id) => ids.has(id))) {
+    SIM_BOARD.slots = order.slice();
+  }
   renderSimBoard();
   q("#tr-sim-feedback").replaceChildren();
   q("#btn-tr-sim-next").hidden = true;
+  if (r.last && SIM_BOARD.slots.every(Boolean)) {
+    showSimResult(restoredResult(r.last));
+    q("#tr-sim-feedback").prepend(node("p", "tr-note", i18nT("tr.fb.last")));
+  }
 }
 
 /* Pinta el pool y los 4 slots a partir de SIM_BOARD. Se llama entera
@@ -3226,6 +3258,11 @@ async function answerSimulation() {
   });
   if (!r.ok) { window.SOCConsole.toast(r.error, true); return; }
 
+  showSimResult(r);
+  loadPath(true);
+}
+
+function showSimResult(r) {
   // Lo de cada paso elegido va en simPicksBox; lo que faltó o falló, en
   // simImproveBox (una línea por paso, sin repetir "faltó" y "orden"). El
   // resto de la clave queda plegado en simKeyBox. Las notas sueltas no se
@@ -3237,7 +3274,6 @@ async function answerSimulation() {
   if (improve) picks.after(improve);
   updateJudgeBadge(q("#tr-sim-badge"), r);
   labelNext(q("#btn-tr-sim-next"));
-  loadPath(true);
 }
 
 function simLabel(id) {

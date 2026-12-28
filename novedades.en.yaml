@@ -1,4 +1,4 @@
-# source-sha256: 1d73172b64dc1ab0c86adb303119b79e9203df73d8ffad14c4eeb59420d0e0e6
+# source-sha256: 967aabe7499a020d60cace6047f1911cde0e3f3755bc389e89ebd7e7ac5f2979
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -401,3 +401,7 @@ entradas:
   notas:
   - A criteria drill you already answered reopens with your best answer and its feedback, instead of an empty form.
   - In the feedback of drills, escalations and Sigma, each criterion shows its name in the language you chose.
+- version: 59
+  fecha: '2026-12-28'
+  notas:
+  - Escalation cases and simulations you already answered also reopen with your best answer and its feedback.

@@ -1637,7 +1637,7 @@ def api_training_step(payload):
         # que «APROBADO» no aparezca al lado de un formulario vacío. La clave
         # ya se mostró al responder; corregir de nuevo la trae en el idioma
         # de ahora.
-        best = (state.get("detail") or {}).get("answer")
+        best = _best_answer(state)
         last = None
         if best:
             score, notes = grade_drill(best, found["key"], rubric)
@@ -1665,6 +1665,8 @@ def api_training_step(payload):
         if not found:
             return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.caso", step_id=step_id)}
         criteria = load_content_yaml(ROOT / "rubrics" / "escalation.yaml")
+        state = prog.judgment_state(step_id)
+        best = _best_answer(state)
         return {
             "ok": True, "kind": "escalation",
             "case": {"id": found["id"], "case": found["case"].strip()},
@@ -1675,7 +1677,11 @@ def api_training_step(payload):
             "triggers": [{"id": t["id"], "text": t["text"]}
                          for t in criteria["triggers"]],
             "decision_rules": _decision_rules(),
-            "state": prog.judgment_state(step_id),
+            "state": state,
+            # Ya respondido: la mejor respuesta y su corrección (ver drill).
+            **({"last": {"answer": best, "state": state,
+                         **_escalation_result(found, best, criteria)}}
+               if best else {}),
         }
 
     if kind == "simulation":
@@ -1689,6 +1695,8 @@ def api_training_step(payload):
         # convertía "elegir las primeras 4, en orden" en una estrategia
         # ganadora sin leer la situación (hallazgo de la revisión final).
         shuffled = shuffled_options(step_id, found["options"], found["key"])
+        state = prog.judgment_state(step_id)
+        best = _best_answer(state)
         return {
             "ok": True, "kind": "simulation",
             "simulation": {
@@ -1698,7 +1706,11 @@ def api_training_step(payload):
                             for o in shuffled],
             },
             "decision_rules": _decision_rules(),
-            "state": prog.judgment_state(step_id),
+            "state": state,
+            # Ya respondida: el mejor orden y su corrección (ver drill).
+            **({"last": {"answer": best, "state": state,
+                         **_simulation_result(found, best["order"])}}
+               if best and best.get("order") else {}),
         }
 
     if kind in ("rule", "decision"):
@@ -1730,6 +1742,33 @@ def api_training_step(payload):
 
     return {"ok": False,
             "error": i18n_msg.tr("srv.training.step.tipo.paso.desconocido", kind=kind, p2=', '.join(pathway.KINDS))}
+
+
+def _escalation_result(found, answer, criteria):
+    """Corrige un escalado: lo usan responder y reabrir, así se ve igual."""
+    # `escalate.grade` devuelve sobre 40: es la parte A de §12.4, donde el
+    # resto del puntaje son la calidad del handoff, que no se mide acá.
+    score, notes = grade_escalation(answer, found["key"], criteria)
+    return {"score": score, "max": 40,
+            "notes": [{"area": a, "verdict": v, "text": t}
+                      for a, v, t in notes],
+            "key": found["key"]}
+
+
+def _simulation_result(found, order):
+    """Corrige una simulación: lo usan responder y reabrir."""
+    labels = {o["id"]: o["label"] for o in found["options"]}
+    result = grade_simulation(order, found["key"], labels)
+    return {"score": result["score"], "max": 100,
+            "notes": [{"area": a, "verdict": v, "text": t}
+                      for a, v, t in result["notes"]],
+            "breakdown": result["breakdown"], "picks": result["picks"],
+            "key": found["key"]}
+
+
+def _best_answer(state):
+    """La mejor respuesta guardada de un paso de criterio, o None."""
+    return (state.get("detail") or {}).get("answer")
 
 
 def api_training_judge(payload):
@@ -1793,16 +1832,11 @@ def api_training_judge(payload):
                          if isinstance(t, str)],
         }
         criteria = load_content_yaml(ROOT / "rubrics" / "escalation.yaml")
-
-        # `escalate.grade` devuelve sobre 40: es la parte A de §12.4, donde el
-        # resto del puntaje son la calidad del handoff, que no se mide acá.
-        score, notes = grade_escalation(answer, found["key"], criteria)
-        state = prog.record_judgment(step_id, score, 40, {"answer": answer})
+        res = _escalation_result(found, answer, criteria)
+        state = prog.record_judgment(step_id, res["score"], 40,
+                                     {"answer": answer})
         return {"ok": True, "kind": "escalation", "id": step_id,
-                "score": score, "max": 40,
-                "notes": [{"area": a, "verdict": v, "text": t}
-                          for a, v, t in notes],
-                "key": found["key"], "state": state}
+                **res, "state": state}
 
     if kind == "simulation":
         found = next((s for s in ctx["simulations"]
@@ -1824,17 +1858,11 @@ def api_training_judge(payload):
             return {"ok": False,
                     "error": i18n_msg.tr("srv.training.judge.una.opcion.esta", p1=bad[0])}
 
-        labels = {o["id"]: o["label"] for o in found["options"]}
-        result = grade_simulation(order, found["key"], labels)
-        score, notes = result["score"], result["notes"]
-        state = prog.record_judgment(step_id, score, 100,
+        res = _simulation_result(found, order)
+        state = prog.record_judgment(step_id, res["score"], 100,
                                       {"answer": {"order": order}})
         return {"ok": True, "kind": "simulation", "id": step_id,
-                "score": score, "max": 100,
-                "notes": [{"area": a, "verdict": v, "text": t}
-                          for a, v, t in notes],
-                "breakdown": result["breakdown"], "picks": result["picks"],
-                "key": found["key"], "state": state}
+                **res, "state": state}
 
     return {"ok": False,
             "error": i18n_msg.tr("srv.training.judge.solo.los.pasos")}
