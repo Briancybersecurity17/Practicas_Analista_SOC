@@ -1,4 +1,4 @@
-# source-sha256: 967aabe7499a020d60cace6047f1911cde0e3f3755bc389e89ebd7e7ac5f2979
+# source-sha256: 7503de91ea8d386528545ecb4792f1ab6d89517be49a4407d66ffaf36bbdad4e
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -405,3 +405,7 @@ entradas:
   fecha: '2026-12-28'
   notas:
   - Escalation cases and simulations you already answered also reopen with your best answer and its feedback.
+- version: 60
+  fecha: '2026-12-28'
+  notas:
+  - In the Academy the title at the top reads in full, even on exercises with long names, and "Esc to close" no longer splits into two lines.

@@ -289,3 +289,7 @@ entradas:
     fecha: "2026-12-28"
     notas:
       - "Los casos de escalado y las simulaciones que ya respondiste también se reabren con tu mejor respuesta y su corrección."
+  - version: 60
+    fecha: "2026-12-28"
+    notas:
+      - "En la Academia el título de arriba se lee entero, aun en los ejercicios con nombre largo, y «Esc para cerrar» ya no se parte en dos renglones."
