@@ -1,4 +1,4 @@
-# source-sha256: 1a38757e02673842d7e42b78778bcb48e2b3d97e13b01bd068680b9a5cef68fb
+# source-sha256: 5c364639f719b94068e1ae629804c74ee8acd9d9d31be30c612ed842b98fac0b
 # El catálogo de alertas de Monitoring (spec
 # 2026-10-14-monitoring-casos-playbook-design.md §2, §3.1).
 #
@@ -83,7 +83,7 @@ alerts:
 - id: ALERT-09
   rule: SOC-230 — Burst of Kerberos service ticket requests
   severity: Alta
-  alert_type: Cloud/Identidad
+  alert_type: Cloud/Identity
   summary: A domain account requested service tickets (TGS) for multiple different service accounts —
     including svc_sql — in under 2 seconds, using RC4 encryption
   service_account: svc_sql
@@ -254,7 +254,7 @@ alerts:
 - id: ALERT-26
   rule: SOC-301 — DNS traffic with tunneling pattern
   severity: Alta
-  alert_type: Red/Network
+  alert_type: Network
   mitre:
   - T1071.004
   summary: More than 500 DNS TXT queries to unusually long subdomains from IT-PC-03 within one hour
@@ -264,7 +264,7 @@ alerts:
 - id: ALERT-27
   rule: SOC-302 — Periodic connection at exact intervals (possible beaconing)
   severity: Alta
-  alert_type: Red/Network
+  alert_type: Network
   mitre:
   - T1071.001
   summary: SRV-03 connects to the same external IP exactly every 60 seconds, without variation
@@ -274,7 +274,7 @@ alerts:
 - id: ALERT-28
   rule: SOC-303 — SSH brute force against bastion host
   severity: Media
-  alert_type: Red/Network
+  alert_type: Network
   mitre:
   - T1110.001
   summary: More than 100 failed SSH login attempts against SRV-01 from a single IP within 10 minutes
@@ -284,7 +284,7 @@ alerts:
 - id: ALERT-29
   rule: SOC-304 — Large-volume data transfer to external IP
   severity: Alta
-  alert_type: Red/Network
+  alert_type: Network
   mitre:
   - T1048.003
   summary: SRV-03 transferred 2.3 GB to an IP outside ACME's internal ranges within 15 minutes
@@ -295,7 +295,7 @@ alerts:
 - id: ALERT-30
   rule: SOC-305 — Connection to a newly registered domain
   severity: Media
-  alert_type: Red/Network
+  alert_type: Network
   mitre:
   - T1071.001
   summary: FIN-PC-07 resolved and connected to a domain registered less than 48 hours ago
@@ -305,7 +305,7 @@ alerts:
 - id: ALERT-31
   rule: SOC-210 — Off-hours service account logon
   severity: Alta
-  alert_type: Cloud/Identidad
+  alert_type: Cloud/Identity
   mitre:
   - T1078.002
   summary: svc_backup authenticated from an external IP (outside ACME's internal ranges) at 02:47, outside
@@ -316,7 +316,7 @@ alerts:
 - id: ALERT-32
   rule: SOC-211 — Multiple MFA failures followed by a success
   severity: Alta
-  alert_type: Cloud/Identidad
+  alert_type: Cloud/Identity
   mitre:
   - T1621
   summary: j.morales received 8 rejected MFA requests and one approved within 3 minutes (possible MFA
@@ -326,7 +326,7 @@ alerts:
 - id: ALERT-33
   rule: SOC-212 — Account permission change outside change management
   severity: Media
-  alert_type: Cloud/Identidad
+  alert_type: Cloud/Identity
   mitre:
   - T1098
   summary: The it-notificaciones account was added to a privileged group without an associated change ticket
@@ -384,7 +384,7 @@ alerts:
 - id: ALERT-38
   rule: SOC-306 — Burst of connections to internal hosts and ports from the mail gateway
   severity: Alta
-  alert_type: Red/Network
+  alert_type: Network
   summary: mail-gw01 connected to more than 40 different internal hosts and ports within 5 minutes
   hostname: mail-gw01
   is_case: true

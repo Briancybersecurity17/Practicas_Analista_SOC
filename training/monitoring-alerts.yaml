@@ -38,7 +38,7 @@ alerts:
   - id: ALERT-02
     rule: "SOC-170 — Passwd en URL solicitada"
     severity: Alta
-    alert_type: "Web Attack"
+    alert_type: "Ataque web"
     mitre: [T1190]
     summary: "Posible LFI: 'passwd' detectado en URL solicitada"
     hostname: "SRV-01"
@@ -50,7 +50,7 @@ alerts:
   - id: ALERT-03
     rule: "SOC-120 — Phishing detectado, interno a interno"
     severity: Media
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     mitre: [T1566.002]
     summary: "Correo con link sospechoso enviado desde cuenta interna comprometida"
     hostname: "RRHH-PC-04"
@@ -61,7 +61,7 @@ alerts:
   - id: ALERT-04
     rule: "SOC-165 — Posible payload de SQL Injection"
     severity: Alta
-    alert_type: "Web Attack"
+    alert_type: "Ataque web"
     mitre: [T1190]
     summary: "Patrón de SQL Injection detectado en parámetro de formulario web"
     hostname: "SRV-01"
@@ -73,7 +73,7 @@ alerts:
   - id: ALERT-08
     rule: "SOC-220 — Posible web shell en servidor Linux"
     severity: Crítica
-    alert_type: "Web Attack"
+    alert_type: "Ataque web"
     summary: "Proceso de shell lanzado por el proceso PHP del servidor web"
     hostname: "SRV-01"
     is_case: true
@@ -84,7 +84,7 @@ alerts:
   - id: ALERT-09
     rule: "SOC-230 — Ráfaga de solicitudes de tickets de servicio (Kerberos)"
     severity: Alta
-    alert_type: "Cloud/Identidad"
+    alert_type: "Nube/Identidad"
     summary: "Una cuenta de dominio solicitó tickets de servicio (TGS) para varias cuentas de servicio distintas — incluida svc_sql — en menos de 2 segundos, con cifrado RC4"
     service_account: "svc_sql"
     hostname: "SRV-02"
@@ -102,7 +102,7 @@ alerts:
     # "Posible": la hipótesis la nombra la detección, la confirma el caso.
     rule: "SOC-240 — Posible robo de sesión de Microsoft 365 (AiTM)"
     severity: Alta
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     summary: "Inicio de sesión de a.godoy (Finanzas) a Microsoft 365 con MFA satisfecho, desde una IP y un user-agent que no coinciden con su historial"
     user: "a.godoy"
     is_case: true
@@ -205,7 +205,7 @@ alerts:
   - id: ALERT-19
     rule: "SOC-181 — Múltiples códigos 404 en ruta de administración"
     severity: Baja
-    alert_type: "Web Attack"
+    alert_type: "Ataque web"
     mitre: [T1595.003]
     summary: "Más de 200 solicitudes a rutas /admin/* inexistentes desde la misma IP en 5 minutos"
     hostname: "SRV-01"
@@ -215,7 +215,7 @@ alerts:
   - id: ALERT-20
     rule: "SOC-182 — Subida de archivo con extensión ejecutable"
     severity: Alta
-    alert_type: "Web Attack"
+    alert_type: "Ataque web"
     mitre: [T1190]
     summary: "Formulario de carga de archivos de SRV-01 recibió un .php con contenido binario"
     hostname: "SRV-01"
@@ -229,7 +229,7 @@ alerts:
   - id: ALERT-21
     rule: "SOC-183 — User-Agent de herramienta de escaneo automatizado"
     severity: Baja
-    alert_type: "Web Attack"
+    alert_type: "Ataque web"
     mitre: [T1595.002]
     summary: "User-Agent 'sqlmap/1.7' detectado en solicitudes a SRV-01"
     hostname: "SRV-01"
@@ -239,7 +239,7 @@ alerts:
   - id: ALERT-22
     rule: "SOC-121 — Adjunto con macro detectado"
     severity: Media
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     mitre: [T1566.001]
     summary: "Correo con adjunto .docm recibido por j.morales, remitente externo no conocido"
     user: "j.morales"
@@ -248,7 +248,7 @@ alerts:
   - id: ALERT-23
     rule: "SOC-122 — Dominio de phishing con typosquatting"
     severity: Media
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     mitre: [T1566.002]
     summary: "Correo con link a 'acme-portal-login.com' (dominio no perteneciente a ACME) recibido por rrhh@acme.local"
     user: "rrhh"
@@ -262,7 +262,7 @@ alerts:
   - id: ALERT-24
     rule: "SOC-123 — Regla de reenvío automático sospechosa"
     severity: Alta
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     mitre: [T1114.003]
     summary: "Nueva regla de reenvío automático a una dirección externa creada en el buzón de it-notificaciones"
     user: "it-notificaciones"
@@ -271,7 +271,7 @@ alerts:
   - id: ALERT-25
     rule: "SOC-124 — Campaña de phishing masivo detectada"
     severity: Media
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     mitre: [T1566.002]
     summary: "El mismo asunto de correo llegó a 40+ destinatarios en 10 minutos, con un link acortado idéntico"
     user: "j.morales"
@@ -288,7 +288,7 @@ alerts:
   - id: ALERT-26
     rule: "SOC-301 — Tráfico DNS con patrón de tunneling"
     severity: Alta
-    alert_type: "Red/Network"
+    alert_type: "Red"
     mitre: [T1071.004]
     summary: "Más de 500 consultas DNS TXT a subdominios de longitud inusual desde IT-PC-03 en una hora"
     hostname: "IT-PC-03"
@@ -298,7 +298,7 @@ alerts:
   - id: ALERT-27
     rule: "SOC-302 — Conexión periódica con intervalo exacto (posible beaconing)"
     severity: Alta
-    alert_type: "Red/Network"
+    alert_type: "Red"
     mitre: [T1071.001]
     summary: "SRV-03 conecta a la misma IP externa cada 60 segundos exactos, sin variación"
     hostname: "SRV-03"
@@ -308,7 +308,7 @@ alerts:
   - id: ALERT-28
     rule: "SOC-303 — Fuerza bruta SSH contra bastión"
     severity: Media
-    alert_type: "Red/Network"
+    alert_type: "Red"
     mitre: [T1110.001]
     summary: "Más de 100 intentos fallidos de login SSH contra SRV-01 desde una única IP en 10 minutos"
     hostname: "SRV-01"
@@ -318,7 +318,7 @@ alerts:
   - id: ALERT-29
     rule: "SOC-304 — Transferencia de datos de gran volumen hacia IP externa"
     severity: Alta
-    alert_type: "Red/Network"
+    alert_type: "Red"
     mitre: [T1048.003]
     summary: "SRV-03 transfirió 2.3 GB hacia una IP fuera de los rangos internos de ACME en 15 minutos"
     hostname: "SRV-03"
@@ -329,7 +329,7 @@ alerts:
   - id: ALERT-30
     rule: "SOC-305 — Conexión a dominio recién registrado"
     severity: Media
-    alert_type: "Red/Network"
+    alert_type: "Red"
     mitre: [T1071.001]
     summary: "FIN-PC-07 resolvió y conectó a un dominio registrado hace menos de 48 horas"
     hostname: "FIN-PC-07"
@@ -339,7 +339,7 @@ alerts:
   - id: ALERT-31
     rule: "SOC-210 — Login de cuenta de servicio fuera de horario"
     severity: Alta
-    alert_type: "Cloud/Identidad"
+    alert_type: "Nube/Identidad"
     mitre: [T1078.002]
     summary: "svc_backup autenticó desde IP externa (fuera de los rangos internos de ACME) a las 02:47, fuera de la ventana de backup programada"
     service_account: "svc_backup"
@@ -349,7 +349,7 @@ alerts:
   - id: ALERT-32
     rule: "SOC-211 — Múltiples fallos de MFA seguidos de éxito"
     severity: Alta
-    alert_type: "Cloud/Identidad"
+    alert_type: "Nube/Identidad"
     mitre: [T1621]
     summary: "j.morales recibió 8 solicitudes de MFA rechazadas y una aprobada en 3 minutos (posible MFA fatigue)"
     user: "j.morales"
@@ -358,7 +358,7 @@ alerts:
   - id: ALERT-33
     rule: "SOC-212 — Cambio de permisos de cuenta fuera de proceso de cambio"
     severity: Media
-    alert_type: "Cloud/Identidad"
+    alert_type: "Nube/Identidad"
     mitre: [T1098]
     summary: "La cuenta it-notificaciones fue agregada a un grupo con privilegios elevados, sin ticket de cambio asociado"
     user: "it-notificaciones"
@@ -375,7 +375,7 @@ alerts:
   - id: ALERT-34
     rule: "SOC-125 — Link de phishing con adjunto de doble extensión"
     severity: Alta
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     mitre: [T1566.002]
     summary: "Correo con link a 'cdn.discordapp.com' y adjunto con doble extensión recibido por s.lucero@acme.local (Recepción)"
     hostname: "REC-PC-03"
@@ -386,7 +386,7 @@ alerts:
   - id: ALERT-35
     rule: "SOC-126 — Link externo marcado por el gateway"
     severity: Media
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     mitre: [T1566.002]
     summary: "Correo con link a 'beneficios-empleados.cl' (dominio externo no conocido) recibido por c.ibarra@acme.local (Recepción)"
     hostname: "REC-PC-01"
@@ -397,7 +397,7 @@ alerts:
   - id: ALERT-36
     rule: "SOC-127 — Notificación con link de portal externo"
     severity: Baja
-    alert_type: "Phishing / Email"
+    alert_type: "Phishing / Correo"
     mitre: [T1566.002]
     summary: "Correo con link a 'mensajeria-express.com' recibido por m.quiroga@acme.local (Recepción)"
     hostname: "REC-PC-02"
@@ -430,7 +430,7 @@ alerts:
   - id: ALERT-38
     rule: "SOC-306 — Ráfaga de conexiones a hosts y puertos internos desde el gateway de correo"
     severity: Alta
-    alert_type: "Red/Network"
+    alert_type: "Red"
     summary: "mail-gw01 se conectó a más de 40 hosts y puertos internos distintos en menos de 5 minutos"
     hostname: "mail-gw01"
     is_case: true

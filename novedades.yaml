@@ -275,3 +275,8 @@ entradas:
     notas:
       - "Reglas Sigma con comodines: la query KQL que se muestra ahora se puede pegar y correr en la consola."
       - "En inglés: las devoluciones de los ejercicios mixtos ya no repiten siempre la misma frase."
+  - version: 57
+    fecha: "2026-12-28"
+    notas:
+      - "Monitoreo sigue el idioma que elegiste: pestañas, columnas, botones, severidad y tipos de alerta ya no mezclan castellano e inglés."
+      - "En las tablas de las fichas, cada código queda en un solo recuadro aunque no entre en un renglón."

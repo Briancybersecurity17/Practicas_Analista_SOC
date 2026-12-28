@@ -546,7 +546,7 @@
       <button class="small ghost" data-go="menu" data-i18n="mon.back">◂ Menú</button>
       <!-- Badge chaflanado con rombo: mismo molde que .ref-crumb,
            .iv-crumb, .opt-crumb y .tr-crumb (rediseño 2026-11-11). -->
-      <h2 class="mon-crumb" data-i18n="mon.crumb">Monitoring</h2>
+      <h2 class="mon-crumb" data-i18n="mon.crumb">Monitoreo</h2>
       <!-- Al final del header: con margin-left:auto lo empuja al borde
            derecho de su fila (molde .tr-hint). Esc ya vuelve al menú —
            handler global de navegación. -->
@@ -554,9 +554,9 @@
     </header>
 
     <nav class="mon-nav" id="mon-nav">
-      <button class="mon-nav-item" data-mon="main" aria-current="true" data-i18n="mon.ch.main">Main Channel</button>
-      <button class="mon-nav-item" data-mon="investigation" data-i18n="mon.ch.inv">Investigation Channel</button>
-      <button class="mon-nav-item" data-mon="closed" data-i18n="mon.ch.closed">Closed Alerts</button>
+      <button class="mon-nav-item" data-mon="main" aria-current="true" data-i18n="mon.ch.main">Canal principal</button>
+      <button class="mon-nav-item" data-mon="investigation" data-i18n="mon.ch.inv">Canal de investigación</button>
+      <button class="mon-nav-item" data-mon="closed" data-i18n="mon.ch.closed">Alertas cerradas</button>
     </nav>
 
     <!-- Rework 2026-11-12 (opción A · Tabla SOC, aprobada): cada canal es
@@ -573,10 +573,10 @@
             <thead>
               <tr>
                 <th class="mon-th-chev" scope="col"><span class="sr-only" data-i18n="mon.th.chev">Detalle</span></th>
-                <th scope="col" data-i18n="mon.th.sev">Severity</th>
-                <th scope="col" data-i18n="mon.th.rule">Rule</th>
-                <th scope="col" data-i18n="mon.th.type">Type</th>
-                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Action</th>
+                <th scope="col" data-i18n="mon.th.sev">Severidad</th>
+                <th scope="col" data-i18n="mon.th.rule">Regla</th>
+                <th scope="col" data-i18n="mon.th.type">Tipo</th>
+                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Acción</th>
               </tr>
               <!-- Fila de filtros por canal (pase 3): vive en el <thead>
                    porque renderMonitoringLists repinta el tbody entero.
@@ -608,10 +608,10 @@
             <thead>
               <tr>
                 <th class="mon-th-chev" scope="col"><span class="sr-only" data-i18n="mon.th.chev">Detalle</span></th>
-                <th scope="col" data-i18n="mon.th.sev">Severity</th>
-                <th scope="col" data-i18n="mon.th.rule">Rule</th>
-                <th scope="col" data-i18n="mon.th.type">Type</th>
-                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Action</th>
+                <th scope="col" data-i18n="mon.th.sev">Severidad</th>
+                <th scope="col" data-i18n="mon.th.rule">Regla</th>
+                <th scope="col" data-i18n="mon.th.type">Tipo</th>
+                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Acción</th>
               </tr>
               <tr class="mon-flt" data-mon-flt="investigation">
                 <td></td>
@@ -640,10 +640,10 @@
             <thead>
               <tr>
                 <th class="mon-th-chev" scope="col"><span class="sr-only" data-i18n="mon.th.chev">Detalle</span></th>
-                <th scope="col" data-i18n="mon.th.sev">Severity</th>
-                <th scope="col" data-i18n="mon.th.rule">Rule</th>
-                <th scope="col" data-i18n="mon.th.type">Type</th>
-                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Action</th>
+                <th scope="col" data-i18n="mon.th.sev">Severidad</th>
+                <th scope="col" data-i18n="mon.th.rule">Regla</th>
+                <th scope="col" data-i18n="mon.th.type">Tipo</th>
+                <th class="mon-th-act" scope="col" data-i18n="mon.th.act">Acción</th>
               </tr>
               <tr class="mon-flt" data-mon-flt="closed">
                 <td></td>
@@ -673,16 +673,16 @@
 <div class="screen sub" id="screen-case" hidden>
   <div class="mon-wrap">
     <header class="sub-head">
-      <button class="small ghost" data-go="monitoring" data-i18n="incdet.back">◂ Monitoring</button>
+      <button class="small ghost" data-go="monitoring" data-i18n="incdet.back">◂ Monitoreo</button>
       <!-- Mismo badge que Monitoring: es su drill-down, misma familia. -->
-      <h2 class="mon-crumb" data-i18n="incdet.crumb">Incident Details</h2>
+      <h2 class="mon-crumb" data-i18n="incdet.crumb">Detalle del incidente</h2>
       <span class="mon-hint" data-i18n="mon.esc.back">Esc para volver</span>
     </header>
 
     <div class="mon-case-detail" id="mon-case-detail"></div>
 
     <div class="mon-case-actions">
-      <button class="primary" id="btn-mon-start-playbook" data-i18n="incdet.start">Start Playbook</button>
+      <button class="primary" id="btn-mon-start-playbook" data-i18n="incdet.start">Iniciar playbook</button>
     </div>
   </div>
 </div>
@@ -1447,7 +1447,7 @@
           <form id="drill-form">
             <div class="tl-form">
               <div>
-                <label class="field" for="d-confidence" id="lbl-conf" data-i18n="console.matrix.conf">Confidence</label>
+                <label class="field" for="d-confidence" id="lbl-conf" data-i18n="console.matrix.conf">Confianza</label>
                 <select id="d-confidence"></select>
               </div>
               <div>

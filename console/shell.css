@@ -1974,7 +1974,13 @@ html.is-touch .opt-transfer-row .opt-btn { min-height: 44px; }
 }
 .md-table td { color: var(--fg-dim, #8b97a6); }
 .md-table tr:last-child td { border-bottom: none; }
+/* Una sola caja por código (2026-12-28): en línea, un `join … on ⟨clave⟩`
+   que no entra se parte en los espacios y cada pedazo dibuja su borde
+   abierto en otro renglón. inline-block lo envuelve DENTRO de un mismo
+   recuadro; max-width lo deja bajar de renglón en pantallas angostas. */
 .md-table code {
+  display: inline-block;
+  max-width: 100%;
   padding: 1px 4px;
   color: var(--fg, #d6dde6);
   background: var(--bg-input, #0a0e14);

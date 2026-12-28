@@ -7707,6 +7707,16 @@ function renderMonitoringLists() {
   }
 }
 
+/* La severidad viaja en castellano en los datos (es el valor del filtro y
+ * del data-severity que pinta el tinte); en pantalla va en el idioma
+ * elegido, con los mismos rótulos que las opciones del filtro. */
+const MON_SEV_KEYS = { "Crítica": "mon.f.sev.crit", "Alta": "mon.f.sev.high",  // i18n-ok: valor del dato
+                       "Media": "mon.f.sev.med", "Baja": "mon.f.sev.low" };
+function monSeverityLabel(sev) {
+  const key = MON_SEV_KEYS[sev];
+  return key ? i18nT(key) : sev;
+}
+
 /* Fila de la tabla SOC (rework 2026-11-12, opción A aprobada): devuelve
  * [fila, detalle] — la fila es clicable y alterna su <tr class="mon-detail">
  * de al lado. Pase 3 (2026-11-17): 5 columnas — se fueron Target y MITRE
@@ -7719,7 +7729,7 @@ function monitoringRow(alert, status) {
   row.append(node("td", "mon-chev", "▸"));
 
   const sevTd = node("td", "mon-cell-sev");
-  sevTd.append(node("span", "mon-sev", alert.severity));
+  sevTd.append(node("span", "mon-sev", monSeverityLabel(alert.severity)));
   row.append(sevTd);
 
   // Regla + línea de meta: id de la alerta, badge CASO REAL si tiene
@@ -8471,7 +8481,7 @@ function confirmCreateTicket(alert) {
     subtitle: `${alert.id} · ${alert.rule}`,
     message: i18nT("mon.createticket.msg"),
     rows: [
-      [i18nT("hud.row.sev"), alert.severity, alert.severity.toLowerCase()],
+      [i18nT("hud.row.sev"), monSeverityLabel(alert.severity), alert.severity.toLowerCase()],
       [i18nT("hud.row.type"), alert.alert_type],
     ],
     confirmLabel: i18nT("mon.createticket.label"),
@@ -8499,7 +8509,7 @@ function confirmRestart(alert) {
     subtitle: `${alert.id} · ${alert.rule}`,
     message: i18nT("pb.close.msg"),
     rows: [
-      [i18nT("hud.row.sev"), alert.severity, alert.severity.toLowerCase()],
+      [i18nT("hud.row.sev"), monSeverityLabel(alert.severity), alert.severity.toLowerCase()],
       [i18nT("hud.row.type"), alert.alert_type],
     ],
     confirmLabel: i18nT("hud.confirm.restart"),

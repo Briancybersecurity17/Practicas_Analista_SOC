@@ -1,4 +1,4 @@
-# source-sha256: 97761eecf317bd4fc825f1c31560bd679d9f32f5f39e4aeaff2707da8866fb16
+# source-sha256: e11e0753c264ec291a7b9d5399c9b1be988217190ba9f74d619e9f59a6915082
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -391,3 +391,8 @@ entradas:
   notas:
   - 'Sigma rules with wildcards: the KQL query shown can now be pasted and run in the console.'
   - 'In English: the mixed exercises feedback no longer repeats the same phrase every time.'
+- version: 57
+  fecha: '2026-12-28'
+  notas:
+  - 'Monitoring follows the language you chose: tabs, columns, buttons, severity and alert types no longer mix Spanish and English.'
+  - In the cards' tables, each piece of code stays in a single box even when it doesn't fit on one line.
