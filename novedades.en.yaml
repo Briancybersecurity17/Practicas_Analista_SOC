@@ -1,4 +1,4 @@
-# source-sha256: e11e0753c264ec291a7b9d5399c9b1be988217190ba9f74d619e9f59a6915082
+# source-sha256: 1d73172b64dc1ab0c86adb303119b79e9203df73d8ffad14c4eeb59420d0e0e6
 # Notas de parche: lo que ve el usuario en "Novedades" después de actualizar.
 # Cada entrega suma una entrada con `version` mayor que la anterior.
 # Se escriben para quien usa la app: español, sin jerga, sin nombres de casos.
@@ -396,3 +396,8 @@ entradas:
   notas:
   - 'Monitoring follows the language you chose: tabs, columns, buttons, severity and alert types no longer mix Spanish and English.'
   - In the cards' tables, each piece of code stays in a single box even when it doesn't fit on one line.
+- version: 58
+  fecha: '2026-12-28'
+  notas:
+  - A criteria drill you already answered reopens with your best answer and its feedback, instead of an empty form.
+  - In the feedback of drills, escalations and Sigma, each criterion shows its name in the language you chose.

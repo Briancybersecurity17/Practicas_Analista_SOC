@@ -178,6 +178,10 @@ class Progress:
         if score > j["best"]:
             j["best"] = score
             j["detail"] = detail or {}
+        elif score == j["best"] and detail and not j.get("detail"):
+            # Progreso de antes de guardar la respuesta: un intento con la
+            # misma nota la repone, para que el paso pueda reabrirse con ella.
+            j["detail"] = detail
 
         # El umbral: 60% del puntaje del ejercicio. No es una nota, es la
         # línea entre "lo entendió" y "acertó de casualidad" — por debajo, el

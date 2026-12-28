@@ -2760,6 +2760,25 @@ function renderDrill(r) {
   q("#tr-drill-feedback").replaceChildren();
   q("#tr-drill-form").hidden = false;
   q("#btn-tr-drill-next").hidden = true;
+
+  // Ya respondido: la mejor respuesta y su corrección, no un formulario
+  // vacío al lado de «APROBADO». Se puede cambiar y responder de nuevo.
+  if (r.last) {
+    const a = r.last.answer || {};
+    for (const [host, v] of [["#tr-d-conf", a.confidence],
+                             ["#tr-d-prec", a.precision],
+                             ["#tr-d-act", a.action]]) {
+      const b = [...q(host).children].find((x) => x.dataset.value === v);
+      if (b) b.click();
+    }
+    q("#tr-d-cost").value = a.error_cost || "";
+    costCounter();
+    const st = r.last.state || {};
+    renderJudgeResult(q("#tr-drill-feedback"),
+      { ...r.last, state: { ...st, passed_now: !!st.passed } }, drillKeyBox);
+    q("#tr-drill-feedback").prepend(node("p", "tr-note", i18nT("tr.fb.last")));
+    labelNext(q("#btn-tr-drill-next"));
+  }
 }
 
 /* D1 (ola 3): el sentido de cada extremo de la escala. Sin esto, "precisión
@@ -3733,6 +3752,15 @@ function referenceNodes(confusion, model) {
   return out;
 }
 
+/* El server nombra cada criterio con su código interno (`confidence`, `why`,
+ * `accion`…): acá se muestra en el idioma elegido. Un código sin traducción
+ * se ve tal cual, mejor que una fila sin nombre. */
+function areaLabel(area) {
+  const key = "tr.area." + area;
+  const label = i18nT(key);
+  return label && label !== key ? label : area;
+}
+
 function renderJudgeResult(host, r, keyBox) {
   host.replaceChildren();
   const st = r.state || {};
@@ -3753,7 +3781,7 @@ function renderJudgeResult(host, r, keyBox) {
     for (const n of r.notes) {
       const item = node("div", "tr-note-row");
       item.dataset.verdict = n.verdict || "partial";
-      item.append(node("span", "tr-note-area", n.area));
+      item.append(node("span", "tr-note-area", areaLabel(n.area)));
       const txt = node("div", "tr-note-text");
       txt.innerHTML = mdBlock(n.text);
       item.append(txt);

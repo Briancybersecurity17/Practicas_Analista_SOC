@@ -1632,7 +1632,21 @@ def api_training_step(payload):
         if not found:
             return {"ok": False, "error": i18n_msg.tr("srv.training.step.existe.senal", step_id=step_id)}
         rubric = _matrix_rubric()
+        state = prog.judgment_state(step_id)
+        # Ya respondido: la mejor respuesta vuelve con su corrección, para
+        # que «APROBADO» no aparezca al lado de un formulario vacío. La clave
+        # ya se mostró al responder; corregir de nuevo la trae en el idioma
+        # de ahora.
+        best = (state.get("detail") or {}).get("answer")
+        last = None
+        if best:
+            score, notes = grade_drill(best, found["key"], rubric)
+            last = {"answer": best, "score": score, "max": 100,
+                    "notes": [{"area": a, "verdict": v, "text": t}
+                              for a, v, t in notes],
+                    "key": found["key"], "state": state}
         return {
+            **({"last": last} if last else {}),
             "ok": True, "kind": "drill",
             "drill": {"id": found["id"], "signal": found["signal"].strip(),
                       "context": found["context"].strip()},
@@ -1642,7 +1656,7 @@ def api_training_step(payload):
             "action_guide": _action_guide(rubric),
             "decision_rules": _decision_rules(),
             "modifiers": rubric.get("modifiers", {}),
-            "state": prog.judgment_state(step_id),
+            "state": state,
         }
 
     if kind == "escalation":

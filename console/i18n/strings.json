@@ -760,7 +760,7 @@
     "srv.drill.answer.indice.fuera.rango": "Índice fuera de rango",
     "srv.drill.answer.tiene.que.ser": "'{field}' tiene que ser uno de: {p2}",
     "srv.drill.confidence.off": "Estimaste {given}, la referencia dice {expected}.",
-    "srv.drill.confidence.ok": "Confidence {level}: correcto.",
+    "srv.drill.confidence.ok": "Confianza {level}: correcto.",
     "srv.drill.cost.missing": "No dijiste el costo del error en las dos direcciones.",
     "srv.drill.cost.ok": "Presupuestaste el costo del error en las dos direcciones.",
     "srv.drill.cost.thin": "El costo del error está pero es superficial. ¿Qué se rompe si actuás y qué pasa si no actuás?",
@@ -1308,7 +1308,17 @@
     "tr.ex.left": "izquierda",
     "tr.ex.right": "derecha",
     "tr.ex.bad": "✗ así no funciona",
-    "tr.ex.step": "Paso {n} de {total}"
+    "tr.ex.step": "Paso {n} de {total}",
+    "tr.area.confidence": "confianza",
+    "tr.area.precision": "precisión",
+    "tr.area.action": "acción",
+    "tr.area.penalty": "penalización",
+    "tr.area.cost": "costo del error",
+    "tr.area.call": "decisión",
+    "tr.area.why": "por qué",
+    "tr.area.accion": "acción",
+    "tr.area.justificacion": "justificación",
+    "tr.fb.last": "Tu mejor respuesta hasta ahora, con su corrección. Podés cambiarla y responder de nuevo."
   },
   "en": {
     "ac.answer.ph": "Type your answer…",
@@ -2619,6 +2629,16 @@
     "tr.ex.left": "left",
     "tr.ex.right": "right",
     "tr.ex.bad": "✗ this doesn't work",
-    "tr.ex.step": "Step {n} of {total}"
+    "tr.ex.step": "Step {n} of {total}",
+    "tr.area.confidence": "confidence",
+    "tr.area.precision": "precision",
+    "tr.area.action": "action",
+    "tr.area.penalty": "penalty",
+    "tr.area.cost": "error cost",
+    "tr.area.call": "decision",
+    "tr.area.why": "why",
+    "tr.area.accion": "action",
+    "tr.area.justificacion": "justification",
+    "tr.fb.last": "Your best answer so far, with its feedback. You can change it and answer again."
   }
 }

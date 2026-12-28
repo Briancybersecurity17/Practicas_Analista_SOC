@@ -280,3 +280,8 @@ entradas:
     notas:
       - "Monitoreo sigue el idioma que elegiste: pestañas, columnas, botones, severidad y tipos de alerta ya no mezclan castellano e inglés."
       - "En las tablas de las fichas, cada código queda en un solo recuadro aunque no entre en un renglón."
+  - version: 58
+    fecha: "2026-12-28"
+    notas:
+      - "Un drill de criterio que ya respondiste se reabre con tu mejor respuesta y su corrección, en vez de un formulario vacío."
+      - "En la corrección de drills, escalados y Sigma, cada criterio aparece con su nombre en el idioma que elegiste."
